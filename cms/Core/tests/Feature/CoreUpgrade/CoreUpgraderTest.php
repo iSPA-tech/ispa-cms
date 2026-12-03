@@ -827,13 +827,56 @@ test('the upgrade stops before any change when it cannot write the backup folder
         $up->run('2026.12.1', false);
         $this->fail('The upgrade must stop.');
     } catch (CoreUpgradeException $e) {
-        expect($e->errorCode)->toBe('CORE_BACKUP_FAILED')
+        expect($e->errorCode)->toBe('CORE_BACKUP_NOT_WRITABLE')
             ->and($e->getMessage())->toContain('setfacl');
     } finally {
         chmod($locked, 0700);
     }
     expect($gate->calls)->toBe(0)
         ->and(file_exists($this->tree.'/app/New.php'))->toBeFalse();
+});
+
+test('the runner\'s own failed backup says whether the disk was full; nothing changes', function () {
+    foreach (['BACKUP_NO_SPACE' => 'CORE_BACKUP_NO_SPACE', 'BACKUP_ALL_DESTINATIONS_FAILED' => 'CORE_BACKUP_FAILED'] as $reason => $code) {
+        $gate = new class($reason) extends BackupGate {
+            public function __construct(private string $reason)
+            {
+            }
+
+            public function ensure(string $reason, ?int $userId, ?\Cms\Core\Models\BackgroundTask $task = null): Backup
+            {
+                throw new \Cms\Core\Services\Backup\BackupRequiredException($this->reason);
+            }
+        };
+        $preflight = new CoreUpgradePreflight($this->tree, null, fn (): int => PHP_INT_MAX, fn (): ?array => null, fn (): bool => false);
+        $up = new CoreUpgrader($this->tree, $preflight, cuSource($this->pkg[0], $this->pkg[1]), new PackageVerifier($this->pkg[2], []), $gate, cuRunner(), cuHealth());
+
+        try {
+            $up->run('2026.12.1', false);
+            $this->fail('The upgrade must stop.');
+        } catch (CoreUpgradeException $e) {
+            expect($e->errorCode)->toBe($code);
+        }
+        expect(file_exists($this->tree.'/app/New.php'))->toBeFalse();
+    }
+});
+
+test('the installed version is refused as not newer, unless the overwrite is confirmed (restore the original files)', function () {
+    [$up] = cuUpgrader($this->tree, $this->pkg);
+    try {
+        $up->run('2026.12.0', false);
+        $this->fail('The same version must be refused without the overwrite.');
+    } catch (CoreUpgradeException $e) {
+        expect($e->errorCode)->toBe('CORE_NOT_NEWER');
+    }
+
+    // With the overwrite the same version goes on to the package (here the fixture only has 2026.12.1, so it stops there).
+    [$repair] = cuUpgrader($this->tree, $this->pkg);
+    try {
+        $repair->run('2026.12.0', true);
+    } catch (CoreUpgradeException $e) {
+        expect($e->errorCode)->not->toBe('CORE_NOT_NEWER');
+    }
 });
 
 test('upgrade to the installed version does nothing and reports the core is up to date', function () {
@@ -1502,15 +1545,40 @@ test('CORE_MODULE_NEEDS_UPDATE when the shipped runtime_modules.json no longer l
         ->and(CoreManifest::installed($this->tree)->version)->toBe('2026.12.0');
 });
 
-test('a package that ships a Content at least as new as the runtime copy upgrades even when the old range rejects the new Core', function () {
+test('a newer Content in the core package does not take over: Content updates from the hub only', function () {
+    // The package still carries Content for a fresh install, but a Core update never writes cms/Content
+    // (CoreFileSwapper::HUB_MODULE_PREFIXES), so the old range rejecting the new Core still stops the upgrade.
     $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2026.17.0', '2026.17.0', '2026.11.9');
     config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
     [$up] = cuUpgrader($this->tree, $pkg);
+    $before = file_get_contents($this->tree.'/cms/Content/module.json');
 
-    $up->run('2026.12.1', false);
-    RuntimePrecedence::forget();
+    try {
+        $up->run('2026.12.1', false);
+        $this->fail('The upgrade should have stopped.');
+    } catch (CoreUpgradeException $e) {
+        expect($e->errorCode)->toBe('CORE_MODULE_NEEDS_UPDATE')
+            ->and($e->details)->toBe(['modules' => ['Content']]);
+    }
 
-    // The package's newer Content takes over: an upgrade, not a downgrade.
-    expect(CoreManifest::installed($this->tree)->version)->toBe('2026.12.1')
-        ->and(RuntimePrecedence::decide($this->tree, 'Content')['runtime'])->toBeFalse();
+    expect(file_get_contents($this->tree.'/cms/Content/module.json'))->toBe($before);
+});
+
+test('a core upgrade never writes or removes Content and Widget files', function () {
+    $installed = new CoreManifest('2026.12.0', '8.3', [
+        'cms/Core/module.json' => 'old', 'cms/Content/app/Gone.php' => 'old', 'cms/Widget/module.json' => 'old',
+    ], [], '');
+    $new = new CoreManifest('2026.12.1', '8.3', [
+        'cms/Core/module.json' => 'new', 'cms/Content/module.json' => 'new', 'cms/Widget/module.json' => 'new',
+    ], [], '');
+    cuPut($this->tree, 'cms/Content/app/Gone.php', 'kept');
+    cuPut($this->tree, 'cms/Widget/module.json', 'kept');
+
+    $plan = (new CoreFileSwapper($this->tree))->plan($installed, $new, $this->tree, false);
+
+    expect($plan['write'])->toBe(['cms/Core/module.json'])
+        ->and($plan['remove'])->toBe([])
+        ->and($plan['skipped'])->toContain('cms/Content/module.json', 'cms/Widget/module.json')
+        ->and(CoreFileSwapper::isProtected('cms/Content/app/X.php'))->toBeTrue()
+        ->and(CoreFileSwapper::isProtected('cms/Contentful/app/X.php'))->toBeFalse();
 });

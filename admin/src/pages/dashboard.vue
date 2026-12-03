@@ -45,6 +45,9 @@
             <!-- "Cần xử lý" comes first, before settings notices (1c). -->
             <i-attention-strip v-if="summary?.attention?.length" :items="summary.attention" />
 
+            <!-- Unread contact-form messages right after "Cần xử lý", so none is forgotten after the switch to Webmail. -->
+            <dashboard-contacts-unread v-if="canViewEmails" />
+
             <div
                 v-for="notice in summary?.notices || []"
                 :key="notice.key"
@@ -249,8 +252,9 @@
         </div>
 
         <!-- Accounts without summary access (e.g. helpdesk agents) still see their own attention row. -->
-        <div v-else-if="taskItems.length" class="space-y-6">
+        <div v-else-if="taskItems.length || canViewEmails" class="space-y-6">
             <i-attention-strip :items="taskItems" />
+            <dashboard-contacts-unread v-if="canViewEmails" />
         </div>
 
         <div ref="belowFold" class="h-px"></div>
@@ -358,6 +362,7 @@ import IStatTile from '@/components/common/i-stat-tile.vue'
 import IAttentionStrip from '@/components/common/i-attention-strip.vue'
 import IChart from '@/components/common/i-chart.vue'
 import DashboardHubBand from '@/components/dashboard/dashboard-hub-band.vue'
+import DashboardContactsUnread from '@/components/dashboard/dashboard-contacts-unread.vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { runtimeConfig } from '@/config/runtime'
 import { isWebmaster } from '@/hooks/useCan'
@@ -386,6 +391,7 @@ const canViewPosts = computed(() => rule('post.viewAny'))
 const canViewComments = computed(() => rule('comment.viewAny'))
 const canViewOrders = computed(() => rule('order.viewAny'))
 const canViewContacts = computed(() => rule('contact.viewAny'))
+const canViewEmails = computed(() => rule('email.viewAny'))
 const canViewUsers = computed(() => rule('user.viewAny'))
 const canViewDashboardReport = computed(() =>
     rule(['post.viewAny', 'place.viewAny', 'place_item.viewAny', 'item.viewAny', 'contact.viewAny', 'comment.viewAny'])

@@ -34,15 +34,13 @@ const languageRefetch = inject('languageRefetch', () => {})
 // Leaf label per sub page that still uses this wrapper's breadcrumb.
 // language-manage / language-create / language-update render their own breadcrumbs.
 const leafTextKeys = {
-    'province-manage': 'nav.a.provinces',
-    'province-update': 'nav.b.update',
     'language-translate': 'nav.a.translates',
     'language-translate-web': 'nav.a.trans-web',
     'language-translate-app': 'nav.a.trans-app',
     'language-translate-admin': 'nav.a.trans-adm',
     'language-translate-email': 'nav.a.trans-email',
 }
-const ownBreadcrumbRoutes = ['language-manage', 'language-create', 'language-update']
+const ownBreadcrumbRoutes = ['language-manage', 'language-create', 'language-update', 'province-manage', 'province-update']
 // Pages that render their own breadcrumb also own their layout, so no extra wrapper padding.
 const isOwnLayout = computed(() => ownBreadcrumbRoutes.includes(route.name))
 const breadcrumbItems = computed(() => {

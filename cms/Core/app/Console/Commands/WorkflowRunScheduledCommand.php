@@ -9,6 +9,11 @@
 namespace Cms\Core\Console\Commands;
 
 use Illuminate\Console\Command;
+use Throwable;
+use Cms\Core\Models\Agents\AgentApproval;
+use Cms\Core\Models\Workflows\WorkflowInstance;
+use Cms\Core\Models\Workflows\WorkflowProject;
+use Cms\Core\Models\Workflows\WorkflowVersion;
 use Cms\Core\Services\Agentic\AgentApprovalService;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishService;
@@ -31,6 +36,30 @@ class WorkflowRunScheduledCommand extends Command
     protected $signature = 'cms:workflow-run-scheduled';
 
     protected $description = 'Start workflow projects whose cron schedule is due.';
+
+    /**
+     * Whether a run could do anything, checked by the scheduler in its own process so an idle site starts no extra
+     * PHP process each minute. Mirrors handle(): a version in cooling-off (promoteDue) always counts; with the
+     * scheduler enabled, a running instance (failStaleRunning), a pending approval (expiry and SLA) or an active
+     * published project (runDue, whose cron lives in the graph) counts too. A failed check counts as work.
+     */
+    public static function hasWork(): bool
+    {
+        try {
+            if (WorkflowVersion::query()->where('status', WorkflowVersion::STATUS_COOLING_OFF)->exists()) {
+                return true;
+            }
+            if (! config('core.workflow_schedule.enabled')) {
+                return false;
+            }
+
+            return WorkflowInstance::query()->where('status', 'running')->exists()
+                || AgentApproval::query()->where('status', 'pending')->exists()
+                || WorkflowProject::query()->whereNotNull('published_version_id')->where('is_active', true)->exists();
+        } catch (Throwable) {
+            return true;
+        }
+    }
 
     public function handle(WorkflowProjectRunService $runService, AgentApprovalService $approvals, WorkflowPublishService $publisher): int
     {

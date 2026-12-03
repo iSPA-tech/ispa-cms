@@ -5,7 +5,7 @@
  * readable label. Config package job types (`config.package.*`) must each map to a translation key owned by the core
  * module, and the sidecar translation source must define those keys.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -37,6 +37,32 @@ describe('adminBackgroundTaskTypes', () => {
 
         expect(backup?.text).toBe('text.background_tasks.type.core_backup')
         expect(install?.text).toBe('text.background_tasks.type.core_module_install')
+    })
+
+    it('labels every task type a Core service queues (TASK_TYPE constants), so the bar never shows a raw key', () => {
+        const root = resolve(__dirname, '../../../../cms/Core/app')
+        if (!existsSync(root)) {
+            return
+        }
+        const found = new Set<string>()
+        const walk = (dir: string): void => {
+            for (const name of readdirSync(dir)) {
+                const path = resolve(dir, name)
+                if (statSync(path).isDirectory()) {
+                    walk(path)
+                } else if (name.endsWith('.php')) {
+                    for (const match of readFileSync(path, 'utf8').matchAll(/TASK_TYPE\s*=\s*'([^']+)'/g)) {
+                        found.add(match[1])
+                    }
+                }
+            }
+        }
+        walk(root)
+
+        expect([...found]).toContain('core.update_batch')
+        for (const type of found) {
+            expect(entries.some((entry) => entry.type === type), type).toBe(true)
+        }
     })
 
     it('every entry has a translation key as text, never the raw type', () => {

@@ -192,9 +192,12 @@ class TranslateController extends AdminController
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
+        // The admin table sends `pageSize`; `limit` stays accepted for older callers. Capped to keep the page light.
+        $perPage = min(100, max(1, (int) request('pageSize', request('limit', 30))));
+
         $model = $this->model->get([
             'latest' => true,
-            'page' => request('limit', 30),
+            'page' => $perPage,
             'when' => [
                 [
                     !empty(request('keywords')),
@@ -205,9 +208,10 @@ class TranslateController extends AdminController
                     },
                 ],
                 [
-                    !empty(request('type')),
+                    // Platform tab filter; only the three platform columns are accepted.
+                    in_array(request('type'), ['for_web', 'for_adm', 'for_app'], true),
                     function (Builder $q): Builder {
-                        return $q->where(request('type'), true);
+                        return $q->where((string) request('type'), true);
                     },
                 ],
                 [

@@ -165,9 +165,12 @@ class CoreUpgrader
 
         try {
             $this->assertCodeDir();
-            $this->progress($task, 3, 'Checking the site.');
+            $this->progress($task, 3, 'checking');
             $this->assertPreflight($this->preflightService()->check($installed, $targetVersion, false, $overwriteModified, null, null, $extraPhpVersions));
-            if (ModuleVersionConstraint::compare($targetVersion, $installed->version) <= 0) {
+            // The installed version again with the overwrite confirmed is a repair: the original files of that version
+            // replace the ones changed on this site (the admin's "Restore the original files").
+            $repair = $overwriteModified && ModuleVersionConstraint::compare($targetVersion, $installed->version) === 0;
+            if (! $repair && ModuleVersionConstraint::compare($targetVersion, $installed->version) <= 0) {
                 throw new CoreUpgradeException('CORE_NOT_NEWER', "Version {$targetVersion} is not newer than the installed {$installed->version}.");
             }
 
@@ -176,19 +179,22 @@ class CoreUpgrader
                 : null;
             $this->preparedBackupUuid = null;
             if ($prepared !== null) {
-                $this->progress($task, 8, 'Using the safety backup of the database the site took.');
+                $this->progress($task, 8, 'backup_prepared');
                 $backupUuid = (string) $prepared->uuid;
             } else {
-                $this->progress($task, 8, 'Taking a safety backup of the database.');
+                $this->progress($task, 8, 'backup');
                 $this->assertBackupWritable();
                 try {
                     $backupUuid = (string) $this->backupGate()->ensure(Backup::REASON_PRE_CORE_UPGRADE, $userId)->uuid;
                 } catch (BackupRequiredException $e) {
-                    throw new CoreUpgradeException('CORE_BACKUP_FAILED', 'The database backup failed, so nothing was changed.');
+                    $noSpace = $e->reason() === 'BACKUP_NO_SPACE';
+                    throw new CoreUpgradeException($noSpace ? 'CORE_BACKUP_NO_SPACE' : 'CORE_BACKUP_FAILED', $noSpace
+                        ? 'There is not enough free disk space for the database backup, so nothing was changed.'
+                        : 'The database backup failed, so nothing was changed.');
                 }
             }
 
-            $this->progress($task, 20, 'Downloading and verifying the core package.');
+            $this->progress($task, 20, 'download');
             [$signed, $new] = $this->fetch($targetVersion, $staging);
             $customDeps = $this->customDependencies($installed);
             $this->assertPreflight($this->preflightService()->check($installed, $targetVersion, false, $overwriteModified, $signed->zipSize, $new, $extraPhpVersions));
@@ -208,7 +214,7 @@ class CoreUpgrader
             $from = $installed->version;
             $tar = $layout === null ? $this->backupsRoot().'/'.$from.'-'.$new->version.'/files.tar' : null;
 
-            $this->progress($task, 40, 'Backing up the core files that change.');
+            $this->progress($task, 40, 'backup_files');
             if ($tar !== null) {
                 $this->privateDir($this->runnerDir(), 'CORE_STATE_INVALID');
                 $this->privateDir($this->backupsRoot(), 'CORE_STATE_INVALID');
@@ -224,7 +230,7 @@ class CoreUpgrader
                 'aside_planned' => array_map(static fn (string $p): array => ['path' => $p, 'old' => $p.'.old-'.$stamp], $plan['replace']),
             ];
 
-            $this->progress($task, 55, 'Replacing the core files.');
+            $this->progress($task, 55, 'replace');
             if ($layout === null) {
                 $this->writeState($state);
             } else {
@@ -238,7 +244,7 @@ class CoreUpgrader
             $swapper = new CoreFileSwapper($swapDir);
             $state['aside'] = $swapper->apply($plan, $tree, $stamp, $new->checked);
 
-            $this->progress($task, 70, 'Migrating and rebuilding.');
+            $this->progress($task, 70, 'migrate');
             $warnings = $this->warnings = $this->finish($swapDir, $customDeps, $installed->fromDeploy());
 
             if ($layout !== null) {
@@ -246,7 +252,7 @@ class CoreUpgrader
                 $this->switchLink($layout['link'], $swapDir);
             }
 
-            $this->progress($task, 88, 'Checking the site still answers.');
+            $this->progress($task, 88, 'health');
             $failures = $this->checkHealthIsolated();
             if ($failures !== []) {
                 throw new CoreUpgradeException('CORE_HEALTH_FAILED', 'The upgraded site did not pass the health check ('.implode('; ', $failures).').', $backupUuid);
@@ -383,7 +389,9 @@ class CoreUpgrader
                 continue;
             }
             $shipped = $this->readJson($tree.'/cms/'.$name.'/module.json')['version'] ?? null;
-            if (is_string($shipped) && ModuleVersionConstraint::compare($shipped, (string) $decision['runtime_version']) >= 0) {
+            // A package copy takes over only where the upgrade writes it; Content and Widget it never writes.
+            if (is_string($shipped) && ! CoreFileSwapper::isProtected('cms/'.$name)
+                && ModuleVersionConstraint::compare($shipped, (string) $decision['runtime_version']) >= 0) {
                 continue;
             }
             if ($shippedList !== null && ! in_array($name, $shippedList, true)) {
@@ -405,9 +413,10 @@ class CoreUpgrader
 
     /**
      * A CI-deployed release keeps its own vendor/ and modules, so refuse (before the backup tar and the state file,
-     * nothing changed yet) a package whose Core, Content or Widget is older than the release's own copy
-     * (CORE_PACKAGE_OLDER: never downgrade a newer deploy), or whose composer.lock has packages the release's
-     * composer.lock lacks (CORE_NEEDS_DEPLOY: only a deploy installs PHP packages).
+     * nothing changed yet) a package whose Core is older than the release's own copy (CORE_PACKAGE_OLDER: never
+     * downgrade a newer deploy), or whose composer.lock has packages the release's composer.lock lacks
+     * (CORE_NEEDS_DEPLOY: only a deploy installs PHP packages). Content and Widget are not compared: a Core update
+     * never writes them ({@see CoreFileSwapper::HUB_MODULE_PREFIXES}).
      *
      * @throws CoreUpgradeException
      */
@@ -415,7 +424,7 @@ class CoreUpgrader
     {
         $tree = $this->treeOf($staging);
         $older = [];
-        foreach (['Core', 'Content', 'Widget'] as $name) {
+        foreach (['Core'] as $name) {
             $site = $this->readJson($this->base.'/cms/'.$name.'/module.json')['version'] ?? null;
             $shipped = $this->readJson($tree.'/cms/'.$name.'/module.json')['version'] ?? null;
             if (is_string($site) && is_string($shipped) && RuntimePrecedence::compareVersions($shipped, $site) < 0) {
@@ -1037,10 +1046,17 @@ class CoreUpgrader
 
     // ---------------------------------------------------------------- recording
 
-    private function progress(?BackgroundTask $task, int $percent, string $message): void
+    /** Prefix of the admin translation key of each progress step (the task bar translates it). */
+    public const STEP_KEY_PREFIX = 'text.background_tasks.step.core_upgrade.';
+
+    /**
+     * Record a progress step as the translation key `text.background_tasks.step.core_upgrade.<step>`, so the task bar
+     * shows it in the admin's language.
+     */
+    private function progress(?BackgroundTask $task, int $percent, string $step): void
     {
         if ($task !== null) {
-            $this->recorder()->progress($task, $percent, $message);
+            $this->recorder()->progress($task, $percent, self::STEP_KEY_PREFIX . $step);
         }
     }
 
@@ -1105,26 +1121,14 @@ class CoreUpgrader
      * built-in local destination): with the code owner as runner and the web user owning storage/, that happens when
      * the ACLs from INSTALL.md are missing. The message names the fix; nothing has changed yet.
      *
-     * @throws CoreUpgradeException CORE_BACKUP_FAILED
+     * @throws CoreUpgradeException CORE_BACKUP_NOT_WRITABLE
      */
     private function assertBackupWritable(): void
     {
-        $blocked = [];
-        foreach ([(string) config('core.backup.staging_path'), (string) config('core.backup.local_root')] as $dir) {
-            if ($dir === '') {
-                continue;
-            }
-            $probe = $dir;
-            while (! file_exists($probe) && dirname($probe) !== $probe) {
-                $probe = dirname($probe);
-            }
-            if (! is_dir($probe) || ! is_writable($probe)) {
-                $blocked[] = $dir;
-            }
-        }
+        $blocked = CoreUpgradePreflight::unwritableBackupDirs();
         if ($blocked !== []) {
             $user = function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? 'the code owner') : 'the code owner';
-            throw new CoreUpgradeException('CORE_BACKUP_FAILED', 'The upgrade cannot write the backup folders ('.implode(', ', $blocked).') as '.$user.', so nothing was changed. '
+            throw new CoreUpgradeException('CORE_BACKUP_NOT_WRITABLE', 'The upgrade cannot write the backup folders ('.implode(', ', $blocked).') as '.$user.', so nothing was changed. '
                 .'Give the web server user and the code owner access to storage/ (INSTALL.md, upgrade runner: setfacl -R -m u:'.$user.':rwX storage; setfacl -R -d -m u:'.$user.':rwX storage), '
                 .'or start the upgrade from the admin, where the site takes the backup itself.');
         }

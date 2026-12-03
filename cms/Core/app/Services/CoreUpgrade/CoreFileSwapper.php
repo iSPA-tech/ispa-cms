@@ -22,8 +22,15 @@ final class CoreFileSwapper
     /** Per-site files an upgrade never writes, replaces or removes, even when a manifest lists them. */
     public const PROTECTED_FILES = ['.env', 'config/setting.php', 'modules_statuses.json', 'public/iPanel/config.js'];
 
+    /**
+     * Modules the core package still carries for a fresh install but that update on their own from the hub (owner
+     * decision 2026-11-22, applied 2026-11-30): a Core update never writes, removes or reports them, so it can neither
+     * downgrade a newer hub copy nor delete them when a later package stops shipping them.
+     */
+    public const HUB_MODULE_PREFIXES = ['cms/Content', 'cms/Widget'];
+
     /** Per-site folders an upgrade never touches. */
-    public const PROTECTED_PREFIXES = ['storage', 'runtime', 'bootstrap/cache', 'public/storage', 'node_modules', '.git', '.ispa-runner', 'runtime-modules'];
+    public const PROTECTED_PREFIXES = ['storage', 'runtime', 'bootstrap/cache', 'public/storage', 'node_modules', '.git', '.ispa-runner', 'runtime-modules', ...self::HUB_MODULE_PREFIXES];
 
     /**
      * Files a CI deploy owns even when the deploy hook's manifest lists them: VERSION keys the deploy's admin build and

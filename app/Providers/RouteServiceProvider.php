@@ -95,6 +95,19 @@ class RouteServiceProvider extends ServiceProvider
                 return Limit::perMinute(300)->by('admin:' . $user->getAuthIdentifier());
             }
 
+            //  Websites call the hub server-to-server: the mail spoke API (`domain-name`
+            //  header) and the domain verification (`x-domain`). Several websites share
+            //  one server IP, and ispa.tech restores the real client IP (cms.ispa.io only
+            //  sees Cloudflare edge addresses), so a per-IP budget made the websites of
+            //  one server throttle each other (2026-11-29). Each website gets its own
+            //  budget per IP. The header is only a claim at this point (the spoke and
+            //  verify checks run later); a forged one splits the caller's own budget, and
+            //  the route limits (mail `throttle:300,1`, `domain-verify`) still cap the IP.
+            $site = strtolower(trim((string) ($request->header('domain-name') ?: $request->header('x-domain'))));
+            if ($site !== '' && ($request->is('api/v2/mail/*') || $request->is('api/v2/public/verify'))) {
+                return Limit::perMinute(120)->by('site:' . $site . '|' . $request->ip());
+            }
+
             return Limit::perMinute(60)->by($user?->id ?: $request->ip());
         });
 

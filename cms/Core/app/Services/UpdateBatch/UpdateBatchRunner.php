@@ -351,14 +351,15 @@ final class UpdateBatchRunner
     }
 
     /**
-     * Task bar progress: items no longer pending or running, out of all items.
+     * Task bar progress: items no longer pending or running, out of all items; the message is a translation key with
+     * the item number, the count and the item's name.
      */
     private function progress(BackgroundTask $batch, int $index): void
     {
         $items = (array) $batch->result['items'];
         $done = count(array_filter($items, static fn (array $item): bool => ! in_array($item['state'], ['pending', 'running'], true)));
-        $this->tasks->progress($batch, (int) floor($done * 100 / max(1, count($items))),
-            'Upgrading ' . ($index + 1) . ' of ' . count($items) . ': ' . $items[$index]['label'] . '.');
+        $this->tasks->progress($batch, (int) floor($done * 100 / max(1, count($items))), 'text.background_tasks.step.update_batch.upgrading',
+            ['current' => $index + 1, 'total' => count($items), 'name' => (string) $items[$index]['label']]);
     }
 
     /**

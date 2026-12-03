@@ -293,7 +293,7 @@ class SettingController extends AdminController
      */
     public function save(): mixed
     {
-        if (!user()?->can('viewAny', $this->model->model())) {
+        if (!user()?->can('update', $this->model->model())) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -419,6 +419,10 @@ class SettingController extends AdminController
      */
     public function update(int $id): mixed
     {
+        if (!user()?->can('update', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         if ($id < 1) {
             return ires()->error()->message(__('mgs.id.404'));
         }

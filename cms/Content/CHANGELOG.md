@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.11.12 - 2026-11-29
+- Switching language on a post or category that exists only in the other language now opens the home page of the chosen language instead of "page not found".
+- The news list shows only the posts of the visitor's language. Before, the list of whichever language was opened first was shown in every language, and its links answered "page not found".
+
+## 2026.11.11 - 2026-11-28
+- Site Layout (Widget module) can place widgets on one page or on every page of a page type: Content now tells it which page the visitor is reading.
+- The "Weekly report" workflow template has its English text.
+
+## 2026.11.10 - 2026-11-28
+- New workflow template "Weekly report": on the site's schedule it counts the contact messages and the posts published in the last 7 days and sends the count to the admins chosen at setup. Nothing new means no message.
+- Needs Core 2026.11.13 or later.
+
+## 2026.11.09 - 2026-11-25
+- Workflows can work with posts: read a post, save a draft, publish it after approval, file it under categories and tags, and suggest an SEO title and description for review.
+- Post categories can be the labels a workflow uses to sort incoming text.
+- Needs Core 2026.11.06 or later.
+
 ## 2026.11.8 - 2026-11-22
 - Public API: `Post::slugCategoryFor()` is part of the Content API snapshot. It was added on 2026-11-21 (a post slug's category is the post type); the snapshot and version now record it.
 

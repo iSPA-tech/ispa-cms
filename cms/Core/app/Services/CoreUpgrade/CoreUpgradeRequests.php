@@ -40,8 +40,11 @@ final class CoreUpgradeRequests
     /** Prefix of the admin translation keys a failed task stores as its message (the global task bar translates it). */
     public const RESULT_KEY_PREFIX = 'text.modules.core_update.result.';
 
-    /** Codes with their own result key; every other code uses `failed` or `restore_failed`. */
-    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED'];
+    /**
+     * Codes with their own result key; every other code uses `failed` or `restore_failed`. The backup codes say why
+     * the safety backup failed and that nothing changed, instead of the generic "old files were put back".
+     */
+    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED', 'CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE'];
 
     /** Message of a task refused because modules updated on their own would not accept the new Core ({modules}). */
     public const NEEDS_MODULE_UPDATE_KEY = 'text.modules.core_update.needs_module_update';
@@ -216,14 +219,17 @@ final class CoreUpgradeRequests
             if ($task === null || is_string($task->result[self::PREPARED_BACKUP_KEY] ?? null)) {
                 return 'idle';
             }
+            // A backup folder this (web) user cannot write fails the dump at once: named here, before any backup row.
+            $blocked = CoreUpgradePreflight::unwritableBackupDirs();
+            if ($blocked !== []) {
+                return $this->failBackup($task, $tick, 'CORE_BACKUP_NOT_WRITABLE', ['dirs' => $blocked]);
+            }
             try {
                 $backup = $gate->ensure(Backup::REASON_PRE_CORE_UPGRADE, $task->started_by);
             } catch (BackupRequiredException $e) {
-                logger()->warning('Core upgrade backup failed.', ['code' => 'CORE_BACKUP_FAILED', 'backup_code' => $e->getMessage(), 'task_uuid' => $task->uuid]);
-                $this->recorder->fail($task, self::failureMessage('CORE_BACKUP_FAILED'), ['code' => 'CORE_BACKUP_FAILED']);
-                $tick->removeRequest($task->uuid);
+                $backupCode = $e->reason() ?? BackupRequiredException::CODE;
 
-                return 'failed';
+                return $this->failBackup($task, $tick, $backupCode === 'BACKUP_NO_SPACE' ? 'CORE_BACKUP_NO_SPACE' : 'CORE_BACKUP_FAILED', ['backup_code' => $backupCode]);
             }
             // Only while the task is still waiting: a runner that already claimed it took its own backup.
             BackgroundTask::query()->whereKey($task->getKey())->where('status', BackgroundTask::STATUS_QUEUED)
@@ -233,6 +239,21 @@ final class CoreUpgradeRequests
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Close the task of a failed web-side safety backup with the translation key of its code and drop the request;
+     * the details (folders, backup code) go to the log only.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function failBackup(BackgroundTask $task, CoreRunnerTick $tick, string $code, array $context): string
+    {
+        logger()->warning('Core upgrade backup failed.', ['code' => $code, 'task_uuid' => $task->uuid] + $context);
+        $this->recorder->fail($task, self::failureMessage($code), ['code' => $code]);
+        $tick->removeRequest($task->uuid);
+
+        return 'failed';
     }
 
     /**

@@ -10,7 +10,7 @@
         :label="$t('validation.attributes.address')"
         :rules="[
             {
-                required: true,
+                required: addressRequired,
                 trigger: 'blur',
                 message: $t('validation.address-required'),
             },
@@ -95,6 +95,11 @@ const props = defineProps({
     modelValue: {
         type: Object,
         default: () => ({}),
+    },
+    /** Places need an address; a province only uses the search to find its coordinates. */
+    addressRequired: {
+        type: Boolean,
+        default: true,
     },
 })
 

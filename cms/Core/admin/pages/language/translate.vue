@@ -167,7 +167,16 @@ const route = useRoute()
 const router = useRouter()
 const modalState = ref(false)
 
-const queryData = reactive(initFilter(translateFilter, route.query))
+/** Platform column of the current tab: each tab lists only the keys used on that platform. */
+const PLATFORM_BY_ROUTE = {
+    'language-translate-web': 'for_web',
+    'language-translate-app': 'for_app',
+    'language-translate-admin': 'for_adm',
+}
+const platform = computed(() => PLATFORM_BY_ROUTE[route.name] || 'for_adm')
+provide('platform', platform)
+
+const queryData = reactive({ ...initFilter(translateFilter, route.query), type: platform.value })
 const { data: dataRef, refetch } = useTranslates(queryData, {})
 provide('dataRef', dataRef)
 
@@ -178,9 +187,11 @@ const tableChange = (pagination) => {
         pageSize: pagination.pageSize,
     }
 
+    // Stay on the current tab (Website / App / Admin) while paging.
+    const { type, ...query } = newFilterParams
     router.push({
-        name: 'language-translate-admin',
-        query: newFilterParams,
+        name: route.name,
+        query,
     })
 }
 provide('tableChange', tableChange)
@@ -368,8 +379,8 @@ watch(
 )
 
 watch(
-    () => route.query,
-    (val) => {
+    () => [route.name, route.query],
+    ([, val]) => {
         const next =
             Object.keys(val).length < 1
                 ? { ...translateFilter }
@@ -377,7 +388,7 @@ watch(
         // Replace queryData entirely so cleared keys (e.g. keywords, is_used) are removed.
         // Object.assign merges and never removes; stale keys would still be sent to the API.
         Object.keys(queryData).forEach((k) => delete queryData[k])
-        Object.assign(queryData, next)
+        Object.assign(queryData, next, { type: platform.value })
         refetch()
     }
 )

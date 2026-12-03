@@ -215,10 +215,13 @@ final class StandardWidgetSiteAreasTest extends TestCase
 
     private function serveThroughReader(string $type, string $uuid): void
     {
-        $post = new Post();
-        $post->forceFill(['id' => 1, 'uuid' => $uuid, 'type' => $type, 'name' => 'Giới thiệu', 'content' => []]);
+        // The reader only serves posts that are public now, so the post is a real published row.
+        $this->createPostsTable();
+        $post = $this->createPost($type, StatusEnum::PUBLISHED->value, 'Giới thiệu');
+        $post->forceFill(['uuid' => $uuid]);
+        Post::withoutEvents(static fn () => $post->save());
         $slug = Mockery::mock(SlugInterface::class);
-        $slug->shouldReceive('findBy')->andReturn((object) ['target_id' => 1, 'target' => $post]);
+        $slug->shouldReceive('findBy')->andReturn((object) ['target_id' => $post->id, 'target' => $post]);
         $this->app->instance(SlugInterface::class, $slug);
 
         $this->app->make(BlogController::class)->reader('gioi-thieu');

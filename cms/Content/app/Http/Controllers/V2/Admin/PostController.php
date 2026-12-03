@@ -107,6 +107,10 @@ class PostController extends AdminController
      */
     public function search()
     {
+        if (!user()?->can('viewAny', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $data = $this->model->get([
             'select' => [
                 'name', 'id', 'type',

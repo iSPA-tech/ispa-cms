@@ -56,7 +56,7 @@
             </template>
             <template v-else-if="col.key === 'text'">
                 <div
-                    v-for="(lang, ind) in (languages?.data || []).filter((e) => e.for_adm === true)"
+                    v-for="(lang, ind) in platformLanguages"
                     :key="ind"
                     :class="[ind === 0 ? 'mt-0' : 'mt-2']"
                     class="flex items-start space-x-2"
@@ -192,6 +192,13 @@ const columns = [
     },
 ]
 
+const platform = inject('platform', computed(() => 'for_adm'))
+/** Languages switched on for the platform of the current tab. */
+const platformLanguages = computed(() => {
+    const val = languages.value
+    const list = Array.isArray(val) ? val : Array.isArray(val?.data) ? val.data : []
+    return list.filter((e) => e[platform.value] === true)
+})
 const nameHandle = inject('nameHandle')
 const openForm = inject('openForm')
 const tableChange = inject('tableChange')

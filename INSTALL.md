@@ -13,7 +13,9 @@ layout (the Core, Content and Widget modules). Other modules are installed for f
 
 Installing a module online does not need Node.js: the module is installed and runs. Most hub modules (all but
 Account and SocialAuth) also bring their own admin screens, and those have to be built into the admin. When the server
-has no Node.js, the install still succeeds and shows the warning `MODULE_ADMIN_BUILD_NOT_DEPLOYED` ("the admin
+has Node.js 20 and pnpm, the install rebuilds the admin by itself (it runs `pnpm install` first when the packages are
+missing); the user PHP runs as must be able to write `node_modules`, `admin/node_modules` and `public/iPanel`. When the
+server has no Node.js, the install still succeeds and shows the warning `MODULE_ADMIN_BUILD_NOT_DEPLOYED` ("the admin
 screens cannot be rebuilt on this site"); the module's admin screens appear after a rebuild, in one of two ways:
 
 - install Node.js 20 and pnpm on the server, then run `./ispa build --admin`; or

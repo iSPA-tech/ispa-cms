@@ -20,6 +20,9 @@ final class CoreIntegrity
         $root = $this->root($base);
         $modified = [];
         foreach ($manifest->checked as $path => $hash) {
+            if (self::regenerated((string) $path)) {
+                continue;
+            }
             $file = $root.'/'.$path;
             if (! is_file($file) || is_link($file) || hash_file('sha256', $file) !== $hash) {
                 $modified[] = $path;
@@ -28,6 +31,21 @@ final class CoreIntegrity
         sort($modified, SORT_STRING);
 
         return $modified;
+    }
+
+    /**
+     * Files every site writes again from its own translations table (`cms:translation-generate`: `lang/*`, each
+     * module's `lang/*` and `database/seeders/sql/translate.php`), for example right after a Core update on a deployed
+     * site. A difference there is the site's own translations, never a change to iSPA CMS, so it is not reported as a
+     * modified core file; an update still replaces these files and the site writes them again afterwards.
+     */
+    public static function regenerated(string $path): bool
+    {
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+
+        return str_starts_with($path, 'lang/')
+            || preg_match('#^cms/[^/]+/lang/#', $path) === 1
+            || preg_match('#^cms/[^/]+/database/seeders/sql/translate\.php$#', $path) === 1;
     }
 
     /**

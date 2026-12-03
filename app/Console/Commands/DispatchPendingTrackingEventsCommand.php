@@ -22,6 +22,20 @@ class DispatchPendingTrackingEventsCommand extends Command
 
     protected $description = 'Redispatch committed pending tracking receipts in bounded batches';
 
+    /**
+     * Whether a run could do anything: every receipt it touches is pending. The scheduler checks this in its own
+     * process, so a site without pending receipts starts no extra PHP process each minute. A failed check counts
+     * as work, so the command still runs (and reports the error) as before.
+     */
+    public static function hasWork(): bool
+    {
+        try {
+            return TrackingEventReceipt::query()->where('status', TrackingEventReceipt::STATUS_PENDING)->exists();
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
     public function handle(): int
     {
         $batch = max(1, min(

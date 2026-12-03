@@ -6,33 +6,31 @@
 -->
 
 <template>
-    <div class="w-full">
-        <div
-            v-if="rule('emailTemplate.create')"
-            class="shrink-0 font-bold text-gray-700 flex items-center pb-4"
-        >
-            <div class="flex-1"></div>
-            <div>
-                <a-button :loading="btnState" class="btn-success" @click="openForm">
-                    <span><i-icon class="size-4" icon="plus-thick" /></span>
-                    <span>{{ $t('nav.b.create') }}</span>
-                </a-button>
-            </div>
-        </div>
-    </div>
+    <!-- E-mail wording lives in the e-mail template screen; this tab only points there. -->
+    <i-box>
+        <a-result :sub-title="$t('text.translate.email_moved')" status="info" class="px-0!">
+            <template #extra>
+                <i-button
+                    v-if="rule('email_template.viewAny')"
+                    :to="{ name: 'setting-email-templates' }"
+                    as="router-link"
+                    variant="primary"
+                >
+                    <template #icon>
+                        <i-icon class="size-3.5" icon="email-outline" />
+                    </template>
+                    <span>{{ $t('nav.a.email_templates') }}</span>
+                </i-button>
+            </template>
+        </a-result>
+    </i-box>
 </template>
 
 <script setup>
-import { defineComponent, ref } from 'vue'
+import { defineComponent } from 'vue'
 import { rule } from '@/mixins'
 
 defineComponent({
     name: 'TranslateEmail',
 })
-
-const btnState = ref(false)
-const modalState = ref(false)
-const openForm = () => {
-    modalState.value = true
-}
 </script>

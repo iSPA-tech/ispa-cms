@@ -38,7 +38,6 @@ import FieldLogic from '@/components/field-logic.vue'
 import FieldSelect from '@/components/fields/field-select.vue'
 import FieldBoolean from '@/components/fields/field-boolean.vue'
 import FieldText from '@/components/fields/field-text.vue'
-import FolderNode from '@/components/folder-node.vue'
 import QuickReport from '@/components/quick-report.vue'
 import IStatTile from '@/components/common/i-stat-tile.vue'
 import IStatStrip from '@/components/common/i-stat-strip.vue'
@@ -126,7 +125,6 @@ app.component('FieldLogic', FieldLogic)
 app.component('FieldSelect', FieldSelect)
 app.component('FieldText', FieldText)
 app.component('FieldBoolean', FieldBoolean)
-app.component('FolderNode', FolderNode)
 app.component('QuickReport', QuickReport)
 app.component('IConfigIcons', IConfigIcons)
 app.component('i-icon', IIcon)

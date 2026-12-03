@@ -171,11 +171,28 @@ final class RuntimeModules
     /**
      * Whether $name may never be a runtime module: Core and Game* modules ship only with a release.
      *
-     * One rule for the package builder, the site installer (through validate()) and the hub publisher.
+     * The site rule: the installer (through validate()), the boot loader and runtime precedence refuse these names.
+     * The package builder refuses only Core ({@see self::isCoreName()}); the hub publisher accepts a Game* package
+     * only for a private module ({@see self::isGameName()}) and the hub catalog never offers one to a site.
      */
     public static function isForbiddenName(string $name): bool
     {
         return preg_match(self::FORBIDDEN_NAME_PATTERN, $name) === 1;
+    }
+
+    /** Whether $name is Core (any case): never packaged, published as a module or installed at runtime. */
+    public static function isCoreName(string $name): bool
+    {
+        return strcasecmp($name, 'core') === 0;
+    }
+
+    /**
+     * Whether $name is a Game* module (any case): it may be packaged and kept on the hub as a private release, but a
+     * site never installs it at runtime ({@see self::isForbiddenName()}).
+     */
+    public static function isGameName(string $name): bool
+    {
+        return self::isForbiddenName($name) && ! self::isCoreName($name);
     }
 
     /**

@@ -1,0 +1,1 @@
+import{jc as e}from"./config-CIRxr2fL.js";var t=e(Object.getPrototypeOf,Object);export{t};

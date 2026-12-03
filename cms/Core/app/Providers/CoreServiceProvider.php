@@ -410,7 +410,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
             }
             $schedule->command(\Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::NAME)
                 ->everyMinute()->name(\Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::NAME)
-                ->withoutOverlapping(\Cms\Core\Services\Modules\Install\InstallRunDispatcher::lockMinutes())->runInBackground();
+                ->withoutOverlapping(\Cms\Core\Services\Modules\Install\InstallRunDispatcher::lockMinutes())->runInBackground()
+                ->when(static fn (): bool => \Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::hasWork());
         });
     }
 

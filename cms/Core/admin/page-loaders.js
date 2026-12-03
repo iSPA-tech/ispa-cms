@@ -24,10 +24,6 @@ export const LanguageProvinceUpdate = () =>
     import('./pages/language/province_update.vue').then((m) => m.default)
 export const LanguageTranslate = () =>
     import('./pages/language/translate.vue').then((m) => m.default)
-export const LanguageTranslateWeb = () =>
-    import('./pages/language/translate-web.vue').then((m) => m.default)
-export const LanguageTranslateApp = () =>
-    import('./pages/language/translate-app.vue').then((m) => m.default)
 export const LanguageTranslateAdmin = () =>
     import('./pages/language/translate-admin.vue').then((m) => m.default)
 export const LanguageTranslateEmail = () =>

@@ -340,12 +340,12 @@ test('the runner checks for an unfinished install only while it holds its lock, 
 });
 
 /** Backup gate whose ensure() returns a stored backup row, or throws when told to. */
-function crrGate(bool $fail = false): BackupGate
+function crrGate(bool $fail = false, string $code = 'BACKUP_DUMP_FAILED'): BackupGate
 {
-    return new class($fail) extends BackupGate {
+    return new class($fail, $code) extends BackupGate {
         public int $calls = 0;
 
-        public function __construct(private bool $fail)
+        public function __construct(private bool $fail, private string $code)
         {
         }
 
@@ -353,7 +353,7 @@ function crrGate(bool $fail = false): BackupGate
         {
             $this->calls++;
             if ($this->fail) {
-                throw new BackupRequiredException('BACKUP_DUMP_FAILED');
+                throw new BackupRequiredException($this->code);
             }
 
             return Backup::query()->create(['reason' => $reason, 'status' => Backup::STATUS_SUCCEEDED, 'db_driver' => 'sqlite', 'db_name' => 'x', 'format' => 'sqlite.gz', 'started_by' => $userId]);
@@ -393,8 +393,39 @@ test('a failed web-side backup fails the task and removes the request', function
     expect($this->requests->prepareBackup(crrGate(true)))->toBe('failed')
         ->and($task->refresh()->status)->toBe('failed')
         ->and($task->message_params['code'] ?? null)->toBe('CORE_BACKUP_FAILED')
+        ->and($task->message)->toBe('text.modules.core_update.result.CORE_BACKUP_FAILED')
         ->and(is_file($this->requestFile))->toBeFalse();
     expect($this->runner->tick())->toBe('idle')->and($this->upgrader->runs)->toBe([]);
+});
+
+test('a web-side backup without disk space says so', function () {
+    $task = $this->requests->create('upgrade', '2026.12.0', 7);
+
+    expect($this->requests->prepareBackup(crrGate(true, 'BACKUP_NO_SPACE')))->toBe('failed')
+        ->and($task->refresh()->message_params['code'] ?? null)->toBe('CORE_BACKUP_NO_SPACE')
+        ->and($task->message)->toBe('text.modules.core_update.result.CORE_BACKUP_NO_SPACE');
+});
+
+test('a backup folder the web user cannot write fails the task before any backup, with its own message', function () {
+    if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+        $this->markTestSkipped('root can write any folder');
+    }
+    $locked = $this->base.'/locked-backups';
+    mkdir($locked, 0500);
+    config(['core.backup.staging_path' => $locked.'/staging', 'core.backup.local_root' => $locked.'/local']);
+    $task = $this->requests->create('upgrade', '2026.12.0', 7);
+    $gate = crrGate();
+
+    try {
+        expect($this->requests->prepareBackup($gate))->toBe('failed');
+    } finally {
+        chmod($locked, 0700);
+    }
+    expect($gate->calls)->toBe(0)
+        ->and($task->refresh()->status)->toBe('failed')
+        ->and($task->message_params['code'] ?? null)->toBe('CORE_BACKUP_NOT_WRITABLE')
+        ->and($task->message)->toBe('text.modules.core_update.result.CORE_BACKUP_NOT_WRITABLE')
+        ->and(is_file($this->requestFile))->toBeFalse();
 });
 
 test('after the wait the runner takes its own backup', function () {

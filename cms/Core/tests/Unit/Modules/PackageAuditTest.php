@@ -85,7 +85,6 @@ function pauRefusals(): array
     return [
         'invalid name' => [[], [], 'demo-x', null, PackageBuildException::NOT_FOUND],
         'Core' => [[], [], 'Core', null, PackageBuildException::FORBIDDEN_MODULE],
-        'Game*' => [[], [], 'GameRun', null, PackageBuildException::FORBIDDEN_MODULE],
         'module.json not an object' => [[], [], 'Demo', static fn (string $root) => file_put_contents($root . '/mods/Demo/module.json', '[1]'), PackageBuildException::LINT],
         'name mismatch' => [['name' => 'Other'], [], 'Demo', null, PackageBuildException::LINT],
         'lint error' => [['bogus_field' => 1], [], 'Demo', null, PackageBuildException::LINT],
@@ -173,11 +172,11 @@ it('audits an extracted package: nothing skipped, a built frontend-build accepte
     }
 });
 
-it('refuses Core and Game* names in an extracted package and checks sizes and the unpacked total', function () {
-    foreach (['Core', 'GameRun'] as $name) {
+it('refuses Core but not Game* names in an extracted package and checks sizes and the unpacked total', function () {
+    foreach (['Core' => PackageBuildException::FORBIDDEN_MODULE, 'GameRun' => null] as $name => $code) {
         $root = pauFixture([], [], $name);
         try {
-            expect(pauCode(fn () => (new PackageAudit())->extracted($root . '/mods/' . $name, $root . '/composer.lock', $root . '/mods')))->toBe(PackageBuildException::FORBIDDEN_MODULE);
+            expect(pauCode(fn () => (new PackageAudit())->extracted($root . '/mods/' . $name, $root . '/composer.lock', $root . '/mods')))->toBe($code);
         } finally {
             pauRemove($root);
         }

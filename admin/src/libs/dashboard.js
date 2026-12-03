@@ -17,3 +17,17 @@ export const getDashboardSummary = async (params = {}) => {
         return res?.data?.data || res?.data || {}
     })
 }
+
+/**
+ * Unread contact-form messages for the dashboard card: `{ handed_over, count, items, can_import }`.
+ */
+export const getContactsUnread = async () => {
+    return await ajax.get('dashboard/contacts-unread', { silent: true }).then((res) => res?.data?.data || {})
+}
+
+/**
+ * Move the contact messages without a Webmail copy into Webmail; resolves to the refreshed card.
+ */
+export const importContactsUnread = async () => {
+    return await ajax.post('dashboard/contacts-unread/import', {}, { silent: true }).then((res) => res?.data?.data || {})
+}

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Content\Interfaces\ContentInterface;
 use App\Repositories\Interfaces\ProvinceInterface;
+use Cms\Core\Http\Requests\Province\StoreProvinceRequest;
 use Cms\Core\Http\Requests\Province\UpdateProvinceRequest;
 
 class ProvinceController extends AdminController
@@ -61,13 +62,9 @@ class ProvinceController extends AdminController
      * @author malayvuong
      *
      */
-    public function destroy(int $id): mixed
+    public function destroy(string $uuid): mixed
     {
-        if ($id < 1) {
-            return ires()->error()->message(__('mgs.id.404'));
-        }
-
-        $model = $this->model->find($id, ['id']);
+        $model = $this->model->findBy(['uuid' => $uuid], ['id', 'uuid']);
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));
@@ -104,12 +101,37 @@ class ProvinceController extends AdminController
      *
      * @since  1.0.0
      */
-    public function getFolderTree(int $id): mixed
+    public function getFolderTree(string $uuid): mixed
     {
+        $keywords = trim((string) request('keywords', ''));
+        if ($keywords !== '') {
+            // Search every level by name; the parent name tells same-named wards apart.
+            $matches = $this->model->model()->newQuery()
+                ->select(['id', 'uuid', 'name', 'parent_id', 'type'])
+                ->where('name', 'like', '%' . addcslashes($keywords, '%_\\') . '%')
+                ->with('parent:id,uuid,name')
+                ->withCount('children')
+                ->orderBy('type')
+                ->orderBy('name')
+                ->limit(50)
+                ->get();
+
+            return ires()->data($matches);
+        }
+
+        $parentId = null;
+        if ($uuid !== '0') {
+            $parent = $this->model->findBy(['uuid' => $uuid], ['id']);
+            if (!$parent) {
+                return ires()->error()->message(__('mgs.model.404'));
+            }
+            $parentId = (int) $parent->id;
+        }
+
         $model = $this->model->get([
-            'select' => ['id', 'name', 'parent_id', 'uid', 'type'],
+            'select' => ['id', 'uuid', 'name', 'parent_id', 'type'],
             'where' => [
-                'parent_id' => ($id > 0 ? $id : null),
+                'parent_id' => $parentId,
             ],
             'order' => [
                 'name' => 'asc',
@@ -219,12 +241,8 @@ class ProvinceController extends AdminController
      *
      * @return mixed $res
      */
-    public function edit(string $id): mixed
+    public function edit(string $uuid): mixed
     {
-        if (!$id) {
-            return ires()->error()->message('ID not found');
-        }
-
         $relations = ['parent'];
         if ($this->content !== null) {
             $relations['contents'] = function ($q): void {
@@ -235,14 +253,14 @@ class ProvinceController extends AdminController
             };
         }
 
-        $province = $this->model->findBy(['id' => $id], ['*'], $relations);
+        $province = $this->model->findBy(['uuid' => $uuid], ['*'], $relations);
 
         if (!$province) {
-            return ires()->error()->message('Province not found');
+            return ires()->error()->message(__('mgs.model.404'));
         }
 
         if (!request()->user()->can('update', $province)) {
-            return ires()->error()->message('No Permission');
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         return ires()->data($province);
@@ -308,7 +326,7 @@ class ProvinceController extends AdminController
      *
      * @since 1.0.0 - 2022-01-23, 2:48
      */
-    public function store(StoreProvinceReques $request): mixed
+    public function store(StoreProvinceRequest $request): mixed
     {
         $model = $this->fill();
 
@@ -347,10 +365,11 @@ class ProvinceController extends AdminController
             $model = $this->model->model();
         }
 
-        $model->fill(request()->only($model->getFillable()));
+        // uuid is set once on create and never taken from the request.
+        $model->fill(request()->only(array_diff($model->getFillable(), ['uuid'])));
 
         if (!$model->id || $model->id < 1) {
-            /** Set uuid string */
+            $model->uuid = (string) Str::uuid();
             $model->uid = $this->model->checkUnique('uid', Str::random(10));
         }
 
@@ -376,7 +395,7 @@ class ProvinceController extends AdminController
 
         if ($model && $model->id > 0) {
             //  Save content
-            foreach (request('contents') as $content) {
+            foreach ((array) request('contents', []) as $content) {
                 if (isset($content['name'], $content['content'][0]['value'])) {
                     if (isset($content['id']) && $content['id'] > 0) {
                         $save = $this->content->find($content['id']);
@@ -394,7 +413,7 @@ class ProvinceController extends AdminController
                     }
                     $save->fresh();
                     //  Save Audio
-                    if (count($content['audios']) > 0) {
+                    if (!empty($content['audios']) && is_array($content['audios'])) {
                         $this->upload->reset()->model()->whereIn('id', collect($content['audios'])->pluck('id'))->update(['target_id' => $save->id]);
                     }
                     //  Save image
@@ -413,13 +432,9 @@ class ProvinceController extends AdminController
      *
      * @since 1.0.0 - 2022-01-23, 9:59
      */
-    public function update(int $id, UpdateProvinceRequest $request): mixed
+    public function update(string $uuid, UpdateProvinceRequest $request): mixed
     {
-        if ($id < 1) {
-            return ires()->error()->message(__('mgs.id.404'));
-        }
-
-        $model = $this->model->find($id);
+        $model = $this->model->findBy(['uuid' => $uuid]);
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));

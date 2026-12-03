@@ -15,7 +15,7 @@ use ZipArchive;
 /**
  * Builds a deterministic module package zip and its unsigned release manifest (format 1).
  *
- * Refuses modules that cannot be installed at runtime: failed manifest lint, no version, Core / Game* modules, a Vite
+ * Refuses modules that cannot be installed at runtime: failed manifest lint, no version, Core (Game* is packaged for private hub releases only), a Vite
  * build config, composer dependencies the root composer.lock does not provide, unsafe composer autoload, symlinks,
  * oversized trees and admin code importing packages the admin shell does not provide. Those refusal checks live in
  * {@see PackageAudit}, the one rule set the hub also runs on extracted packages; build and check call

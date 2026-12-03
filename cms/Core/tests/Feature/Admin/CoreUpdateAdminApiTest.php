@@ -142,7 +142,9 @@ test('GET reports installed, latest, preflight and can_update', function () {
         ->assertJsonPath('data.preflight.ok', true)
         ->assertJsonPath('data.preflight.issues', [])
         ->assertJsonPath('data.running', null)
-        ->assertJsonPath('data.command', './ispa upgrade')
+        // A command that works when pasted: the site folder, the code owner and `php ispa` (the file may not be executable).
+        ->assertJsonPath('data.command', fn (string $command): bool => str_starts_with($command, "cd '" . $this->base . "' && ") && str_ends_with($command, 'php ispa upgrade'))
+        ->assertJsonPath('data.can_repair', false)
         ->assertJsonPath('data.managed', false);
 
     expect($this->preflight->calls[0])->toBe(['2026.12.0', true]);
@@ -249,7 +251,8 @@ test('GET offers the overwrite and its command only when changed core files are 
     $this->getJson($this->url)->assertOk()
         ->assertJsonPath('data.can_update', false)
         ->assertJsonPath('data.can_overwrite', true)
-        ->assertJsonPath('data.command', './ispa upgrade --overwrite-modified')
+        ->assertJsonPath('data.can_repair', false)
+        ->assertJsonPath('data.command', fn (string $command): bool => str_ends_with($command, 'php ispa upgrade --overwrite-modified'))
         ->assertJsonPath('data.preflight.issues.0.files', ['app/Providers/RouteServiceProvider.php']);
 
     $this->preflight->blocking = [$modified, ['code' => 'CORE_DISK', 'message' => 'Full.', 'details' => []]];
@@ -258,11 +261,30 @@ test('GET offers the overwrite and its command only when changed core files are 
     $this->preflight->blocking = [['code' => 'CORE_CUSTOM_DEPS', 'message' => 'Own deps.', 'details' => []]];
     $this->getJson($this->url)->assertOk()
         ->assertJsonPath('data.can_overwrite', false)
-        ->assertJsonPath('data.command', './ispa upgrade');
+        ->assertJsonPath('data.command', fn (string $command): bool => str_ends_with($command, 'php ispa upgrade'));
 
+    // Already on the newest version: no overwrite-and-update, but the original files can be restored with a button.
     $this->preflight->blocking = [$modified];
     Cache::put(CoreUpdateChecker::CACHE_KEY, ['version' => '2026.11.0', 'notes_url' => null], 3600);
-    $this->getJson($this->url)->assertOk()->assertJsonPath('data.can_overwrite', false);
+    $this->getJson($this->url)->assertOk()->assertJsonPath('data.can_overwrite', false)->assertJsonPath('data.can_repair', true);
+
+    $this->preflight->blocking = [$modified, ['code' => 'CORE_DISK', 'message' => 'Full.', 'details' => []]];
+    $this->getJson($this->url)->assertOk()->assertJsonPath('data.can_repair', false);
+});
+
+test('POST the installed version restores the original files only with the overwrite confirmed', function () {
+    Sanctum::actingAs(cuUser('cu-web-rp1@test.local', true));
+    $this->preflight->blocking = [['code' => 'CORE_MODIFIED', 'message' => 'Changed.', 'details' => ['files' => ['cms/Widget/app/X.php']]]];
+
+    $this->postJson($this->url, ['version' => '2026.11.0', 'confirm_backup' => true])
+        ->assertStatus(422)->assertJsonPath('error_code', 'CORE_NOT_NEWER');
+    $this->postJson($this->url, ['version' => '2026.10.9', 'confirm_backup' => true, 'overwrite_modified' => true])
+        ->assertStatus(422)->assertJsonPath('error_code', 'CORE_NOT_NEWER');
+    expect(is_file($this->requestFile))->toBeFalse();
+
+    $this->postJson($this->url, ['version' => '2026.11.0', 'confirm_backup' => true, 'overwrite_modified' => true])->assertStatus(202);
+    $request = json_decode((string) file_get_contents($this->requestFile), true);
+    expect($request['version'] ?? null)->toBe('2026.11.0')->and($request['overwrite_modified'] ?? null)->toBeTrue();
 });
 
 test('POST with overwrite_modified starts over changed core files and records them in the audit log', function () {

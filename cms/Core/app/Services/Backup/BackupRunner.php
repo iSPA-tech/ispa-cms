@@ -117,6 +117,9 @@ class BackupRunner
                 ($this->guard ?? new FreeSpaceGuard())->ensure($connection);
                 $dump = ($this->dumpers ?? new DumperFactory())->make($connection)->dump($connection, $staging);
             } catch (Throwable $e) {
+                // The reason goes to the log only (the dumpers redact the password); the backup row keeps the code.
+                logger()->warning('Backup dump failed.', ['backup' => $backup->uuid, 'reason' => mb_substr($e->getMessage(), 0, 300)]);
+
                 return $this->fail($backup, $task, self::codeOf($e, 'BACKUP_DUMP_FAILED'));
             }
 

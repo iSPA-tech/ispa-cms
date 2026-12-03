@@ -125,6 +125,45 @@ test('build --admin builds only the admin and a later --site keeps admin true in
     expect($marker['site'])->toBeTrue()->and($marker['admin'])->toBeTrue();
 });
 
+test('build installs the node packages first where Vite is missing, and nowhere else', function () {
+    // The module install job runs `cms:build --admin` on sites that never ran `pnpm install` ("vite: not found").
+    $admin = realpath($this->site.'/admin');
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+
+    $installs = $this->runner->ran('install');
+    expect($installs)->toHaveCount(1)
+        ->and($installs[0]['cmd'])->toBe(['pnpm', 'install', '--frozen-lockfile'])
+        ->and($installs[0]['cwd'])->toBe($admin)
+        ->and($installs[0]['env'])->toBe(['CI' => 'true', 'NODE_ENV' => false]);
+    $commands = array_map(fn ($run) => implode(' ', $run['cmd']), $this->runner->runs);
+    expect(array_search('pnpm install --frozen-lockfile', $commands, true))
+        ->toBeLessThan(array_search('pnpm --dir '.$admin.' build', $commands, true));
+
+    // site and admin: the site folder first
+    $this->runner->runs = [];
+    $this->artisan('cms:build')->assertExitCode(0);
+    expect(array_column($this->runner->ran('install'), 'cwd'))->toBe([$this->site, $admin]);
+
+    // Vite present in both folders: no install
+    foreach ([$this->site, $admin] as $dir) {
+        File::ensureDirectoryExists($dir.'/node_modules/.bin');
+        File::put($dir.'/node_modules/.bin/vite', '');
+    }
+    $this->runner->runs = [];
+    $this->artisan('cms:build')->assertExitCode(0);
+    expect($this->runner->ran('install'))->toBeEmpty()->and($this->runner->ran('build'))->toHaveCount(2);
+});
+
+test('a failed package install stops the build: exit 1, the fix, nothing built, no marker', function () {
+    $this->runner->codes = ['install' => 1];
+
+    $this->artisan('cms:build', ['--admin' => true])
+        ->expectsOutputToContain('Installing the admin node packages failed')
+        ->assertExitCode(1);
+
+    expect($this->runner->ran('build'))->toBeEmpty()->and(file_exists($this->marker))->toBeFalse();
+});
+
 test('build fails cleanly without pnpm or on a build error: exit 1, the fix, no marker, config.js untouched', function () {
     File::ensureDirectoryExists($this->tmp.'/public/iPanel');
     File::put($this->tmp.'/public/iPanel/config.js', 'RELEASED');

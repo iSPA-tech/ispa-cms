@@ -262,5 +262,18 @@ test('Core and Game* names are refused even when the release ships no module of 
 })->with(['Core', 'GameProbe', 'GAMEProbe', 'Gameplay']);
 
 test('ordinary names are not forbidden', function (string $name): void {
-    expect(RuntimeModules::isForbiddenName($name))->toBeFalse();
+    expect(RuntimeModules::isForbiddenName($name))->toBeFalse()
+        ->and(RuntimeModules::isCoreName($name))->toBeFalse()
+        ->and(RuntimeModules::isGameName($name))->toBeFalse();
 })->with(['Journal', 'Widget', 'Corelink', 'Gamma', 'Ecommerce']);
+
+test('Core and Game* names are told apart for packaging and the hub, while both stay forbidden at runtime', function (): void {
+    expect(RuntimeModules::isCoreName('Core'))->toBeTrue()
+        ->and(RuntimeModules::isCoreName('CORE'))->toBeTrue()
+        ->and(RuntimeModules::isGameName('Core'))->toBeFalse()
+        ->and(RuntimeModules::isGameName('GameProbe'))->toBeTrue()
+        ->and(RuntimeModules::isGameName('GAMEProbe'))->toBeTrue()
+        ->and(RuntimeModules::isCoreName('GameProbe'))->toBeFalse()
+        ->and(RuntimeModules::isForbiddenName('GameProbe'))->toBeTrue()
+        ->and(RuntimeModules::isForbiddenName('Core'))->toBeTrue();
+});

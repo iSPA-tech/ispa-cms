@@ -312,7 +312,7 @@ test('a deploy-origin release upgrades in place and site files stay byte-identic
         ->and($manifest->upgradedFrom)->toBe('2026.11.05')
         ->and($manifest->replaced)->toBe([])
         ->and($manifest->composerLockSha256)->toBe(hash_file('sha256', $this->release.'/composer.lock'))
-        ->and(array_keys($manifest->checked))->toBe(['app/New.php', 'app/X.php', 'cms/Content/module.json', 'cms/Core/app/Added.php', 'cms/Core/module.json'])
+        ->and(array_keys($manifest->checked))->toBe(['app/New.php', 'app/X.php', 'cms/Core/app/Added.php', 'cms/Core/module.json'])
         ->and((new CoreIntegrity())->modified($manifest, $this->release))->toBe([])
         // vendor/ belongs to the deploy: never composer here, caches rebuilt for the release.
         ->and(implode("\n", $runner->commands))->not->toContain('install')

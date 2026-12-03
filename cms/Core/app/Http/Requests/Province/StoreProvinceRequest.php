@@ -49,6 +49,19 @@ class StoreProvinceRequest extends FormRequest
             'type' => 'numeric|nullable|max:127',
             'priority' => 'numeric|nullable|max:127',
             'status' => 'required|exists:enumerates,enum_key',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'parent_id' => 'nullable|integer|exists:provinces,id',
+            'config' => 'nullable|array',
+            'config.timeZone' => 'nullable|string|timezone:all',
+            'config.url' => 'nullable|string|max:255',
+            'config.flag' => 'nullable|string|max:255',
+            'config.zipCode' => 'nullable|string|max:20',
+            'config.phoneCode' => ['nullable', 'string', 'max:10', 'regex:/^\\+?[0-9 ]{1,9}$/'],
+            'config.areaCode' => 'nullable|string|max:10',
+            'config.administrative' => 'nullable|string|max:100',
+            'config.webDefault' => 'nullable|boolean',
+            'config.webShow' => 'nullable|boolean',
         ];
     }
 }

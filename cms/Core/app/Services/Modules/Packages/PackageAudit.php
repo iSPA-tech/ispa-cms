@@ -22,7 +22,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * extracted with SafeExtractor ({@see self::extracted()}), so both sides refuse the same packages for the same reasons.
  * The audit only reads files (manifest lint runs `cms:manifest-lint` over a temp folder of symlinks); it never executes
  * module code. Checks, in order (the first failure is thrown as a {@see PackageBuildException}):
- *  - valid module name; Core and Game* names are forbidden (FORBIDDEN_MODULE);
+ *  - valid module name; Core is forbidden (FORBIDDEN_MODULE); Game* is packaged for private hub releases only;
  *  - module.json is a JSON object whose name matches the folder (LINT); `distribution: deploy` (DEPLOY_ONLY);
  *    an `open` module requiring a non-open one (EDITION); `cms:manifest-lint` errors (LINT); a release version (VERSION);
  *  - the file tree: no symlinks (SYMLINK), no `vite.config.*` (VITE_CONFIG), no `frontend-build/` in a source tree
@@ -175,8 +175,9 @@ final class PackageAudit
         if (preg_match(ReleaseManifest::NAME_PATTERN, $module) !== 1) {
             throw new PackageBuildException(PackageBuildException::NOT_FOUND, 'Not a valid module name: ' . $module);
         }
-        if (RuntimeModules::isForbiddenName($module)) {
-            throw new PackageBuildException(PackageBuildException::FORBIDDEN_MODULE, 'Module ' . $module . ' cannot be packaged: Core and Game* modules are not installable at runtime.');
+        // Game* modules are packaged for private hub releases; sites still never install them.
+        if (RuntimeModules::isCoreName($module)) {
+            throw new PackageBuildException(PackageBuildException::FORBIDDEN_MODULE, 'Module ' . $module . ' cannot be packaged: Core is not a module package.');
         }
         $dir = $root . '/' . $module;
         if (!is_dir($dir) || !is_file($dir . '/module.json')) {

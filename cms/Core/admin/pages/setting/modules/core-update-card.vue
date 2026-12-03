@@ -231,6 +231,16 @@
                         </i-button>
                     </div>
                     <!--
+                        Already on the newest version with changed core files: put the original files of this version back
+                        from here (the runner reinstalls the installed version over them) instead of a server command.
+                    -->
+                    <div v-else-if="state.info.can_repair" class="space-y-2 text-sm" data-testid="core-update-repair">
+                        <p class="m-0">{{ $t('text.modules.core_update.repair.help', { version: state.info.installed }) }}</p>
+                        <i-button variant="primary" size="sm" data-testid="core-update-repair-open" @click="openConfirm('repair')">
+                            {{ $t('text.modules.core_update.action.repair') }}
+                        </i-button>
+                    </div>
+                    <!--
                         Simple hosting: give the site folder to the web server user once and updates run on their own (no
                         cron). One command, ready to copy, then "Check again".
                     -->
@@ -296,7 +306,7 @@
         <a-drawer
             :open="confirm.open"
             width="min(480px, 100vw)"
-            :title="$t('text.modules.core_update.confirm.title', { version: state.info.latest })"
+            :title="confirm.repair ? $t('text.modules.core_update.confirm.repair_title', { version: state.info.installed }) : $t('text.modules.core_update.confirm.title', { version: state.info.latest })"
             @close="closeConfirm"
         >
             <form class="space-y-4" data-testid="core-update-form" novalidate @submit.prevent="submit">
@@ -309,7 +319,7 @@
                 />
                 <p class="m-0 text-sm">{{ $t('text.modules.core_update.confirm.text') }}</p>
                 <div v-if="confirm.overwrite" class="space-y-2" data-testid="core-update-overwrite-files">
-                    <p class="m-0 text-sm">{{ $t('text.modules.core_update.confirm.overwrite_text') }}</p>
+                    <p class="m-0 text-sm">{{ $t(confirm.repair ? 'text.modules.core_update.confirm.repair_text' : 'text.modules.core_update.confirm.overwrite_text', { version: state.info.installed }) }}</p>
                     <ul class="m-0 list-disc space-y-1 pl-5 text-xs">
                         <li v-for="file in modifiedFiles" :key="file" class="break-all">{{ file }}</li>
                     </ul>
@@ -334,7 +344,7 @@
                         :loading="confirm.loading"
                         :disabled="!canSubmit"
                     >
-                        {{ $t(confirm.overwrite ? 'text.modules.core_update.action.update_overwrite' : 'text.modules.core_update.action.update') }}
+                        {{ $t(confirm.repair ? 'text.modules.core_update.action.repair' : confirm.overwrite ? 'text.modules.core_update.action.update_overwrite' : 'text.modules.core_update.action.update') }}
                     </i-button>
                 </div>
             </form>
@@ -426,19 +436,23 @@ const ISSUE_CODES = [
     'CORE_RELEASE_LAYOUT',
     'CORE_MODULE_INSTALL_RUNNING',
     'CORE_CODE_DIR_SHARED',
+    'CORE_BACKUP_NOT_WRITABLE',
 ]
 /** Problems the card itself answers (restore button), so they alone never bring the command hint. */
 const SELF_SERVICE_CODES = ['CORE_UPGRADE_INTERRUPTED']
 /**
  * Problems that hide the command hint whatever else is listed: with no runner the setup block and the AI agent prompt
- * cover the other blockers, a running module install is transient, and a shared code folder makes the command refuse
- * too (the prompt covers it).
+ * cover the other blockers, a running module install is transient, a shared code folder makes the command refuse
+ * too (the prompt covers it), and a backup folder the site cannot write is fixed by its permissions, not the command.
  */
-const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED']
+const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED', 'CORE_BACKUP_NOT_WRITABLE']
 /** Failure codes of a finished task that have their own plain text; anything else gets the generic text. */
 const RESULT_KEYS = {
     CORE_RUNNER_TIMEOUT: 'text.modules.core_update.result.CORE_RUNNER_TIMEOUT',
     CORE_RUNNER_DIED: 'text.modules.core_update.result.CORE_RUNNER_DIED',
+    CORE_BACKUP_FAILED: 'text.modules.core_update.result.CORE_BACKUP_FAILED',
+    CORE_BACKUP_NOT_WRITABLE: 'text.modules.core_update.result.CORE_BACKUP_NOT_WRITABLE',
+    CORE_BACKUP_NO_SPACE: 'text.modules.core_update.result.CORE_BACKUP_NO_SPACE',
 }
 const quiet = { silent: true }
 
@@ -447,10 +461,10 @@ const state = reactive({
     loading: false,
     loaded: false,
     error: '',
-    info: { installed: '', latest: null, managed: false, web_user: null, notes_url: null, can_update: false, can_overwrite: false, preflight: { ok: true, issues: [] }, running: null, command: './ispa upgrade', runner: null, runner_setup: { user: '', line: '', base: '', root_owner: false }, can_restore: false },
+    info: { installed: '', latest: null, managed: false, web_user: null, notes_url: null, can_update: false, can_overwrite: false, can_repair: false, preflight: { ok: true, issues: [] }, running: null, command: 'php ispa upgrade', runner: null, runner_setup: { user: '', line: '', base: '', root_owner: false }, can_restore: false },
 })
 /** The update drawer; `overwrite` when it updates over changed core files (needs its own tick). */
-const confirm = reactive({ open: false, backup: false, overwrite: false, overwriteChecked: false, loading: false, error: '' })
+const confirm = reactive({ open: false, backup: false, overwrite: false, repair: false, overwriteChecked: false, loading: false, error: '' })
 const restore = reactive({ open: false, checked: false, loading: false, error: '' })
 /** Outcome of the last task followed on this page. */
 const result = reactive({ ok: false, text: '' })
@@ -481,6 +495,9 @@ const waiting = computed(() => running.value?.status === 'queued')
 const setupLine = computed(() => String(state.info.runner_setup?.line || ''))
 const showCommandHint = computed(
     () =>
+        // A button does it from here (update and overwrite, or restore the original files): no command to paste.
+        !state.info.can_overwrite &&
+        !state.info.can_repair &&
         !issues.value.some((issue) => HIDE_HINT_CODES.includes(issue.code)) &&
         issues.value.some((issue) => !SELF_SERVICE_CODES.includes(issue.code)),
 )
@@ -654,9 +671,13 @@ const showOutcome = async () => {
         if (task.status === 'succeeded') {
             const restored = !!task.result?.restored || kind === 'restore'
             result.ok = true
+            // The installed version reinstalled over changed files (Restore the original files): no version change.
+            const repaired = !restored && !!task.result?.to && task.result?.from === task.result?.to
             result.text = restored
                 ? t('text.modules.core_update.result.restored')
-                : t('text.modules.core_update.result.updated', { version: task.result?.to || state.info.installed })
+                : repaired
+                  ? t('text.modules.core_update.result.repaired', { version: task.result.to })
+                  : t('text.modules.core_update.result.updated', { version: task.result?.to || state.info.installed })
             // The update rebuilt the admin: this page still runs the old build until it reloads.
             if (!restored) startReloadCountdown()
         } else if (task.status === 'failed' && task.message_params?.code === 'CORE_MODULE_NEEDS_UPDATE') {
@@ -716,7 +737,7 @@ const reloadLater = () => {
  */
 const follow = (res, kind) => {
     tracked = { uuid: String(res?.data?.data?.background_task_uuid || ''), kind }
-    state.info = { ...state.info, can_update: false, can_overwrite: false, can_restore: false, running: { uuid: tracked.uuid, progress: 0, status: 'queued' } }
+    state.info = { ...state.info, can_update: false, can_overwrite: false, can_repair: false, can_restore: false, running: { uuid: tracked.uuid, progress: 0, status: 'queued' } }
     schedule()
     load(true)
 }
@@ -746,12 +767,17 @@ const load = async (silent = false, fresh = false) => {
     }
 }
 
-/** Open the update drawer; with `overwrite` it updates over the changed core files it lists. */
+/**
+ * Open the update drawer; with `overwrite` it updates over the changed core files it lists, with 'repair' it puts the
+ * original files of the installed version back over them (same request, the installed version, overwrite confirmed).
+ */
 const openConfirm = (overwrite = false) => {
-    const allowed = overwrite === true ? state.info.can_overwrite : state.info.can_update
+    const repair = overwrite === 'repair'
+    const allowed = repair ? state.info.can_repair : overwrite === true ? state.info.can_overwrite : state.info.can_update
     if (!allowed) return
     clearResult()
-    confirm.overwrite = overwrite === true
+    confirm.repair = repair
+    confirm.overwrite = overwrite === true || repair
     confirm.backup = false
     confirm.overwriteChecked = false
     confirm.error = ''
@@ -768,10 +794,11 @@ const closeConfirm = () => {
  */
 const submit = async () => {
     if (confirm.loading) return
-    if (!canSubmit.value || !state.info.latest) return
+    const version = confirm.repair ? state.info.installed : state.info.latest
+    if (!canSubmit.value || !version) return
     confirm.loading = true
     confirm.error = ''
-    const body = { version: state.info.latest, confirm_backup: true }
+    const body = { version, confirm_backup: true }
     if (confirm.overwrite) body.overwrite_modified = true
     try {
         const res = await ajax.post(ENDPOINT, body, quiet)
@@ -788,7 +815,7 @@ const submit = async () => {
         }
         if (code === 'CORE_PREFLIGHT_FAILED' || code === 'CORE_NO_MANIFEST') {
             const preflight = error?.response?.data?.data?.preflight
-            if (preflight) state.info = { ...state.info, can_update: false, can_overwrite: false, preflight }
+            if (preflight) state.info = { ...state.info, can_update: false, can_overwrite: false, can_repair: false, preflight }
             confirm.open = false
             return
         }

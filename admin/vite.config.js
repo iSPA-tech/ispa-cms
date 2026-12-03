@@ -97,6 +97,10 @@ export default defineConfig({
                 // Every module admin folder (cms/<Module>/admin) of the workspace checkout or the release layout
                 // (discovered, not listed).
                 workspaceModulesPath,
+                // Modules installed from the hub (runtime-modules, or its storage fallback): admin-modules.js globs them.
+                path.resolve(__dirname, '../ispa-cms/runtime-modules'),
+                path.resolve(__dirname, '../runtime-modules'),
+                path.resolve(__dirname, '../storage/app/runtime-modules'),
                 path.dirname(sharedChartStylesPath),
             ],
         },

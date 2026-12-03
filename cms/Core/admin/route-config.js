@@ -22,7 +22,6 @@ import {
     LanguageTranslate,
     LanguageTranslateAdmin,
     LanguageTranslateEmail,
-    LanguageTranslateWeb,
     LanguageUpdate,
     SettingAds,
     SettingAiRuntime,
@@ -185,7 +184,7 @@ export const coreLanguageRouteConfig = {
                     text: 'nav.a.trans-web',
                     path: 'website',
                     name: 'language-translate-web',
-                    load: LanguageTranslateWeb,
+                    load: LanguageTranslateAdmin,
                 },
                 {
                     text: 'nav.a.trans-app',

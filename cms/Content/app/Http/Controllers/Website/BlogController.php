@@ -68,7 +68,8 @@ class BlogController extends Controller
             },
         ]);
 
-        if (!$target || !$target->target) {
+        // Drafts and posts scheduled for later are not public, even by direct URL.
+        if (!$target || !$target->target || !$target->target->newQuery()->whereKey($target->target_id)->publicAt(now())->exists()) {
             abort(404, $slug . ' does not exist');
         }
 
@@ -101,13 +102,8 @@ class BlogController extends Controller
             $this->breadcrumbs[] = ['title' => __('pagination.page') . ' ' . request('page', 1)];
         }
 
-        //  Make cache key
-        $cacheKey = make_key([
-            'type' => Constant::CACHE_KEY_NEWS,
-            Constant::CACHE_KEY_NEWS => 'all-news',
-            'page' => request('page', 1),
-            'limit' => request('limit', 12),
-        ]);
+        //  Make cache key (per language: the query below lists the current language's posts only)
+        $cacheKey = $this->newsCacheKey((int) lang('id', get_lang_id()), request('page', 1), request('limit', 12));
 
         // Todo: make cache Tag here
         $news = cache()->remember($cacheKey, config('setting.cache.blog', 3600), function () use ($cacheKey) {
@@ -147,7 +143,7 @@ class BlogController extends Controller
      * @author malayvuong
      * @since 6.5.1 - 2022-03-1, 17:26
      */
-    public function category(string $slug): Factory|View|Application
+    public function category(string $slug): Factory|View|Application|RedirectResponse
     {
         if (!$slug) {
             abort(404);
@@ -163,7 +159,7 @@ class BlogController extends Controller
         $category = $this->category->getCategoryBySlugWithPosts($slug, $this->freshCache);
 
         if (empty($category)) {
-            abort(404, __('mgs.url.404'));
+            return $this->redirectAfterLanguageSwitch() ?? abort(404, __('mgs.url.404'));
         }
 
         //  Make breadcrumbs
@@ -203,7 +199,7 @@ class BlogController extends Controller
         $this->breadcrumbs[] = ['title' => __('nav.a.posts')];
 
         if (empty($post)) {
-            return $this->redirectToDocument($cate, $slug) ?? abort(404, __('mgs.url.404'));
+            return $this->redirectToDocument($cate, $slug) ?? $this->redirectAfterLanguageSwitch() ?? abort(404, __('mgs.url.404'));
         }
 
         //  Set breadcrumbs
@@ -228,6 +224,40 @@ class BlogController extends Controller
             'cate' => $post->category,
             'breadcrumbs' => $this->breadcrumbs,
         ]);
+    }
+
+    /**
+     * Cache key of the news list. It carries the language: the list holds the current language's posts only, so a key
+     * shared by every language served the first language's list to all of them (demo.ispa.tech, 2026-11-29: the English
+     * news page listed Vietnamese posts whose links answered 404).
+     */
+    protected function newsCacheKey(int $languageId, mixed $page, mixed $limit): string
+    {
+        return make_key([
+            'type' => Constant::CACHE_KEY_NEWS,
+            Constant::CACHE_KEY_NEWS => 'all-news',
+            'lang' => $languageId,
+            'page' => $page,
+            'limit' => $limit,
+        ]);
+    }
+
+    /**
+     * Right after a language switch, `/lang/{locale}` sends the visitor back to the page they were on. A post or
+     * category written only in the other language is then not a broken link: send the visitor to the home page of the
+     * language they chose instead of a 404. Posts carry no link to a translation, so there is no better target.
+     * Null when the request does not follow a language switch (the session's previous URL is not `/lang/{locale}`).
+     */
+    protected function redirectAfterLanguageSwitch(): ?RedirectResponse
+    {
+        $request = request();
+        $previous = $request->hasSession() ? (string) $request->session()->previousUrl() : '';
+        $path = parse_url($previous, PHP_URL_PATH);
+        if (!is_string($path) || preg_match('#^/lang/[^/]+/?$#', $path) !== 1 || !Route::has('home')) {
+            return null;
+        }
+
+        return redirect()->route('home');
     }
 
     /**

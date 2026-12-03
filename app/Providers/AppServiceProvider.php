@@ -110,6 +110,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Shared "waiting for me" registry; module providers add entries in boot().
         $this->app->singleton(AttentionRegistry::class);
+        // One per request: it reads the Webmail hand-over state once.
+        $this->app->scoped(\App\Services\Dashboard\ContactUnreadInbox::class);
 
         // Default no-op binding so any module can safely record achievement
         // events even when the (future) Achievements module is not installed.
@@ -221,6 +223,9 @@ class AppServiceProvider extends ServiceProvider
         // Register import definitions
         $registry = $this->app->make(ImportDefinitionRegistry::class);
         $registry->register('App', 'contacts', ContactImportDefinition::class);
+
+        // Dashboard "Needs attention": unread contact-form messages (legacy inbox), see ContactUnreadInbox.
+        \App\Services\Dashboard\ContactUnreadInbox::register($this->app->make(AttentionRegistry::class));
 
         // Standard Widget Site Layout areas for every project (no-op while cms/Widget is off). After every
         // provider booted, so cms/Widget has rebound the root registrars and a project's opt-out config is set.

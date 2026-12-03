@@ -40,6 +40,20 @@ class ModuleInstallRunPendingCommand extends Command
     protected $description = 'Run one pending module install when installs run through the scheduler instead of a queue worker.';
 
     /**
+     * Whether a run could do anything: expiring, closing and claiming all act on unfinished install rows only. The
+     * scheduler checks this in its own process, so an idle site starts no background PHP process (plus its
+     * `schedule:finish`) each minute. A failed check counts as work, so the command still runs as before.
+     */
+    public static function hasWork(): bool
+    {
+        try {
+            return ModuleInstall::query()->unfinished()->exists();
+        } catch (Throwable) {
+            return true;
+        }
+    }
+
+    /**
      * Claim and run one pending install.
      */
     public function handle(InstallRunDispatcher $runs, ModuleInstaller $installer): int

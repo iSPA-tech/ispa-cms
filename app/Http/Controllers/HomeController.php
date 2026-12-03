@@ -126,6 +126,12 @@ class HomeController extends Controller
             abort(404, __('web.abort.404', ['slug' => $slug]));
         }
 
+        // Draft or not-yet-due Content posts (pages, reader pages) are not public, even by direct URL.
+        $target = $slugDetail->target;
+        if ($target instanceof \Cms\Content\Models\Post && !$target->newQuery()->whereKey($target->getKey())->publicAt(now())->exists()) {
+            abort(404, __('web.abort.404', ['slug' => $slug]));
+        }
+
         //  Check if it is a page
         if ($slugDetail->category === 'page') {
             return $this->showPage($slugDetail->target);

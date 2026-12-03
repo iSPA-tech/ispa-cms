@@ -234,6 +234,10 @@ class UploadController extends AdminController
      */
     public function uploadByType(string $type, PostUploadByTypeRequest $request): mixed
     {
+        if (!user()?->can('create', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         try {
             $disk = config('filesystems.default', 'public');
             $type = Str::lower($type);
@@ -411,6 +415,10 @@ class UploadController extends AdminController
      */
     public function newUpload(NewUploadRequest $request): mixed
     {
+        if (!user()?->can('create', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $disk = 'public';
         $uploaded = [];
         foreach ($request->file('images') as $file) {
@@ -754,6 +762,10 @@ class UploadController extends AdminController
      */
     public function store(StoreUploadRequest $request): mixed
     {
+        if (!user()?->can('create', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $disk = 'public';
 
         //  Process to upload & move file

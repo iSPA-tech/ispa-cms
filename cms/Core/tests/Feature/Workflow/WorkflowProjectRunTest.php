@@ -344,3 +344,23 @@ test('the run list keeps the source after the executor rewrote the trigger as {e
     $runs = $this->getJson("/api/v2/admin/workflow/projects/{$project->uuid}/instances")->assertOk()->json('data.data');
     expect($runs[0]['source'])->toBe('webhook');
 });
+
+it('is skipped by the scheduler on a site with no workflow work, so idle sites start no process each minute', function () {
+    config(['core.workflow_schedule.enabled' => true]);
+    $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($e) => $e->description === 'cms:workflow-run-scheduled');
+
+    expect($event->filtersPass($this->app))->toBeFalse();
+
+    $project = makeWorkflowRunProject();
+    expect($event->filtersPass($this->app))->toBeTrue();
+
+    // With cron schedules off, an active project alone is no work.
+    config(['core.workflow_schedule.enabled' => false]);
+    expect($event->filtersPass($this->app))->toBeFalse();
+
+    $project->forceFill(['is_active' => false])->save();
+    \Cms\Core\Models\Workflows\WorkflowVersion::query()->where('project_id', $project->id)
+        ->update(['status' => \Cms\Core\Models\Workflows\WorkflowVersion::STATUS_COOLING_OFF]);
+    expect($event->filtersPass($this->app))->toBeTrue();
+});

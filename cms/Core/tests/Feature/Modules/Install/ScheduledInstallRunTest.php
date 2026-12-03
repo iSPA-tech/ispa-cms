@@ -357,3 +357,18 @@ test('redis with retry_after 900: the install is left for the scheduler and the 
     expect($row->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and($row->started_at)->not->toBeNull();
 });
+
+test('the scheduled runner starts no process while no install is unfinished', function () {
+    config(['queue.default' => 'redis', 'queue.connections.redis.retry_after' => 900]);
+    $this->app->forgetInstance(\Illuminate\Console\Scheduling\Schedule::class);
+    $runner = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($e) => $e->description === ModuleInstallRunPendingCommand::NAME);
+
+    expect($runner->filtersPass($this->app))->toBeFalse();
+
+    $row = sirPendingRow();
+    expect($runner->filtersPass($this->app))->toBeTrue();
+
+    $row->forceFill(['status' => ModuleInstall::STATUS_FAILED, 'finished_at' => now()])->save();
+    expect($runner->filtersPass($this->app))->toBeFalse();
+});

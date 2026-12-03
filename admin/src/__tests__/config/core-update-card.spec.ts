@@ -18,7 +18,7 @@ const status = (over: Record<string, unknown> = {}) => ({
     can_update: true,
     preflight: { ok: true, issues: [] },
     running: null,
-    command: './ispa upgrade',
+    command: "cd '/srv/site' && sudo -u 'deploy' php ispa upgrade",
     ...over,
 })
 const answer = (body: Record<string, unknown>) => ajaxMock.get.mockResolvedValue({ data: { data: body } })
@@ -236,6 +236,13 @@ describe('core update card', () => {
         expect(failed.find('[data-testid="core-update-reload"]').exists()).toBe(false)
         failed.unmount()
 
+        // A failed safety backup says why and that nothing changed, not the generic "old files were put back".
+        for (const code of ['CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE']) {
+            const backup = await finishWith({ status: 'failed', message_params: { code }, result: null }, { can_update: true })
+            expect(backup.get('[data-testid="core-update-result"]').text()).toBe(`text.modules.core_update.result.${code}`)
+            backup.unmount()
+        }
+
         // Old files put back: the outcome shows, the admin is not reloaded.
         const restored = await finishWith({ status: 'succeeded', result: { restored: true } }, { can_update: true })
         await vi.advanceTimersByTimeAsync(20000)
@@ -332,7 +339,7 @@ describe('core update card', () => {
         expect(issues[0].text()).toContain('text.modules.core_update.issue.CORE_MODIFIED')
         expect(issues[0].text()).toContain('a.php')
         expect(issues[0].text()).not.toContain('CORE_MODIFIED|')
-        expect(w.get('[data-testid="core-update-command"]').text()).toBe('./ispa upgrade')
+        expect(w.get('[data-testid="core-update-command"]').text()).toBe("cd '/srv/site' && sudo -u 'deploy' php ispa upgrade")
     })
 
     it('changed core files alone offer the update with overwrite; the drawer lists them and needs both ticks', async () => {
@@ -340,7 +347,7 @@ describe('core update card', () => {
         answer(status({
             can_update: false,
             can_overwrite: true,
-            command: './ispa upgrade --overwrite-modified',
+            command: "cd '/srv/site' && sudo -u 'deploy' php ispa upgrade --overwrite-modified",
             preflight: { ok: false, issues: [{ code: 'CORE_MODIFIED', message: 'raw', files }] },
         }))
         ajaxMock.post.mockImplementation(() => {
@@ -349,7 +356,8 @@ describe('core update card', () => {
         })
         const w = await mountCard()
         expect(w.get('[data-testid="core-update-open"]').attributes('disabled')).toBeDefined()
-        expect(w.get('[data-testid="core-update-command"]').text()).toBe('./ispa upgrade --overwrite-modified')
+        // The button does it from here: no command to paste.
+        expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
 
         await w.get('[data-testid="core-update-overwrite-open"]').trigger('click')
         expect(w.get('[data-testid="core-update-overwrite-files"]').text()).toContain(files[0])
@@ -364,6 +372,35 @@ describe('core update card', () => {
         await flushPromises()
         expect(ajaxMock.post).toHaveBeenCalledWith('core-update', { version: '2026.12.0', confirm_backup: true, overwrite_modified: true }, expect.anything())
         expect(w.find('[data-testid="core-update-waiting"]').exists()).toBe(true)
+    })
+
+    it('on the newest version, changed core files offer "Restore the original files" for the installed version instead of a command', async () => {
+        const files = ['cms/Widget/app/X.php']
+        answer(status({
+            installed: '2026.12.0',
+            latest: '2026.12.0',
+            can_update: false,
+            can_overwrite: false,
+            can_repair: true,
+            preflight: { ok: false, issues: [{ code: 'CORE_MODIFIED', message: 'raw', files }] },
+        }))
+        ajaxMock.post.mockImplementation(() => {
+            answer(status({ installed: '2026.12.0', latest: '2026.12.0', can_update: false, running: { uuid: 'u3', progress: 0, status: 'queued' } }))
+            return Promise.resolve({ data: { data: { background_task_uuid: 'u3' } } })
+        })
+        const w = await mountCard()
+        expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
+        expect(w.find('[data-testid="core-update-overwrite-open"]').exists()).toBe(false)
+
+        await w.get('[data-testid="core-update-repair-open"]').trigger('click')
+        expect(w.get('[data-testid="core-update-overwrite-files"]').text()).toContain('text.modules.core_update.confirm.repair_text')
+        expect(w.get('[data-testid="core-update-overwrite-files"]').text()).toContain(files[0])
+        expect(w.get('[data-testid="core-update-start"]').text()).toBe('text.modules.core_update.action.repair')
+        await w.get('[data-testid="core-update-backup"]').setValue(true)
+        await w.get('[data-testid="core-update-overwrite-check"]').setValue(true)
+        await w.get('[data-testid="core-update-form"]').trigger('submit')
+        await flushPromises()
+        expect(ajaxMock.post).toHaveBeenCalledWith('core-update', { version: '2026.12.0', confirm_backup: true, overwrite_modified: true }, expect.anything())
     })
 
     it('no overwrite button when the server does not offer it', async () => {
@@ -383,13 +420,13 @@ describe('core update card', () => {
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
         answer(status({
             can_update: false,
-            command: './ispa upgrade --overwrite-modified',
+            command: "cd '/srv/site' && sudo -u 'deploy' php ispa upgrade --overwrite-modified",
             preflight: { ok: false, issues: [{ code: 'CORE_MODIFIED', message: 'raw', files: ['a.php'] }] },
         }))
         const w = await mountCard()
         await w.get('[data-testid="core-update-copy-command"]').trigger('click')
         await flushPromises()
-        expect(writeText).toHaveBeenCalledWith('./ispa upgrade --overwrite-modified')
+        expect(writeText).toHaveBeenCalledWith("cd '/srv/site' && sudo -u 'deploy' php ispa upgrade --overwrite-modified")
         expect(w.get('[data-testid="core-update-copy-command"]').text()).toBe('text.modules.core_update.action.copied')
     })
 
@@ -549,6 +586,20 @@ describe('core update card', () => {
         expect(promptParams(text, 'code_dir_shared')).toEqual({ base: '/srv/site' })
         // The runner already works: no crontab section.
         expect(text).not.toContain('agent_prompt.body')
+    })
+
+    it('a backup folder the site cannot write gets its own text, lists the folder and shows no command hint', async () => {
+        answer(status({
+            can_update: false,
+            preflight: { ok: false, issues: [{ code: 'CORE_BACKUP_NOT_WRITABLE', message: 'raw', files: ['storage/backups/staging'] }] },
+            runner: { seen_at: '2026-11-22T10:00:00+07:00', user: 'deploy' },
+            runner_setup: { user: 'deploy', line: 'x', base: '/srv/site', root_owner: false },
+        }))
+        const w = await mountCard()
+        const issue = w.findAll('[data-testid="core-update-issue"]')[0]
+        expect(issue.text()).toContain('text.modules.core_update.issue.CORE_BACKUP_NOT_WRITABLE')
+        expect(issue.text()).toContain('storage/backups/staging')
+        expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
     })
 
     it('the prompt adds the modified-files section only with CORE_MODIFIED', async () => {

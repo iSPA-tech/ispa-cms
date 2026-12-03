@@ -485,4 +485,479 @@ return array (
     'preview_image' => NULL,
     'preview_stale' => 0,
   ),
+  12 => 
+  array (
+    'id' => 52,
+    'widget_id' => 37,
+    'name' => 'Shared - Testimonial Cards',
+    'content' => '<section class="bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+        </div>
+        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            @if("{t1_quote}" !== "")
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                {image name="t1_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t1_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-slate-200 pt-4">
+                    <div class="text-base font-semibold break-words text-slate-900">{t1_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t1_role}</div>
+                </figcaption>
+            </figure>
+            @endif
+            @if("{t2_quote}" !== "")
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                {image name="t2_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t2_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-slate-200 pt-4">
+                    <div class="text-base font-semibold break-words text-slate-900">{t2_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t2_role}</div>
+                </figcaption>
+            </figure>
+            @endif
+            @if("{t3_quote}" !== "")
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                {image name="t3_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t3_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-slate-200 pt-4">
+                    <div class="text-base font-semibold break-words text-slate-900">{t3_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t3_role}</div>
+                </figcaption>
+            </figure>
+            @endif
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-testimonials',
+    'name_translations' => '{"en": "Testimonial Cards", "vi": "Thẻ cảm nhận"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  13 => 
+  array (
+    'id' => 53,
+    'widget_id' => 38,
+    'name' => 'Shared - Key Numbers, Dark Band',
+    'content' => '<section class="bg-slate-900">
+    <dl class="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-4">
+        @if("{st1_num}" !== "")
+        <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
+            <dt class="text-sm/6 break-words text-slate-300">{st1_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st1_num}</dd>
+        </div>
+        @endif
+        @if("{st2_num}" !== "")
+        <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
+            <dt class="text-sm/6 break-words text-slate-300">{st2_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st2_num}</dd>
+        </div>
+        @endif
+        @if("{st3_num}" !== "")
+        <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
+            <dt class="text-sm/6 break-words text-slate-300">{st3_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st3_num}</dd>
+        </div>
+        @endif
+        @if("{st4_num}" !== "")
+        <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
+            <dt class="text-sm/6 break-words text-slate-300">{st4_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st4_num}</dd>
+        </div>
+        @endif
+    </dl>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-stats-band',
+    'name_translations' => '{"en": "Key Numbers, Dark Band", "vi": "Số liệu trên nền tối"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  14 => 
+  array (
+    'id' => 54,
+    'widget_id' => 39,
+    'name' => 'Shared - Partner Logos, Centred Row',
+    'content' => '<section class="bg-slate-50">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+        </div>
+        <div class="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+            {image name="p1_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p2_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p3_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p4_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p5_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p6_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p7_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p8_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p9_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p10_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p11_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {image name="p12_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
+            {list:partners variable="$p" template=`
+            <span class="max-w-full text-lg font-semibold break-words text-slate-600 sm:text-xl">{{ is_string($p) ? $p : ($p["name"] ?? "") }}</span>
+            `}
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-partners-strip',
+    'name_translations' => '{"en": "Partner Logos, Centred Row", "vi": "Logo đối tác, hàng căn giữa"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  15 => 
+  array (
+    'id' => 55,
+    'widget_id' => 40,
+    'name' => 'Shared - Photo Grid, Three Columns',
+    'content' => '<section class="bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+        </div>
+        <div class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+            {image name="img1" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img2" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img3" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img4" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img5" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img6" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img7" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img8" class="aspect-[4/3] w-full rounded-xl object-cover"}
+            {image name="img9" class="aspect-[4/3] w-full rounded-xl object-cover"}
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-gallery',
+    'name_translations' => '{"en": "Photo Grid, Three Columns", "vi": "Lưới ảnh ba cột"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  16 => 
+  array (
+    'id' => 56,
+    'widget_id' => 41,
+    'name' => 'Shared - Card Grid, Three Columns',
+    'content' => '<section class="bg-slate-50">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+        </div>
+        <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @if("{c1_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c1_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c1_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c1_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c2_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c2_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c2_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c2_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c3_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c3_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c3_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c3_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c4_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c4_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c4_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c4_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c5_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c5_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c5_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c5_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c6_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c6_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c6_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c6_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c7_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c7_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c7_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c7_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c8_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c8_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c8_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c8_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{c9_title}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {image name="c9_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    <h3 class="text-lg font-semibold break-words text-slate-900">{c9_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c9_desc}</div>
+                </div>
+            </article>
+            @endif
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-card-grid',
+    'name_translations' => '{"en": "Card Grid, Three Columns", "vi": "Lưới thẻ ba cột"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  17 => 
+  array (
+    'id' => 57,
+    'widget_id' => 42,
+    'name' => 'Shared - Checklist, Three Columns',
+    'content' => '<section class="bg-slate-50">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+        </div>
+        <ul role="list" class="mt-10 grid grid-cols-1 gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+            {list:items variable="$it" template=`
+            <li class="flex min-w-0 items-start gap-3 border-b border-slate-200 py-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-cyan-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-slate-700">{{ is_string($it) ? $it : "" }}</span></li>
+            `}
+        </ul>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-checklist',
+    'name_translations' => '{"en": "Checklist, Three Columns", "vi": "Danh sách đánh dấu ba cột"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  18 => 
+  array (
+    'id' => 58,
+    'widget_id' => 43,
+    'name' => 'Shared - Image Left, List Right',
+    'content' => '<section class="bg-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
+        <div class="min-w-0">{image name="image" class="aspect-[4/3] w-full rounded-2xl object-cover"}</div>
+        <div class="min-w-0">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            <ul role="list" class="mt-6 space-y-3">
+                {list:bullets variable="$b" template=`
+                <li class="flex min-w-0 items-start gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-cyan-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-slate-700">{{ is_string($b) ? $b : "" }}</span></li>
+                `}
+            </ul>
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-feature-split',
+    'name_translations' => '{"en": "Image Left, List Right", "vi": "Ảnh bên trái, danh sách bên phải"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  19 => 
+  array (
+    'id' => 59,
+    'widget_id' => 44,
+    'name' => 'Shared - Value Cards with Image and Label',
+    'content' => '<section class="bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+        <div class="mx-auto max-w-2xl text-center">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+        </div>
+        <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @if("{v1_head}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {image name="v1_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    @if("{v1_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v1_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v1_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v1_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{v2_head}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {image name="v2_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    @if("{v2_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v2_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v2_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v2_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{v3_head}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {image name="v3_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    @if("{v3_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v3_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v3_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v3_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{v4_head}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {image name="v4_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    @if("{v4_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v4_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v4_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v4_desc}</div>
+                </div>
+            </article>
+            @endif
+            @if("{v5_head}" !== "")
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {image name="v5_image" class="aspect-[3/2] w-full object-cover"}
+                <div class="p-6">
+                    @if("{v5_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v5_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v5_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v5_desc}</div>
+                </div>
+            </article>
+            @endif
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:50:28',
+    'theme_key' => 'shared-value-cards',
+    'name_translations' => '{"en": "Value Cards with Image and Label", "vi": "Thẻ giá trị có ảnh và nhãn"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  20 => 
+  array (
+    'id' => 60,
+    'widget_id' => 45,
+    'name' => 'Shared - Call to Action, Dark Band',
+    'content' => '<section class="bg-slate-900">
+    <div class="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 md:py-16">
+        @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-300 uppercase">{eyebrow}</p>@endif
+        @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-white sm:text-4xl">{title}</h2>@endif
+        @if("{desc}" !== "")<div class="mx-auto mt-4 max-w-xl space-y-3 text-base/7 break-words text-slate-300">{desc}</div>@endif
+        @if("{button_text}" !== "")
+        <a href="{button_url}" class="mt-8 inline-block max-w-full rounded-lg bg-cyan-300 px-6 py-3 text-base font-semibold break-words text-slate-900 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{button_text}</a>
+        @endif
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:54:36',
+    'theme_key' => 'shared-cta-band',
+    'name_translations' => '{"en": "Call to Action, Dark Band", "vi": "Kêu gọi hành động trên nền tối"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
+  21 => 
+  array (
+    'id' => 61,
+    'widget_id' => 46,
+    'name' => 'Shared - Text Left, Four Photos Right',
+    'content' => '<section class="bg-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
+        <div class="min-w-0">
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            <div class="mt-5 space-y-3 text-base/7 break-words text-slate-600">{content_text}</div>
+            @if("{link_text}" !== "")
+            <a href="{link_url}" class="mt-6 inline-block max-w-full text-base font-semibold break-words text-cyan-700 underline underline-offset-4 hover:text-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700">{link_text}</a>
+            @endif
+        </div>
+        <div class="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">
+            <div class="min-w-0 space-y-3 pt-8 sm:space-y-4">
+                {image name="image_1" class="aspect-[2/3] w-full rounded-xl object-cover"}
+                {image name="image_4" class="aspect-[2/3] w-full rounded-xl object-cover"}
+            </div>
+            <div class="min-w-0 space-y-3 sm:space-y-4">
+                {image name="image_2" class="aspect-[2/3] w-full rounded-xl object-cover"}
+                {image name="image_3" class="aspect-[2/3] w-full rounded-xl object-cover"}
+            </div>
+        </div>
+    </div>
+</section>',
+    'css' => NULL,
+    'query' => '[]',
+    'project_name' => '["Default"]',
+    'created_at' => '2026-11-29 13:50:28',
+    'updated_at' => '2026-11-29 13:54:36',
+    'theme_key' => 'shared-story',
+    'name_translations' => '{"en": "Text Left, Four Photos Right", "vi": "Chữ bên trái, bốn ảnh bên phải"}',
+    'preview_image' => NULL,
+    'preview_stale' => 0,
+  ),
 );

@@ -31,7 +31,9 @@ class Kernel extends ConsoleKernel
             ->everyMinute()
             ->name('cms:tracking-dispatch-pending')
             ->withoutOverlapping(2)
-            ->onOneServer();
+            ->onOneServer()
+            // Checked in this process: an idle site starts no extra PHP process every minute.
+            ->when(static fn (): bool => \App\Console\Commands\DispatchPendingTrackingEventsCommand::hasWork());
 
         $schedule->command('cms:tracking-buffer-flush')
             ->everyFifteenMinutes()
@@ -285,7 +287,9 @@ class Kernel extends ConsoleKernel
             ->name('cms:workflow-run-scheduled')
             ->everyMinute()
             ->withoutOverlapping()
-            ->onOneServer();
+            ->onOneServer()
+            // Checked in this process: an idle site starts no extra PHP process every minute.
+            ->when(static fn (): bool => \Cms\Core\Console\Commands\WorkflowRunScheduledCommand::hasWork());
 
         $schedule->onOneServer();
     }

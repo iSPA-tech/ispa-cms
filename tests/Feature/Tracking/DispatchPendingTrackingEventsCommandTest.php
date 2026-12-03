@@ -318,3 +318,14 @@ test('pending poller does not pile up duplicates for a receipt nobody consumes',
         ->and($capped->refresh()->dispatch_attempts)->toBe(41);
     Queue::assertPushed(ProcessTrackingEvent::class, 2);
 });
+
+it('is skipped by the scheduler while no receipt is pending, so idle sites start no process each minute', function (): void {
+    $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($e) => $e->description === 'cms:tracking-dispatch-pending');
+
+    expect($event->filtersPass($this->app))->toBeFalse();
+
+    pendingCommandReceipt();
+
+    expect($event->filtersPass($this->app))->toBeTrue();
+});

@@ -111,6 +111,40 @@ test('unauthenticated admin and signed-in non-admin requests keep the shared lim
         ->and($signedInPublic->key)->toBe(42);
 });
 
+//  2026-11-29: ispa.tech restores the real client IP (cms.ispa.io only sees Cloudflare edge addresses), so the
+//  websites of one server shared one 60/min budget for their server-to-server hub calls and throttled each other.
+function apiRateLimitForSite(string $method, string $path, string $header, string $domain): Limit
+{
+    $request = Request::create($path, $method, [], [], [], ['REMOTE_ADDR' => '203.0.113.20']);
+    $request->headers->set($header, $domain);
+
+    return RateLimiter::limiter('api')($request);
+}
+
+test('website hub calls get a budget per website and server IP', function (string $method, string $path, string $header): void {
+    $first = apiRateLimitForSite($method, $path, $header, ' Site-A.example ');
+    $second = apiRateLimitForSite($method, $path, $header, 'site-b.example');
+
+    expect($first->maxAttempts)->toBe(120)
+        ->and($first->decaySeconds)->toBe(60)
+        ->and($first->key)->toBe('site:site-a.example|203.0.113.20')
+        ->and($second->key)->toBe('site:site-b.example|203.0.113.20');
+})->with([
+    'mail spoke read' => ['GET', '/api/v2/mail/account', 'domain-name'],
+    'mail spoke write' => ['POST', '/api/v2/mail/send', 'domain-name'],
+    'domain verification' => ['GET', '/api/v2/public/verify', 'x-domain'],
+]);
+
+test('requests without a website header, or outside the website hub calls, keep the per-IP limit', function (): void {
+    $tracking = apiRateLimitFor('GET', '/api/v2/mail/t/o/abc.gif', '203.0.113.20');
+    $otherPublic = apiRateLimitForSite('GET', '/api/v2/public/settings', 'x-domain', 'site-a.example');
+
+    expect($tracking->maxAttempts)->toBe(60)
+        ->and($tracking->key)->toBe('203.0.113.20')
+        ->and($otherPublic->maxAttempts)->toBe(60)
+        ->and($otherPublic->key)->toBe('203.0.113.20');
+});
+
 test('admin routes authenticate before the api limiter so it sees the account', function (): void {
     $route = Route::getRoutes()->match(Request::create('/api/v2/admin/workflows', 'GET'));
     //  Declared group + route middleware only: gathering controller middleware builds

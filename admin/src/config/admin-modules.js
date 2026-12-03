@@ -3,10 +3,17 @@ import { basePath } from '@/config/base'
 import { resourcePage } from '@/components/resource/load-resource-page'
 
 // Optional modules are discovered with wildcard globs, so a new `cms/<Module>/admin/module.js` needs no edit here.
-// Root precedence (first match wins per module folder): workspace `ispa-cms/cms`, release `cms`, release-root `cms`.
+// Root precedence (first match wins per module folder): workspace `ispa-cms/cms`, release `cms`, release-root `cms`,
+// then the modules installed from the hub after the release was built: `runtime-modules/<Module>` (a link to
+// `.versions/<Module>-<version>`; dot folders never match) and its fallback `storage/app/runtime-modules`. A shipped
+// module keeps its release copy here, as in the deploy's admin-rebuild.sh. A deployed release builds from
+// runtime/admin-workspace, whose `cms/` already links the runtime modules, so the runtime globs find nothing there.
 const workspaceModuleFiles = import.meta.glob('../../../ispa-cms/cms/*/admin/module.js', { eager: true })
 const releaseAdminModuleFiles = import.meta.glob('../../../cms/*/admin/module.js', { eager: true })
 const releaseRootModuleFiles = import.meta.glob('../../cms/*/admin/module.js', { eager: true })
+const workspaceRuntimeModuleFiles = import.meta.glob('../../../ispa-cms/runtime-modules/*/admin/module.js', { eager: true })
+const runtimeModuleFiles = import.meta.glob('../../../runtime-modules/*/admin/module.js', { eager: true })
+const storageRuntimeModuleFiles = import.meta.glob('../../../storage/app/runtime-modules/*/admin/module.js', { eager: true })
 // The Game admin lives in this app (`src/modules/game`) and is not part of the open-source export, so it is discovered
 // with a glob too: the build works when the folder is absent and `gameAdminModule` is then undefined.
 const gameModuleFiles = import.meta.glob('../modules/game/admin/module.js', { eager: true })
@@ -97,6 +104,9 @@ const optionalAdminModules = collectOptionalAdminModules([
     workspaceModuleFiles,
     releaseAdminModuleFiles,
     releaseRootModuleFiles,
+    workspaceRuntimeModuleFiles,
+    runtimeModuleFiles,
+    storageRuntimeModuleFiles,
 ])
 
 // Education stays first in the registry (it historically led the sidebar and route list ahead of the static modules).
@@ -289,6 +299,7 @@ export const adminBackgroundTaskTypes = [
     { type: 'core.backup', text: 'text.background_tasks.type.core_backup', moduleKey: 'core' },
     { type: 'core.module_install', text: 'text.background_tasks.type.core_module_install', moduleKey: 'core' },
     { type: 'core.upgrade', text: 'text.background_tasks.type.core_upgrade', moduleKey: 'core' },
+    { type: 'core.update_batch', text: 'text.background_tasks.type.core_update_batch', moduleKey: 'core' },
     { type: 'core.starter_pack.apply', text: 'text.starter_pack.task', moduleKey: 'core' },
     { type: 'config.package.export', text: 'text.background_tasks.type.config_package_export', moduleKey: 'core' },
     { type: 'config.package.dry_run', text: 'text.background_tasks.type.config_package_dry_run', moduleKey: 'core' },

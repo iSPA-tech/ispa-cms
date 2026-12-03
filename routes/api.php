@@ -231,6 +231,8 @@ Route::group(['prefix' => 'v2', 'namespace' => 'V2'], static function () {
             //  Admin dashboard summary (aggregate-only)
             Route::get('dashboard/summary', 'DashboardSummaryController@summary');
             Route::get('my-tasks', 'MyTasksController@index');
+            Route::get('dashboard/contacts-unread', 'DashboardContactInboxController@index');
+            Route::post('dashboard/contacts-unread/import', 'DashboardContactInboxController@import')->middleware('throttle.route:6,1');
             //  Admin Tracking
             Route::prefix('track')->controller('TrackController')->group(function () {
                 Route::post('chart', 'chart');

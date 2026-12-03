@@ -81,7 +81,8 @@ it('reports one row per module with the first refusal reason', function (): void
     expect(array_keys($rows))->toBe(['Clean', 'Core', 'GameFoo', 'Importer', 'Vited']);
     expect($rows['Clean']['ok'])->toBeTrue()->and($rows['Clean']['code'])->toBe('');
     expect($rows['Core']['code'])->toBe('FORBIDDEN_MODULE');
-    expect($rows['GameFoo']['code'])->toBe('FORBIDDEN_MODULE');
+    // Game* modules are packaged for private hub releases.
+    expect($rows['GameFoo']['ok'])->toBeTrue()->and($rows['GameFoo']['code'])->toBe('');
     expect($rows['Vited']['code'])->toBe('VITE_CONFIG')->and($rows['Vited']['ok'])->toBeFalse();
     expect($rows['Importer']['code'])->toBe('ADMIN_IMPORT');
     expect(glob(sys_get_temp_dir() . '/pkgbuild-lint-*') ?: [])->toBe($before);

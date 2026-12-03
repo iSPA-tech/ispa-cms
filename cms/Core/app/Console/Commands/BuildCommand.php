@@ -54,8 +54,16 @@ class BuildCommand extends Command
 
         $version = (string) config('ispa-cms.app_version', '');
 
+        if ($site && ! $this->installWhenMissing($runner, $paths->base())) {
+            return $this->failWith('Installing the node packages failed.', 'Read the error above, run `pnpm install` in '.$paths->base().', then try again.');
+        }
+
         if ($site && $runner->run(['pnpm', 'build'], $paths->base(), []) !== 0) {
             return $this->failWith('The site build failed.', 'Read the error above, run `pnpm install` if packages are missing, then try again.');
+        }
+
+        if ($admin && $adminRoot !== null && ! $this->installWhenMissing($runner, $adminRoot)) {
+            return $this->failWith('Installing the admin node packages failed.', 'Read the error above, run `pnpm install` in '.$adminRoot.', then try again. The released admin is still in place.');
         }
 
         if ($admin && $adminRoot !== null) {
@@ -84,6 +92,25 @@ class BuildCommand extends Command
         $this->components->info('Build finished'.($admin ? '; admin config written to public/iPanel/config.js' : '').'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Install the node packages of a folder when its Vite is missing: a site that never ran `pnpm install` (the module
+     * install job rebuilds the admin with this command and nobody is there to run it). `pnpm install --frozen-lockfile`
+     * from the lockfile; in the release layout the root workspace holds the site and admin/, so one install covers both.
+     *
+     * @return bool False when the install failed
+     */
+    private function installWhenMissing(ProcessRunner $runner, string $dir): bool
+    {
+        if (is_file($dir.'/node_modules/.bin/vite')) {
+            return true;
+        }
+
+        $this->components->info('Node packages are missing in '.$dir.'; running pnpm install.');
+
+        // CI=true: no prompt without a terminal. NODE_ENV unset: production would skip the dev dependencies (Vite).
+        return $runner->run(['pnpm', 'install', '--frozen-lockfile'], $dir, ['CI' => 'true', 'NODE_ENV' => false]) === 0;
     }
 
     /**

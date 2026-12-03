@@ -2,6 +2,30 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.01
+
+- **Ships Core module 2026.12.01, Content 2026.12.01 and Widget 2026.12.01.**
+- **Core updates**: an update checks the backup folders before it starts and says why a safety backup failed. Language
+  files regenerated on the site no longer count as changed core files, and the admin can restore the original files of
+  the newest version. Core updates no longer replace the Content and Widget modules; those update from the hub on their
+  own. Background tasks show the batch upgrade and Core update steps as translated text.
+- **Permissions**: saving settings needs `setting.update` and admin uploads need `upload.create`. Content post search
+  needs `post.viewAny`, and draft or scheduled posts answer 404 on their public addresses (`/{slug}` and
+  `/about/{slug}`).
+- **Locations admin**: creating a province works again and the province form saves every field with validation
+  (coordinates, time zone, phone code, parent place). The admin API finds places by uuid only; the list is a tree that
+  loads each level when opened, with a search that covers every level and shows the parent of each match.
+- **Translations admin**: the website, app and admin tabs share one page and each lists only its own platform's keys;
+  page size is capped at 100.
+- **Dashboard**: a card for unread contact form messages.
+- **Widgets**: ten new shared catalog widgets (testimonials, key numbers, partners, gallery, cards, checklist, image
+  with list, value cards, call to action, story), each with Vietnamese and English labels.
+- **Admin modules**: the admin discovers modules installed from the hub at runtime.
+- **Rate limits**: calls from a website to the hub get a budget per website instead of per IP address.
+- **Scheduler**: idle minute runs (workflows, module installs, tracking dispatch) are skipped when there is nothing to
+  do.
+- **Build**: `cms:build` installs the node packages when Vite is missing.
+
 ## 2026.11.11
 
 - **Ships Core module 2026.11.16** (Content 2026.11.11 and Widget 2026.11.02 unchanged).

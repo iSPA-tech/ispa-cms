@@ -97,6 +97,60 @@ test('admin mode ignores web-user writability', function () {
         ->and($cli->blockingCodes())->toContain('CORE_NOT_WRITABLE');
 });
 
+test('the admin sees CORE_BACKUP_NOT_WRITABLE with the blocked backup folders; the runner and the CLI never check it', function () {
+    $blocked = fn (): array => [$this->base.'/storage/backups/staging', '/elsewhere/backups'];
+    $preflight = new CoreUpgradePreflight($this->base, null, fn (): int => PHP_INT_MAX, fn (): ?array => cpfHeartbeat(), fn (): bool => false, fn (): bool => false, $blocked);
+
+    $admin = $preflight->check($this->manifest, '2026.12.1', true);
+    $issue = collect($admin->blocking)->firstWhere('code', 'CORE_BACKUP_NOT_WRITABLE');
+    expect($issue['details']['files'] ?? null)->toBe(['storage/backups/staging', '/elsewhere/backups'])
+        ->and($issue['message'])->toContain('storage/backups/staging');
+    expect($preflight->check($this->manifest, '2026.12.1', false)->blockingCodes())->not->toContain('CORE_BACKUP_NOT_WRITABLE');
+
+    $writable = new CoreUpgradePreflight($this->base, null, fn (): int => PHP_INT_MAX, fn (): ?array => cpfHeartbeat(), fn (): bool => false, fn (): bool => false, fn (): array => []);
+    expect($writable->check($this->manifest, '2026.12.1', true)->blockingCodes())->not->toContain('CORE_BACKUP_NOT_WRITABLE');
+});
+
+test('language files the site writes again from its translations are never reported as changed core files', function () {
+    $files = [
+        'lang/vi/web.php' => 'v1', 'cms/Widget/lang/en/text.php' => 'v1', 'cms/Widget/lang/en/module.json' => '{}',
+        'cms/Widget/database/seeders/sql/translate.php' => 'v1', 'cms/Widget/app/Real.php' => 'v1',
+    ];
+    $checked = ['app/X.php' => hash('sha256', 'x-v1')];
+    foreach ($files as $path => $content) {
+        @mkdir(dirname($this->base.'/'.$path), 0755, true);
+        file_put_contents($this->base.'/'.$path, $content);
+        $checked[$path] = hash('sha256', $content);
+    }
+    $manifest = json_decode((string) file_get_contents($this->base.'/'.CoreManifest::FILE), true);
+    file_put_contents($this->base.'/'.CoreManifest::FILE, json_encode(['checked' => $checked] + $manifest, JSON_UNESCAPED_SLASHES));
+    // What cms:translation-generate does after a Core update on a deployed site, plus one real change.
+    foreach (array_keys($files) as $path) {
+        file_put_contents($this->base.'/'.$path, 'regenerated');
+    }
+
+    $modified = (new \Cms\Core\Services\CoreUpgrade\CoreIntegrity())->modified(CoreManifest::installed($this->base), $this->base);
+    expect($modified)->toBe(['cms/Widget/app/Real.php']);
+});
+
+test('a backup folder is judged by its nearest existing parent', function () {
+    if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+        $this->markTestSkipped('root can write any folder');
+    }
+    $locked = $this->dir.'/locked-backups';
+    $open = $this->dir.'/open-backups';
+    mkdir($locked, 0500);
+    mkdir($open, 0700);
+    try {
+        config(['core.backup.staging_path' => $locked.'/staging', 'core.backup.local_root' => $open.'/not/yet/local']);
+        expect(CoreUpgradePreflight::unwritableBackupDirs())->toBe([$locked.'/staging']);
+        config(['core.backup.staging_path' => $open.'/staging', 'core.backup.local_root' => '']);
+        expect(CoreUpgradePreflight::unwritableBackupDirs())->toBe([]);
+    } finally {
+        chmod($locked, 0700);
+    }
+});
+
 test('changed core files block the admin and the CLI until the overwrite is confirmed', function () {
     file_put_contents($this->base.'/app/X.php', 'x-hot-patch');
     $preflight = cpfPreflight($this->base, cpfHeartbeat());

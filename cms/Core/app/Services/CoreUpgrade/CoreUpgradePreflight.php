@@ -9,8 +9,8 @@ use Cms\Core\Services\Modules\Install\PreflightResult;
  * What stops a core upgrade before it starts (spec 5.5 step 1). Every problem has a stable code:
  * CORE_UPGRADE_INTERRUPTED, CORE_MODIFIED (a warning when overwriting is asked: `--overwrite-modified` on the CLI, or the
  * Webmaster's confirmation in the admin), CORE_CUSTOM_DEPS (blocking for the admin, a warning on the CLI), CORE_NOT_WRITABLE (CLI only),
- * CORE_DISK, CORE_PHP, CORE_MODULE_INSTALL_RUNNING and, for the admin button only, CORE_NO_RUNNER, CORE_RELEASE_LAYOUT and
- * CORE_CODE_DIR_SHARED. Never writes anything.
+ * CORE_DISK, CORE_PHP, CORE_MODULE_INSTALL_RUNNING and, for the admin button only, CORE_NO_RUNNER, CORE_RELEASE_LAYOUT,
+ * CORE_CODE_DIR_SHARED and CORE_BACKUP_NOT_WRITABLE. Never writes anything.
  *
  * The admin button does not run the upgrade itself: it asks the upgrade runner to do it
  * (spec 4.4, 4.5). So in admin mode the web user's writability is not checked (the runner checks its own), a live
@@ -46,13 +46,17 @@ class CoreUpgradePreflight
     /** @var Closure(): bool */
     private readonly Closure $moduleInstallRunning;
 
+    /** @var Closure(): list<string> */
+    private readonly Closure $backupBlocked;
+
     /**
      * @param (callable(string): (float|int|false))|null $freeSpace Free bytes under a path (default disk_free_space).
      * @param (callable(): ?array)|null                  $heartbeat The fresh runner heartbeat or null (default {@see CoreRunnerTick::freshHeartbeat()}).
      * @param (callable(): bool)|null                    $lockHeld  Whether a runner holds its lock now (default {@see CoreRunnerTick::lockHeld()}).
      * @param (callable(): bool)|null                    $moduleInstallRunning Whether a module install is unfinished (default {@see CoreUpgradeRequests::moduleInstallRunning()}).
+     * @param (callable(): list<string>)|null            $backupBlocked Backup folders this PHP user cannot write (default {@see self::unwritableBackupDirs()}).
      */
-    public function __construct(?string $base = null, ?CoreIntegrity $integrity = null, ?callable $freeSpace = null, ?callable $heartbeat = null, ?callable $lockHeld = null, ?callable $moduleInstallRunning = null)
+    public function __construct(?string $base = null, ?CoreIntegrity $integrity = null, ?callable $freeSpace = null, ?callable $heartbeat = null, ?callable $lockHeld = null, ?callable $moduleInstallRunning = null, ?callable $backupBlocked = null)
     {
         $root = $this->base = rtrim($base ?? base_path(), '/\\');
         $this->integrity = $integrity ?? new CoreIntegrity();
@@ -60,6 +64,33 @@ class CoreUpgradePreflight
         $this->heartbeat = $heartbeat !== null ? Closure::fromCallable($heartbeat) : static fn (): ?array => CoreRunnerTick::freshHeartbeat($root);
         $this->lockHeld = $lockHeld !== null ? Closure::fromCallable($lockHeld) : static fn (): bool => CoreRunnerTick::lockHeld($root);
         $this->moduleInstallRunning = $moduleInstallRunning !== null ? Closure::fromCallable($moduleInstallRunning) : static fn (): bool => CoreUpgradeRequests::moduleInstallRunning();
+        $this->backupBlocked = $backupBlocked !== null ? Closure::fromCallable($backupBlocked) : static fn (): array => self::unwritableBackupDirs();
+    }
+
+    /**
+     * The backup folders (`core.backup.staging_path` and the built-in local destination `core.backup.local_root`) this
+     * PHP user cannot write; a folder that does not exist yet is judged by its nearest existing parent. The safety
+     * backup of an update writes there before anything changes, so a blocked folder fails every update.
+     *
+     * @return list<string>
+     */
+    public static function unwritableBackupDirs(): array
+    {
+        $blocked = [];
+        foreach ([(string) config('core.backup.staging_path'), (string) config('core.backup.local_root')] as $dir) {
+            if ($dir === '') {
+                continue;
+            }
+            $probe = $dir;
+            while (! file_exists($probe) && dirname($probe) !== $probe) {
+                $probe = dirname($probe);
+            }
+            if (! is_dir($probe) || ! is_writable($probe)) {
+                $blocked[] = $dir;
+            }
+        }
+
+        return $blocked;
     }
 
     /**
@@ -141,6 +172,14 @@ class CoreUpgradePreflight
             $add($blocking, 'CORE_NOT_WRITABLE', 'These core paths are not writable by the user running PHP: '.implode(', ', $unwritable).'.', ['paths' => $unwritable]);
         }
 
+        // From the admin the site takes the safety backup itself, as the web user, before the runner starts: shown here,
+        // before the button is pressed, instead of as a failed update. The runner checks its own access only when it has
+        // to take the backup itself ({@see CoreUpgrader}), so its own preflight skips this.
+        $backupBlocked = $forAdmin ? array_map(fn (string $dir): string => $this->relative($dir), ($this->backupBlocked)()) : [];
+        if ($backupBlocked !== []) {
+            $add($blocking, 'CORE_BACKUP_NOT_WRITABLE', 'The site cannot write its backup folders ('.implode(', ', $backupBlocked).'), so it cannot take the safety backup an update needs. Let the web server user write them, then try again.', ['files' => $backupBlocked]);
+        }
+
         $needed = 3 * ($packageBytes ?? self::DEFAULT_PACKAGE_BYTES);
         $free = ($this->freeSpace)($this->base);
         if (is_numeric($free) && $free < $needed) {
@@ -176,6 +215,14 @@ class CoreUpgradePreflight
         $changes = ['Back up the database and the core files that change.', 'Replace the core files and vendor/, then migrate and rebuild caches.'];
 
         return new PreflightResult(CoreManifest::FILE, $targetVersion ?? '', $blocking, $warnings, $changes, 'upgrade', $installed->version);
+    }
+
+    /**
+     * A path under the site folder as people read it (`storage/backups/staging`); any other path stays as it is.
+     */
+    private function relative(string $path): string
+    {
+        return str_starts_with($path, $this->base.'/') ? substr($path, strlen($this->base) + 1) : $path;
     }
 
     /**
