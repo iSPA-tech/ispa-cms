@@ -48,3 +48,12 @@ Route::get('.well-known/ispa-hub/{nonce}', [HubWellKnownController::class, 'show
     ->where('nonce', '[^/]{1,200}')
     ->middleware('throttle.route:60,1')
     ->name('core.hub-well-known');
+
+// Core sitemap and robots.txt (plan 2026-12-05-core-sitemap). A project route with the same URI replaces these.
+Route::get('sitemap.xml', [\Cms\Core\Http\Controllers\Web\SitemapController::class, 'index'])
+    ->withoutMiddleware('web')->middleware('throttle.route:120,1')->name('core.sitemap');
+Route::get('sitemaps/{group}-{number}.xml', [\Cms\Core\Http\Controllers\Web\SitemapController::class, 'show'])
+    ->where(['group' => '[a-z0-9-]+?', 'number' => '[0-9]+'])
+    ->withoutMiddleware('web')->middleware('throttle.route:240,1')->name('core.sitemap.file');
+Route::get('robots.txt', [\Cms\Core\Http\Controllers\Web\SitemapController::class, 'robots'])
+    ->withoutMiddleware('web')->middleware('throttle.route:120,1')->name('core.robots');

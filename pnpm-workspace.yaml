@@ -17,6 +17,8 @@ overrides:
   follow-redirects: ^1.16.3
   form-data@4: ^4.0.6
   shell-quote: ^1.12.0
+  # Dependabot 2026-12-05: command injection on Windows below 7.1.0.
+  cross-spawn@7: ^7.1.0
   immutable@5: ^5.2.1
   nanoid@3: ^3.3.18
   browserslist: ^4.29.6

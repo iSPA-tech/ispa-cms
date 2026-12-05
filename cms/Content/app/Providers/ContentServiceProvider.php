@@ -50,6 +50,12 @@ final class ContentServiceProvider extends ModuleServiceProvider
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
         $this->app->register(AuthServiceProvider::class);
+        // Core sitemap sources (plan 2026-12-05-core-sitemap).
+        $this->app->tag([
+            \Cms\Content\Sitemap\PageSitemapSource::class,
+            \Cms\Content\Sitemap\CategorySitemapSource::class,
+            \Cms\Content\Sitemap\PostSitemapSource::class,
+        ], \Cms\Core\Services\Sitemap\SitemapSources::TAG);
 
         // The approval diff of draft proposals made by the content workflow nodes (or any tool proposing a draft).
         $this->callAfterResolving(\Cms\Core\Services\Agentic\AgentApprovalDiffBuilder::class, static function ($builder): void {

@@ -34,6 +34,7 @@ export const SettingContact = () => import('./pages/setting/contact.vue').then((
 export const SettingSocial = () => import('./pages/setting/social.vue').then((m) => m.default)
 export const SettingHomepage = () => import('./pages/setting/homepage.vue').then((m) => m.default)
 export const SettingAds = () => import('./pages/setting/ads.vue').then((m) => m.default)
+export const SettingSitemap = () => import('./pages/setting/sitemap.vue').then((m) => m.default)
 export const SettingAdvanced = () => import('./pages/setting/advanced.vue').then((m) => m.default)
 export const SettingBackups = () => import('./pages/setting/backups.vue').then((m) => m.default)
 export const SettingConfigPackages = () => import('./pages/setting/config-packages.vue').then((m) => m.default)

@@ -2,6 +2,20 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.02
+
+- **Ships Core module 2026.12.03, Content 2026.12.02 and Widget 2026.12.01.**
+- **Sitemap for every site**: Core now serves `/sitemap.xml` and `/robots.txt` on every site. Modules declare their own
+  links (Content adds articles, pages and categories), and the files are stored and rebuilt in the background when
+  content changes, so crawlers always get a quick, stable answer with dates taken from the content itself.
+- **Sitemap settings page** (Settings → General → Sitemap): see each group of links with its count and last build,
+  switch groups on or off, rebuild one now, add or exclude single links and add extra robots.txt lines. Groups whose
+  content the site does not use are shown as not used instead of as errors.
+- **Fixes**: sitemap and robots links always use the site address, never the address a request came in on; text
+  written in the website language reads the site's default language.
+- **Security updates**: Laravel framework 13.45 (numeric validation could exhaust resources) and cross-spawn 7.1 in
+  the admin build tools (command injection on Windows).
+
 ## 2026.12.01
 
 - **Ships Core module 2026.12.01, Content 2026.12.01 and Widget 2026.12.01.**

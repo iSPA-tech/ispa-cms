@@ -116,6 +116,7 @@ const categoryMap = {
             { name: 'setting-email-templates', text: 'nav.a.email_templates', rule: 'email_template.viewAny' },
             { name: 'setting-homepage', text: 'nav.a.setting-homepage', rule: 'setting.viewAny' },
             { name: 'setting-ads', text: 'nav.a.setting-ads', rule: 'setting.ads' },
+            { name: 'setting-sitemap', text: 'nav.a.setting-sitemap', rule: 'setting.viewAny' },
         ],
     },
     content: {

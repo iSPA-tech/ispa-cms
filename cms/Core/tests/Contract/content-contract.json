@@ -852,6 +852,19 @@
             "imageIdsFromContent": "public static function imageIdsFromContent(array $content = array ()): array"
         }
     },
+    "App\\Support\\LocaleManager": {
+        "kind": "class",
+        "methods": {
+            "available": "public static function available(): array",
+            "determineForApi": "public static function determineForApi(Illuminate\\Http\\Request $request): string",
+            "determineForWeb": "public static function determineForWeb(Illuminate\\Http\\Request $request): string",
+            "forgetCache": "public static function forgetCache(?string $locale = NULL, ?string $original = NULL): void",
+            "isWebLocaleEnabled": "public static function isWebLocaleEnabled(?string $locale): bool",
+            "parseAcceptLanguage": "public static function parseAcceptLanguage(?string $header): ?string",
+            "sanitize": "public static function sanitize(?string $locale): ?string",
+            "siteDefault": "public static function siteDefault(): string"
+        }
+    },
     "App\\Support\\Modules\\ModuleStatus": {
         "kind": "final class",
         "methods": {
@@ -1247,6 +1260,17 @@
             "WORKFLOW_INSTANCE_STEP": "workflow_instance_steps",
             "WORKFLOW_PROJECT": "workflow_projects",
             "WORKFLOW_STEP": "workflow_steps"
+        }
+    },
+    "Cms\\Core\\Contracts\\Sitemap\\SitemapSource": {
+        "kind": "interface",
+        "methods": {
+            "defaults": "abstract public function defaults(): array",
+            "entries": "abstract public function entries(array $filters): iterable",
+            "filters": "abstract public function filters(): array",
+            "key": "abstract public function key(): string",
+            "label": "abstract public function label(): string",
+            "watches": "abstract public function watches(): array"
         }
     },
     "Cms\\Core\\Database\\Seeders\\AiRuntimeTaskSeederBase": {
@@ -2379,6 +2403,29 @@
         "methods": {
             "__construct": "public function __construct(Cms\\Core\\Services\\Search\\OrderedKeywordSearchPatternBuilder $patterns = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchPatternBuilder, Cms\\Core\\Services\\Search\\OrderedKeywordSearchCapabilities $capabilities = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchCapabilities, Cms\\Core\\Services\\Search\\OrderedKeywordSearchSql $sql = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchSql)",
             "apply": "public function apply(Illuminate\\Database\\Eloquent\\Builder $query, ?string $keyword, array $columns, Closure $businessOrder, string $uniqueKey, string $direction, ?string $scoreAlias = NULL): Illuminate\\Database\\Eloquent\\Builder"
+        }
+    },
+    "Cms\\Core\\Services\\Sitemap\\SitemapEntry": {
+        "kind": "final class",
+        "properties": {
+            "alternates": "public readonly array $alternates",
+            "lastmod": "public readonly ?DateTimeInterface $lastmod",
+            "loc": "public readonly string $loc"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $loc, ?DateTimeInterface $lastmod = NULL, array $alternates = array ())"
+        }
+    },
+    "Cms\\Core\\Services\\Sitemap\\SitemapSources": {
+        "kind": "class",
+        "constants": {
+            "TAG": "cms.sitemap.sources"
+        },
+        "methods": {
+            "__construct": "public function __construct(Illuminate\\Contracts\\Container\\Container $container)",
+            "all": "public function all(): array",
+            "get": "public function get(string $key): ?Cms\\Core\\Contracts\\Sitemap\\SitemapSource",
+            "watching": "public function watching(string $modelClass): array"
         }
     },
     "Cms\\Core\\Services\\TranslationModuleSeederImporter": {

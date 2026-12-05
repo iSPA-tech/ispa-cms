@@ -55,7 +55,8 @@
 // v196: extend-update-window wording on the module access page (text.platform.modules.extend_updates*).
 // v197: pull the Game admin rows (text.game.drop_rates.*, text.game.marketplace.*, text.game.common.health.*, empty_table, nav.a.game-operations/content/economy).
 // v198: pull the assign-customer wording of the CmsManagement domain and customer pages (text.cmsm.domains.assign_*, taken_*, customers.assign_domain*, msg.customer_assigned, msg.domain_assigned).
-export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v198'
+// v199: pull the Sitemap settings page labels (nav.a.setting-sitemap, text.sitemap.*).
+export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v199'
 
 /**
  * Human-readable fallback for a missing translation key.

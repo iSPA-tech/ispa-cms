@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use Cms\Core\Support\Testing\TranslationFileGuard;
+use PHPUnit\Event\EventFacadeIsSealedException;
 use PHPUnit\Event\TestRunner\ExecutionFinished;
 use PHPUnit\Event\TestRunner\ExecutionFinishedSubscriber;
 use PHPUnit\Event\TestRunner\ExecutionStarted;
@@ -46,6 +47,30 @@ final class TranslationFilesTripwire implements Extension
     {
         $root = dirname(__DIR__, 2);
 
+        try {
+            self::subscribe($facade, $root);
+        } catch (EventFacadeIsSealedException) {
+            // Pest's parallel runner bootstraps extensions after the event facade is sealed, so
+            // the run start/finish events cannot be observed: take the baseline now and compare
+            // when the process shuts down. Letting the exception escape would turn it into a
+            // PHPUnit warning that fails an otherwise green run.
+            self::start($root);
+            register_shutdown_function(static function () use ($root): void {
+                self::finish($root);
+            });
+        }
+    }
+
+    /**
+     * Register the run start and finish subscribers.
+     *
+     * @param Facade $facade Extension facade used to register subscribers.
+     * @param string $root   Project root.
+     *
+     * @return void
+     */
+    private static function subscribe(Facade $facade, string $root): void
+    {
         $facade->registerSubscriber(new class ($root) implements ExecutionStartedSubscriber {
             /**
              * @param string $root Project root.

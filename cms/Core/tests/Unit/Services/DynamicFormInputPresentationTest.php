@@ -65,6 +65,10 @@ test('reviewed fields render responsive columns and full-row textareas without c
 });
 
 test('legacy contact rendering uses the same layout metadata without changing submit flow', function () {
+    // The form view reads site settings; this test has no settings table, so read none instead of relying on a cache an
+    // earlier test in the same process happened to warm (red alone and under pest --parallel).
+    config(['ispa-cms.setting_runtime_enabled' => false]);
+    app(\Cms\Core\Services\CMSSettingRuntime::class)->forget();
     // routes/web.php registers ajax.* only when the template folder is not
     // `Default`; the legacy form posts to it, so stub the name on Default builds.
     if (! \Illuminate\Support\Facades\Route::has('ajax.contact-request')) {

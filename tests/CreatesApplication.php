@@ -15,6 +15,7 @@ trait CreatesApplication
         self::isolateModulesStatusesFile();
 
         $app = require __DIR__.'/../bootstrap/app.php';
+        self::isolateStorageForParallelWorker($app);
 
         if (! is_file(dirname(__DIR__) . '/.env')) {
             $app->useEnvironmentPath(__DIR__ . '/Fixtures');
@@ -29,6 +30,36 @@ trait CreatesApplication
         $app->make('translator');
 
         return $app;
+    }
+
+    /**
+     * Give each pest --parallel worker its own storage folder.
+     *
+     * paratest sets TEST_TOKEN in every worker. Many tests write fixed paths under storage/ (templates, uploads,
+     * sitemaps, compiled views); worker processes running them at the same time overwrite or delete each other's
+     * files. Set before the kernel boots, so every config value built from storage_path() uses the worker's folder.
+     * The first application of a worker starts from an empty folder (nothing of storage/app is copied: a development
+     * checkout can hold gigabytes there); later ones reuse it.
+     */
+    private static function isolateStorageForParallelWorker(Application $app): void
+    {
+        static $storage = null;
+
+        $token = getenv('TEST_TOKEN');
+        if ($token === false || $token === '') {
+            return;
+        }
+
+        if ($storage === null) {
+            $storage = dirname(__DIR__) . '/storage/framework/testing/parallel-' . preg_replace('/\W/', '', (string) $token);
+            $files = new \Illuminate\Filesystem\Filesystem();
+            $files->deleteDirectory($storage);
+            foreach (['app/public', 'framework/cache/data', 'framework/sessions', 'framework/views', 'framework/testing', 'logs'] as $dir) {
+                $files->ensureDirectoryExists($storage . '/' . $dir);
+            }
+        }
+
+        $app->useStoragePath($storage);
     }
 
     /**

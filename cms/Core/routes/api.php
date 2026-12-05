@@ -589,6 +589,18 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
             // Role Permission Sync
             Route::get('role/{id}/permissions', [RoleController::class, 'getPermissions'])->where('id', '\d+');
             Route::put('role/{id}/permissions', [RoleController::class, 'syncPermissions'])->where('id', '\d+');
+            // Sitemap settings (plan 2026-12-05-core-sitemap): groups, hand-added / excluded links, robots.txt lines.
+            Route::controller(\Cms\Core\Http\Controllers\V2\Admin\SitemapController::class)
+                ->prefix('sitemap')->group(function () {
+                    Route::get('/', 'index');
+                    Route::post('groups', 'storeGroup')->middleware('throttle.route:30,1');
+                    Route::put('groups/{uuid}', 'updateGroup')->whereUuid('uuid')->middleware('throttle.route:60,1');
+                    Route::delete('groups/{uuid}', 'destroyGroup')->whereUuid('uuid')->middleware('throttle.route:30,1');
+                    Route::post('groups/{uuid}/rebuild', 'rebuild')->whereUuid('uuid')->middleware('throttle.route:10,1');
+                    Route::post('overrides', 'storeOverride')->middleware('throttle.route:60,1');
+                    Route::delete('overrides/{uuid}', 'destroyOverride')->whereUuid('uuid')->middleware('throttle.route:60,1');
+                    Route::put('robots', 'updateRobots')->middleware('throttle.route:30,1');
+                });
             // Admin Setting
             Route::controller(SettingController::class)
                 ->prefix('setting')->group(function () {

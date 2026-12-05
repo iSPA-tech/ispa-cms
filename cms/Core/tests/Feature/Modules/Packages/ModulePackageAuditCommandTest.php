@@ -85,7 +85,18 @@ it('reports one row per module with the first refusal reason', function (): void
     expect($rows['GameFoo']['ok'])->toBeTrue()->and($rows['GameFoo']['code'])->toBe('');
     expect($rows['Vited']['code'])->toBe('VITE_CONFIG')->and($rows['Vited']['ok'])->toBeFalse();
     expect($rows['Importer']['code'])->toBe('ADMIN_IMPORT');
-    expect(glob(sys_get_temp_dir() . '/pkgbuild-lint-*') ?: [])->toBe($before);
+    // Only this run's lint folders count: other test processes (pest --parallel) create and remove their own at the same
+    // time. A lint folder holds links into the audited module folder, so the fixture root names its owner.
+    $leftovers = array_filter(array_diff(glob(sys_get_temp_dir() . '/pkgbuild-lint-*') ?: [], $before), static function (string $dir) use ($root): bool {
+        foreach (@scandir($dir) ?: [] as $entry) {
+            if (is_link($dir . '/' . $entry) && str_contains((string) readlink($dir . '/' . $entry), basename($root))) {
+                return true;
+            }
+        }
+
+        return false;
+    });
+    expect(array_values($leftovers))->toBe([]);
 });
 
 it('writes no zip and no manifest and needs no signing key', function (): void {

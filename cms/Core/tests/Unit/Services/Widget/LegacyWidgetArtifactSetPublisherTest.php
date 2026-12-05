@@ -18,37 +18,11 @@
  * Widget spanning multiple projects, readiness-barrier failure before the
  * pointer switch, and reference-safe mark/sweep cleanup.
  *
- * Fault injection uses a namespaced `file_put_contents` override (same
- * technique already used in this test suite, e.g.
- * cms/Core/tests/Unit/Console/SetupCoreModuleCommandTest.php's namespaced
- * fake-command helper) so a short/failed write can be simulated without any
- * change to production code.
+ * Fault injection uses a namespaced `file_put_contents` override defined in
+ * cms/Core/tests/Support/WidgetPublisherWriteFaults.php (loaded by tests/TestCase.php
+ * so it exists before any test publishes), so a short/failed write can be
+ * simulated without any change to production code.
  */
-
-namespace Cms\Core\Services\Widget {
-
-    function file_put_contents($filename, $data, $flags = 0, $context = null)
-    {
-        if (!str_contains((string) $filename, '.blade.php')) {
-            return \file_put_contents($filename, $data, $flags, $context);
-        }
-
-        $GLOBALS['__wasp_write_count'] = ($GLOBALS['__wasp_write_count'] ?? 0) + 1;
-        $callIndex = $GLOBALS['__wasp_write_count'];
-
-        if (($GLOBALS['__wasp_fail_write_at'] ?? null) === $callIndex) {
-            return false;
-        }
-
-        if (($GLOBALS['__wasp_short_write_at'] ?? null) === $callIndex) {
-            $truncated = substr((string) $data, 0, max(0, strlen((string) $data) - 1));
-
-            return \file_put_contents($filename, $truncated);
-        }
-
-        return \file_put_contents($filename, $data, $flags, $context);
-    }
-}
 
 namespace {
 

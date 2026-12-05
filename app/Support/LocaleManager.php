@@ -172,6 +172,18 @@ class LocaleManager
         }
     }
 
+    /**
+     * The website's own language, independent of the visitor: the project default, else the default web language, else config.
+     * For text written for the site's operators (stored inbox rows, notices) rather than for the current visitor.
+     */
+    public static function siteDefault(): string
+    {
+        return self::projectDefaultLocale()
+            ?? self::sanitize(self::defaultLocaleFromDatabase())
+            ?? self::sanitize(config('app.locale'))
+            ?? 'en';
+    }
+
     protected static function defaultLocaleFromDatabase(): ?string
     {
         $resolve = static function () {

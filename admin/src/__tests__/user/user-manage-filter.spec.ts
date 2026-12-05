@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { nextTick, unref } from 'vue'
 import { renderWithApp } from '@/test-utils/renderWithApp'
@@ -246,7 +246,13 @@ describe('UserManage filters', () => {
     })
 
     it('clicking a tag detaches it once for the selected users, updates chips and toasts with an undo that re-attaches', async () => {
-        ;(attachUserTags as any).mockResolvedValue({ data: { affected: 1 } })
+        // The mocked server data follows the calls, so the chips read the same before and after the resync refetch
+        // (which settles on a macrotask that can run before or after flushPromises on a loaded machine).
+        const original = rows[0].tags
+        const t2 = original.find((tag) => tag.uuid === 't2')!
+        onTestFinished(() => { rows[0].tags = original })
+        ;(detachUserTags as any).mockImplementation(async () => { rows[0].tags = rows[0].tags.filter((tag) => tag.uuid !== 't2'); return { data: { affected: 2 } } })
+        ;(attachUserTags as any).mockImplementation(async () => { rows[0].tags = [...rows[0].tags, t2]; return { data: { affected: 1 } } })
         const { wrapper } = await renderManage()
         await pickPage(wrapper)
         const opt = wrapper.findAll('[data-testid="detach-option"]').find((o) => o.text() === 'T2')!

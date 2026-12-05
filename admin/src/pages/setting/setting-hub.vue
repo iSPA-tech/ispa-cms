@@ -135,6 +135,7 @@ const categories = [
             { name: 'setting-email-templates', rule: 'email_template.viewAny' },
             { name: 'setting-homepage', rule: 'setting.viewAny' },
             { name: 'setting-ads', rule: 'setting.ads' },
+            { name: 'setting-sitemap', rule: 'setting.viewAny' },
         ],
     },
     {

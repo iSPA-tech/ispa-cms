@@ -32,6 +32,7 @@ import {
     SettingConfigPackages,
     SettingStarterPacks,
     SettingSecurityTokens,
+    SettingSitemap,
     SettingCache,
     SettingContact,
     SettingDashboard,
@@ -384,6 +385,14 @@ export const coreSettingRouteContributions = [
             },
             { text: 'nav.a.setting-homepage', path: 'homepage', name: 'setting-homepage', load: SettingHomepage },
             { text: 'nav.a.setting-ads', path: 'ads', name: 'setting-ads', load: SettingAds },
+            // Sitemap groups, hand-added / excluded links and robots.txt lines (API `v2/admin/sitemap`).
+            {
+                text: 'nav.a.setting-sitemap',
+                path: 'sitemap',
+                name: 'setting-sitemap',
+                load: SettingSitemap,
+                meta: { rule: 'setting.viewAny' },
+            },
         ],
         navigation: [],
     },

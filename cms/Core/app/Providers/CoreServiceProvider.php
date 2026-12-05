@@ -183,6 +183,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(AgenticAdhocDispatchService::class);
         $this->app->singleton(AgentRunOperationsService::class);
         $this->app->singleton(AgentScheduleService::class);
+        // Core sitemap (plan 2026-12-05): modules tag their sources; Core ships the manual / home page source.
+        $this->app->singleton(\Cms\Core\Services\Sitemap\SitemapSources::class);
+        $this->app->singleton(\Cms\Core\Services\Sitemap\SitemapChangeTracker::class);
+        $this->app->tag([\Cms\Core\Services\Sitemap\ManualSitemapSource::class], \Cms\Core\Services\Sitemap\SitemapSources::TAG);
         $this->app->singleton(AgenticPreflightChecker::class);
         $this->app->singleton(AgentToolProvisioner::class);
         // Scoped: one executor per request or queue job. The AgentToolRegistry it uses stays a singleton.
@@ -271,6 +275,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerCoreUpgradeRunnerSchedule();
         $this->registerHubConnectPruneSchedule();
         $this->registerModuleInstallSchedule();
+        $this->registerSitemap();
         $this->registerTokenRevocationTriggers();
         $this->registerDataScopeCleanup();
         $this->registerWebdavDisk();
@@ -345,6 +350,21 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
             $schedule->command('sanctum:prune-expired --hours=24')->dailyAt('03:10')->name('sanctum:prune-expired')->withoutOverlapping()->onOneServer();
             $schedule->command('cms:tokens-revoke-unused --force')->dailyAt('03:20')->name('cms:tokens-revoke-unused')->withoutOverlapping()->onOneServer();
+        });
+    }
+
+    /**
+     * Core sitemap (plan 2026-12-05-core-sitemap): mark groups for rebuild when watched models change, and rebuild
+     * due groups every 15 minutes inside the scheduler process (no extra PHP process per site).
+     *
+     * @return void
+     */
+    protected function registerSitemap(): void
+    {
+        \Cms\Core\Services\Sitemap\SitemapChangeTracker::register($this->app->make('events'));
+        $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
+            $schedule->call(static fn () => app(\Cms\Core\Services\Sitemap\SitemapBuilder::class)->buildDue())
+                ->everyFifteenMinutes()->name('core:sitemap-build')->withoutOverlapping(30)->onOneServer();
         });
     }
 
@@ -582,6 +602,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             StatusScanCommand::class,
             EnumUsageScanCommand::class,
             AgenticRunSchedulesCommand::class,
+            \Cms\Core\Console\Commands\SitemapBuildCommand::class,
             AgenticPreflightCommand::class,
             AgentAnswerPreflightCommand::class,
             AgenticSyncToolsCommand::class,
