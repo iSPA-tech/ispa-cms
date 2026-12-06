@@ -333,6 +333,13 @@ export const initSettingList = (list = [], listGroup = [], languages = []) => {
     return returnedList
 }
 
+/**
+ * Form bucket of a single (non-language) setting: its title with dots turned into dashes. A row saved without a
+ * title falls back to its setting key, so one bad row cannot crash the whole settings page.
+ */
+export const settingFormKey = (item) =>
+    String(item?.input_setting?.title || item?.setting_key || '').replaceAll('.', '-')
+
 /** Handle name of key in translate */
 export const translateNameHandle = (name) => {
     return name.replace('attributes.', 'a.').replace('between.', 'bw.')

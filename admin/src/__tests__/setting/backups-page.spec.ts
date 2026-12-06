@@ -424,15 +424,19 @@ describe('Backups access', () => {
         mount(SettingHub, {
             global: {
                 mocks: { $t: (key: string) => key },
-                stubs: { 'router-link': { props: ['to'], template: '<a><slot /></a>' }, 'i-icon': true },
+                stubs: { 'router-link': { props: ['to'], template: '<a :data-to="to && to.name"><slot /></a>' }, 'i-icon': true },
             },
         })
 
-    it('counts the Webmaster-only hub entries (backups, configuration packages) only for a Webmaster', () => {
+    it('lists the Webmaster-only hub entries (backups, configuration packages) only for a Webmaster', () => {
+        const shown = () => {
+            const hub = mountHub()
+            return ['setting-backups', 'setting-config-packages'].map((name) => hub.find(`a[data-to="${name}"]`).exists())
+        }
         state.webmaster = true
-        expect(mountHub().find('[data-testid="setting-hub-system"]').text()).toContain('8 setting.hub.items')
+        expect(shown()).toEqual([true, true])
         state.webmaster = false
-        expect(mountHub().find('[data-testid="setting-hub-system"]').text()).toContain('6 setting.hub.items')
+        expect(shown()).toEqual([false, false])
     })
 })
 

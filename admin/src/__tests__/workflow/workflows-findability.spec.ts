@@ -2,10 +2,15 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const routeState = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
-vi.mock('vue-router', async (original) => ({ ...(await original<typeof import('vue-router')>()), useRoute: () => routeState.value }))
+vi.mock('vue-router', async (original) => ({
+    ...(await original<typeof import('vue-router')>()),
+    useRoute: () => routeState.value,
+    useRouter: () => ({ replace: vi.fn() }),
+}))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 const ruleState = vi.hoisted(() => ({ allowed: (() => true) as (name: unknown) => boolean }))
 vi.mock('@/mixins', () => ({ rule: (name: unknown) => ruleState.allowed(name), perm: (name: string) => name }))
-vi.mock('@/ajax', () => ({ default: { get: vi.fn() } }))
+vi.mock('@/ajax', () => ({ default: { get: vi.fn(() => Promise.reject(new Error('offline'))) } }))
 
 import { coreAdminModule } from '../../../../cms/Core/admin/module'
 import { coreWorkflowsRouteConfig, coreSettingRouteContributions } from '../../../../cms/Core/admin/route-config'
@@ -99,10 +104,9 @@ describe('workflows are one click away', () => {
         expect(shown('workflow-credentials', CREDENTIALS)).toBe(false)
     })
 
-    it('leaves Agentic CMS and AI Runtime on the settings card, with a line pointing to the sidebar group', () => {
+    it('leaves Agentic CMS and AI Runtime in the settings group, with a line pointing to the sidebar group', () => {
         const card = mountPage(SettingHub).find('[data-testid="setting-hub-automation"]')
-        expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'workflows'])
-        expect(card.text()).toContain('2 setting.hub.items')
+        expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'setting-ai-runtime', 'workflows'])
         expect(card.text()).toContain('setting.hub.workflows_moved')
         expect(card.find('a[data-to="workflows"]').text()).toContain('setting.hub.workflows_open')
         // A link never sits inside another link.
@@ -113,7 +117,7 @@ describe('workflows are one click away', () => {
     it('shows the pointer line only to people allowed to open workflows', () => {
         ruleState.allowed = (rule) => rule !== VIEW
         const card = mountPage(SettingHub).find('[data-testid="setting-hub-automation"]')
-        expect(card.attributes('data-to')).toBe('setting-agentic')
+        expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'setting-ai-runtime'])
         expect(card.text()).not.toContain('setting.hub.workflows_moved')
         expect(card.find('a[data-to="workflows"]').exists()).toBe(false)
 

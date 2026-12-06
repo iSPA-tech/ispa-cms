@@ -1,250 +1,162 @@
+<!--
+  Settings home: a search over every settings page, the "frequently used" shortcuts, the "set up your website"
+  checklist, then the pages grouped by task. Groups, wording and permissions come from the shared registry (src/config/setting-registry.js); colours come
+  from the shared setting components, never from this page.
+-->
 <template>
-    <div class="w-full max-w-4xl mx-auto">
-        <!-- Server Dashboard Card -->
-        <router-link
-            v-if="rule('setting.viewAny')"
-            :to="{ name: 'setting-dashboard' }"
-            class="block bg-white border border-gray-200 rounded-lg p-4 mb-4 flex items-center gap-3 hover:shadow-md transition-shadow cursor-pointer"
-        >
-            <div class="bg-emerald-50 rounded-lg w-[42px] h-[42px] flex items-center justify-center flex-shrink-0">
-                <i-icon icon="server" class="size-5 text-emerald-600" />
-            </div>
-            <div class="flex-1">
-                <h3 class="font-semibold text-sm text-gray-800">{{ $t('setting.hub.server_dashboard') }}</h3>
-                <p class="text-xs text-gray-400 mt-0.5">{{ $t('setting.hub.server_dashboard_desc') }}</p>
-            </div>
-            <i-icon icon="chevron-right" class="size-4 text-gray-300" />
-        </router-link>
-
-        <!-- Category Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <template v-for="cat in visibleCategories" :key="cat.key">
-                <!-- Module-declared settings: a plain card holding one link per entry (links cannot nest). -->
-                <div
-                    v-if="cat.entries"
-                    class="bg-white rounded-lg p-4 flex items-start gap-3"
-                    :class="[cat.spanFull ? 'md:col-span-2' : '']"
-                    :style="{ borderLeft: '3px solid ' + cat.color, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }"
-                    :data-testid="'setting-hub-' + cat.key"
-                >
-                    <div
-                        class="rounded-lg w-[38px] h-[38px] flex items-center justify-center flex-shrink-0"
-                        :style="{ backgroundColor: cat.bgColor }"
-                    >
-                        <i-icon :icon="cat.icon" class="size-4" :style="{ color: cat.color }" />
-                    </div>
-                    <div>
-                        <h3 class="font-semibold text-sm text-gray-800">{{ $t(cat.label) }}</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">{{ $t(cat.desc) }}</p>
-                        <ul class="mt-1 space-y-0.5">
-                            <li v-for="entry in cat.entries" :key="entry.name">
-                                <router-link
-                                    :to="{ name: entry.name }"
-                                    class="text-xs font-medium hover:underline"
-                                    :style="{ color: cat.color }"
-                                >
-                                    {{ $t(entry.text) }} →
-                                </router-link>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <!-- A category with a pointer line: the card is a plain box, so its two links sit side by side (links cannot nest). -->
-                <div
-                    v-else-if="cat.pointer"
-                    class="bg-white rounded-lg hover:shadow-md transition-shadow"
-                    :class="[cat.spanFull ? 'md:col-span-2' : '']"
-                    :style="{ borderLeft: '3px solid ' + cat.color, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }"
-                    :data-testid="'setting-hub-' + cat.key"
-                >
-                    <router-link :to="{ name: cat.firstChild }" class="p-4 pb-2 flex items-start gap-3 cursor-pointer">
-                        <div
-                            class="rounded-lg w-[38px] h-[38px] flex items-center justify-center flex-shrink-0"
-                            :style="{ backgroundColor: cat.bgColor }"
-                        >
-                            <i-icon :icon="cat.icon" class="size-4" :style="{ color: cat.color }" />
-                        </div>
-                        <div>
-                            <h3 class="font-semibold text-sm text-gray-800">{{ $t(cat.label) }}</h3>
-                            <p class="text-xs text-gray-400 mt-0.5">{{ $t(cat.desc) }}</p>
-                            <p class="text-xs font-medium mt-1" :style="{ color: cat.color }">
-                                {{ cat.count }} {{ $t('setting.hub.items') }} →
-                            </p>
-                        </div>
-                    </router-link>
-                    <p class="text-xs text-gray-500 pl-[66px] pr-4 pb-4">
-                        {{ $t(cat.pointer.text) }}
-                        <router-link
-                            :to="{ name: cat.pointer.name }"
-                            class="font-medium hover:underline whitespace-nowrap"
-                            :style="{ color: cat.color }"
-                        >
-                            {{ $t(cat.pointer.link) }} →
-                        </router-link>
-                    </p>
-                </div>
-                <router-link
-                    v-else
-                    :to="{ name: cat.firstChild }"
-                    :data-testid="'setting-hub-' + cat.key"
-                    class="bg-white rounded-lg p-4 flex items-start gap-3 hover:shadow-md transition-shadow cursor-pointer"
-                    :class="[cat.spanFull ? 'md:col-span-2' : '']"
-                    :style="{ borderLeft: '3px solid ' + cat.color, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }"
-                >
-                    <div
-                        class="rounded-lg w-[38px] h-[38px] flex items-center justify-center flex-shrink-0"
-                        :style="{ backgroundColor: cat.bgColor }"
-                    >
-                        <i-icon :icon="cat.icon" class="size-4" :style="{ color: cat.color }" />
-                    </div>
-                    <div>
-                        <h3 class="font-semibold text-sm text-gray-800">{{ $t(cat.label) }}</h3>
-                        <p class="text-xs text-gray-400 mt-0.5">{{ $t(cat.desc) }}</p>
-                        <p class="text-xs font-medium mt-1" :style="{ color: cat.color }">
-                            {{ cat.count }} {{ $t('setting.hub.items') }} →
-                        </p>
-                    </div>
-                </router-link>
-            </template>
+    <div class="mx-auto w-full max-w-3xl space-y-5">
+        <!-- Search: filters the lists below while typing and keeps the words in the address (?q=). -->
+        <div role="search" class="relative">
+            <label for="setting-hub-search" class="sr-only">{{ $t('setting.hub.search_label') }}</label>
+            <i-icon
+                icon="magnify"
+                class="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted"
+                aria-hidden="true"
+            />
+            <input
+                id="setting-hub-search"
+                v-model="query"
+                type="search"
+                autocomplete="off"
+                enterkeyhint="search"
+                :placeholder="$t('setting.hub.search_placeholder')"
+                class="min-h-12 w-full text-ellipsis rounded-xl border border-border-strong bg-surface py-2.5 pl-11 pr-4 text-base text-ink shadow-xs placeholder:text-ink-faint"
+                data-testid="setting-hub-search"
+            />
+            <p class="sr-only" aria-live="polite" data-testid="setting-hub-search-count">
+                {{ searching ? $t('setting.hub.search_count', { count: matchCount }) : '' }}
+            </p>
         </div>
+
+        <!-- "Frequently used": shortcuts to the pages people open most (list in the registry); away while searching. -->
+        <nav
+            v-if="!searching && quickEntries.length > 0"
+            :aria-label="$t('setting.hub.quick')"
+            data-testid="setting-quick"
+        >
+            <h2 class="mb-2 text-sm font-semibold text-ink-muted">{{ $t('setting.hub.quick') }}</h2>
+            <ul class="flex flex-wrap gap-2">
+                <li v-for="entry in quickEntries" :key="entry.name" class="max-w-full">
+                    <i-setting-shortcut :to="{ name: entry.name }" :icon="entry.icon" :title="$t(entry.text)" />
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Kept mounted while searching (no second request); the wrapper takes no room while the box has nothing to show. -->
+        <div v-if="showChecklist" v-show="!searching" class="empty:hidden">
+            <setting-setup-checklist />
+        </div>
+
+        <!-- Nothing matches: say so, and offer the way back to the full list. -->
+        <div v-if="searching && matchCount === 0" class="i-box" data-testid="setting-hub-empty">
+            <p class="break-words text-base font-semibold text-ink">{{ $t('setting.hub.search_empty', { query: query.trim() }) }}</p>
+            <p class="text-sm text-ink-muted">{{ $t('setting.hub.search_empty_hint') }}</p>
+            <div>
+                <i-button variant="default" size="md" class="min-h-11" @click="query = ''">
+                    {{ $t('setting.hub.search_clear') }}
+                </i-button>
+            </div>
+        </div>
+
+        <template v-for="group in shownGroups" :key="group.key">
+            <!-- A folded group (pages for the people who build the site) opens on demand, and while searching. -->
+            <component
+                :is="group.folded ? 'details' : 'section'"
+                class="group/fold i-box !space-y-0 overflow-hidden !p-0"
+                :open="group.folded && searching ? true : undefined"
+                :data-testid="'setting-hub-' + group.key"
+            >
+                <component
+                    :is="group.folded ? 'summary' : 'div'"
+                    class="flex min-h-11 items-center gap-3 px-4 py-3"
+                    :class="group.folded ? 'cursor-pointer select-none list-none hover:bg-surface-hover focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden' : ''"
+                >
+                    <i-setting-chip :icon="group.icon" />
+                    <span class="min-w-0 flex-1">
+                        <h2 class="break-words text-base font-semibold text-ink">{{ $t(group.text) }}</h2>
+                        <span v-if="group.hint" class="block break-words text-sm text-ink-muted">{{ $t(group.hint) }}</span>
+                    </span>
+                    <i-icon
+                        v-if="group.folded"
+                        icon="chevron-down"
+                        class="size-5 shrink-0 text-ink-muted transition-transform group-open/fold:rotate-180"
+                        aria-hidden="true"
+                    />
+                </component>
+                <ul class="divide-y divide-border border-t border-border">
+                    <li v-for="entry in group.entries" :key="entry.name">
+                        <i-setting-entry
+                            :to="{ name: entry.name }"
+                            :title="$t(entry.text)"
+                            :desc="entry.desc ? $t(entry.desc) : ''"
+                        />
+                    </li>
+                </ul>
+                <!-- A pointer line sits beside the list, never inside a row (links cannot nest). -->
+                <p v-if="group.pointer && !searching" class="border-t border-border px-4 py-3 text-sm text-ink-muted">
+                    {{ $t(group.pointer.text) }}
+                    <router-link
+                        :to="{ name: group.pointer.name }"
+                        class="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-primary-ink hover:underline"
+                    >
+                        {{ $t(group.pointer.link) }}
+                    </router-link>
+                </p>
+            </component>
+        </template>
     </div>
 </template>
 
 <script setup>
-import { computed, defineComponent } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { rule } from '@/mixins'
-import { isWebmaster } from '@/hooks/useCan'
-import { isModuleActive } from '@/hooks/useActiveModules'
-import { adminModuleSettings } from '@/config/admin-modules'
+import { filterSettingGroups, quickSettingEntries, visibleSettingGroups } from '@/config/setting-registry'
+import IButton from '@/components/i-button.vue'
+import ISettingChip from '@/components/setting/i-setting-chip.vue'
+import ISettingEntry from '@/components/setting/i-setting-entry.vue'
+import ISettingShortcut from '@/components/setting/i-setting-shortcut.vue'
+import SettingSetupChecklist from '@/components/setting/setting-setup-checklist.vue'
 
-defineComponent({ name: 'SettingHub' })
+defineOptions({ name: 'SettingHub' })
 
-const categories = [
-    {
-        key: 'general',
-        label: 'setting.hub.general',
-        desc: 'setting.hub.general_desc',
-        icon: 'cog',
-        color: '#0ea5e9',
-        bgColor: '#e0f2fe',
-        firstChild: 'setting-basic',
-        children: [
-            { name: 'setting-basic', rule: 'setting.viewAny' },
-            { name: 'setting-social', rule: 'setting.viewAny' },
-            { name: 'setting-email', rule: 'setting.viewAny' },
-            { name: 'setting-email-templates', rule: 'email_template.viewAny' },
-            { name: 'setting-homepage', rule: 'setting.viewAny' },
-            { name: 'setting-ads', rule: 'setting.ads' },
-            { name: 'setting-sitemap', rule: 'setting.viewAny' },
-        ],
-    },
-    {
-        key: 'content',
-        label: 'setting.hub.content',
-        desc: 'setting.hub.content_desc',
-        icon: 'package',
-        color: '#8b5cf6',
-        bgColor: '#ede9fe',
-        firstChild: 'setting-menu',
-        children: [
-            { name: 'setting-menu', rule: 'menu.viewAny' },
-            { name: 'setting-upload', rule: 'setting.viewAny' },
-        ],
-    },
-    {
-        key: 'data',
-        label: 'setting.hub.data',
-        desc: 'setting.hub.data_desc',
-        icon: 'database',
-        color: '#f59e0b',
-        bgColor: '#fef3c7',
-        firstChild: 'setting-enumerate',
-        children: [
-            { name: 'setting-enumerate', rule: 'enumerate.viewAny' },
-            { name: 'setting-enumerate-type', rule: 'enumerate.viewAny' },
-            { name: 'setting-meta-class', rule: 'meta_class.viewAny' },
-            { name: 'setting-meta-attribute', rule: 'meta_attribute.viewAny' },
-            { name: 'setting-meta-value', rule: 'meta_attribute.viewAny' },
-            { name: 'setting-custom-fields', rule: 'custom_field.view' },
-        ],
-    },
-    {
-        key: 'system',
-        label: 'setting.hub.system',
-        desc: 'setting.hub.system_desc',
-        icon: 'tools',
-        color: '#10b981',
-        bgColor: '#d1fae5',
-        firstChild: 'setting-advanced',
-        children: [
-            { name: 'setting-advanced', rule: 'setting.viewAny' },
-            { name: 'setting-modules', rule: 'setting.viewAny' },
-            { name: 'setting-backups', webmasterOnly: true },
-            { name: 'setting-config-packages', webmasterOnly: true },
-            { name: 'setting-starter-packs', rule: 'starter_pack.view' },
-            { name: 'setting-security-tokens', rule: '' },
-            { name: 'setting-cache', rule: 'setting.viewAny' },
-            { name: 'setting-api-logs', rule: 'api_log.viewAny' },
-        ],
-    },
-    {
-        key: 'automation',
-        label: 'setting.hub.automation',
-        desc: 'setting.hub.automation_desc',
-        icon: 'robot',
-        color: '#ec4899',
-        bgColor: '#fce7f3',
-        firstChild: 'setting-agentic',
-        spanFull: true,
-        // The workflows have their own sidebar group; people who may open them get a line pointing there.
-        pointer: {
-            name: 'workflows',
-            rule: 'workflow_project.viewAny',
-            text: 'setting.hub.workflows_moved',
-            link: 'setting.hub.workflows_open',
-        },
-        children: [
-            { name: 'setting-agentic', rule: 'agentic.viewAny' },
-            { name: 'setting-ai-runtime', rule: 'setting.viewAny' },
-        ],
-    },
-]
+const route = useRoute()
+const router = useRouter()
+const { t } = useI18n()
 
-/**
- * Settings entries declared by modules (`settings` in their admin registry object) for the "Modules" category,
- * limited to entries the user may open and whose module is active on this site.
- */
-const visibleModuleEntries = computed(() =>
-    adminModuleSettings.filter(
-        (entry) => entry.category === 'modules' && rule(entry.rule) && isModuleActive(entry.module)
-    )
-)
+/** Words in the address (`?q=`), as text. */
+const queryFromRoute = () => {
+    const value = route.query?.q
+    return typeof value === 'string' ? value : ''
+}
 
-/** A hub entry is visible when its permission rule passes, or (Webmaster-only entries) the account is a Webmaster. */
-const childVisible = (child) => (child.webmasterOnly ? isWebmaster() : rule(child.rule))
+const query = ref(queryFromRoute())
+const searching = computed(() => query.value.trim() !== '')
 
-const visibleCategories = computed(() => {
-    const result = categories
-        .filter((cat) => cat.children.some(childVisible))
-        .map((cat) => {
-            const accessibleCount = cat.children.filter(childVisible).length
-            return { ...cat, count: accessibleCount, pointer: cat.pointer && rule(cat.pointer.rule) ? cat.pointer : null }
-        })
+const groups = computed(() => visibleSettingGroups())
+const quickEntries = computed(() => quickSettingEntries(groups.value))
+const shownGroups = computed(() => filterSettingGroups(groups.value, query.value, t))
+const matchCount = computed(() => shownGroups.value.reduce((sum, group) => sum + group.entries.length, 0))
 
-    const entries = visibleModuleEntries.value
-    if (entries.length) {
-        result.push({
-            key: 'modules',
-            label: 'setting.hub.modules',
-            desc: 'setting.hub.modules_desc',
-            icon: 'puzzle',
-            color: '#8b5cf6',
-            bgColor: '#ede9fe',
-            firstChild: entries[0].name,
-            entries,
-            count: entries.length,
-        })
-    }
-    return result
+/** The checklist reads settings, so it shows only to people who may open them. */
+const showChecklist = computed(() => rule('setting.viewAny'))
+
+// Keep the address in step with the field (after a short pause, so typing does not navigate on every key).
+let syncTimer = null
+watch(query, (value) => {
+    clearTimeout(syncTimer)
+    syncTimer = setTimeout(() => {
+        const q = value.trim()
+        if (q === queryFromRoute()) return
+        const { q: _dropped, ...rest } = route.query || {}
+        router.replace({ query: q ? { ...rest, q } : rest })
+    }, 250)
 })
+// Back / forward, or a link that carries `?q=`, fills the field.
+watch(queryFromRoute, (value) => {
+    if (value !== query.value.trim()) query.value = value
+})
+onBeforeUnmount(() => clearTimeout(syncTimer))
 </script>
+

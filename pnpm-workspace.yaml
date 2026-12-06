@@ -34,7 +34,7 @@ overrides:
   js-cookie: ^3.0.8
   # Major-only fixes; the callers (js-beautify, editorconfig, eslint) use globSync / Minimatch, unchanged in these majors.
   glob: ^14.0.6
-  minimatch: ^11.0.9
+  minimatch: ^11.0.10
   vue: 3.5.46
   '@vue/compiler-core': 3.5.46
   '@vue/compiler-dom': 3.5.46

@@ -7,7 +7,7 @@
 
 <template>
     <div class="xl:flex-1 w-full">
-        <breadcrumbs :items="breadcrumbItems">
+        <breadcrumbs :items="breadcrumb.items">
             <button
                 v-if="showCreateButton"
                 class="ml-auto text-ink rounded-sm text-xs bg-surface-sunken hover:bg-surface-hover transition-all px-2 py-1.5 inline-flex items-center space-x-1"
@@ -16,6 +16,10 @@
                 <i-icon class="size-4" icon="plus-thick" />
                 {{ $t('nav.b.create') }} {{ $t('nav.a.settings') }}
             </button>
+            <!-- What the open page changes, in one line (from the settings registry). -->
+            <template v-if="breadcrumb.description" #description>
+                <span class="text-sm text-ink-muted" data-testid="setting-page-desc">{{ breadcrumb.description }}</span>
+            </template>
         </breadcrumbs>
 
         <div class="py-4">
@@ -290,11 +294,12 @@
 import { computed, defineComponent, inject, nextTick, onMounted, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
-import { deepCloneObj, finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule, strReplace, } from '@/mixins'
+import { deepCloneObj, finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule, settingFormKey, strReplace, } from '@/mixins'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/hooks'
 import { storeSetting, updateSetting } from '@/libs'
 import ajax from '@/ajax'
+import { settingBreadcrumb } from '@/config/setting-registry'
 
 defineComponent({
     name: 'Setting',
@@ -327,15 +332,8 @@ const showCreateButton = computed(() => {
     return rule('setting.create') && createRoutes.includes(route.name)
 })
 
-const breadcrumbItems = computed(() => {
-    return [
-        {
-            text: t('nav.a.settings'),
-            icon: 'cog-sync',
-            name: 'setting-hub',
-        },
-    ]
-})
+/** Settings home alone on the home; on a settings page a link back to it, the page name and its one-line purpose. */
+const breadcrumb = computed(() => settingBreadcrumb(route.name, t))
 
 /** Form setting */
 const formDefault = () => {
@@ -550,7 +548,7 @@ const initForm = (settingList = {}) => {
                 })
             })
             parent.list.forEach((item) => {
-                const title = item.input_setting.title.replaceAll('.', '-')
+                const title = settingFormKey(item)
                 if (!form[title]) {
                     form[title] = {}
                 }
@@ -562,10 +560,11 @@ const initForm = (settingList = {}) => {
                     form[title][item.setting_key] = itemValue
                 }
             })
-            nextTick(() => {
-                initState.value = true
-            })
         })
+    })
+    // Ready even when the page has no settings yet: an empty page shows its empty state, not an endless spinner.
+    nextTick(() => {
+        initState.value = true
     })
 
     return form

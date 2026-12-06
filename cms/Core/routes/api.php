@@ -609,6 +609,8 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                     Route::put('homepage', 'updateHomePageSetting');
                     Route::get('homepage', 'getHomePageSetting');
                 });
+            // Settings home "set up your website" checklist
+            Route::get('setting/setup-status', \Cms\Core\Http\Controllers\V2\Admin\SettingSetupStatusController::class);
             // Admin Storage
             Route::get('storages', [StorageController::class, 'index']);
             Route::prefix('storage')->controller(StorageController::class)->group(function () {

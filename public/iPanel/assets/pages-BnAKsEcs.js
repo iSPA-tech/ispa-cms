@@ -1,0 +1,1 @@
+import{$ as e,C as t,rt as n,t as r}from"./vue.runtime.esm-bundler-CJPaJrF5.js";import{t as i}from"./_plugin-vue_export-helper-BDNMzG2s.js";r();var a={};function o(r,i){let a=n(`router-view`);return e(),t(a)}var s=i(a,[[`render`,o]]);export{s as default};

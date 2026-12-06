@@ -101,16 +101,17 @@ describe('config packages page shell', () => {
 describe('config packages navigation', () => {
     const hub = () => mount(SettingHub, { global: { mocks: { $t: (k: string) => k }, stubs } })
 
-    const systemCount = () => {
-        const match = hub().find('[data-testid="setting-hub-system"]').text().match(/(\d+) setting\.hub\.items/)
-        return Number(match?.[1])
-    }
+    const hubLinks = () => hub().findAll('a').map((link) => link.attributes('data-to'))
 
-    it('counts the hub entry only for a Webmaster (Backups and Configuration packages are Webmaster-only)', () => {
+    it('lists the hub entry only for a Webmaster (Backups and Configuration packages are Webmaster-only)', () => {
         state.webmaster = true
-        const withWebmaster = systemCount()
+        const withWebmaster = hubLinks()
+        expect(withWebmaster).toEqual(expect.arrayContaining(['setting-backups', 'setting-config-packages']))
         state.webmaster = false
-        expect(withWebmaster - systemCount()).toBe(2)
+        const without = hubLinks()
+        expect(without).not.toContain('setting-backups')
+        expect(without).not.toContain('setting-config-packages')
+        expect(withWebmaster.length - without.length).toBe(2)
     })
 
     it('lists the sidebar link only for a Webmaster', () => {

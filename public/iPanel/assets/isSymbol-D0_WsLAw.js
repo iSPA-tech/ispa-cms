@@ -1,0 +1,1 @@
+import{Kc as e,Vc as t}from"./config-BHd5rt-2.js";var n=`[object Symbol]`;function r(r){return typeof r==`symbol`||t(r)&&e(r)==n}export{r as t};

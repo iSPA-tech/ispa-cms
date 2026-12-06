@@ -1,0 +1,1 @@
+import{$ as e,M as t,T as n,nt as r,t as i}from"./vue.runtime.esm-bundler-CJPaJrF5.js";i();var a={class:`i-box`},o={__name:`i-box`,setup(i){return t({name:`IBox`}),(t,i)=>(e(),n(`div`,a,[r(t.$slots,`default`)]))}};export{o as t};

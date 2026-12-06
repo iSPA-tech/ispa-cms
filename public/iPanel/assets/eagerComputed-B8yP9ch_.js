@@ -1,0 +1,1 @@
+import{Dt as e,ft as t,t as n}from"./vue.runtime.esm-bundler-CJPaJrF5.js";n();function r(n){let r=e();return t(()=>{r.value=n()},{flush:`sync`}),r}export{r as t};

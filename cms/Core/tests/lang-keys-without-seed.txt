@@ -1,0 +1,5 @@
+# Lang keys that were not in any translation seeder on 2026-12-06 (tests/Feature/ModuleLangKeysSeededTest.php).
+# This list only shrinks: move a key into the module's translate-admin-authored.php sidecar, then delete its line.
+app.greeting
+auth.failed
+text.custom.fullPageArticle

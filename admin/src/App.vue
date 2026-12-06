@@ -15,7 +15,7 @@
                 <a-layout-header
                     class="header shrink-0 bg-white border-b dark:border-gray-700 dark:bg-slate-950 h-auto max-h-12 px-3 lg:px-4 py-2 leading-6"
                 >
-                    <div class="flex items-center place-content-between gap-4">
+                    <div class="flex items-center place-content-between gap-2 sm:gap-4">
                         <div>
                             <img
                                 :alt="cmsTitle"
@@ -28,18 +28,9 @@
                                 class="h-8 w-auto hidden dark:block"
                             />
                         </div>
-                        <div class="flex-1 flex items-center justify-center">
-                            <input
-                                :class="
-                                    clsx(
-                                        'w-full max-w-md m-0 px-3 py-0.5 text-sm border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-cyan-500',
-                                        'dark:bg-slate-900 bg-slate-100',
-                                        'placeholder:text-gray-400 dark:placeholder:text-gray-500 placeholder:text-xs'
-                                    )
-                                "
-                                :placeholder="t('text.ui.shell.search')"
-                                type="search"
-                            />
+                        <div class="flex-1 min-w-0 flex items-center justify-center">
+                            <!-- Suggests the sidebar pages and the settings pages this person may open. -->
+                            <shell-search :nav="mainNav" />
                         </div>
                         <div class="flex items-center">
                             <background-task-bar />
@@ -508,12 +499,14 @@ import NavBadge from '@/components/nav-badge.vue'
 import BackgroundTaskBar from '@/components/background-task-bar.vue'
 import MyTasksBadge from '@/components/my-tasks-badge.vue'
 import NotificationBell from '@/components/notification-bell.vue'
+import ShellSearch from '@/components/shell-search.vue'
 import { iAlert, rule } from '@/mixins'
 import { hasAccountData, isWebmaster, isWebmasterRouteBlocked } from '@/hooks/useCan'
 import { useAccount, useEnumerates, useLanguages, isModuleActive, fetchAndCacheActiveModules } from '@/hooks'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import { refreshLegacyEmailHandover } from '@/utils/moduleBundles'
 import { resolveOpenNavGroup } from '@/utils/navOpenGroup'
+import { navDisabled, navHidden, navRowShown as childShown } from '@/utils/navVisibility'
 import { announceModuleOff, isRouteModuleBlocked, moduleOffNotice } from '@/utils/moduleRouteGate'
 import { useI18n } from 'vue-i18n'
 import { useAppRuntime, appRuntime } from '@/runtime'
@@ -565,9 +558,8 @@ const openNavGroup = computed(() => resolveOpenNavGroup(mainNav.value, route))
 // (see cms/Webmail/admin/navigation-config.js). '' / false = usable.
 // A child can also hide itself: `hidden` is a boolean or a function returning one (read on every render, like `disabled`).
 // A top-level entry may use it too (Widget's "Khu vực chung" shows only when the active theme has a shared area).
-const navHidden = (item) => (typeof item?.hidden === 'function' ? !!item.hidden() : !!item?.hidden)
-// A row is drawn when its permission passes and it is not hidden; dividers and headings are always drawn.
-const childShown = (item) => !!item && !item.divider && !item.heading && rule(item.rule) && !navHidden(item)
+// `navHidden`, `navDisabled` and `childShown` (a row is drawn when its permission passes and it is not hidden; dividers
+// and headings are always drawn) live in utils/navVisibility.js, shared with the header search.
 // Height of the vertical guide line down to the active child: every drawn row is 32px (28px + 4px gap), a divider 13px, a heading 28px.
 const ROW_PX = { row: 32, divider: 13, heading: 28 }
 const activeLineOffset = (children = []) => {
@@ -582,11 +574,6 @@ const activeLineOffset = (children = []) => {
     }
     return -22
 }
-const navDisabled = (item) => {
-    const value = typeof item?.disabled === 'function' ? item.disabled() : item?.disabled
-    return typeof value === 'string' ? value : ''
-}
-
 const savedTheme = ref(cookie.get(COOKIE_KEY_CMS_ADMIN_THEME, 'light'))
 // Ant Design follows the admin theme: the dark algorithm plus the token-file surface/ink values when `.dark` is on.
 const antdThemeConfig = computed(() =>

@@ -93,6 +93,8 @@ final class CoreUpgradeFinisher
             }
         }
 
+        self::dropGenericRobots($root);
+
         $marker = self::readJson($base.'/storage/app/ispa/custom-build.json');
         $flags = array_values(array_filter([
             ($marker['site'] ?? false) === true ? '--site' : null,
@@ -107,6 +109,24 @@ final class CoreUpgradeFinisher
         }
 
         return $warnings;
+    }
+
+    /**
+     * Core answers /robots.txt with the sitemap line, but the web server serves a static public/robots.txt first. Older
+     * releases shipped a generic one ("User-agent: *" and an empty "Disallow:") that an update never removes, so it is
+     * deleted here; a file the site customised stays.
+     */
+    public static function dropGenericRobots(string $root): bool
+    {
+        $file = $root.'/public/robots.txt';
+        if (! is_file($file) || is_link($file)) {
+            return false;
+        }
+        if (preg_replace('/\s+/', '', (string) file_get_contents($file)) !== 'User-agent:*Disallow:') {
+            return false;
+        }
+
+        return @unlink($file);
     }
 
     /**

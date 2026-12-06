@@ -54,8 +54,16 @@ trait CreatesApplication
             $storage = dirname(__DIR__) . '/storage/framework/testing/parallel-' . preg_replace('/\W/', '', (string) $token);
             $files = new \Illuminate\Filesystem\Filesystem();
             $files->deleteDirectory($storage);
-            foreach (['app/public', 'framework/cache/data', 'framework/sessions', 'framework/views', 'framework/testing', 'logs'] as $dir) {
+            foreach (['app/public', 'framework/cache/data', 'framework/sessions', 'framework/views', 'framework/testing', 'framework/bootstrap-cache', 'logs'] as $dir) {
                 $files->ensureDirectoryExists($storage . '/' . $dir);
+            }
+
+            // Commands under test (optimize:clear, optimize) delete or write bootstrap/cache/*.php; a worker
+            // requiring packages.php while another deletes it fails. Each worker gets its own cache files.
+            foreach (['PACKAGES' => 'packages', 'SERVICES' => 'services', 'CONFIG' => 'config', 'ROUTES' => 'routes-v7', 'EVENTS' => 'events'] as $key => $name) {
+                $value = $storage . '/framework/bootstrap-cache/' . $name . '.php';
+                putenv("APP_{$key}_CACHE={$value}");
+                $_ENV["APP_{$key}_CACHE"] = $_SERVER["APP_{$key}_CACHE"] = $value;
             }
         }
 

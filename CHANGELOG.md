@@ -2,6 +2,21 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.03
+
+- **Ships Core module 2026.12.04, Content 2026.12.03 and Widget 2026.12.01.**
+- **New Settings home**: settings are grouped by task (your website, email, display and search, selling, support,
+  AI and automation, account), with a search box, a "Frequently used" row and a "Set up your website" checklist that
+  shows which basics (site name, logo, browser-tab icon, contact details, email sending, social links) are still empty.
+  Settings pages of installed modules appear in their group, and rarely used technical pages are folded away.
+- **Header search** now suggests admin pages and settings as you type, ignoring Vietnamese accents.
+- **Settings pages**: the pages of a group are tabs at the top, forms are laid out as titled cards, and each page has a
+  single Save button that stays in reach while scrolling.
+- **Fixes**: settings pages no longer keep loading forever when a group has no settings yet or a setting has no title;
+  sitemap source names and admin texts reach every site on deploy; a Core update removes a leftover static
+  `public/robots.txt` so the generated one is served.
+- **Security**: admin dependency `minimatch` updated to 11.0.10.
+
 ## 2026.12.02
 
 - **Ships Core module 2026.12.03, Content 2026.12.02 and Widget 2026.12.01.**

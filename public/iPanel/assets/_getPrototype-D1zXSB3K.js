@@ -1,1 +1,0 @@
-import{jc as e}from"./config-CYUieq8H.js";var t=e(Object.getPrototypeOf,Object);export{t};

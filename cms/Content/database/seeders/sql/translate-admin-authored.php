@@ -113,4 +113,9 @@ return [
     $entry(null, 'mgs', 'mgs.category.not_found', 'Category not found.', 'Không tìm thấy chuyên mục.', forWeb: true),
     $entry(null, 'mgs', 'mgs.data.404', 'Data not found.', 'Không tìm thấy dữ liệu.', forWeb: true),
     $entry(null, 'mgs', 'mgs.post.not_found', 'Post not found.', 'Không tìm thấy bài viết.', forWeb: true),
+    // Sitemap source names read as content::sitemap.*.
+    $entry(null, 'sitemap', 'sitemap.posts', 'Articles', 'Bài viết', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
+    $entry(null, 'sitemap', 'sitemap.pages', 'Pages', 'Trang', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
+    $entry(null, 'sitemap', 'sitemap.categories', 'Article categories', 'Danh mục bài viết', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
+    $entry(null, 'sitemap', 'sitemap.filter_categories', 'Only articles in these categories', 'Chỉ lấy bài trong các danh mục', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
 ];

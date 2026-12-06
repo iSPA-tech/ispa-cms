@@ -56,7 +56,10 @@
 // v197: pull the Game admin rows (text.game.drop_rates.*, text.game.marketplace.*, text.game.common.health.*, empty_table, nav.a.game-operations/content/economy).
 // v198: pull the assign-customer wording of the CmsManagement domain and customer pages (text.cmsm.domains.assign_*, taken_*, customers.assign_domain*, msg.customer_assigned, msg.domain_assigned).
 // v199: pull the Sitemap settings page labels (nav.a.setting-sitemap, text.sitemap.*).
-export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v199'
+// v200: pull the Settings home labels (setting.hub.group.*, entry.*, desc.*, search_*, setup.*) and the module rows
+// text.<module>.setting_hub.*.
+// v201: pull the header search labels (text.ui.shell.search_*) and the "Frequently used" label of the Settings home (setting.hub.quick).
+export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v201'
 
 /**
  * Human-readable fallback for a missing translation key.

@@ -6,24 +6,33 @@
 -->
 
 <template>
+    <!-- One row of a settings card: label beside the input from the md breakpoint, above it on a narrow screen. -->
     <div
-        class="flex relative"
-        :class="layout === 'vertical' ? 'flex-col items-start' : ' flex-col md:flex-row'"
+        class="relative flex flex-col gap-x-4 gap-y-1.5 px-4 py-4 sm:px-6"
+        :class="layout === 'vertical' ? 'items-start' : 'md:flex-row'"
     >
         <div
-            class="w-full leading-8 text-blk-800 font-medium"
-            :class="
-                clsx(
-                    layout === 'vertical' ? 'mb-0.5' : 'mb-0 md:w-64 pr-3',
-                    layout === 'horizontal' ? 'text-right' : 'text-left'
-                )
-            "
+            class="flex w-full min-w-0 items-start gap-1 text-sm font-medium text-ink"
+            :class="layout === 'vertical' ? '' : 'md:w-56 md:shrink-0 md:pt-1.5'"
         >
-            {{ $t(item.input_setting.title) }}
-            <span v-if="item.input_setting.required" class="text-rose-500 pl-1.5">*</span>
+            <span class="min-w-0 break-words">
+                {{ $t(item.input_setting.title) }}
+                <span v-if="item.input_setting.required" class="pl-1 text-danger">*</span>
+            </span>
+            <button
+                v-if="isEditable && rule('setting.update')"
+                :aria-label="$t('nav.b.edit')"
+                :title="$t('nav.b.edit')"
+                class="-my-1.5 ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-hover hover:text-primary-ink"
+                data-testid="setting-edit"
+                type="button"
+                @click="editSetting(item.setting_key)"
+            >
+                <i-icon class="size-4" icon="edit" />
+            </button>
         </div>
-        <div class="flex-1 space-y-1 w-full relative">
-            <span v-if="isLoading" class="absolute inset-0 bg-white/40 z-10 cursor-not-allowed">
+        <div class="relative w-full min-w-0 flex-1 space-y-1">
+            <span v-if="isLoading" class="absolute inset-0 z-10 cursor-not-allowed bg-surface/60">
                 <i-icon class="absolute inset-0 m-auto size-6 animate-spin" icon="loading" />
             </span>
 
@@ -94,14 +103,14 @@
             />
             <p
                 v-if="item.name === 'VITE_TEMPLATE_FOLDER'"
-                class="text-xs text-gray-600"
+                class="text-xs text-ink-muted"
                 data-testid="setting-theme-read-only"
             >
                 {{ t('text.setting.theme_read_only') }}
             </p>
             <p
                 v-if="hasStoredSecret && isSelectItem"
-                class="text-xs text-gray-600"
+                class="text-xs text-ink-muted"
                 data-testid="setting-secret-hint"
             >
                 {{ t('text.setting.secret_value_set_placeholder') }}
@@ -129,13 +138,7 @@
                     </a-button>
                 </a-popconfirm>
             </div>
-            <p class="text-xs text-gray-500/90" v-html="$t(item.input_setting.description)" />
-        </div>
-
-        <div v-if="isEditable && rule('setting.update')" class="absolute -right-6 top-0 z-10">
-            <span class="text-blue-500" role="button" @click="editSetting(item.setting_key)">
-                <i-icon class="size-4" icon="edit" />
-            </span>
+            <p class="m-0 break-words text-xs text-ink-muted" v-html="$t(item.input_setting.description)" />
         </div>
     </div>
 </template>
@@ -145,7 +148,6 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from 'lodash-es'
 import { useSettings } from '@/hooks'
-import clsx from 'clsx'
 import ajax from '@/ajax'
 import { message } from 'ant-design-vue'
 

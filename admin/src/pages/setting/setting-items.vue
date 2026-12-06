@@ -6,12 +6,26 @@
 -->
 
 <template>
-    <div class="flex flex-col md:flex-row relative">
-        <div class="w-full md:w-52 sm:text-right pr-3 leading-8">
-            {{ settingKey ? $t(settingKey) : $t('text.not_applicable') }}
-            <span v-if="required" class="text-rose-500 pl-1.5">*</span>
+    <!-- One row of a settings card for a setting kept per language: one label, one input per language. -->
+    <div class="relative flex flex-col gap-x-4 gap-y-1.5 px-4 py-4 sm:px-6 md:flex-row">
+        <div class="flex w-full min-w-0 items-start gap-1 text-sm font-medium text-ink md:w-56 md:shrink-0 md:pt-1.5">
+            <span class="min-w-0 break-words">
+                {{ settingKey ? $t(settingKey) : $t('text.not_applicable') }}
+                <span v-if="required" class="pl-1 text-danger">*</span>
+            </span>
+            <button
+                v-if="rule('setting.update')"
+                :aria-label="$t('nav.b.edit')"
+                :title="$t('nav.b.edit')"
+                class="-my-1.5 ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-hover hover:text-primary-ink"
+                data-testid="setting-edit"
+                type="button"
+                @click="editSetting(settingKey)"
+            >
+                <i-icon class="size-4" icon="edit" />
+            </button>
         </div>
-        <div class="flex-1">
+        <div class="w-full min-w-0 flex-1 space-y-1">
             <div
                 v-for="(item, nameIndex) in items"
                 :key="nameIndex"
@@ -61,19 +75,13 @@
                 />
                 <p
                     v-if="item.name === 'VITE_TEMPLATE_FOLDER'"
-                    class="text-xs text-gray-600"
+                    class="text-xs text-ink-muted"
                     data-testid="setting-theme-read-only"
                 >
                     {{ $t('text.setting.theme_read_only') }}
                 </p>
             </div>
-            <p v-if="description" class="text-xs text-gray-500/90">{{ $t(description) }}</p>
-        </div>
-
-        <div v-if="rule('setting.update')" class="absolute -right-6 top-0 z-10">
-            <span class="text-blue-500" role="button" @click="editSetting(settingKey)">
-                <i-icon class="size-4" icon="edit" />
-            </span>
+            <p v-if="description" class="m-0 break-words text-xs text-ink-muted">{{ $t(description) }}</p>
         </div>
     </div>
 </template>

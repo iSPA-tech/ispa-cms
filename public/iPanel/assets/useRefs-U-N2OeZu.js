@@ -1,0 +1,1 @@
+import{q as e,t,wt as n}from"./vue.runtime.esm-bundler-CJPaJrF5.js";t();var r=()=>{let t=n(new Map);return e(()=>{t.value=new Map}),[e=>n=>{t.value.set(e,n)},t]};export{r as t};

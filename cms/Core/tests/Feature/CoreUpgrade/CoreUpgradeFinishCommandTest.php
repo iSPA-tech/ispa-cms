@@ -89,6 +89,19 @@ test('the finish command runs the release-zip steps and writes the outcome', fun
         ->and($runner->steps[3]['env'])->toBe([CoreUpgradeFinisher::FINISHING_ENV => '1']);
 });
 
+test('the finish command drops the generic static robots.txt so Core answers /robots.txt, and keeps a customised one', function () {
+    $this->app->instance(ProcessRunner::class, cufRunner());
+    mkdir($this->dir.'/public', 0775, true);
+    file_put_contents($this->dir.'/public/robots.txt', "User-agent: *\r\nDisallow:\r\n");
+
+    $this->artisan('cms:core-upgrade-finish', ['--result' => $this->result])->assertSuccessful();
+    expect(is_file($this->dir.'/public/robots.txt'))->toBeFalse();
+
+    file_put_contents($this->dir.'/public/robots.txt', "User-agent: *\nDisallow: /private\n");
+    $this->artisan('cms:core-upgrade-finish', ['--result' => $this->result])->assertSuccessful();
+    expect(file_get_contents($this->dir.'/public/robots.txt'))->toBe("User-agent: *\nDisallow: /private\n");
+});
+
 test('the finish command runs the deploy steps with --deploy', function () {
     $runner = cufRunner();
     $this->app->instance(ProcessRunner::class, $runner);

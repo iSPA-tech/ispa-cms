@@ -11,27 +11,22 @@ uses(\Cms\Core\Tests\TestCase::class);
 
 use Illuminate\Support\Facades\File;
 
+// The tests only read the real VERSION file: writing it raced with CmsBumpCommandTest, which checks the file is
+// unchanged, when pest --parallel ran both at the same time.
 beforeEach(function () {
-    $this->versionFile = base_path('VERSION');
-    $this->originalVersion = File::get($this->versionFile);
-});
-
-afterEach(function () {
-    File::put($this->versionFile, $this->originalVersion);
+    $this->version = trim(File::get(base_path('VERSION')));
 });
 
 it('displays the current CalVer version', function () {
-    File::put($this->versionFile, '2026.03.0');
+    expect($this->version)->toMatch('/^\d{4}\.\d{2}\.\d+$/');
 
     $this->artisan('cms:version')
-        ->expectsOutputToContain('2026.03.0')
+        ->expectsOutputToContain($this->version)
         ->assertExitCode(0);
 });
 
 it('displays version in json format', function () {
-    File::put($this->versionFile, '2026.03.1');
-
     $this->artisan('cms:version', ['--json' => true])
-        ->expectsOutputToContain('"version": "2026.03.1"')
+        ->expectsOutputToContain('"version": "' . $this->version . '"')
         ->assertExitCode(0);
 });

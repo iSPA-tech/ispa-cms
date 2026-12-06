@@ -8,6 +8,10 @@ import SettingBasic from '../../../../cms/Core/admin/pages/setting/basic.vue'
 import SettingContact from '../../../../cms/Core/admin/pages/setting/contact.vue'
 import SettingEmail from '../../../../cms/Core/admin/pages/setting/email.vue'
 import SettingSocial from '../../../../cms/Core/admin/pages/setting/social.vue'
+import SettingUpload from '../../../../cms/Core/admin/pages/setting/upload.vue'
+import SettingCache from '../../../../cms/Core/admin/pages/setting/cache.vue'
+import SettingAdvanced from '../../../../cms/Core/admin/pages/setting/advanced.vue'
+import { settingFormKey } from '@/mixins'
 import { useSettings } from '@/hooks'
 
 vi.mock('@/hooks', () => ({
@@ -41,6 +45,12 @@ const groupedSettingPages = [
     ['Email', SettingEmail],
     ['Ads', SettingAds],
 ] as const
+// Pages that only reach `initForm` (no own updateInitState(true)): an empty group must still stop the spinner.
+const initFormOnlyPages = [
+    ['Upload', SettingUpload],
+    ['Cache', SettingCache],
+    ['Advanced', SettingAdvanced],
+] as const
 const transitionTargets = [
     ['Contact', SettingContact, 'contact', 'contact.notify_journal_email'],
     ['Social', SettingSocial, 'social', 'social.facebook'],
@@ -48,7 +58,7 @@ const transitionTargets = [
     ['Ads', SettingAds, 'ads', 'ads.header_code'],
 ] as const
 const mountPage = (
-    PageComponent: (typeof groupedSettingPages)[number][1],
+    PageComponent: (typeof groupedSettingPages)[number][1] | (typeof initFormOnlyPages)[number][1],
     renderErrors: unknown[] = []
 ) => {
     const currentPage = shallowRef(PageComponent)
@@ -204,4 +214,34 @@ describe('Grouped settings empty states', () => {
             )
         }
     )
+
+    it.each(initFormOnlyPages)(
+        '%s stops loading when its setting groups are missing',
+        async (_name, PageComponent) => {
+            const wrapper = mountPage(PageComponent)
+
+            await flushPromises()
+
+            expect(wrapper.get('[data-testid="settings-spin"]').attributes('data-spinning')).toBe(
+                'false'
+            )
+        }
+    )
+
+    it('a setting saved without a title does not crash the page', async () => {
+        const untitled = settingFixture('contact', 'contact.phone')
+        untitled.input_setting.title = null as unknown as string
+        vi.mocked(useSettings).mockReturnValue({
+            data: shallowRef({ data: [untitled] }),
+            refetch: vi.fn(),
+        } as ReturnType<typeof useSettings>)
+        const renderErrors: unknown[] = []
+        const wrapper = mountPage(SettingContact, renderErrors)
+
+        await flushPromises()
+
+        expect(renderErrors).toEqual([])
+        expect(wrapper.get('[data-testid="settings-spin"]').attributes('data-spinning')).toBe('false')
+        expect(settingFormKey(untitled)).toBe('contact-phone')
+    })
 })
