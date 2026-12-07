@@ -131,3 +131,61 @@ test('redacts sensitive query parameters in URLs', function () {
         ->and($query)->toBe(['page' => '2', 'token' => LogRedactor::MASK, 'email' => 'ja***@***.com'])
         ->and($this->redactor->redactUrl('https://cms.test/users/jane@example.com'))->toBe('https://cms.test/users/ja***@***.com');
 });
+
+test('masks the user and password of URLs and DSNs and keeps host, path and plain URLs', function () {
+    $mask = LogRedactor::MASK;
+
+    expect($this->redactor->redactUrlCredentials('SQLSTATE mysql://app_user:S3cr3tPw@db.internal:3306/app failed'))
+        ->toBe("SQLSTATE mysql://{$mask}@db.internal:3306/app failed")
+        ->and($this->redactor->redactUrlCredentials('redis://:hunter2hunter2@cache.internal:6379/0'))->toBe("redis://{$mask}@cache.internal:6379/0")
+        ->and($this->redactor->redactUrlCredentials('{"dsn":"https:\/\/abc123def@o1.ingest.sentry.example\/42"}'))
+        ->toBe('{"dsn":"https:\/\/' . $mask . '@o1.ingest.sentry.example\/42"}')
+        ->and($this->redactor->redactUrlCredentials('see https://example.com/a/b?x=1, mail a@b.co, Foo@bar at 10:15:30'))
+        ->toBe('see https://example.com/a/b?x=1, mail a@b.co, Foo@bar at 10:15:30');
+});
+
+test('masks every cookie of a Cookie or Set-Cookie header, also in a JSON header dump', function () {
+    $mask = LogRedactor::MASK;
+
+    expect($this->redactor->redactCookieHeaders("Cookie: laravel_session=abc; XSRF-TOKEN=def; remember_web_59ba=zzz\nnext line"))
+        ->toBe("Cookie: {$mask}\nnext line")
+        ->and($this->redactor->redactCookieHeaders('Set-Cookie: ispa_session=abcdef; path=/; httponly'))->toBe("Set-Cookie: {$mask}")
+        ->and($this->redactor->redactCookieHeaders('"headers":{"cookie":["a=b; c=d"],"accept":["*/*"]}'))
+        ->toBe('"headers":{"cookie":["' . $mask . '"],"accept":["*/*"]}')
+        ->and($this->redactor->redactCookieHeaders('The cookie banner was closed'))->toBe('The cookie banner was closed');
+});
+
+test('masks tokens recognisable by their shape', function (string $token) {
+    expect($this->redactor->redactTokenShapes("before {$token} after"))->toBe('before ' . LogRedactor::MASK . ' after');
+})->with([
+    'JWT' => 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+    'provider key' => 'sk-proj-abcdefghijklmnopqrstuvwx1234',
+    'Stripe key' => 'sk_live_abcdefghijklmnop',
+    'Google key' => 'AIzaSyA1234567890abcdefghijklmnopqrstuv',
+    'GitHub token' => 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+    'Slack token' => 'xoxb-1234567890-abcdefghij',
+    'AWS key id' => 'AKIAABCDEFGHIJKLMNOP',
+    'Telegram bot token' => '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw_',
+    'Sanctum token' => '12|abcdefghijABCDEFGHIJ0123456789abcdefghij0123',
+]);
+
+test('token shapes leave ordinary log text alone', function () {
+    $text = 'task sk-1 at 2026-12-06 10:15:30, order 123456789: paid, Cms\\Core\\Foo::bar(), skill-based routing, ratio 12|34';
+
+    expect($this->redactor->redactTokenShapes($text))->toBe($text);
+});
+
+test('flat-text pairs: named keys, DSNs, session ids, token-shaped bare keys, lists and pairs inside quoted values', function () {
+    $mask = LogRedactor::MASK;
+    $pairs = fn (string $text): string => $this->redactor->redactKeyValuePairs($text);
+
+    expect($pairs('APP_KEY=base64:abcd encryption_key: zzz dsn=mysql:host=db'))->toBe("APP_KEY={$mask} encryption_key: {$mask} dsn={$mask}")
+        ->and($pairs('laravel_session=0123456789abcdef0123456789abcdef01234567 PHPSESSID=abc session: started'))
+        ->toBe("laravel_session={$mask} PHPSESSID={$mask} session: started")
+        ->and($pairs('?key=AIzaSyA1234567890abcdefghij&q=1 key=0123456789abcdef0123456789abcdef'))->toBe("?key={$mask}&q=1 key={$mask}")
+        ->and($pairs('key: cache_user_12_profile_data setting_key=core.ai_runtime.spike.min_usd task_key=demo'))
+        ->toBe('key: cache_user_12_profile_data setting_key=core.ai_runtime.spike.min_usd task_key=demo')
+        ->and($pairs('{"url":"https://x.test/cb?access_token=abc123&page=2","items":["password=hunter2","ok"],"password":["a","b"],"n":[1,2]}'))
+        ->toBe('{"url":"https://x.test/cb?access_token=' . $mask . '&page=2","items":["password=' . $mask . '","ok"],"password":' . $mask . ',"n":[1,2]}')
+        ->and($pairs("password={$mask} token: \"{$mask}\""))->toBe("password={$mask} token: \"{$mask}\"");
+});

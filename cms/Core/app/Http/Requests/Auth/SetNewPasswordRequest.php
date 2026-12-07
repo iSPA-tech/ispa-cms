@@ -10,11 +10,12 @@ namespace Cms\Core\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates input for setting a new password after reset.
  *
- * Rules: Requires confirmed password (min 6 chars) and a reset token string.
+ * Rules: Requires a confirmed password that meets the site's staff password rule, and a reset token string.
  *
  * @package Cms\Core\Http\Requests\Auth
  * @author  iSPA Team
@@ -39,7 +40,8 @@ class SetNewPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => 'required|string|min:6|confirmed',
+            // Staff password rule of the site (Settings > Sign-in security)
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
             'token' => 'required|string',
         ];
     }

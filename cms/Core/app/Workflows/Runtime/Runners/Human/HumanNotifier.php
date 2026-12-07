@@ -23,12 +23,17 @@ class HumanNotifier
     /**
      * @param list<string>          $userUuids
      * @param array<string, scalar|null> $payload
+     * @param list<int>             $exceptUserIds Users who are not told (people copied on an approval get their own notice).
      * @return list<int> ids of the users notified
      */
-    public function send(string $type, array $payload, ?string $permission, array $userUuids = []): array
+    public function send(string $type, array $payload, ?string $permission, array $userUuids = [], array $exceptUserIds = []): array
     {
         $max = max(1, (int) config('core.workflow_nodes.human.notify.max_recipients', 50));
         $recipients = $this->recipients($permission, $userUuids, $max);
+        if ($exceptUserIds !== []) {
+            $except = array_map('intval', $exceptUserIds);
+            $recipients = array_values(array_filter($recipients, static fn (User $user): bool => !in_array((int) $user->getKey(), $except, true)));
+        }
 
         $sent = [];
         foreach ($recipients as $user) {

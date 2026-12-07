@@ -10,7 +10,18 @@
             :image-style="{ height: '32px' }"
         />
 
-        <a-collapse v-else v-model:activeKey="openKeys" size="small" :bordered="false" class="bg-transparent">
+        <!-- A check before an action only decides: the other steps stay listed, greyed, with this one reason. -->
+        <p
+            v-if="onlyDecides"
+            :id="noticeId"
+            class="mb-0 flex items-start gap-2 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+            data-testid="palette-pre-action-notice"
+        >
+            <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span class="min-w-0">{{ t('text.workflow.pre_action.palette_notice') }}</span>
+        </p>
+
+        <a-collapse v-if="groups.length" v-model:activeKey="openKeys" size="small" :bordered="false" class="bg-transparent">
             <a-collapse-panel v-for="group in groups" :key="group.key">
                 <template #header>
                     <span class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800">
@@ -23,27 +34,40 @@
                     <li
                         v-for="node in group.nodes"
                         :key="node.type"
-                        class="cursor-grab rounded-lg border border-solid border-slate-200 bg-white px-3 py-2 shadow-sm transition hover:border-sky-300 hover:shadow focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
-                        :class="{ 'cursor-not-allowed opacity-60': disabled }"
-                        :draggable="!disabled"
+                        class="rounded-lg border border-solid border-slate-200 px-3 py-2 focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
+                        :class="[
+                            node.blocked ? 'cursor-not-allowed bg-slate-100' : 'cursor-grab bg-white shadow-sm transition hover:border-sky-300 hover:shadow',
+                            { 'cursor-not-allowed opacity-60': disabled },
+                        ]"
+                        :draggable="!disabled && !node.blocked"
                         role="button"
                         :tabindex="disabled ? -1 : 0"
-                        :aria-disabled="disabled"
+                        :aria-disabled="disabled || !!node.blocked"
+                        :aria-describedby="node.blocked === 'pre_action_only_decides' ? noticeId : undefined"
                         :data-node-type="node.type"
-                        :title="t('text.workflow.palette.add_hint')"
+                        :data-blocked="node.blocked || undefined"
+                        :title="node.blocked ? t(`text.workflow.pre_action.${node.blocked}`) : t('text.workflow.palette.add_hint')"
                         @dragstart="handleDragStart($event, node)"
                         @click="handleAdd(node)"
                         @keydown.enter.prevent="handleAdd(node)"
                         @keydown.space.prevent="handleAdd(node)"
                     >
                         <div class="flex items-start gap-2">
-                            <i-icon :icon="iconOf(node, group)" class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                            <i-icon :icon="node.blocked ? 'lock-outline' : iconOf(node, group)" class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
                             <div class="min-w-0 flex-1">
-                                <p class="mb-0 break-words text-sm font-semibold text-gray-800">{{ node.title }}</p>
-                                <p v-if="node.summary" class="mb-0 line-clamp-2 break-words text-xs text-gray-500">
+                                <p class="mb-0 break-words text-sm font-semibold" :class="node.blocked ? 'text-slate-600' : 'text-gray-800'">{{ node.title }}</p>
+                                <p v-if="node.summary" class="mb-0 line-clamp-2 break-words text-xs" :class="node.blocked ? 'text-slate-600' : 'text-gray-500'">
                                     {{ node.summary }}
                                 </p>
-                                <NodeSafetyBadges :node="node" compact class="mt-1" />
+                                <!-- One step with its own reason says it on the card; the many steps a check cannot hold share the notice above. -->
+                                <p
+                                    v-if="node.blocked && node.blocked !== 'pre_action_only_decides'"
+                                    class="mb-0 mt-1 break-words text-xs text-amber-800"
+                                    data-testid="palette-blocked-reason"
+                                >
+                                    {{ t(`text.workflow.pre_action.${node.blocked}`) }}
+                                </p>
+                                <NodeSafetyBadges v-if="!node.blocked" :node="node" compact class="mt-1" />
                             </div>
                         </div>
                     </li>
@@ -54,7 +78,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { iconMaps } from '@/config/icon-maps'
 import useDragAndDrop from '@/components/workflows/useDnd.js'
@@ -62,7 +86,11 @@ import { buildDropPayload } from '@/components/workflows/nodeCatalog'
 import NodeSafetyBadges from './NodeSafetyBadges.vue'
 
 const props = defineProps({
-    /** `[{ key, label, icon, nodes: [{ type, title, summary, default_config, safety, icon, version }] }]` */
+    /**
+     * `[{ key, label, icon, nodes: [{ type, title, summary, default_config, safety, icon, version, blocked }] }]`.
+     * `blocked` (graphRules.stepBlockReason) names why a step cannot be added to this workflow; it is then shown
+     * greyed with the reason and can be neither dragged nor added.
+     */
     groups: {
         type: Array,
         default: () => [],
@@ -92,6 +120,9 @@ const { onDragStart, addAtFreeSpot } = useDragAndDrop()
 
 const openKeys = ref([])
 
+const noticeId = 'workflow-palette-pre-action-notice'
+const onlyDecides = computed(() => props.groups.some((group) => (group.nodes || []).some((node) => node.blocked === 'pre_action_only_decides')))
+
 // Searching opens every group that still has a match; without a search the first group is open.
 watch(
     () => [props.search, props.groups.map((group) => group.key).join('|')],
@@ -108,13 +139,13 @@ watch(
 const iconOf = (node, group) => (node.icon && iconMaps[node.icon] ? node.icon : group.icon)
 
 const handleDragStart = (event, node) => {
-    if (props.disabled) return event.preventDefault()
+    if (props.disabled || node.blocked) return event.preventDefault()
     onDragStart(event, buildDropPayload(node, node.title, props.usedCodes))
 }
 
 // Clicking (or Enter / Space) adds the step next to the last one: no dragging needed on a small screen.
 const handleAdd = (node) => {
-    if (props.disabled) return
+    if (props.disabled || node.blocked) return
     addAtFreeSpot?.(buildDropPayload(node, node.title, props.usedCodes))
 }
 </script>

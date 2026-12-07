@@ -418,43 +418,11 @@ class ContentController extends AdminController
             ],
             'when' => [
                 [
-                    !empty($request->input('target')) &&
-                    in_array($request->input('target'), ['Place', 'Item']),
-                    function ($query) use ($request) {
-                        $target = $request->input('target');
-                        $targetIds = [];
-                        //  Get id of user by target & permission
-                        $model = $this->{str($target)->lower()};
-                        if (strpos(get_class($model), $target, true) > -1) {
-                            if (!user()?->can('create', $model->model())) {
-                                $targetIds = $model->get([
-                                    'select' => ['id'],
-                                    'where' => [
-                                        'user_id' => user('id'),
-                                    ],
-                                ])->pluck('id')->toArray();
-                            } else if (!user()?->can('confirm', $model->model())) {
-                                //  Get all the parent id of user
-                                $userIds = user()->parents->pluck('id')->toArray();
-
-                                $targetIds = $model->get([
-                                    'select' => ['id'],
-                                    'whereIn' => [
-                                        'user_id' => $userIds,
-                                    ],
-                                ])->pluck('id')->toArray();
-                            }
-                        }
-
-                        $query->where(function ($q) use ($targetIds, $target): void {
-                            $q
-                                ->where('target_type', 'like', '%\\' . $target)
-                                ->when(
-                                    !empty($targetIds),
-                                    fn($q) => $q->whereIn('target_id', $targetIds)
-                                );
-                        });
-                    },
+                    // The content screens of the place module ask for the records of one kind of target. Content
+                    // knows the stored target type only (it no longer reads the place and item repositories), so the
+                    // list narrows by that type. Whoever may list content sees every record with or without it.
+                    in_array($request->input('target'), ['Place', 'Item'], true),
+                    fn ($query) => $query->where('target_type', 'like', '%\\' . $request->input('target')),
                 ],
             ],
         ]);
@@ -475,7 +443,7 @@ class ContentController extends AdminController
     {
         $model = $this->fill();
 
-        if (!user()?->can('create', $model)) {
+        if (!user()?->can('create', $model) || $this->changesConfirmationWithoutAbility($model)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -495,6 +463,13 @@ class ContentController extends AdminController
     /**
      * Fill table
      *
+     * The uuid and the author are the server's and are never taken from the request: a new record gets a generated
+     * uuid and the signed-in user as author, a stored record keeps both (the author passes the update check of the
+     * policy, so a request must not be able to name one). The record a content belongs to (`target_type`,
+     * `target_id`) is not taken from the request either: it is set where that record is saved, and the stored type
+     * is a class name the list loads for every row, so a request naming a class that is no record would break the
+     * list. A form that sends these back is not refused; they are left out.
+     *
      * @param null $model
      *
      * @return mixed $model
@@ -506,7 +481,7 @@ class ContentController extends AdminController
             $model = $this->model->model();
         }
 
-        $model->fill(request()->only($model->getFillable()));
+        $model->fill(request()->only(array_diff($model->getFillable(), ['uuid', 'user_id', 'target_type', 'target_id'])));
 
         if (empty($model->uuid)) {
             $model->uuid = str()->uuid();
@@ -517,6 +492,25 @@ class ContentController extends AdminController
         }
 
         return $model;
+    }
+
+    /**
+     * Whether the filled record changes the confirmed flag for a user who may not confirm.
+     *
+     * The save and create routes fill the flag from the request (the edit box of the place screens shows its switch to
+     * users who may confirm). Changing it needs the ability the quick route asks for; a form that sends back the value
+     * it loaded changes nothing and is saved. Both sides go through the model's boolean cast, so every value that
+     * would be stored as the other state counts as a change. A new record starts unconfirmed.
+     *
+     * @param mixed $model Content record after {@see fill()}, not saved yet.
+     *
+     * @return bool
+     */
+    private function changesConfirmationWithoutAbility(mixed $model): bool
+    {
+        $stored = $model->exists && (bool) $model->getOriginal('is_confirmed');
+
+        return (bool) $model->is_confirmed !== $stored && !user()?->can('confirm', $model);
     }
 
     /**
@@ -607,6 +601,10 @@ class ContentController extends AdminController
         }
 
         $model = $this->fill($model);
+
+        if ($this->changesConfirmationWithoutAbility($model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
 
         DB::beginTransaction();
         try {

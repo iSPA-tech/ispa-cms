@@ -313,6 +313,63 @@ describe('Khu vực chung editor', () => {
         expect(api.createWidgetInstance).not.toHaveBeenCalled()
     })
 
+    it('on a site with several languages a block can be limited to one: the add drawer sends it, the edit saves it as a rule', async () => {
+        const languages = [
+            { code: 'vi', name: 'Tiếng Việt' },
+            { code: 'en', name: 'English' },
+        ]
+        api.getWidgetLayoutDraft.mockResolvedValue(draft({ languages }))
+        const layout = await readyLayout()
+        api.createWidgetLayoutDraftPlacement.mockResolvedValue({ ...draft({ lock_version: 4, languages }), placementUuid: 'pl-1' })
+
+        const drawer = mount(AreaAddDrawer, {
+            props: { open: true, slot: SLOTS[0], layout, targetContexts: [] },
+            global: globalOptions,
+        })
+        await flushPromises()
+        await drawer.find('[data-test="area-add-widget-5"]').trigger('click')
+        await flushPromises()
+        await drawer.find('[data-test="area-add-next"]').trigger('click')
+
+        // "Mọi ngôn ngữ" is chosen already; pick English.
+        expect((drawer.find('[data-test="placement-language-all"]').element as HTMLInputElement).checked).toBe(true)
+        expect(drawer.find('[data-test="placement-language"]').text()).toMatch(/Mọi ngôn ngữ.*Tiếng Việt.*English/s)
+        await drawer.find('[data-test="placement-language-en"]').setValue(true)
+        await drawer.find('[data-test="area-add-submit"]').trigger('click')
+        await flushPromises()
+        expect(api.createWidgetLayoutDraftPlacement.mock.calls[0][1]).toMatchObject({ locales: ['en'] })
+        drawer.unmount()
+
+        // Editing: the block becomes Vietnamese only, saved with the draft as `rules.locales`, and the list names it.
+        const wrapper = await mountPage()
+        await wrapper.find('[data-test="structure-placement-site.header::global::inst-1"]').trigger('click')
+        await flushPromises()
+        await wrapper.find('[data-test="area-edit-drawer"] [data-test="placement-language-vi"]').setValue(true)
+        api.saveWidgetLayoutDraft.mockImplementationOnce((_uuid: string, body: { placements: unknown[] }) => Promise.resolve(body.placements))
+        await wrapper.find('[data-test="area-edit-save"]').trigger('click')
+        await flushPromises()
+        await flushPromises()
+
+        const saved = api.saveWidgetLayoutDraft.mock.calls[0][1].placements[0]
+        expect(saved.rules).toEqual({ locales: ['vi'] })
+        expect(wrapper.find('[data-test="structure-language-site.header::global::inst-1"]').text()).toBe('Tiếng Việt')
+        wrapper.unmount()
+    })
+
+    it('a site with one language shows no language choice', async () => {
+        const layout = await readyLayout()
+        const drawer = mount(AreaAddDrawer, {
+            props: { open: true, slot: SLOTS[0], layout, targetContexts: [] },
+            global: globalOptions,
+        })
+        await flushPromises()
+        await drawer.find('[data-test="area-add-widget-5"]').trigger('click')
+        await flushPromises()
+        await drawer.find('[data-test="area-add-next"]').trigger('click')
+        expect(drawer.find('[data-test="placement-language"]').exists()).toBe(false)
+        drawer.unmount()
+    })
+
     it('a blocked widget and a draft changed elsewhere get plain Vietnamese copy, never the server message', async () => {
         const layout = await readyLayout()
         const wrapper = mount(AreaAddDrawer, {

@@ -593,6 +593,42 @@ final class WidgetLayoutDraftApiTest extends TestCase
         $this->assertSame(0, WidgetPlacement::query()->count());
     }
 
+    public function test_save_keeps_a_language_rule_normalized_and_rejects_an_unknown_language(): void
+    {
+        $user = $this->fullAccessUser();
+        $layout = $this->bootstrapLayout($user);
+        $instance = $this->createReadyInstanceVersion($user);
+
+        $response = $this->saveDraft($user, $layout['uuid'], $layout['version'], $layout['lock_version'], [
+            $this->globalPlacement($instance, self::STACK_SLOT, 0, ['rules' => ['locales' => ['vi-VN', 'vi']]]),
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(['locales' => ['vi']], $response->json('data.0.rules'));
+        $this->assertSame(['locales' => ['vi']], WidgetPlacement::query()->firstOrFail()->rules);
+
+        $rejected = $this->saveDraft($user, $layout['uuid'], $layout['version'], 1, [
+            $this->globalPlacement($instance, self::STACK_SLOT, 0, ['rules' => ['locales' => ['xx-unknown']]]),
+        ]);
+        $rejected->assertStatus(422);
+    }
+
+    public function test_a_single_block_slot_holds_one_block_per_language(): void
+    {
+        $user = $this->fullAccessUser();
+        $layout = $this->bootstrapLayout($user);
+        $instanceA = $this->createReadyInstanceVersion($user, 'A');
+        $instanceB = $this->createReadyInstanceVersion($user, 'B');
+
+        $response = $this->saveDraft($user, $layout['uuid'], $layout['version'], $layout['lock_version'], [
+            $this->globalPlacement($instanceA, self::SINGLE_SLOT, 0, ['rules' => ['locales' => ['vi']]]),
+            $this->globalPlacement($instanceB, self::SINGLE_SLOT, 1, ['rules' => ['locales' => ['en']]]),
+        ]);
+
+        $response->assertOk();
+        $this->assertSame(2, WidgetPlacement::query()->count());
+    }
+
     // -----------------------------------------------------------------
     // Registered keys / cardinality
     // -----------------------------------------------------------------

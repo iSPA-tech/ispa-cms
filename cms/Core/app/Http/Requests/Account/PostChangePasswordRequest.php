@@ -11,6 +11,7 @@ namespace Cms\Core\Http\Requests\Account;
 use Cms\Core\Http\RedirectFailedTrait;
 use JetBrains\PhpStorm\ArrayShape;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Form request for the admin/account password change action.
@@ -63,6 +64,9 @@ class PostChangePasswordRequest extends FormRequest
                 'regex:/[A-Z]/',
                 'regex:/[0-9]/',
                 'regex:/[!@#$%^&*()_-]/',
+                // The site's staff password rule on top (Settings > Sign-in security): it can ask for more than the
+                // fixed rules above, never for less. Project account pages share this request and keep those rules.
+                Password::defaults(),
             ],
         ];
     }

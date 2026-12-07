@@ -1,1 +1,0 @@
-import{Nc as e}from"./config-BHd5rt-2.js";var t=e(Object.getPrototypeOf,Object);export{t};

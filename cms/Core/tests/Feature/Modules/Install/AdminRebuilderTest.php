@@ -380,3 +380,59 @@ test('a non-Webmaster admin gets 403 and nothing is queued', function () {
     expect(BackgroundTask::query()->where('type', 'core.admin_build')->count())->toBe(0);
     Queue::assertNothingPushed();
 });
+
+/** An install row that ended with the given warning codes (`finished_at` = $at). */
+function arInstallRow(array $codes, string $at): ModuleInstall
+{
+    return ModuleInstall::query()->create([
+        'name' => 'Probe', 'version' => '2026.12.01', 'source' => ModuleInstall::SOURCE_HUB,
+        'status' => ModuleInstall::STATUS_SUCCEEDED, 'background_task_uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'warnings' => array_map(static fn (string $code): array => ['code' => $code, 'message' => $code, 'details' => []], $codes),
+        'started_at' => $at, 'finished_at' => $at,
+    ]);
+}
+
+test('the state says a rebuild is needed after a failed admin build until a rebuild succeeds', function () {
+    Sanctum::actingAs(arAdmin('rebuild-state@test.local', true));
+    $url = '/api/v2/admin/utilities/modules/admin-rebuild';
+
+    $this->getJson($url)->assertOk()->assertJsonPath('data.needed', false)->assertJsonPath('data.task', null);
+
+    arInstallRow(['MODULE_WARN_CUSTOM_CODE', 'MODULE_ADMIN_BUILD_FAILED'], '2026-12-07 23:51:00');
+    $this->getJson($url)->assertOk()->assertJsonPath('data.needed', true);
+
+    // A failed retry keeps it needed; a successful one after the install clears it.
+    $recorder = new BackgroundTaskRecorder();
+    $recorder->fail($recorder->start('core.admin_build', 'Core', null), 'MODULE_ADMIN_BUILD_FAILED: x');
+    $this->getJson($url)->assertJsonPath('data.needed', true)->assertJsonPath('data.task.status', 'failed');
+
+    $recorder->succeed($recorder->start('core.admin_build', 'Core', null));
+    $this->getJson($url)->assertJsonPath('data.needed', false)->assertJsonPath('data.task.status', 'succeeded');
+});
+
+test('a later install that rebuilt the admin cleanly clears the need', function () {
+    Sanctum::actingAs(arAdmin('rebuild-state2@test.local', true));
+    arInstallRow(['MODULE_WARN_CUSTOM_CODE', 'MODULE_ADMIN_BUILD_FAILED'], '2026-12-07 10:00:00');
+    arInstallRow(['MODULE_WARN_CUSTOM_CODE'], '2026-12-07 11:00:00');
+
+    $this->getJson('/api/v2/admin/utilities/modules/admin-rebuild')->assertOk()->assertJsonPath('data.needed', false);
+});
+
+test('a second press while a rebuild is queued follows it instead of queueing another', function () {
+    Queue::fake();
+    Sanctum::actingAs(arAdmin('rebuild-twice@test.local', true));
+    $open = (new BackgroundTaskRecorder())->start('core.admin_build', 'Core', null);
+
+    $this->postJson('/api/v2/admin/utilities/modules/admin-rebuild')
+        ->assertStatus(202)
+        ->assertJsonPath('data.task_uuid', $open->uuid);
+    expect(BackgroundTask::query()->where('type', 'core.admin_build')->count())->toBe(1);
+    Queue::assertNothingPushed();
+});
+
+test('a non-Webmaster admin cannot read the rebuild state', function () {
+    arAdmin('rebuild-state-filler@test.local', false);
+    Sanctum::actingAs(arAdmin('rebuild-state-editor@test.local', false));
+
+    $this->getJson('/api/v2/admin/utilities/modules/admin-rebuild')->assertForbidden();
+});

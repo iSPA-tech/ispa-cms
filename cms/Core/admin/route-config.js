@@ -32,6 +32,8 @@ import {
     SettingConfigPackages,
     SettingStarterPacks,
     SettingSecurityTokens,
+    SettingSignInSecurity,
+    SettingSystemLogs,
     SettingSitemap,
     SettingCache,
     SettingContact,
@@ -467,8 +469,24 @@ export const coreSettingRouteContributions = [
                 load: SettingSecurityTokens,
                 // Open to every operator: "My devices" lists the tokens of their own account; the other tabs check Webmaster.
             },
+            {
+                text: 'nav.a.setting-sign-in-security',
+                path: 'sign-in-security',
+                name: 'setting-sign-in-security',
+                load: SettingSignInSecurity,
+                // Webmaster only (enforced by the router guard in base-admin and by the API).
+                meta: { webmasterOnly: true },
+            },
             { text: 'nav.a.setting-cache', path: 'cache', name: 'setting-cache', load: SettingCache },
             { text: 'nav.a.api_logs', path: 'api-logs', name: 'setting-api-logs', load: SettingApiLogs },
+            {
+                text: 'nav.a.setting-system-logs',
+                path: 'logs',
+                name: 'setting-system-logs',
+                load: SettingSystemLogs,
+                // Webmaster only (enforced by the router guard in base-admin and by the API).
+                meta: { webmasterOnly: true },
+            },
         ],
         navigation: [],
     },
@@ -504,7 +522,8 @@ export const coreSettingRouteContributions = [
                 path: 'ai-runtime',
                 name: 'setting-ai-runtime',
                 load: SettingAiRuntime,
-                meta: { settingWide: true },
+                // Webmaster only (enforced by the router guard in base-admin and by the API).
+                meta: { settingWide: true, webmasterOnly: true },
             },
             // The approvals moved to the sidebar ("Chờ duyệt"); the old addresses and route names keep working.
             {

@@ -7,6 +7,7 @@ namespace Cms\Core\Services\Ai\Usage;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Models\Setting;
 use Cms\Core\Services\Ai\AiRuntimeConfigResolver;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -22,6 +23,9 @@ final class AiUsageLedger
     public const VIA_RUNTIME = 'runtime';
 
     public const VIA_DIRECT = 'direct';
+
+    /** Day ranges the admin usage summary accepts besides a month: key => number of UTC days including today. */
+    public const PERIOD_DAYS = ['7d' => 7, '30d' => 30];
 
     /**
      * Current UTC budget month key.
@@ -164,16 +168,33 @@ final class AiUsageLedger
     }
 
     /**
-     * Usage summary of one month for the admin API.
+     * Usage summary of one UTC month, or of the last 7 / 30 UTC days, for the admin API.
      *
-     * @param string|null $month `Y-m`; invalid or null falls back to the current month.
+     * Besides the totals and the per-task / per-model split it carries `by_provider` and `by_day` (one row per UTC day
+     * of the range, zero-filled, so a chart needs no gap handling), the range (`period`, `from`, `to`) and `currency`.
+     * Money is always an estimate in USD ({@see self::responseCostUsd()}).
+     *
+     * @param string|null $month `Y-m`; invalid or null falls back to the current month. Ignored when `$period` is a day range.
+     * @param string|null $period `7d` or `30d` for the last 7 / 30 UTC days including today; anything else means the month.
      * @return array<string, mixed>
      */
-    public function summary(?string $month = null): array
+    public function summary(?string $month = null, ?string $period = null): array
     {
         $month = $month !== null && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1 ? $month : $this->currentMonth();
         $budget = app(AiRuntimeConfigResolver::class)->budget();
         $cap = $budget['monthly_usd'];
+
+        $today = now('UTC')->startOfDay();
+        $days = self::PERIOD_DAYS[$period] ?? null;
+        if ($days !== null) {
+            $from = $today->copy()->subDays($days - 1);
+            $to = $today->copy();
+        } else {
+            $period = 'month';
+            $from = Carbon::createFromFormat('!Y-m', $month, 'UTC');
+            // A running month ends today; a past month ends on its last day.
+            $to = $from->copy()->endOfMonth()->startOfDay()->min($today)->max($from);
+        }
 
         $sums = 'SUM(request_count) as request_count, SUM(failed_count) as failed_count, SUM(fallback_count) as fallback_count, '
             . 'SUM(refused_count) as refused_count, SUM(input_tokens) as input_tokens, SUM(cached_input_tokens) as cached_input_tokens, '
@@ -181,11 +202,16 @@ final class AiUsageLedger
 
         $byTask = [];
         $byModel = [];
+        $byProvider = [];
+        $byDay = [];
         $rows = collect();
         try {
-            $rows = DB::table(CoreTableConstant::AI_USAGE_DAILY)->where('month', $month)
-                ->selectRaw("task_key, provider, model, {$sums}")
-                ->groupBy('task_key', 'provider', 'model')->get();
+            $query = DB::table(CoreTableConstant::AI_USAGE_DAILY);
+            $query = $period === 'month'
+                ? $query->where('month', $month)
+                : $query->whereBetween('usage_date', [$from->toDateString(), $to->toDateString()]);
+            $rows = $query->selectRaw("usage_date, task_key, provider, model, {$sums}")
+                ->groupBy('usage_date', 'task_key', 'provider', 'model')->get();
         } catch (Throwable $e) {
             Log::warning('AI usage ledger read failed', ['error' => $e::class]);
         }
@@ -209,6 +235,10 @@ final class AiUsageLedger
             return $acc;
         };
 
+        for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
+            $byDay[$day->toDateString()] = [];
+        }
+
         $totals = [];
         foreach ($rows as $r) {
             $row = $format($r);
@@ -216,11 +246,26 @@ final class AiUsageLedger
             $byTask[$r->task_key] = $add($byTask[$r->task_key] ?? [], $row);
             $key = $r->provider . '|' . $r->model;
             $byModel[$key] = $add($byModel[$key] ?? ['provider' => $r->provider, 'model' => $r->model, 'priced' => $this->price((string) $r->model) !== null], $row);
+            $byProvider[$r->provider] = $add($byProvider[$r->provider] ?? [], $row);
+            // The driver may hand the date back as "Y-m-d 00:00:00".
+            $date = substr((string) $r->usage_date, 0, 10);
+            $byDay[$date] = $add($byDay[$date] ?? [], $row);
         }
+        ksort($byDay);
 
         $spent = round((float) ($totals['estimated_cost_usd'] ?? 0), 6);
+        $zero = $format((object) array_fill_keys([
+            'request_count', 'failed_count', 'fallback_count', 'refused_count', 'input_tokens', 'cached_input_tokens',
+            'output_tokens', 'latency_ms_total', 'estimated_cost_usd',
+        ], 0));
+        // Sums of 6-decimal floats drift ("0.30000000000000004"); every split is rounded like the totals.
+        $rounded = static fn (array $v): array => ['estimated_cost_usd' => round((float) ($v['estimated_cost_usd'] ?? 0), 6)] + $v + $zero;
 
         return [
+            'period' => $period,
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'currency' => 'USD',
             'month' => $month,
             'monthly_budget_usd' => $cap,
             'estimated_spent_usd' => $spent,
@@ -235,6 +280,8 @@ final class AiUsageLedger
             'output_tokens' => (int) ($totals['output_tokens'] ?? 0),
             'by_task' => collect($byTask)->map(static fn (array $v, string $k): array => ['task_key' => $k] + $v)->values()->all(),
             'by_model' => array_values($byModel),
+            'by_provider' => collect($byProvider)->map(static fn (array $v, string $k): array => ['provider' => (string) $k] + $rounded($v))->values()->all(),
+            'by_day' => collect($byDay)->map(static fn (array $v, string $k): array => ['date' => (string) $k] + $rounded($v))->values()->all(),
         ];
     }
 

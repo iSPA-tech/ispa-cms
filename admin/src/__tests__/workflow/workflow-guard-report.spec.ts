@@ -133,6 +133,19 @@ describe('refused publish', () => {
             { step_code: 'fetch', code: 'class_not_allowed', message: 'text.workflow.package.problem.callable_not_allowed' },
         ])
     })
+
+    it('words the problems of a check before a save with the designer\'s sentence, not the server\'s English one', () => {
+        const refused = [
+            { code: 'pre_action_step_not_allowed', step_code: 'post', message: 'post: the step type approval cannot be used in a check that runs before a record is saved or deleted.' },
+            { code: 'pre_action_resource_refused', message: 'core/users cannot be checked.' },
+        ]
+        const rows = publishProblems(refused, { t, names })
+
+        expect(rows.map((row) => row.text)).toEqual(['text.workflow.issue.pre_action_step_not_allowed', 'text.workflow.issue.pre_action_resource_refused'])
+        expect(rows[0].steps).toEqual(['Post to the site'])
+        // The node card already prints the sentence of the code: no second copy as its detail.
+        expect(problemsForNodes(refused, { t, names })).toEqual([{ step_code: 'post', code: 'pre_action_step_not_allowed', message: '' }])
+    })
 })
 
 describe('version history', () => {

@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Facades\CMSLogger;
 use Cms\Core\Services\Ai\AiRuntimeConfigResolver;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -67,6 +68,61 @@ final class AiCostSpikeDetector
             'spike' => $settings['enabled'] && $todayUsd > 0.0 && $todayUsd >= $thresholdUsd,
             'top_tasks' => $topTasks,
         ];
+    }
+
+    /**
+     * Days of a UTC date range whose cost reaches the spike threshold, by the settings in force now.
+     *
+     * Same rule as {@see self::evaluate()}, applied to each day against the average of the days before it. It marks
+     * days for the admin spend view; whether an alert was sent on such a day is not stored. Never throws: a failing
+     * read is logged and yields no days.
+     *
+     * @param string $from First day, `Y-m-d` (UTC).
+     * @param string $to Last day, `Y-m-d` (UTC).
+     * @return list<array{date: string, cost_usd: float, baseline_usd: float, threshold_usd: float}>
+     */
+    public function spikeDays(string $from, string $to): array
+    {
+        try {
+            $settings = $this->resolver->spike();
+            if (! $settings['enabled']) {
+                return [];
+            }
+            $days = $settings['baseline_days'];
+            $first = Carbon::createFromFormat('!Y-m-d', $from, 'UTC');
+            $last = Carbon::createFromFormat('!Y-m-d', $to, 'UTC');
+
+            $costs = [];
+            $rows = DB::table(CoreTableConstant::AI_USAGE_DAILY)
+                ->whereBetween('usage_date', [$first->copy()->subDays($days)->toDateString(), $last->toDateString()])
+                ->select('usage_date')
+                ->selectRaw('SUM(estimated_cost_usd) as cost_usd')
+                ->groupBy('usage_date')
+                ->get();
+            foreach ($rows as $row) {
+                $costs[substr((string) $row->usage_date, 0, 10)] = (float) $row->cost_usd;
+            }
+
+            $flagged = [];
+            for ($day = $first->copy(); $day->lte($last); $day->addDay()) {
+                $cost = round($costs[$day->toDateString()] ?? 0.0, 6);
+                $baselineTotal = 0.0;
+                for ($back = 1; $back <= $days; $back++) {
+                    $baselineTotal += $costs[$day->copy()->subDays($back)->toDateString()] ?? 0.0;
+                }
+                $baseline = round($baselineTotal / $days, 6);
+                $threshold = round(max($settings['min_usd'], $settings['multiplier'] * $baseline), 6);
+                if ($cost > 0.0 && $cost >= $threshold) {
+                    $flagged[] = ['date' => $day->toDateString(), 'cost_usd' => $cost, 'baseline_usd' => $baseline, 'threshold_usd' => $threshold];
+                }
+            }
+
+            return $flagged;
+        } catch (Throwable $e) {
+            Log::warning('AI cost spike day scan failed', ['error' => $e::class]);
+
+            return [];
+        }
     }
 
     /**

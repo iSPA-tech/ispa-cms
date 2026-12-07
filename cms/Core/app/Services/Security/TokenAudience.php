@@ -39,13 +39,20 @@ final class TokenAudience
     public const GAME = 'game';
 
     /**
+     * An external AI agent reading the site through the MCP server (`POST api/v2/mcp`) with the rights of the staff
+     * account the token belongs to. Accepted by that endpoint only: the Sanctum guard and the request user resolver
+     * refuse it everywhere else, in every enforcement mode.
+     */
+    public const MCP = 'mcp';
+
+    /**
      * Every audience, in display order.
      *
      * @return list<string>
      */
     public static function all(): array
     {
-        return [self::ADMIN, self::ACCOUNT, self::CLIENT, self::SERVICE, self::GAME];
+        return [self::ADMIN, self::ACCOUNT, self::CLIENT, self::SERVICE, self::MCP, self::GAME];
     }
 
     /**
@@ -55,7 +62,7 @@ final class TokenAudience
      */
     public static function userAudiences(): array
     {
-        return [self::ADMIN, self::ACCOUNT, self::CLIENT, self::SERVICE];
+        return [self::ADMIN, self::ACCOUNT, self::CLIENT, self::SERVICE, self::MCP];
     }
 
     /**

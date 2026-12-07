@@ -6,6 +6,7 @@
  * - which links may be drawn, and what a new link replaces
  * - the look of an output (colour by meaning) and what "when this step fails" does to the links
  * - the graph checks shown before a save
+ * - a check before an action (`trigger_pre_action`): which steps it may hold, and what is wrong with one
  * - the saved shape of nodes and edges (PUT workflows/{id}); the server contract is pinned by
  *   WorkflowBuilderRoundTripTest and NodeContractTest in cms/Core
  */
@@ -425,6 +426,90 @@ export const checkGraph = (nodes = [], edges = [], byType = {}) => {
         { key: 'decision-branches', ok: decisionIssues.length === 0, nodeIds: decisionIssues, count: decisionIssues.length || decisionCount, total: decisionCount },
         { key: 'connected', ok: disconnected.length === 0, nodeIds: disconnected, count: disconnected.length },
     ]
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A check before an action (`trigger_pre_action`)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Start node of a workflow that checks an action before a record is saved or deleted. */
+export const PRE_ACTION_TRIGGER = 'trigger_pre_action'
+/** End step that refuses the action with a message. It only means something in such a workflow. */
+export const REFUSE_STEP = 'refuse_action'
+/**
+ * The only steps such a workflow may hold after its start (PreActionChecker::allowedStepTypes on the server): it
+ * decides and refuses; it cannot send, write or wait.
+ */
+export const PRE_ACTION_STEPS = ['decision', 'condition', 'switch', 'set_variable', REFUSE_STEP]
+
+/** Step type of a canvas node; the legacy yes/no card is a decision whatever it stores. */
+const stepKindOf = (node) => stepTypeOf(node) || (node?.type === 'decision' ? 'decision' : '')
+
+/** Whether the workflow on the canvas starts with a check before an action. */
+export const isPreActionGraph = (nodes = [], byType = {}) =>
+    (Array.isArray(nodes) ? nodes : []).some((node) => stepTypeOf(node) === PRE_ACTION_TRIGGER && isStartNode(node, byType))
+
+/**
+ * Why a step type cannot be added to the workflow on the canvas, '' when it can:
+ * - `pre_action_only_decides`: the workflow is a check before an action and the step would send, write or wait
+ * - `refuse_needs_pre_action`: "Refuse with a message" outside such a workflow
+ * A start node is never blocked here: a second one is reported by the "one start" check.
+ */
+export const stepBlockReason = (type, { preAction = false, group = '' } = {}) => {
+    const kind = String(type || '')
+    if (group === 'trigger' || kind === 'input' || kind === PRE_ACTION_TRIGGER) return ''
+    if (preAction) return PRE_ACTION_STEPS.includes(kind) ? '' : 'pre_action_only_decides'
+    return kind === REFUSE_STEP ? 'refuse_needs_pre_action' : ''
+}
+
+/**
+ * Palette groups (`buildPaletteGroups`) with `blocked` on every step that cannot be added to the workflow on the
+ * canvas (`stepBlockReason`); the steps stay listed so the operator sees they exist.
+ */
+export const markBlockedSteps = (groups = [], nodes = [], byType = {}) => {
+    const preAction = isPreActionGraph(nodes, byType)
+    return (Array.isArray(groups) ? groups : []).map((group) => ({
+        ...group,
+        nodes: (group.nodes || []).map((node) => ({ ...node, blocked: stepBlockReason(node.type, { preAction, group: node.group || group.key }) })),
+    }))
+}
+
+/**
+ * Problems of a check before an action, without wording: `[{ code, nodeIds }]`.
+ * - `pre_action_step_not_allowed`: steps the check may not hold (the server refuses the save with the same code)
+ * - `pre_action_no_screens`: no screen is chosen, so the check guards nothing
+ * - `pre_action_never_refuses`: no "Refuse with a message" step can be reached from the start, so nothing is refused
+ * - `refuse_needs_pre_action`: "Refuse with a message" in a workflow that does not start with such a check
+ */
+export const preActionProblems = (nodes = [], edges = [], byType = {}) => {
+    const nodeList = Array.isArray(nodes) ? nodes : []
+    const start = nodeList.find((node) => stepTypeOf(node) === PRE_ACTION_TRIGGER && isStartNode(node, byType)) || null
+    const refusals = nodeList.filter((node) => stepKindOf(node) === REFUSE_STEP)
+    if (!start) return refusals.length ? [{ code: 'refuse_needs_pre_action', nodeIds: refusals.map((node) => node.id) }] : []
+
+    const problems = []
+    const foreign = nodeList.filter((node) => !isStartNode(node, byType) && !PRE_ACTION_STEPS.includes(stepKindOf(node)))
+    if (foreign.length) problems.push({ code: 'pre_action_step_not_allowed', nodeIds: foreign.map((node) => node.id) })
+
+    const screens = stepConfigOf(start).resources
+    if (!Array.isArray(screens) || !screens.some((key) => typeof key === 'string' && key !== '')) {
+        problems.push({ code: 'pre_action_no_screens', nodeIds: [start.id] })
+    }
+
+    const ids = new Set(nodeList.map((node) => node.id))
+    const next = {}
+    ;(Array.isArray(edges) ? edges : []).forEach((edge) => ids.has(edge.source) && ids.has(edge.target) && (next[edge.source] ||= []).push(edge.target))
+    const reached = new Set()
+    const queue = [start.id]
+    while (queue.length) {
+        const id = queue.pop()
+        if (reached.has(id)) continue
+        reached.add(id)
+        queue.push(...(next[id] || []))
+    }
+    if (!refusals.some((node) => reached.has(node.id))) problems.push({ code: 'pre_action_never_refuses', nodeIds: [start.id] })
+
+    return problems
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

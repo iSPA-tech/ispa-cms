@@ -149,7 +149,8 @@ it('reports an unchanged draft without adding a version', function (): void {
     ccLogin($this->owner);
 
     $this->getJson(CC_URL . $project->uuid . '/versions/preview-publish')
-        ->assertOk()->assertJsonPath('data.unchanged', true)->assertJsonPath('data.sensitive', false);
+        ->assertOk()->assertJsonPath('data.unchanged', true)->assertJsonPath('data.sensitive', false)
+        ->assertJsonPath('data.problems', []);
     $this->postJson(CC_URL . $project->uuid . '/versions/publish')
         ->assertStatus(200)->assertJsonPath('data.path', 'unchanged')->assertJsonPath('data.number', 1);
     expect(WorkflowVersion::query()->where('project_id', $project->id)->count())->toBe(1);

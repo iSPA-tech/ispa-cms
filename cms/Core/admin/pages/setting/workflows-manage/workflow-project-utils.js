@@ -1,5 +1,5 @@
 import { i18n } from '@/config/i18n'
-import { checkGraph } from '@/components/workflows/graphRules'
+import { checkGraph, isPreActionGraph, preActionProblems } from '@/components/workflows/graphRules'
 
 const t = (key, params = {}) => i18n.global.t(key, params)
 
@@ -84,9 +84,14 @@ export const getWorkflowGraphDesign = (workflow = {}) => {
     return { nodes, edges }
 }
 
+/** Problems of a check before a save that the server refuses at save and publish; the others are advice only. */
+const BLOCKING_RULE_PROBLEMS = ['pre_action_step_not_allowed', 'refuse_needs_pre_action']
+
 /**
  * Graph checks with their wording, for the builder's health tab and the list cards.
  * The rules live in `graphRules.checkGraph`; `byType` is the node catalog (`catalog.byType`) when it is loaded.
+ * A check before a save (or a workflow that holds its "refuse" step) gets one more row, so the tab does not say
+ * "ready to save" over a step the server will refuse.
  */
 export const buildWorkflowValidationReport = ({ nodes = [], edges = [], byType = {} } = {}) => {
     const results = Object.fromEntries(checkGraph(nodes, edges, byType).map((check) => [check.key, check]))
@@ -94,6 +99,25 @@ export const buildWorkflowValidationReport = ({ nodes = [], edges = [], byType =
     const start = results['single-start']
     const decisions = results['decision-branches']
     const connected = results.connected
+
+    const names = Object.fromEntries(nodes.map((node) => [node.id, String(node?.data?.name || node?.data?.step_code || node.id)]))
+    const ruleProblems = preActionProblems(nodes, edges, byType).filter((problem) => BLOCKING_RULE_PROBLEMS.includes(problem.code))
+    const ruleCheck =
+        isPreActionGraph(nodes, byType) || ruleProblems.length
+            ? [
+                  {
+                      key: 'pre-action-steps',
+                      label: t('text.workflow.validation.pre_action_steps'),
+                      ok: ruleProblems.length === 0,
+                      message: ruleProblems.length
+                          ? ruleProblems
+                                .map((problem) => t(`text.workflow.pre_action.warning_${problem.code}`, { steps: problem.nodeIds.map((id) => `"${names[id] ?? id}"`).join(', ') }))
+                                .join(' ')
+                          : t('text.workflow.validation.pre_action_steps_ok'),
+                      nodeIds: [...new Set(ruleProblems.flatMap((problem) => problem.nodeIds))],
+                  },
+              ]
+            : []
 
     const checks = [
         {
@@ -137,6 +161,7 @@ export const buildWorkflowValidationReport = ({ nodes = [], edges = [], byType =
                 : t('text.workflow.validation.connected_nodes_missing', { count: connected.count }),
             nodeIds: connected.nodeIds,
         },
+        ...ruleCheck,
     ]
 
     const failingChecks = checks.filter((check) => !check.ok)

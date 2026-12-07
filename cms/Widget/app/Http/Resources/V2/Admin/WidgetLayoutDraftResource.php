@@ -39,6 +39,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * is_blocked`), so the area editor reads placement content without the
  * `/instances` routes.
  *
+ * `languages` lists the site languages (`code`, `name`) a placement can be
+ * limited to through `rules.locales`; empty when the site has one language.
+ *
  * Skeleton only: no model coupling. See {@see WidgetInstanceResource} for
  * the shared frozenFields()/toArray() projection pattern rationale.
  */
@@ -60,6 +63,7 @@ final class WidgetLayoutDraftResource extends JsonResource
             'placements',
             'instance_fingerprints',
             'contents',
+            'languages',
         ];
     }
 

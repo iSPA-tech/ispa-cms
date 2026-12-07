@@ -47,6 +47,7 @@ final class WidgetPlacementContentController
                 'widget_id' => $request->integer('widget_id'),
                 'widget_theme_id' => $request->integer('widget_theme_id'),
                 'values' => (array) $request->input('values', []),
+                'locales' => array_values(array_filter((array) $request->input('locales', []), 'is_string')),
             ],
         ));
     }

@@ -52,6 +52,7 @@ return [
         'failed' => 'Đăng nhập thất bại, tài khoản hoặc mật khẩu bạn cung cấp chưa đúng. Vui lòng thử lại.',
         'failed-remaining' => 'Bạn đã đăng nhập sai :n lần. Sai 5 lần liên tiếp tài khoản sẽ tạm khóa.',
         'invalid_code' => 'Không tồn tại mã xác minh hoặc mã xác minh không đúng. Vui lòng thử lại hoặc liên hệ với quản trị viên để được hỗ trợ.',
+        'ip-not-allowed' => 'Địa chỉ mạng của bạn (:ip) không được phép mở trang quản trị. Hãy báo địa chỉ này cho Webmaster để được thêm vào danh sách.',
         'level_not_meet' => 'Không thể thiết lập Cấp độ quản trị có giá trị thấp hơn cấp độ của bạn. Cấp độ của bạn là :level.',
         'login-limited' => 'Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau :time.',
     ],
@@ -229,4 +230,14 @@ return [
     'new_device_notice_outro' => 'Nếu không phải bạn, hãy đăng xuất khỏi mọi thiết bị và đổi mật khẩu.',
     'new_device_notice_subject' => 'Tài khoản của bạn vừa được đăng nhập trên một thiết bị mới',
     'new_device_notice_time' => 'Thời gian: :time',
+    'workflow_pre_action' => [
+        'refused' => 'Một quy tắc của trang không cho phép thao tác này.',
+        'check_unavailable' => 'Hiện chưa kiểm tra được thao tác này nên hệ thống chưa thực hiện. Bạn thử lại sau ít phút hoặc báo cho Webmaster.',
+    ],
+    'workflow_record_run' => [
+        'open' => 'Bản ghi này đang có một lượt chạy của quy trình này chưa xong. Hãy chờ lượt đó kết thúc rồi chạy lại.',
+    ],
+    'content_status' => [
+        'system_set' => 'Trạng thái này do hệ thống tự đặt khi dịch tự động. Hãy chọn trạng thái khác.',
+    ],
 ];

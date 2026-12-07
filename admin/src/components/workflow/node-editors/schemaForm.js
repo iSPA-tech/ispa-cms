@@ -19,13 +19,16 @@ const allowedTypes = (schema) =>
         .map((type) => (type === 'integer' ? 'number' : type))
 
 /**
- * Widget for a field: binding | expr | model | users | duration | enum | boolean | number | string | object | array | json.
+ * Widget for a field: binding | expr | model | users | resources | duration | enum | boolean | number | string | object | array | json.
  */
 export const fieldKind = (schema = {}, value = undefined) => {
     if (schema['x-secret']) return 'binding'
     if (schema['x-widget'] === 'model') return 'model'
     // People picked by name; a setting that already holds an expression (data from an earlier step) stays one.
     if (schema['x-widget'] === 'users') return typeof value === 'string' && value.trim() !== '' ? 'expr' : 'users'
+    // Admin screens picked by name (the screens a manual trigger is offered on); stored as resource keys.
+    // `pre_action_resources`: the screens a check before an action guards (the same picker, its own list).
+    if (schema['x-widget'] === 'resources' || schema['x-widget'] === 'pre_action_resources') return 'resources'
     if (schema['x-widget'] === 'duration') return 'duration'
     if (schema['x-expr']) return 'expr'
     if (Array.isArray(schema.enum) && schema.enum.length) return 'enum'
@@ -121,7 +124,7 @@ const KNOWN_SHAPES = {
  */
 const AI_PRIMARY = ['instructions', 'text', 'inputs', 'labels', 'schema', 'rubric', 'threshold', 'target_locale', 'style', 'audience', 'length', 'checks', 'policy', 'output', 'model_choice']
 const PRIMARY_FIELDS = {
-    approval: ['mode', 'reviewer_permission', 'assignees', 'expires_after', 'sla', 'title', 'review', 'editable_fields', 'subject_model', 'subject_id'],
+    approval: ['mode', 'reviewer_permission', 'assignees', 'cc', 'expires_after', 'sla', 'title', 'review', 'editable_fields', 'subject_model', 'subject_id'],
     jev_review: ['criteria', 'content'],
     http_request: ['method', 'url', 'query', 'headers', 'body_type', 'body', 'auth', 'credential'],
     telegram_send: ['credential', 'chat', 'text'],

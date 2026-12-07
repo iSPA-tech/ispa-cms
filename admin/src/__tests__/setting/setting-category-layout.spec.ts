@@ -16,9 +16,10 @@ const mountLayout = (
     meta: Record<string, unknown>,
     allowed: boolean | ((name: string) => boolean) = true,
     route: { name: string; path: string } = AI_RUNTIME,
+    webmaster = false,
 ) => {
     ruleState.allowed = allowed
-    ruleState.webmaster = false
+    ruleState.webmaster = webmaster
     routeState.value = { ...route, meta }
     return mount(SettingCategoryLayout, {
         global: {
@@ -36,7 +37,8 @@ const links = (wrapper: any) => wrapper.findAll('a').map((link: any) => link.att
 describe('SettingCategoryLayout', () => {
     it('has no left column: every page gets the top bar with the tab row', () => {
         for (const meta of [{}, { settingWide: true }]) {
-            const wrapper = mountLayout(meta)
+            // AI Runtime is a Webmaster page: only a Webmaster can have it open.
+            const wrapper = mountLayout(meta, true, AI_RUNTIME, true)
             expect(wrapper.find('[data-testid="setting-wide"]').exists()).toBe(true)
             expect(wrapper.find('[data-testid="setting-nav"]').exists()).toBe(false)
             expect(wrapper.find('[data-testid="setting-tabs"]').text()).toContain('text.ai_runtime.title')

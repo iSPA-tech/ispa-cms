@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import * as workflowApi from '@/services/workflowApi'
 import { useNodeCatalog } from '@/components/workflows/nodeCatalog'
 import { buildDataGroups, isPlaced, pathLabel } from './dataTokens.js'
+import { loadPreActionScreens, screenFields, usePreActionScreens } from './preActionScreens.js'
 
 /**
  * Data the step being edited may use, shared by every field of the step form.
@@ -86,6 +87,19 @@ export const provideStepData = (source) => {
         { immediate: true }
     )
 
+    // A check before an action reads the record being saved: its fields are those of the screens the start node
+    // guards, asked once with the list of screens (a failed load only leaves the fields out).
+    const { screens } = usePreActionScreens()
+    const preActionNodes = computed(() => (read(source.nodes) || []).filter((node) => node?.data?.step_type === 'trigger_pre_action'))
+    watch(
+        () => preActionNodes.value.length > 0,
+        (needed) => needed && safely(() => loadPreActionScreens()),
+        { immediate: true }
+    )
+    const recordFields = computed(() =>
+        Object.fromEntries(preActionNodes.value.map((node) => [String(node.id), screenFields(node.data?.step_config?.resources, screens.rows)]))
+    )
+
     /** Authored wording of a declared result part: its own key first, then the text the catalog sent. */
     const partLabel = (part) => {
         if (part.label_key && te(part.label_key)) {
@@ -116,6 +130,7 @@ export const provideStepData = (source) => {
             byType: catalog.byType,
             modelFields: modelFields.value,
             partLabel,
+            recordFields: recordFields.value,
         }).map((group) => ({
             ...group,
             items: group.items.map((item) => ({

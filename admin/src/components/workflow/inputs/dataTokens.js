@@ -265,7 +265,7 @@ const cleanValues = (values) =>
         .filter((row) => row !== null && row !== undefined)
         .map((row) =>
             typeof row === 'object'
-                ? { value: row.value, label: String(row.label ?? row.value ?? ''), ...(row.label_key ? { label_key: row.label_key } : {}) }
+                ? { value: row.value, label: String(row.label || (row.value ?? '')), ...(row.label_key ? { label_key: row.label_key } : {}) }
                 : { value: row, label: String(row) }
         )
         .filter((row) => row.value !== undefined && row.value !== null && row.value !== '')
@@ -285,14 +285,31 @@ const labelValues = (labels) => {
     return cleanValues(rows)
 }
 
+/** Start node of a check before an action: it stores the record being saved or deleted and the staff member. */
+const PRE_ACTION_TRIGGER = 'trigger_pre_action'
+/** What `record.operation` may hold, so a condition picks it instead of typing a code. */
+const PRE_ACTION_OPERATIONS = [
+    { value: 'create', label: 'New record', label_key: 'text.workflow.pre_action.value_create' },
+    { value: 'update', label: 'Change', label_key: 'text.workflow.pre_action.value_update' },
+    { value: 'delete', label: 'Delete', label_key: 'text.workflow.pre_action.value_delete' },
+]
+/** The parts of that node under which the record's own fields are listed (`recordFields`). */
+const PRE_ACTION_RECORDS = ['record.values', 'record.before']
+
 /**
  * The parts of a step's result, known before any run from the node catalog: `[{ key, type, label, label_key, values }]`
  * (`key` a dot path under the place the result is stored).
  * - the catalog `result` fields, each with its `values` when the stored value is one of a known set
  * - `dynamic: schema`: the properties of `config.schema` (two levels), under the field marked `dynamic`, else at the root
  * - `dynamic: model`: the fields of the record type in `config.model` (`modelFields`), unless the step stores a list
+ * - the start node of a check before an action: its parts are worded by `text.workflow.pre_action.data.<key>` (a
+ *   part named `name` is the staff member's, not any "name"), the action is one of three known values, and the
+ *   fields of the checked record (`recordFields`: `[{ name, type, label, options }]`) are listed under the record as
+ *   it will be saved and as it was before (`parent` names the part a field belongs to); a field with a fixed set of
+ *   values (`options`) carries them as `values`, so a condition picks one by its label and stores the value
  */
-export const resultParts = (definition, config = {}, modelFields = null) => {
+export const resultParts = (definition, config = {}, modelFields = null, recordFields = null) => {
+    const preAction = definition?.type === PRE_ACTION_TRIGGER
     const parts = []
     const push = (part) => PART_KEY.test(String(part.key).split('.').pop()) && !parts.some((row) => row.key === part.key) && parts.push(part)
     const fromSchema = (schema, prefix, depth = 0) => {
@@ -312,7 +329,22 @@ export const resultParts = (definition, config = {}, modelFields = null) => {
         // `values_from`: the set is one of the step's own settings (the labels of an "AI classify" step).
         if (!values.length && typeof field.values_from === 'string') values = labelValues(config[field.values_from])
         if (!values.length && definition?.type === 'ai_classify' && field.key === 'label') values = labelValues(config.labels)
-        push({ key: field.key, type: RESULT_KINDS[field.type] || 'data', label: field.label || '', label_key: field.label_key || '', values })
+        if (preAction && field.key === 'record.operation' && !values.length) values = cleanValues(PRE_ACTION_OPERATIONS)
+        push({
+            key: field.key,
+            type: RESULT_KINDS[field.type] || 'data',
+            label: field.label || '',
+            label_key: field.label_key || (preAction ? `text.workflow.pre_action.data.${field.key.replace(/\./g, '_')}` : ''),
+            values,
+            ...(preAction ? { exact: true } : {}),
+        })
+        if (preAction && PRE_ACTION_RECORDS.includes(field.key) && Array.isArray(recordFields)) {
+            recordFields.forEach(
+                (row) =>
+                    row?.name &&
+                    push({ key: `${field.key}.${row.name}`, type: SCHEMA_KINDS[String(row.type || '').toLowerCase()] || 'data', label: row.label || '', label_key: row.labelKey || '', values: cleanValues(row.options), parent: field.key })
+            )
+        }
         if (field.dynamic === true && definition?.dynamic === 'schema') fromSchema(config.schema, `${field.key}.`)
     })
     if (definition?.dynamic === 'schema' && !declared.some((field) => field?.dynamic === true)) fromSchema(config.schema, '')
@@ -347,6 +379,7 @@ export const isPlaced = (nodes = [], edges = [], currentId = null) => {
  * - `byType`: node catalog by step type; its `result` lists the parts of each step's data before any run
  * - `modelFields`: `{ [model]: [{ name, type }] }` for the steps that store a record
  * - `partLabel(part)`: wording of a declared result part, '' when there is none
+ * - `recordFields`: `{ [nodeId]: [{ name, type, label }] }`, the fields of the records a check before an action guards
  *
  * Returns `[{ key, title, later, items: [{ path, label, sample, type, later, values? }] }]`. `later` marks data a step
  * after the current one produces: it is listed, greyed, and cannot be picked. `values` lists the values a part may
@@ -363,6 +396,7 @@ export const buildDataGroups = ({
     byType = {},
     modelFields = {},
     partLabel = () => '',
+    recordFields = {},
 } = {}) => {
     const groups = []
     const itemLabel = (key) => label(key) || humanize(key)
@@ -396,14 +430,21 @@ export const buildDataGroups = ({
             // The parts the catalog declares come first, with a sample when the workflow ran; then whatever else the
             // last run stored (one level).
             const seen = new Set()
-            resultParts(definition, config, modelFields?.[config.model] || null).forEach((part) => {
+            const named = {}
+            resultParts(definition, config, modelFields?.[config.model] || null, recordFields?.[id] || null).forEach((part) => {
                 seen.add(part.key)
                 const child = readSample(sample, `${path}.${part.key}`)
                 const words = part.key.split('.')
+                // A field of a checked record reads "Record › Status"; a part with wording of its own (`exact`) is
+                // never named after its last word alone.
+                const own = part.parent
+                    ? `${named[part.parent] || humanize(part.parent.split('.').pop())} › ${partLabel(part) || part.label || itemLabel(words[words.length - 1])}`
+                    : partLabel(part) || (part.exact ? '' : label(words[words.length - 1])) || part.label || words.map(humanize).join(' › ')
+                named[part.key] = own
                 items.push({
                     path: `${path}.${part.key}`,
                     role: 'part',
-                    label: partLabel(part) || label(words[words.length - 1]) || part.label || words.map(humanize).join(' › '),
+                    label: own,
                     sample: samplePreview(child),
                     type: child === undefined || child === null ? part.type : valueType(child),
                     later,

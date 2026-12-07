@@ -103,15 +103,15 @@ describe('config packages navigation', () => {
 
     const hubLinks = () => hub().findAll('a').map((link) => link.attributes('data-to'))
 
-    it('lists the hub entry only for a Webmaster (Backups and Configuration packages are Webmaster-only)', () => {
+    it('lists the hub entry only for a Webmaster (Backups, Configuration packages, Sign-in security, System logs and AI Runtime are Webmaster-only)', () => {
+        const webmasterOnly = ['setting-sign-in-security', 'setting-backups', 'setting-config-packages', 'setting-system-logs', 'setting-ai-runtime']
         state.webmaster = true
         const withWebmaster = hubLinks()
-        expect(withWebmaster).toEqual(expect.arrayContaining(['setting-backups', 'setting-config-packages']))
+        expect(withWebmaster).toEqual(expect.arrayContaining(webmasterOnly))
         state.webmaster = false
         const without = hubLinks()
-        expect(without).not.toContain('setting-backups')
-        expect(without).not.toContain('setting-config-packages')
-        expect(withWebmaster.length - without.length).toBe(2)
+        for (const name of webmasterOnly) expect(without).not.toContain(name)
+        expect(withWebmaster.length - without.length).toBe(webmasterOnly.length)
     })
 
     it('lists the sidebar link only for a Webmaster', () => {

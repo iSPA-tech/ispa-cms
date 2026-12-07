@@ -420,10 +420,14 @@ export const SAVE_ERROR_CODES = [
     'permission_denied',
     'taint_needs_approval',
     'auto_approval_not_ready',
+    // A check before an action (NodeConfigValidator::preActionProblems).
+    'pre_action_step_not_allowed',
+    'pre_action_resource_refused',
+    'refuse_needs_pre_action',
 ]
 
 /** Refusals the designer words itself: the server's own sentence is not shown. */
-const OWN_WORDING = ['auto_approval_not_ready']
+const OWN_WORDING = ['auto_approval_not_ready', 'pre_action_step_not_allowed', 'pre_action_resource_refused', 'refuse_needs_pre_action']
 
 /**
  * Read the graph-save refusal. Accepts the axios error, its response or the response body.

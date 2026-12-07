@@ -153,6 +153,7 @@
                     :target-contexts="targetContexts"
                     @update:scope="scope = $event"
                 />
+                <area-language-choice v-model="language" class="mt-5" :languages="layout.extras.languages" name="area-add-language" />
             </div>
         </div>
 
@@ -209,6 +210,7 @@ import * as api from '../api'
 import { designLabel, widgetLabel } from '@/libs/widget-names'
 import { isScopeComplete } from '../area-format'
 import { resolveSlotLabel } from '../slot-label'
+import AreaLanguageChoice from './area-language-choice.vue'
 import AreaWidgetThumbnail from './area-widget-thumbnail.vue'
 import WidgetLayoutDrawer from './widget-layout-drawer.vue'
 import WidgetPlacementInspector from './widget-placement-inspector.vue'
@@ -262,6 +264,8 @@ const themeId = ref(null)
 const values = ref({})
 const content = ref(null)
 const scope = ref({ scope_type: 'global', scope_key: null, target_type: null, target_id: null })
+// '' = every site language, else the one language the block shows in.
+const language = ref('')
 const submitting = ref(false)
 const errorText = ref('')
 /** Why a widget or design handed over by the library is not the one on screen. */
@@ -375,6 +379,7 @@ function reset() {
     values.value = {}
     content.value = null
     scope.value = { scope_type: scopeTypes.value[0] ?? 'global', scope_key: null, target_type: null, target_id: null }
+    language.value = ''
     errorText.value = ''
     noticeText.value = ''
 }
@@ -436,6 +441,7 @@ async function submit() {
             widget_id: picked.value.id,
             widget_theme_id: themeId.value,
             values: values.value,
+            ...(language.value ? { locales: [language.value] } : {}),
         })
 
         if (result.ok) {

@@ -54,7 +54,7 @@ describe('settings registry', () => {
         expect(group(settingGroups, 'technical').folded).toBe(true)
         expect(names(group(settingGroups, 'site'))).toEqual(['setting-basic', 'setting-contact', 'setting-social', 'setting-homepage'])
         expect(names(group(settingGroups, 'display'))).toEqual(['setting-menu', 'setting-ads', 'setting-sitemap', 'setting-upload'])
-        expect(names(group(settingGroups, 'account'))).toEqual(['setting-security-tokens', 'setting-backups'])
+        expect(names(group(settingGroups, 'account'))).toEqual(['setting-security-tokens', 'setting-sign-in-security', 'setting-backups'])
         expect(names(group(settingGroups, 'technical'))).toEqual([
             'setting-dashboard',
             'setting-advanced',
@@ -63,6 +63,7 @@ describe('settings registry', () => {
             'setting-starter-packs',
             'setting-cache',
             'setting-api-logs',
+            'setting-system-logs',
             'setting-enumerate',
             'setting-enumerate-type',
             'setting-meta-class',
@@ -88,9 +89,10 @@ describe('settings registry', () => {
             'setting-sitemap': 'setting.viewAny',
             'setting-upload': 'setting.viewAny',
             'setting-security-tokens': '',
+            'setting-sign-in-security': 'webmaster',
             'setting-backups': 'webmaster',
             'setting-agentic': 'agentic.viewAny',
-            'setting-ai-runtime': 'setting.viewAny',
+            'setting-ai-runtime': 'webmaster',
             'setting-dashboard': 'setting.viewAny',
             'setting-advanced': 'setting.viewAny',
             'setting-modules': 'setting.viewAny',
@@ -98,6 +100,7 @@ describe('settings registry', () => {
             'setting-starter-packs': 'starter_pack.view',
             'setting-cache': 'setting.viewAny',
             'setting-api-logs': 'api_log.viewAny',
+            'setting-system-logs': 'webmaster',
             'setting-enumerate': 'enumerate.viewAny',
             'setting-enumerate-type': 'enumerate.viewAny',
             'setting-meta-class': 'meta_class.viewAny',
@@ -109,7 +112,7 @@ describe('settings registry', () => {
 
     it('gives every Core page a title, a one-line purpose and search words', () => {
         const core = settingGroups.flatMap((item: any) => item.entries).filter((entry: any) => !entry.module)
-        expect(core.length).toBe(27)
+        expect(core.length).toBe(29)
         for (const entry of core) {
             expect(entry.text, entry.name).toBeTruthy()
             expect(entry.desc, entry.name).toBeTruthy()
@@ -163,10 +166,19 @@ describe('settings registry', () => {
     it('shows Webmaster-only pages to Webmasters only, whatever the rules say', () => {
         const shown = () => visibleSettingGroups().flatMap((item: any) => names(item))
         expect(shown()).not.toContain('setting-backups')
+        expect(shown()).not.toContain('setting-sign-in-security')
         expect(shown()).not.toContain('setting-config-packages')
+        expect(shown()).not.toContain('setting-system-logs')
+        expect(shown()).not.toContain('setting-ai-runtime')
         state.webmaster = true
         state.allowed = () => false
-        expect(shown()).toEqual(['setting-backups', 'setting-config-packages'])
+        expect(shown()).toEqual([
+            'setting-sign-in-security',
+            'setting-backups',
+            'setting-ai-runtime',
+            'setting-config-packages',
+            'setting-system-logs',
+        ])
     })
 
     it('hides the pages of a module that is not active on this site', () => {
@@ -251,7 +263,7 @@ describe('settings search', () => {
 
     it('lists the whole group when the group name is typed', () => {
         expect(found('ban hang')).toEqual(['shop-payment', 'shop-shipping'])
-        expect(found('ky thuat').length).toBe(13)
+        expect(found('ky thuat').length).toBe(14)
     })
 
     it('returns the groups untouched for an empty query and nothing for no match', () => {

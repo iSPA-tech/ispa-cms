@@ -22,6 +22,7 @@ use Cms\Widget\Preview\WidgetPreviewContext;
 use Cms\Widget\Rendering\Eligibility\WidgetRuntimeControlReader;
 use Cms\Widget\SiteLayout\Resolution\WidgetPlacementCache;
 use Cms\Widget\SiteLayout\Resolution\WidgetPlacementResolver;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotDeclaration;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotRegistry;
 use Cms\Widget\SiteLayout\Slots\WidgetTemplateContextRegistry;
@@ -227,7 +228,8 @@ final class WidgetSlotRuntimeService implements WidgetSlotRuntime
         $rows = array_values(array_filter(
             $previewContext->overlayPlacements,
             static fn (array $row): bool => (string) ($row['slot_key'] ?? '') === $slotKey
-                && (bool) ($row['enabled'] ?? true),
+                && (bool) ($row['enabled'] ?? true)
+                && WidgetPlacementRules::showsIn($row['rules'] ?? [], app()->getLocale()),
         ));
 
         if ($rows === []) {
@@ -394,7 +396,9 @@ final class WidgetSlotRuntimeService implements WidgetSlotRuntime
                     }
                 })
                 ->where('enabled', true)
-                ->get(['scope_type', 'scope_key', 'target_type', 'target_id', 'position', 'widget_instance_version_id'])
+                ->get(['scope_type', 'scope_key', 'target_type', 'target_id', 'position', 'widget_instance_version_id', 'rules'])
+                // The cache key carries the locale, so a block limited to other languages is dropped before caching.
+                ->filter(static fn (WidgetPlacement $placement): bool => WidgetPlacementRules::showsIn($placement->rules, $locale))
                 ->map(static fn (WidgetPlacement $placement): array => [
                     'scope_type' => $placement->scope_type,
                     'scope_key' => $placement->scope_key,

@@ -61,6 +61,17 @@ describe('resource list on narrow screens', () => {
         expect(tid(w, 'resource-cards-pagination').exists()).toBe(true)
     })
 
+    it('labels the card checkbox by its state: select, then selected', async () => {
+        media(true)
+        const component = (await import('@/components/resource/resource-list.vue')).default
+        const w = mount(component, { props: { schema: { ...schema, list: { ...schema.list, selectable: true } } }, global: { stubs } })
+        await flushPromises()
+        const label = () => tid(w, 'resource-card-u-1').find('label')
+        expect(label().text()).toBe('text.select')
+        await label().find('input').setValue(true)
+        expect(label().text()).toBe('text.selected')
+    })
+
     it('runs a row action from a card', async () => {
         media(true)
         const w = await mountList()

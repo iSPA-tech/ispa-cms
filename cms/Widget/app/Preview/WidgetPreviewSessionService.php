@@ -28,7 +28,9 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 use Throwable;
+
 
 /**
  * Owns `POST /layouts/{uuid}/preview-sessions` mint and the module-side of
@@ -446,9 +448,9 @@ final class WidgetPreviewSessionService
                 $rowTargetId = null;
             }
 
-            $rules = $row['rules'] ?? [];
-            if (!is_array($rules) || $rules !== []) {
-                return WidgetPreviewOverlayResolution::failed(WidgetPreviewMintResult::validationFailed("Slot '{$slotKey}': rules must be an empty object in MVP."));
+            $rules = WidgetPlacementRules::normalize($row['rules'] ?? []);
+            if ($rules === null) {
+                return WidgetPreviewOverlayResolution::failed(WidgetPreviewMintResult::validationFailed("Slot '{$slotKey}': rules may only list site languages (locales)."));
             }
 
             $instanceVersion = $this->resolveInstanceVersion(
@@ -476,7 +478,7 @@ final class WidgetPreviewSessionService
                 'widget_instance_version_id' => $instanceVersion->id,
                 'position' => (int) ($row['position'] ?? 0),
                 'enabled' => (bool) ($row['enabled'] ?? true),
-                'rules' => [],
+                'rules' => $rules,
             ];
         }
 

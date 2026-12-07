@@ -88,6 +88,11 @@ return [
                 // permission may still decide) and the target time to decide (seconds or `30m`, `4h`, `2d`; 5 minutes
                 // ..30 days). Unknown uuids are refused on save; an assignee without the permission is skipped.
                 'assignees' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 10],
+                // Who is told without deciding (user uuids, max 10; any admin account): one notice when the approval
+                // waits for a person and one when it is decided, nothing when `notify` is false. A person on this
+                // list never decides the item (AgentApprovalService::decisionRefusal(): `cc_only`), unless they are
+                // also an assignee.
+                'cc' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 10, 'x-widget' => 'users', 'x-audience' => 'notice'],
                 'sla' => $duration,
                 'reversible_skip' => $bool,
                 'jev' => $object([

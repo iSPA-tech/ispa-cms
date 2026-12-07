@@ -35,6 +35,9 @@ final class FormView
     /** @var array<string, string> */
     private array $labels = [];
 
+    /** @var array<int, string>|null Create fields left empty in a copy; null when records cannot be duplicated. */
+    private ?array $duplicateExcept = null;
+
     /** Start an empty form view. */
     public static function make(): static
     {
@@ -151,6 +154,30 @@ final class FormView
         $this->labels = $keys;
 
         return $this;
+    }
+
+    /**
+     * Let the operator start a new record as a copy of an existing one: the create form opens filled with that
+     * record's values, except the named fields (unique codes, slugs), which start empty. Nothing is saved until the
+     * operator submits the form, so the create endpoint and its rules stay the only writer.
+     *
+     * @param  array<int, string>  $exceptFieldNames  create fields that start empty in the copy
+     */
+    public function duplicable(array $exceptFieldNames = []): static
+    {
+        $this->duplicateExcept = array_values($exceptFieldNames);
+
+        return $this;
+    }
+
+    /**
+     * Create fields left empty in a copy, or null when records cannot be duplicated.
+     *
+     * @return array<int, string>|null
+     */
+    public function getDuplicateExcept(): ?array
+    {
+        return $this->duplicateExcept;
     }
 
     /**

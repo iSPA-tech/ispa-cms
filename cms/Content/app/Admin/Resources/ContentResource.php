@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Content\Admin\Resources;
 
 use App\Enums\ContentStatusEnum;
+use Cms\Content\Rules\StatusSetByPerson;
 use Cms\Core\Admin\Resources\Action;
 use Cms\Core\Admin\Resources\DetailView;
 use Cms\Core\Admin\Resources\Field;
@@ -91,6 +92,11 @@ final class ContentResource extends Resource
             ])
             ->rowActions(['confirm', 'publish', 'delete'])
             ->endpoint('api.v2.content.index', 'content-collection-v1')
+            // Board with one column per status; a card moves through the quick route (`col=status`, `val=<status>`).
+            // A person moves a card only into the statuses a person sets; the translation statuses (waiting, queued,
+            // translated) are written by the translation jobs, so the board does not offer them as a destination and the
+            // server refuses them (StatusSetByPerson).
+            ->kanban('status', 'move_status', 'val', StatusSetByPerson::personStatuses())
             ->detailLink();
     }
 
@@ -133,6 +139,14 @@ final class ContentResource extends Resource
                 ->ability('content.update')
                 ->confirm(self::L.'publish_confirm')
                 ->successMessage(self::L.'published')
+                ->refresh('list'),
+            // Used by the board only: the target status is added by the client as `val`. Asked first, because the
+            // published column makes the content public.
+            Action::make('move_status')->label(self::L.'move_status')
+                ->endpoint('api.v2.content.quick', ['col' => 'status'], 'PUT')
+                ->ability('content.update')
+                ->confirm(self::L.'move_status_confirm')
+                ->successMessage(self::L.'status_changed')
                 ->refresh('list'),
             Action::make('delete')->label('nav.b.delete')
                 ->endpoint('api.v2.content.destroy', [], 'DELETE')

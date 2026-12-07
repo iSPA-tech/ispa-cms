@@ -332,6 +332,24 @@ describe('library page', () => {
         expect(router.push).toHaveBeenLastCalledWith({ name: 'workflows-setup', params: { project: 7 } })
     })
 
+    it('opens the setup screen with what the update did to a running workflow', async () => {
+        api.fetchTemplate.mockResolvedValue(detailOf({ key: 'ispa.gospel', installed: installedRow(), update_available: true, update_in_place: true }))
+        const cases = [
+            [{ state: 'running', reasons: [], missing: [] }, { updated: 'running' }],
+            [{ state: 'switched_off', reasons: ['setup_incomplete'], missing: ['tell.chat'] }, { updated: 'switched_off', reason: 'setup' }],
+            [{ state: 'switched_off', reasons: ['cannot_publish'], missing: [] }, { updated: 'switched_off', reason: 'person' }],
+        ] as const
+        for (const [activation, query] of cases) {
+            api.installTemplate.mockResolvedValue({ project_id: 7, slug: 'gospel', updated_in_place: true, as_copy: false, activation })
+            const wrapper = await open()
+            await pick(wrapper, 'ispa.gospel')
+            await wrapper.find('[data-testid="library-install"]').trigger('click')
+            await flushPromises()
+            expect(router.push).toHaveBeenLastCalledWith({ name: 'workflows-setup', params: { project: 'gospel' }, query })
+            wrapper.unmount()
+        }
+    })
+
     it('shows a refused update and reads the template again', async () => {
         api.fetchTemplate.mockResolvedValue(detailOf({ key: 'ispa.gospel', installed: installedRow(), update_available: true, update_in_place: true }))
         api.installTemplate.mockRejectedValue({ response: { status: 409, data: { error_code: 'WORKFLOW_TEMPLATE_CHANGED' } } })

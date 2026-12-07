@@ -15,9 +15,11 @@ use Cms\Core\Traits\ModelBoot;
 use Cms\Core\Models\Upload;
 use Cms\Core\Models\Language;
 use Cms\Core\Models\Enumerate;
+use Cms\Content\Models\Relations\ContentTarget;
 use Cms\Content\Observers\ContentObserver;
 use Cms\Content\Constants\ContentTableConstant as Tables;
 use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Cms\Core\Traits\Models\SerializeDateTrait;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -147,6 +149,44 @@ class Content extends Model
     public function target(): MorphTo
     {
         return $this->morphTo('target');
+    }
+
+    /**
+     * The target of a content goes through the relation that leaves out a type that is no record class.
+     *
+     * @param Builder $query
+     * @param Model $parent
+     * @param string $foreignKey
+     * @param string|null $ownerKey
+     * @param string $type
+     * @param string $relation
+     *
+     * @return MorphTo
+     */
+    protected function newMorphTo(Builder $query, Model $parent, $foreignKey, $ownerKey, $type, $relation)
+    {
+        return new ContentTarget($query, $parent, $foreignKey, $ownerKey, $type, $relation);
+    }
+
+    /**
+     * The target of one loaded content. A stored type that is no record class (its module left the install) has
+     * nothing to load: the relation then asks a query that matches no row and answers null.
+     *
+     * @param string $target
+     * @param string $name
+     * @param string $type
+     * @param string $id
+     * @param string|null $ownerKey
+     *
+     * @return MorphTo
+     */
+    protected function morphInstanceTo($target, $name, $type, $id, $ownerKey)
+    {
+        if (!ContentTarget::isRecord($target)) {
+            return $this->newMorphTo($this->newQuery()->whereRaw('0 = 1'), $this, $id, $this->getKeyName(), $type, $name);
+        }
+
+        return parent::morphInstanceTo($target, $name, $type, $id, $ownerKey);
     }
 
     /**

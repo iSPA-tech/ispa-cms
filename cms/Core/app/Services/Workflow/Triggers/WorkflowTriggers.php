@@ -20,8 +20,13 @@ final class WorkflowTriggers
     public const WEBHOOK = 'trigger_webhook';
     public const SUB_WORKFLOW = 'trigger_sub_workflow';
     public const ERROR = 'trigger_error';
+    /**
+     * Before a record is created, changed or deleted by a staff member in the admin (PreActionGate). A workflow that
+     * starts with it never becomes a run: it is evaluated in memory, inside the request, and may refuse the action.
+     */
+    public const PRE_ACTION = 'trigger_pre_action';
 
-    public const TYPES = [self::MANUAL, self::SCHEDULE, self::MODEL_EVENT, self::EVENT, self::WEBHOOK, self::SUB_WORKFLOW, self::ERROR];
+    public const TYPES = [self::MANUAL, self::SCHEDULE, self::MODEL_EVENT, self::EVENT, self::WEBHOOK, self::SUB_WORKFLOW, self::ERROR, self::PRE_ACTION];
 
     /** Triggers that start runs nobody clicked: they act for the project's scheduler. */
     public const UNATTENDED = [self::SCHEDULE, self::MODEL_EVENT, self::EVENT, self::WEBHOOK, self::ERROR];

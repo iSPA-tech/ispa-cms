@@ -674,6 +674,35 @@ final class InstallPreflight
     }
 
     /**
+     * Whether a version's `irreversible` flag still means something on this site: a listed migration this site has
+     * already run is not run again, so a list whose migrations all ran is not irreversible here. A bare `true` (no
+     * list) stays irreversible. Shared with the upgrade-all planner.
+     */
+    public function isIrreversibleHere(mixed $flag): bool
+    {
+        if (! is_array($flag) || $flag === []) {
+            return self::isIrreversible($flag);
+        }
+
+        return $this->pendingIrreversible($flag) !== [];
+    }
+
+    /**
+     * Listed irreversible migrations this site has not run yet, in the flag's order.
+     *
+     * @param list<mixed> $flag
+     *
+     * @return list<string>
+     */
+    private function pendingIrreversible(array $flag): array
+    {
+        $ran = array_flip($this->ran());
+
+        return array_values(array_filter(array_map('strval', $flag),
+            static fn (string $name): bool => ! isset($ran[preg_replace('/\.php$/', '', $name)])));
+    }
+
+    /**
      * Requirement, PHP version, warnings and changes of one module version (hub catalog entry or signed manifest).
      *
      * @param array<string, mixed> $entry    requires, php_min, irreversible, custom_code
@@ -1019,9 +1048,9 @@ final class InstallPreflight
         $changes[] = 'Run the module migrations and refresh caches.';
 
         $irreversible = $entry['irreversible'] ?? false;
-        if (self::isIrreversible($irreversible)) {
+        if ($this->isIrreversibleHere($irreversible)) {
             $add($warnings, self::WARN_IRREVERSIBLE, 'This version has migrations that can not be rolled back. Back up first.', [
-                'migrations' => is_array($irreversible) ? array_values($irreversible) : [],
+                'migrations' => is_array($irreversible) ? $this->pendingIrreversible($irreversible) : [],
                 'listed' => is_array($irreversible) && $irreversible !== [],
             ]);
         }

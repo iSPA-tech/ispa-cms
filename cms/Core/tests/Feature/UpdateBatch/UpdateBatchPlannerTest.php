@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Cms\Core\Models\Widget;
+use Cms\Core\Services\Modules\Install\InstallPreflight;
+use Cms\Core\Services\Modules\Install\ModuleCatalog;
 use Cms\Core\Services\UpdateBatch\UpdateBatchPlanner;
 use Cms\Core\Services\Widget\Hub\WidgetHubCatalog;
 use Cms\Core\Services\Widget\Hub\WidgetHubImpact;
@@ -63,6 +65,34 @@ it('leaves out irreversible versions and versions that need a newer Core, never 
     expect(upaCodes($plan['left_out']))->toBe(['Webmail' => 'IRREVERSIBLE', 'Forum' => 'NEEDS_NEWER_CORE'])
         ->and(upaKeys($plan['items']))->not->toContain('Core');
 });
+
+it('takes a version whose listed irreversible migrations this site already ran', function (bool $allRan, bool $taken): void {
+    // Content lists every irreversible migration it ever shipped, all run long ago, so the band
+    // counted 1 module while 2 had updates. Only a listed migration the site has not run yet keeps a version out.
+    $listed = ['2026_10_01_000000_create_mail_tables.php', '2026_11_02_000000_drop_old_mail_column.php'];
+    $hub = array_map(static function (array $module) use ($listed): array {
+        if ($module['name'] === 'Webmail') {
+            $module['versions'][1]['irreversible'] = $listed;
+        }
+
+        return $module;
+    }, UpdateBatchFixtures::hubModules());
+    UpdateBatchFixtures::tearDown($this->tmp);
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+    $this->tmp = UpdateBatchFixtures::site($this, $hub);
+    $ran = $allRan ? ['2026_10_01_000000_create_mail_tables', '2026_11_02_000000_drop_old_mail_column'] : ['2026_10_01_000000_create_mail_tables'];
+    app()->instance(InstallPreflight::class, new InstallPreflight(
+        app(ModuleCatalog::class), '8.3.0', fn (string $e): bool => true, fn (): array => [], fn (): array => $ran, fn (): array => [],
+    ));
+
+    $plan = app(UpdateBatchPlanner::class)->plan($this->user, ['module']);
+
+    expect(in_array('Webmail', upaKeys($plan['items']), true))->toBe($taken)
+        ->and(upaCodes($plan['left_out'])['Webmail'] ?? null)->toBe($taken ? null : 'IRREVERSIBLE');
+})->with([
+    'all listed migrations ran' => [true, true],
+    'one listed migration not run yet' => [false, false],
+]);
 
 it('leaves only the modules out when module installs are switched off', function (): void {
     config(['core.module_packages.install_enabled' => false]);

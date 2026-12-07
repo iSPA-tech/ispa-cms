@@ -1,0 +1,1 @@
+import{Vc as e}from"./config-D-nXkkAv.js";var t=e(Object.getPrototypeOf,Object);export{t};

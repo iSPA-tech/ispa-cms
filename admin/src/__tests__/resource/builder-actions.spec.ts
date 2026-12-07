@@ -84,6 +84,59 @@ describe('toggle row action labels', () => {
     })
 })
 
+describe('workflow actions on a record', () => {
+    // Shape the server appends for a workflow run by hand on a record (WorkflowActionsStage).
+    const workflow = {
+        name: 'workflow:p-1',
+        label: 'text.resource.workflow_run',
+        label_text: 'Gửi duyệt giá',
+        endpoint: ep('workflow/projects/p-1/records/x/items/:uuid/run'),
+        confirm: 'text.resource.workflow_run_confirm',
+        success_message: 'text.resource.workflow_run_started',
+        refresh: 'list',
+    }
+    const withWorkflow = () => {
+        const built = schema()
+        built.actions.push(workflow as never)
+        built.list.rowActions = ['toggle', workflow.name]
+        return built
+    }
+
+    it('shows the workflow by its own name in the list and runs it on that record after a confirmation', async () => {
+        ajax.request.mockResolvedValue({ data: { data: { instance_id: 7 } } })
+        const { default: List } = await import('@/components/resource/resource-list.vue')
+        const w = mount(List, { props: { schema: withWorkflow() }, global: { stubs } })
+        await flushPromises()
+        const buttons = w.findAll('[data-action="workflow:p-1"]')
+        expect(buttons.map((b) => b.text())).toEqual(['Gửi duyệt giá', 'Gửi duyệt giá'])
+
+        // The button sits in a confirmation; nothing is sent until the operator confirms.
+        expect(ajax.request).not.toHaveBeenCalled()
+        const confirm = w.findAllComponents('.pop').find((pop) => pop.find('[data-action="workflow:p-1"]').exists())
+        expect(confirm?.attributes('title')).toBe('text.resource.workflow_run_confirm')
+        confirm?.vm.$emit('confirm')
+        await flushPromises()
+        expect(ajax.request).toHaveBeenCalledWith(expect.objectContaining({ url: 'workflow/projects/p-1/records/x/items/u1/run', method: 'post' }))
+    })
+
+    it('falls back to the translated label when the workflow has no name', async () => {
+        const { default: List } = await import('@/components/resource/resource-list.vue')
+        const built = withWorkflow()
+        built.actions[2] = { ...workflow, label_text: undefined } as never
+        const w = mount(List, { props: { schema: built }, global: { stubs } })
+        await flushPromises()
+        expect(w.findAll('[data-action="workflow:p-1"]').map((b) => b.text())).toEqual(['text.resource.workflow_run', 'text.resource.workflow_run'])
+    })
+
+    it('shows the workflow by its own name in the detail view', async () => {
+        ajax.get.mockResolvedValue({ data: { data: rows[0] } })
+        const { default: Detail } = await import('@/components/resource/resource-detail.vue')
+        const w = mount(Detail, { props: { schema: withWorkflow(), uuid: 'u1' }, global: { stubs } })
+        await flushPromises()
+        expect(w.find('[data-action="workflow:p-1"]').text()).toBe('Gửi duyệt giá')
+    })
+})
+
 describe('view-only schema', () => {
     const readOnly = { abilities: { view: true, manage: false } }
 

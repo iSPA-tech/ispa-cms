@@ -2,6 +2,36 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.04
+
+- **Ships Core module 2026.12.07, Content 2026.12.04 and Widget 2026.12.02.**
+- **Resource lists**: choose the columns to show (remembered in the browser), switch a list to a board or a calendar
+  view, duplicate a record together with its related records, keep an unsaved form as a draft, and fill in a short
+  form before a list action runs. A row shows two actions and keeps the rest in a labelled menu; the screens follow
+  the dark theme.
+- **Workflows on records**: run a workflow from a record or a list, see on the record that a run has not ended yet
+  (one open run per workflow and record), pick a rule condition value by its label, copy people on approval steps, and
+  find the record named in its approval. New checks before a record is saved or deleted refuse the change with a clear
+  message. A workflow updated from the hub keeps running when its new version needs no setup, and is switched off with
+  a warning when it does.
+- **Content board**: a card moves only into the statuses the person may set; statuses the system sets itself are no
+  longer offered.
+- **Shared areas**: a block can be shown in one site language only.
+- **For Webmasters**: a System logs page (Settings, Technical) shows a masked, bounded tail of the application log;
+  AI Runtime shows spend by day for the last 7 or 30 days or the month; a read-only MCP server over the registered
+  resources with its own tokens (off by default, `CMS_MCP_ENABLED`); `php artisan cms:openapi` writes an OpenAPI 3.1
+  document of the API; the Modules page offers "Rebuild admin" when the admin build after a module install did not
+  finish.
+- **Security**: baseline security headers on every response (`X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN` and a report-only Content Security Policy), also for the admin on
+  Apache, configurable with `SECURITY_HEADERS_*`. Content save and create check the confirm right first and no longer
+  take the author, uuid or target from the request; no admin route moves content into a status the system sets. The
+  AI Runtime admin is for Webmasters only. The sign-in page says when sign-in is paused. WebAuthn packages and
+  `symfony/expression-language` updated.
+- **Fixes**: an upgrade whose irreversible migrations already ran is no longer refused; the Default theme renders the
+  four standard site areas around its header and footer; the demo banner says what the demo account may do; the
+  publish dialog of a workflow names blocking problems before you confirm.
+
 ## 2026.12.03
 
 - **Ships Core module 2026.12.04, Content 2026.12.03 and Widget 2026.12.01.**

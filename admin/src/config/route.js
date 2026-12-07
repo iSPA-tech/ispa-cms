@@ -331,6 +331,8 @@ const navRecursive = (items = [], mod = '', parentPath = '', group = null, subGr
                 params: item?.params || {},
                 group: group || item?.group || null,
                 subGroup: subGroup || item?.subGroup || null,
+                // A schema-driven page names its resource, so other screens can link to its records.
+                ...(item.load?.resource ? { resource: item.load.resource } : {}),
                 ...(item.meta || {}),
             },
         }

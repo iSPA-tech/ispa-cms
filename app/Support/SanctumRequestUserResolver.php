@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Cms\Core\Services\Security\TokenAudience;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -14,6 +15,8 @@ use Laravel\Sanctum\Sanctum;
  * `sanctum.expiration` minutes, the same rule Sanctum's guard applies; before, this resolver accepted it. A token whose
  * owner no longer exists (soft deleted) resolves to nobody, as before. With `$audiences`, the shared {@see TokenGate}
  * also decides on audience, owner status and idle time in the site's mode, and a refused token resolves to nobody.
+ *
+ * A token of the `mcp` audience (the MCP server's own credential) never resolves here, in any mode.
  */
 class SanctumRequestUserResolver
 {
@@ -59,6 +62,12 @@ class SanctumRequestUserResolver
         }
 
         if (! $token instanceof PersonalAccessToken || self::isExpired($token)) {
+            return null;
+        }
+
+        // A token issued for the MCP server opens that endpoint only (it reads the token itself); for every caller of
+        // this resolver it is no credential at all, whatever the enforcement mode.
+        if ($token->getAttribute('audience') === TokenAudience::MCP) {
             return null;
         }
 

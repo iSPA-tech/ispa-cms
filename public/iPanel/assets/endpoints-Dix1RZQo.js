@@ -1,0 +1,1 @@
+function e(e,t){return String(e).replace(/:([A-Za-z_][A-Za-z0-9_]*)/g,(n,r)=>{let i=t?.[r];if(i==null||i===``)throw Error(`Missing value for path param ":${r}" in "${e}".`);return encodeURIComponent(i)})}function t(e){return String(e??``).replace(/^\/?api\/v\d+\/admin\//,``).replace(/^\/+/,``)}export{t as n,e as t};

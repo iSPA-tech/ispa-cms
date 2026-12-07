@@ -22,7 +22,7 @@ export const STEP_UP_HEADER = 'X-Step-Up-Grant'
 export const CONFIRM_WORD = 'REVOKE'
 
 /** API families the screens know (the API answers with the same list in `audiences`). */
-export const AUDIENCES = ['admin', 'account', 'client', 'service']
+export const AUDIENCES = ['admin', 'account', 'client', 'service', 'mcp']
 
 /** Lifetime options in the order the form lists them (same keys as the API). */
 export const LIFETIME_OPTIONS = ['1h', '6h', '12h', '1d', '7d', '30d', '90d', 'never']
@@ -327,3 +327,55 @@ export const revokeAudience = async (audience, confirm, grant) =>
  */
 export const revokeAll = async (confirm, grant) =>
     unwrap(await ajax.post('security/tokens/revoke-all', { confirm }, grantConfig(grant)))
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MCP server tokens (Webmaster): an external AI agent reads the site with the rights of one staff account
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Stands in for the token in the client configuration until a token has just been created. */
+export const MCP_TOKEN_PLACEHOLDER = 'YOUR_TOKEN'
+
+/**
+ * State of the MCP server and its live tokens.
+ * @returns {Promise<object>} Body whose `data` has `enabled`, `env_flag`, `endpoint`, `limits`, `address_list`,
+ * `expiry_options`, `default_expiry` and `items`.
+ */
+export const fetchMcpState = async () => unwrap(await ajax.get('security/mcp-tokens', quiet))
+
+/**
+ * Staff accounts a token can be made for.
+ * @param {string} [q] Search text (name, username or email).
+ * @returns {Promise<Array<{ uuid: string, name: string, username: string }>>} Matching accounts.
+ */
+export const searchMcpStaff = async (q = '') => {
+    const body = unwrap(await ajax.get('security/mcp-tokens/staff', { ...quiet, params: q ? { q } : {} }))
+    return Array.isArray(body?.data?.items) ? body.data.items : []
+}
+
+/**
+ * Create a token for a staff account. The answer carries the token itself, once.
+ * @param {{ user: string, label: string, expires: string }} body Staff account uuid, name of the token, expiry option.
+ * @param {string} grant Step-up grant.
+ * @returns {Promise<object>} Body whose `data` has `token` and `item`.
+ */
+export const createMcpToken = async (body, grant) => unwrap(await ajax.post('security/mcp-tokens', body, grantConfig(grant)))
+
+/**
+ * How a staff account is shown wherever one is picked or named: "Name - username". Pure.
+ * @param {{ name?: string, username?: string }|null} user Account.
+ * @returns {string} Label, empty when there is no account.
+ */
+export const staffLabel = (user) => [user?.name, user?.username].map((part) => String(part || '').trim()).filter(Boolean).join(' - ')
+
+/**
+ * Configuration an MCP client needs to reach the site (the `mcpServers` shape most clients read). Pure.
+ * @param {string} endpoint Address of the MCP endpoint.
+ * @param {string} [token] Token to put in; the placeholder when left out.
+ * @returns {string} JSON text.
+ */
+export const mcpClientConfig = (endpoint, token = MCP_TOKEN_PLACEHOLDER) =>
+    JSON.stringify(
+        { mcpServers: { 'ispa-cms': { type: 'http', url: endpoint, headers: { Authorization: `Bearer ${token}` } } } },
+        null,
+        2
+    )

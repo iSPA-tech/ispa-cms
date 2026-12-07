@@ -24,6 +24,7 @@ use Cms\Core\Services\Workflow\Exceptions\WorkflowAlreadyRunning;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowBreakerTripped;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowGloballyPaused;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectInactive;
+use Cms\Core\Services\Workflow\Exceptions\WorkflowRecordRunOpen;
 use Cms\Core\Services\Workflow\Guard\WorkflowCircuitBreaker;
 use Cms\Core\Services\Workflow\Guard\WorkflowGlobalPause;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotRunnable;
@@ -32,6 +33,7 @@ use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotPublished;
 use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\Versioning\WorkflowIntegrity;
 use Cms\Core\Services\Workflow\Triggers\ErrorWorkflowLauncher;
+use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\TriggerChain;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
@@ -47,6 +49,9 @@ use Illuminate\Support\Facades\Gate;
  * (see IN_PROGRESS_STATUSES). A run paused for approval does not block the next
  * one. The check and the insert happen while the project row is
  * locked, so two starts at the same moment create one instance.
+ * A run started on a record (`trigger.subject`) is also refused while that
+ * record still has a run of the project that has not ended, waiting for a
+ * person included (RecordWorkflows::hasOpenRun).
  *
  * @see \Cms\Core\Jobs\RunWorkflowInstanceJob
  * @package Cms\Core\Services\Workflow
@@ -79,14 +84,21 @@ class WorkflowProjectRunService
      * @throws WorkflowBreakerTripped     When a safety limit of the project is reached (the breaker pauses it).
      * @throws WorkflowProjectNotPublished When the project has no published version (fail closed).
      * @throws WorkflowIntegrityException When the published version fails its integrity check (the project is paused).
-     * @throws WorkflowProjectNotRunnable When the project is a system-managed wrapper.
+     * @throws WorkflowProjectNotRunnable When the project is a system-managed wrapper, or a check that runs before an
+     *                                    action (`trigger_pre_action`).
      * @throws WorkflowAlreadyRunning     When a run of the project is still in progress, or this scheduled minute
      *                                    was already started.
+     * @throws WorkflowRecordRunOpen      When the record the run is started on (`$trigger['subject']`) still has a run
+     *                                    of the project that has not ended (a kind of WorkflowAlreadyRunning).
      */
     public function start(WorkflowProject $project, User $actor, array $trigger = [], string $source = 'manual', ?CarbonInterface $scheduledAt = null): WorkflowInstance
     {
         if ($this->isSystemManaged($project)) {
             throw new WorkflowProjectNotRunnable();
+        }
+        // A check that runs before an action is evaluated inside the request that makes the action; it has no runs.
+        if (WorkflowTriggers::publishedStartsWith($project, WorkflowTriggers::PRE_ACTION)) {
+            throw new WorkflowProjectNotRunnable('This workflow checks an action before it is saved; it cannot be started as a run.');
         }
 
         // The source also goes into meta: the executor rewrites the trigger snapshot as {event, at, meta}.
@@ -146,6 +158,12 @@ class WorkflowProjectRunService
         $version = RunGraph::published($locked);
         // A graph with a trigger node starts there; a legacy graph keeps the executor's own start pick.
         $startStepId = RunGraph::triggerStart(RunGraph::hydrate($version->graphData(), (int) $locked->getKey())['steps'])?->getKey();
+
+        // One open run per record, asked first so the refusal names the record rather than the project.
+        $subject = is_array($trigger['subject'] ?? null) ? $trigger['subject'] : null;
+        if ($subject !== null && RecordWorkflows::hasOpenRun((int) $locked->getKey(), (string) ($subject['resource'] ?? ''), (string) ($subject['uuid'] ?? ''))) {
+            throw new WorkflowRecordRunOpen();
+        }
 
         if ($this->hasRunInProgress($locked)) {
             throw new WorkflowAlreadyRunning();

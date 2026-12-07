@@ -53,7 +53,25 @@ export const widgetFor = (stepType, name, schema = {}) => {
     return ''
 }
 
-export const isHiddenField = (stepType, name) => (HIDDEN[typeKey(stepType)] || []).includes(name)
+/**
+ * Settings only a technical user needs, kept out of the step form (operator-first rule 4.1): they stay in the raw
+ * settings of Advanced mode (Webmasters). The form says when one of them holds a value (`advancedOnlySet`).
+ * `input_schema` of a manual start is a JSON Schema the run input is checked against.
+ */
+const ADVANCED_ONLY = {
+    trigger_manual: ['input_schema'],
+}
+
+export const isHiddenField = (stepType, name) => [...(HIDDEN[typeKey(stepType)] || []), ...(ADVANCED_ONLY[typeKey(stepType)] || [])].includes(name)
+
+/** Whether a stored setting holds something (not empty, not an empty list or group). */
+const holdsValue = (value) => {
+    if (value === null || value === undefined || value === '') return false
+    return typeof value === 'object' ? Object.keys(value).length > 0 : true
+}
+
+/** Names of the advanced-only settings of the step that hold a value, so the form can say they exist. */
+export const advancedOnlySet = (stepType, config = {}) => (ADVANCED_ONLY[typeKey(stepType)] || []).filter((name) => holdsValue(config?.[name]))
 
 // ---------------------------------------------------------------------------------------------------------------------
 // JEV criteria: a ready-made set, each criterion on or off, own lines after them

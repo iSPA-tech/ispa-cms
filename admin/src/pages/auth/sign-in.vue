@@ -492,13 +492,25 @@ function submitForm() {
     loading.value = true
     ajax.post('auth/sign-in', form.value).then((res) => {
         if (res.data?.status === 'success') {
+            remainingResponse.value = null
             handleAuthResponse(res)
         } else {
             handleFailedLoginResponse(res)
+            showPauseHint()
         }
     }).finally(() => {
         loading.value = false
     })
+}
+
+/**
+ * After a failed password sign-in, say that repeated failures pause the sign-in. The server answers a wrong password
+ * and a paused sign-in with the same words, so this line is where a person learns that waiting may be the fix.
+ */
+function showPauseHint() {
+    if (allowed.value) {
+        remainingResponse.value = t('text.auth.sign-in-pause-hint')
+    }
 }
 
 async function submitPasskey() {

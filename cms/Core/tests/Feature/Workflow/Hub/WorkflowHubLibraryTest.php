@@ -316,7 +316,8 @@ it('needs view rights to browse and the create right to install; an unknown key 
 
 /*
  * Update in place: a newer version of an unmodified install updates its draft,
- * keeping the setup answers; the published version keeps running until a normal publish.
+ * keeping the setup answers. A workflow that was running goes live with the new version at once, or is switched off
+ * when the new version needs setup.
  */
 
 /** A model the v2 template reads; the site check fails once the model allowlist no longer names it. */
@@ -392,7 +393,7 @@ function wlibSteps(WorkflowProject $project): array
     return WorkflowStep::query()->where('project_id', $project->id)->get()->keyBy('step_code')->all();
 }
 
-it('updates an unmodified install in place, keeping setup answers, the published version and is_active', function (): void {
+it('updates an unmodified install in place, keeping setup answers and is_active', function (): void {
     $v1 = wlibV1();
     $v2 = wlibV2();
     $user = wlibUser();
@@ -436,7 +437,9 @@ it('updates an unmodified install in place, keeping setup answers, the published
         ->and($project->name)->toBe('Church story')
         ->and($project->description)->toBe('Writes a story v20261202')
         ->and($project->is_active)->toBeTrue()
-        ->and((int) $project->published_version_id)->toBe((int) $published->id)
+        // It was running and the new version needs nothing from the site: it went live at once.
+        ->and($result['activation']['state'])->toBe('running')
+        ->and((int) $project->published_version_id)->not->toBe((int) $published->id)
         ->and($project->source)->toMatchArray(['kind' => 'hub', 'version' => 20261202, 'checksum' => $v2->contentSha256, 'installed_hashes' => [$v1Hash]])
         ->and($project->source['installed_hash'])->not->toBe($v1Hash);
 
@@ -559,4 +562,122 @@ it('refuses a first install of a signed bundle older than the version the catalo
 
     $this->postJson(WLIB_API . '/ispa.church-story/install')->assertStatus(422)->assertJsonPath('error_code', 'WORKFLOW_BUNDLE_UNTRUSTED');
     expect(WorkflowProject::query()->where('slug', 'church-story')->exists())->toBeFalse();
+});
+
+/*
+ * What an update in place does to a workflow that runs: the new version runs at
+ * once when it needs nothing from the site; it is switched off with what is missing when it needs setup again; an off
+ * workflow stays off. Every update path (library install, upgrade-all) shares the rule.
+ */
+
+/** A staff member who may publish and whom unattended runs may act for (active, Webmaster type, update right). */
+function wlibPublisher(): User
+{
+    // No status counts as active (TokenGate::ownerIsActive); type 0 is the Webmaster type.
+    return wlibUser(['workflow_project.viewAny', 'workflow_project.create', 'workflow_project.update', 'workflow_project.view', 'workflow_project.publish']);
+}
+
+/** Install v1 as $installer, answer the setup, publish it and switch it on: a workflow that runs on its schedule. */
+function wlibRunning(object $test, WorkflowBundle $v1, User $installer): WorkflowProject
+{
+    $project = wlibInstallAnswered($test, $v1, $installer);
+    app(\Cms\Core\Services\Workflow\Versioning\WorkflowPublishService::class)->publishSystem($project->fresh(), 'v1');
+    WorkflowProject::query()->whereKey($project->id)->update(['is_active' => true]);
+
+    return $project->fresh();
+}
+
+it('puts the new version live at once when a running workflow is updated and needs no setup', function (): void {
+    $v1 = wlibV1();
+    $v2 = wlibV2();
+    $installer = wlibPublisher();
+    Sanctum::actingAs($installer);
+    $project = wlibRunning($this, $v1, $installer);
+    $oldVersion = (int) $project->published_version_id;
+    expect((int) $project->scheduled_by_user_id)->toBe((int) $installer->id);
+
+    // Someone else updates it (seen on a site: the schedule and the user runs act for were cleared, runs were refused).
+    $updater = wlibPublisher();
+    Sanctum::actingAs($updater);
+    ($this->serve)($v2);
+    $result = $this->postJson(WLIB_API . '/ispa.church-story/install')->assertOk()->json('data');
+
+    $project->refresh();
+    expect($result['activation'])->toBe(['state' => 'running', 'reasons' => [], 'missing' => []])
+        ->and($project->is_active)->toBeTrue()
+        ->and((int) $project->published_version_id)->not->toBe($oldVersion)
+        ->and($project->publishedVersion->status)->toBe(\Cms\Core\Models\Workflows\WorkflowVersion::STATUS_PUBLISHED)
+        ->and(collect($project->publishedVersion->graphData()['steps'])->pluck('step_code')->all())->toContain('archive')
+        // The schedule answer stays and runs act for the person who chose the new version.
+        ->and($project->schedule_cron)->toBe('0 6 * * *')
+        ->and((int) $project->scheduled_by_user_id)->toBe((int) $updater->id)
+        ->and($project->publishedVersion->graphData()['settings']['schedule_cron'])->toBe('0 6 * * *');
+
+    // The scheduler starts the new version (not refused with scheduler_not_allowed).
+    $run = app(\Cms\Core\Services\Workflow\WorkflowProjectRunService::class)->runDue(\Illuminate\Support\Carbon::parse('2030-01-07 06:00:00'));
+    expect($run['skipped'])->not->toHaveKey($project->id)
+        ->and($run['started'])->toContain($project->id);
+    expect(DB::table('audit_logs')->where('action', 'like', '%workflow.version_promoted')->where('target_id', $project->id)->where('changed', 'like', '%template_update%')->exists())->toBeTrue();
+});
+
+it('switches a running workflow off and says what is missing when the new version needs setup', function (): void {
+    $v1 = wlibV1();
+    // v2 adds a second Telegram message: its connected account and chat must be answered by the site.
+    $v2 = wlibV2(20261202, ['alert' => ['telegram_send', 'Warn the priest', ['chat' => '', 'text' => 'Look', 'storeAs' => 'vars.alert'], 800, false]], [['archive', 'alert', null]]);
+    $installer = wlibPublisher();
+    Sanctum::actingAs($installer);
+    $project = wlibRunning($this, $v1, $installer);
+    $oldVersion = (int) $project->published_version_id;
+
+    ($this->serve)($v2);
+    $result = $this->postJson(WLIB_API . '/ispa.church-story/install')->assertOk()->json('data');
+
+    $project->refresh();
+    expect($result['activation']['state'])->toBe('switched_off')
+        ->and($result['activation']['reasons'])->toBe(['setup_incomplete'])
+        ->and($result['activation']['missing'])->toContain('alert.chat')
+        ->and($result['is_active'])->toBeFalse()
+        ->and($project->is_active)->toBeFalse()
+        // Nothing half-live: the old version is still the published one, and no run starts.
+        ->and((int) $project->published_version_id)->toBe($oldVersion);
+    expect(DB::table('audit_logs')->where('action', 'like', '%workflow.template_update_switched_off')->where('target_id', $project->id)->exists())->toBeTrue();
+});
+
+it('leaves a workflow that was off switched off and unpublished after an update', function (): void {
+    $v1 = wlibV1();
+    $v2 = wlibV2();
+    $installer = wlibPublisher();
+    Sanctum::actingAs($installer);
+    $project = wlibInstallAnswered($this, $v1, $installer);
+
+    ($this->serve)($v2);
+    $result = $this->postJson(WLIB_API . '/ispa.church-story/install')->assertOk()->json('data');
+
+    $project->refresh();
+    expect($result['activation'])->toBe(['state' => 'off', 'reasons' => [], 'missing' => []])
+        ->and($project->is_active)->toBeFalse()
+        ->and($project->published_version_id)->toBeNull()
+        ->and($project->schedule_cron)->toBe('0 6 * * *');
+});
+
+it('applies the same rule through upgrade-all, which runs with nobody signed in', function (): void {
+    $v1 = wlibV1();
+    $v2 = wlibV2();
+    $installer = wlibPublisher();
+    Sanctum::actingAs($installer);
+    $project = wlibRunning($this, $v1, $installer);
+    $oldVersion = (int) $project->published_version_id;
+    ($this->serve)($v2);
+
+    // The queued upgrade-all job: no signed-in user, it acts for the person who started the batch.
+    $starter = wlibPublisher();
+    auth()->forgetGuards();
+    $result = app(\Cms\Core\Services\Workflow\Hub\WorkflowHubInstaller::class)->updateInPlaceOnly('ispa.church-story', $starter);
+
+    $project->refresh();
+    expect($result['activation']['state'])->toBe('running')
+        ->and($project->is_active)->toBeTrue()
+        ->and((int) $project->published_version_id)->not->toBe($oldVersion)
+        ->and($project->schedule_cron)->toBe('0 6 * * *')
+        ->and((int) $project->scheduled_by_user_id)->toBe((int) $starter->id);
 });

@@ -10,6 +10,7 @@ use Cms\Core\Admin\Resources\Pipeline\OverlayStage;
 use Cms\Core\Admin\Resources\Pipeline\PermissionStage;
 use Cms\Core\Admin\Resources\Pipeline\SchemaContext;
 use Cms\Core\Admin\Resources\Pipeline\SchemaStage;
+use Cms\Core\Admin\Resources\Pipeline\WorkflowActionsStage;
 use Cms\Core\Records\RecordRegistry;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,8 @@ use LogicException;
  * error and throws.
  *
  * The schema is built by an ordered pipeline of {@see SchemaStage}s (spec 6.6): definition, custom fields, per-site
- * overlay, then removal of what the user may not use. Endpoint building and validation live in {@see DefinitionStage},
+ * overlay, the workflows run by hand on a record ({@see WorkflowActionsStage}), then removal of what the user may not
+ * use. Endpoint building and validation live in {@see DefinitionStage},
  * permission and data-scope removal in {@see PermissionStage}.
  *
  * Output keys: `schema_version, resource, list, form, detail, actions` (plus `abilities` when the resource declares
@@ -64,6 +66,7 @@ final class SchemaBuilder
             new DefinitionStage,
             new CustomFieldsStage,
             new OverlayStage,
+            new WorkflowActionsStage,
             new PermissionStage,
         ];
     }

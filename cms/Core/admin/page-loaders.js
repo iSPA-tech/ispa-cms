@@ -40,6 +40,7 @@ export const SettingBackups = () => import('./pages/setting/backups.vue').then((
 export const SettingConfigPackages = () => import('./pages/setting/config-packages.vue').then((m) => m.default)
 export const SettingStarterPacks = () => import('./pages/setting/starter-packs.vue').then((m) => m.default)
 export const SettingSecurityTokens = () => import('./pages/setting/security-tokens.vue').then((m) => m.default)
+export const SettingSignInSecurity = () => import('./pages/setting/sign-in-security.vue').then((m) => m.default)
 export const SettingEmail = () => import('./pages/setting/email.vue').then((m) => m.default)
 // Managed e-mail templates: list by group and language, mail class, edit and preview.
 export const SettingEmailTemplates = () => import('./pages/setting/email-templates.vue').then((m) => m.default)
@@ -58,6 +59,7 @@ export const SettingModules = () => import('./pages/setting/modules.vue').then((
 export const HubConnectCallback = () => import('./pages/setting/hub-connect-callback.vue').then((m) => m.default)
 export const SettingCache = () => import('./pages/setting/cache.vue').then((m) => m.default)
 export const SettingApiLogs = () => import('./pages/setting/api-logs.vue').then((m) => m.default)
+export const SettingSystemLogs = () => import('./pages/setting/system-logs.vue').then((m) => m.default)
 // Storage (warehouse) page: no Core route of its own; the shell's Product and Place groups load it as
 // `product-storage` / `place-storage` through `Storage` in `base-admin/src/config/router/client.js`.
 export const Storage = () => import('./pages/warehouse/storage.vue').then((m) => m.default)

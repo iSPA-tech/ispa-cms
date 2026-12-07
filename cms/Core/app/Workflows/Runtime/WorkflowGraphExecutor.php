@@ -658,8 +658,11 @@ class WorkflowGraphExecutor
      * (outputs other than {@see STRICT_OUTPUTS}) the legacy fallbacks: a single edge that is not
      * a different named branch, then an edge without a condition. Edges on the `error` handle
      * are taken only by {@see errorStepId()}. A named output with no matching edge ends the branch.
+     *
+     * Public since 2026-12-07: the in-memory walk of a check before an action (PreActionChecker) picks its next step
+     * with the same rule as a run.
      */
-    protected function nextStepId(int $currentId, EloquentCollection $connections, ?string $hint): ?int
+    public function nextStepId(int $currentId, EloquentCollection $connections, ?string $hint): ?int
     {
         $outgoing = $connections
             ->filter(fn($c) => (int) $c->from_step_id === $currentId)

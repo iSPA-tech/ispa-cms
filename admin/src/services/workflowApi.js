@@ -84,6 +84,50 @@ export const resolveReviewers = async (uuids = [], audience = 'review') => {
 }
 
 /**
+ * Admin screens a manual trigger may be offered on, as `[{ key, label, labelKey }]` (only screens the account may view
+ * and whose records the server can look up). `labelKey` is the admin translation key of the screen name, '' when the
+ * server sent none. Silent: the picker shows its own "could not load" line.
+ */
+export const fetchRecordResources = async () => {
+    const res = await ajax.get('workflows/record-resources', { silent: true })
+    return (Array.isArray(res?.data?.data) ? res.data.data : [])
+        .filter((row) => typeof row?.key === 'string' && row.key !== '')
+        .map((row) => ({ key: row.key, label: row.label || row.key, labelKey: typeof row.label_key === 'string' ? row.label_key : '' }))
+}
+
+/**
+ * Admin screens a check before an action (`trigger_pre_action`) may guard, as
+ * `{ resources: [{ key, label, labelKey, fields }], switchedOff }`. `fields` are the record's visible fields
+ * (`[{ name, type, label, labelKey, options }]`, empty when the server sends none; `options` are the values a field
+ * with a fixed set may hold, `[{ value, label, label_key }]`); `switchedOff` is true while the Webmaster has
+ * turned every such check off for the whole site. Silent: the picker shows its own "could not load" line.
+ */
+export const fetchPreActionResources = async () => {
+    const res = await ajax.get('workflows/pre-action-resources', { silent: true })
+    const data = res?.data?.data && typeof res.data.data === 'object' ? res.data.data : {}
+    const resources = (Array.isArray(data.resources) ? data.resources : [])
+        .filter((row) => typeof row?.key === 'string' && row.key !== '')
+        .map((row) => ({
+            key: row.key,
+            label: row.label || row.key,
+            labelKey: typeof row.label_key === 'string' ? row.label_key : '',
+            fields: (Array.isArray(row.fields) ? row.fields : [])
+                .filter((field) => typeof field?.name === 'string' && field.name !== '')
+                .map((field) => ({
+                    name: field.name,
+                    type: typeof field.type === 'string' ? field.type : '',
+                    label: typeof field.label === 'string' ? field.label : '',
+                    labelKey: typeof field.label_key === 'string' ? field.label_key : '',
+                    // Values a field with a fixed set may hold: a condition picks one by label and stores the value.
+                    options: (Array.isArray(field.options) ? field.options : [])
+                        .filter((option) => option && typeof option === 'object' && option.value !== undefined && option.value !== null && option.value !== '')
+                        .map((option) => ({ value: option.value, label: typeof option.label === 'string' ? option.label : '', label_key: typeof option.label_key === 'string' ? option.label_key : '' })),
+                })),
+        }))
+    return { resources, switchedOff: data.switched_off === true }
+}
+
+/**
  * Node catalog for the workflow designer: groups and node definitions the signed-in user may use.
  * Silent: the designer falls back to its built-in list when the request fails.
  */

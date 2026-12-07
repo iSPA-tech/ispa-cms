@@ -269,6 +269,39 @@ describe('publish dialog', () => {
         expect(find(wrapper, 'publish-done').exists()).toBe(false)
     })
 
+    it('problems known before the confirm come first, in the danger style, and there is nothing to confirm', async () => {
+        const wrapper = await open({ problems: [{ code: 'publish_needs_approval', step_code: 'post', message: 'post: publishes without an approval step before it.' }] })
+
+        const blocked = find(wrapper, 'publish-problems')
+        expect(blocked.find('[role="alert"]').attributes('data-type')).toBe('error')
+        expect(blocked.text()).toContain('text.workflow.guard.publish.refused_title')
+        expect(blocked.text()).toContain('text.workflow.guard.publish.blocked_hint')
+        const rows = wrapper.findAll('[data-testid="publish-problem"]')
+        expect(rows).toHaveLength(1)
+        expect(rows[0].text()).toContain('text.workflow.guard.problem.publish_needs_approval')
+        expect(rows[0].text()).toContain('Post to the site')
+        // No "goes live as soon as you confirm" line, no note, no confirm button: only a way out.
+        expect(find(wrapper, 'publish-outcome').exists()).toBe(false)
+        expect(find(wrapper, 'publish-note').exists()).toBe(false)
+        expect(find(wrapper, 'publish-confirm').exists()).toBe(false)
+        expect(find(wrapper, 'publish-cancel').text()).toBe('text.workflow.guard.close')
+        // The designer is told at once, so the step at fault is marked when the box is closed.
+        expect(wrapper.emitted('refused')).toHaveLength(1)
+        expect(ajax.post).not.toHaveBeenCalled()
+    })
+
+    it('a publish the server refuses after the confirm drops the "goes live" line too', async () => {
+        const wrapper = await open({})
+        expect(find(wrapper, 'publish-outcome').exists()).toBe(true)
+        ajax.post.mockRejectedValueOnce(refusal(422, 'publish_refused', { problems: [{ code: 'too_many_steps', message: 'too many' }] }))
+        await find(wrapper, 'publish-confirm').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.findAll('[data-testid="publish-problem"]')).toHaveLength(1)
+        expect(find(wrapper, 'publish-outcome').exists()).toBe(false)
+        expect(find(wrapper, 'publish-confirm').exists()).toBe(false)
+    })
+
     it('a preview that fails offers a retry instead of a blind publish', async () => {
         ajax.get.mockRejectedValueOnce({ response: { status: 500, data: {} } })
         const wrapper = mount(PublishDialog, { props: { open: true, workflow, names }, global: { stubs } })

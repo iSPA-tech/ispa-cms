@@ -55,6 +55,15 @@
             @change="(mode) => emit('updateOnError', node.id, mode)"
         />
 
+        <!-- A setting kept out of the form holds a value: say so, to every editor, without printing it. -->
+        <p
+            v-if="advancedSet.length"
+            class="mb-0 break-words rounded-md border border-solid border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
+            data-testid="node-editor-advanced-set"
+        >
+            {{ t('text.workflow.advanced.set_note', { names: advancedSet.map((name) => t(`text.workflow.advanced.setting.${name}`)).join(', ') }) }}
+        </p>
+
         <!-- Raw settings: Webmasters only, at the end of the form, behind a warning. -->
         <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-gray-200 pt-3" data-testid="node-editor-advanced">
             <div class="flex flex-wrap items-center gap-x-2">
@@ -80,11 +89,13 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { editorRegistry, hasSchemaFields, resolveEditorComponent } from './editorRegistry.js'
 import AdvancedConfig from './AdvancedConfig.vue'
+import { advancedOnlySet } from '@/components/workflow/widgets/widgetRules.js'
 import OnErrorSetting from './OnErrorSetting.vue'
 import { ON_ERROR_OWN, errorModeOf, errorTargetOf, mainTargetOf, offersOnError } from './onErrorRule.js'
 import { provideStepData } from '@/components/workflow/inputs/useStepData.js'
 import { isWebmaster } from '@/hooks/useCan'
 import NodeSafetyBadges from '@/components/workflow/NodeSafetyBadges.vue'
+import { isPreActionGraph } from '@/components/workflows/graphRules'
 import { nodeDescription, nodeLabel, useNodeCatalog, useNodeIssues } from '@/components/workflows/nodeCatalog'
 
 const props = defineProps({
@@ -164,10 +175,13 @@ const nodeErrors = computed(() => (node.value ? errorsFor(node.value) : []))
 const nodeWarning = computed(() => (node.value ? warningFor(node.value) : null))
 // Advanced mode (the raw settings) is for Webmasters only; everyone else never sees it.
 const canAdvanced = computed(() => isWebmaster())
+/** Settings of this step that live only in Advanced mode and hold a value now. */
+const advancedSet = computed(() => advancedOnlySet(node.value?.data?.step_type, localConfig.value))
 const showAdvanced = ref(false)
 
-// "When this step fails" is read from the links of the diagram.
-const showOnError = computed(() => offersOnError(node.value, definition.value, catalog.byType))
+// "When this step fails" is read from the links of the diagram. A check before a save has no run that could fail at
+// a step: what happens when the check cannot run is one setting on its start step, so the choice is not offered there.
+const showOnError = computed(() => !isPreActionGraph(props.steps, catalog.byType) && offersOnError(node.value, definition.value, catalog.byType))
 const errorMode = computed(() => errorModeOf(node.value?.id, props.edges))
 const mainTarget = computed(() => mainTargetOf(node.value?.id, props.edges))
 const ownTargetName = computed(() => {

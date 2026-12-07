@@ -53,6 +53,20 @@ abstract class Resource
     }
 
     /**
+     * Eloquent model class of the records this screen lists and saves, or null when the resource does not name one.
+     *
+     * Read by the workflow trigger "before a record is saved or deleted" (PreActionTargets): a screen can be picked
+     * there only when the platform knows its model, from here, from {@see scopedResource()} or from the timeline of its
+     * detail view. Name the model whose create / update / delete the screen's own endpoints perform.
+     *
+     * @return class-string<\Illuminate\Database\Eloquent\Model>|null
+     */
+    public function recordModel(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Whether the resource accepts custom fields (admin-defined fields stored as meta attributes).
      *
      * Opt-in: the schema builder only adds custom fields to a resource that returns true here.

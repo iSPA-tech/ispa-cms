@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
  *
  * SHAPE ONLY: required/type/enum checks for the request body. Every DOMAIN
  * check (registered Slot/Template/Target Context keys, target authorization,
- * cardinality, empty `rules`, resolvable Instance Version) is
+ * cardinality, `rules` limited to site languages, resolvable Instance Version) is
  * {@see \Cms\Widget\SiteLayout\Drafts\WidgetLayoutDraftService}'s own job --
  * mirroring {@see \Cms\Widget\Http\Requests\WidgetInstance\StoreWidgetInstanceRequest}'s
  * established SHAPE-vs-DOMAIN split. A shape failure renders Laravel's
@@ -79,11 +79,10 @@ final class UpdateWidgetLayoutDraftRequest extends FormRequest
             'placements.*.position' => ['required', 'integer', 'min:0'],
             'placements.*.enabled' => ['required', 'boolean'],
             // 'present' not 'required': Laravel's required rule treats an
-            // empty array as "missing" (count() < 1), but rules = {} is the
-            // MVP-valid, expected value (architecture.md: "MVP rejects
-            // rules != {} with 422") -- 'present' only checks the key
-            // exists, regardless of value, matching the top-level
-            // `placements` field's own reasoning just above.
+            // empty array as "missing" (count() < 1), but rules = {} (every
+            // language) is the usual value -- 'present' only checks the key
+            // exists. The content (`{locales: [...]}` of site languages) is
+            // checked by the draft save (WidgetPlacementRules).
             'placements.*.rules' => ['present', 'array'],
         ];
     }

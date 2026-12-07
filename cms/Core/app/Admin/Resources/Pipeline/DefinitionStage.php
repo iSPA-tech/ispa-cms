@@ -48,6 +48,7 @@ final class DefinitionStage implements SchemaStage
             $context->registerField($field);
         }
         $fields = $context->fields();
+        $this->validateViews($resource, $fields);
 
         return [
             'schema_version' => SchemaBuilder::VERSION,
@@ -160,6 +161,22 @@ final class DefinitionStage implements SchemaStage
             $out['breadcrumbParent'] = $list->getBreadcrumbParent();
         }
 
+        $views = [];
+        if ($list->getKanban() !== null) {
+            $kanban = $list->getKanban();
+            // A user who may not run the move action gets a read-only board.
+            if (isset($kanban['move']) && ! in_array($kanban['move'], $usable, true)) {
+                unset($kanban['move'], $kanban['param'], $kanban['targets']);
+            }
+            $views['kanban'] = $kanban;
+        }
+        if ($list->getCalendar() !== null) {
+            $views['calendar'] = $list->getCalendar();
+        }
+        if ($views !== []) {
+            $out['views'] = $views;
+        }
+
         return $out;
     }
 
@@ -200,6 +217,14 @@ final class DefinitionStage implements SchemaStage
 
         if ($out !== [] && $form->getLabels() !== []) {
             $out['labels'] = $form->getLabels();
+        }
+
+        if (isset($out['create']) && $form->getDuplicateExcept() !== null) {
+            $unknown = array_diff($form->getDuplicateExcept(), $form->fieldsFor('create') ?? []);
+            if ($unknown !== []) {
+                throw new InvalidArgumentException('Duplicate exceptions ['.implode(', ', $unknown).'] are not create fields.');
+            }
+            $out['duplicate'] = ['except' => $form->getDuplicateExcept()];
         }
 
         return $out === [] ? null : $out;
@@ -350,6 +375,65 @@ final class DefinitionStage implements SchemaStage
             }
             if (! $declared[$name]->isBulk()) {
                 throw new InvalidArgumentException("Action [{$name}] is listed as a bulk action but is not marked bulk().");
+            }
+        }
+    }
+
+    /**
+     * Check the board and calendar views of the list against the declared fields, filters and actions.
+     *
+     * @param  array<string, Field>  $fields
+     *
+     * @throws InvalidArgumentException on an unknown or unsuitable field, or an unknown or bulk move action
+     */
+    private function validateViews(Resource $resource, array $fields): void
+    {
+        $list = $resource->list();
+        if ($list === null) {
+            return;
+        }
+        $key = $resource->key();
+
+        $kanban = $list->getKanban();
+        if ($kanban !== null) {
+            $group = $kanban['group'];
+            $field = $fields[$group] ?? null;
+            if ($field === null || ! in_array($field->type(), ['enum', 'status'], true)) {
+                throw new InvalidArgumentException("The board view of [{$key}] needs an enum or status field; [{$group}] is not one.");
+            }
+            if (! in_array($group, $list->getFilters(), true)) {
+                throw new InvalidArgumentException("The board view of [{$key}] groups by [{$group}], which must also be a list filter.");
+            }
+            if (isset($kanban['move'])) {
+                $move = null;
+                foreach ($resource->actions() as $action) {
+                    if ($action->name() === $kanban['move']) {
+                        $move = $action;
+                    }
+                }
+                if ($move === null || $move->isBulk()) {
+                    throw new InvalidArgumentException("The board view of [{$key}] moves cards with [{$kanban['move']}], which must be a declared action that is not bulk.");
+                }
+                $values = array_map('strval', array_column($field->toSchema()['options'] ?? [], 'value'));
+                foreach ($kanban['targets'] ?? [] as $target) {
+                    if (! in_array($target, $values, true)) {
+                        throw new InvalidArgumentException("The board view of [{$key}] lets a card move to [{$target}], which is not a value of [{$group}].");
+                    }
+                }
+            }
+        }
+
+        $calendar = $list->getCalendar();
+        if ($calendar !== null) {
+            foreach (['date', 'end'] as $slot) {
+                $name = $calendar[$slot] ?? null;
+                if ($name === null) {
+                    continue;
+                }
+                $field = $fields[$name] ?? null;
+                if ($field === null || ! in_array($field->type(), ['date', 'datetime'], true)) {
+                    throw new InvalidArgumentException("The calendar view of [{$key}] needs date fields; [{$name}] is not one.");
+                }
             }
         }
     }

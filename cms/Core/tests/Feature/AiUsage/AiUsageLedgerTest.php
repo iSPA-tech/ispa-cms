@@ -293,3 +293,50 @@ it('shows the admin provider model as effective for a provider-only task row', f
 
     expect($row['effective'])->toBe(['provider' => 'gemini', 'model' => 'gemini-admin-model', 'source' => 'task']);
 });
+
+it('summarizes the last 7 or 30 UTC days with one zero-filled row per day and a split by provider', function (): void {
+    Carbon\Carbon::setTestNow(Carbon\Carbon::parse('2026-11-03 09:00:00', 'UTC'));
+    $row = static fn (string $date, string $provider, float $cost, int $in): bool => DB::table('core_ai_usage_daily')->insert([
+        'usage_date' => $date, 'month' => substr($date, 0, 7), 'provider' => $provider, 'model' => 'm-a', 'task_key' => 'demo',
+        'via' => 'runtime', 'request_count' => 1, 'input_tokens' => $in, 'estimated_cost_usd' => $cost,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $row('2026-11-03', 'openai', 0.1, 100);
+    $row('2026-11-03', 'anthropic', 0.2, 200);
+    $row('2026-10-29', 'openai', 1.0, 300);   // inside 7 days, in the month before
+    $row('2026-10-27', 'openai', 5.0, 400);   // outside 7 days, inside 30
+
+    $week = (new AiUsageLedger())->summary(null, '7d');
+    expect($week['period'])->toBe('7d')
+        ->and([$week['from'], $week['to'], $week['currency']])->toBe(['2026-10-28', '2026-11-03', 'USD'])
+        ->and($week['estimated_spent_usd'])->toBe(1.3)
+        ->and(array_column($week['by_day'], 'date'))->toBe(['2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02', '2026-11-03'])
+        ->and($week['by_day'][0])->toMatchArray(['estimated_cost_usd' => 0.0, 'request_count' => 0, 'input_tokens' => 0])
+        ->and($week['by_day'][6])->toMatchArray(['estimated_cost_usd' => 0.3, 'request_count' => 2, 'input_tokens' => 300])
+        ->and(collect($week['by_provider'])->pluck('estimated_cost_usd', 'provider')->all())->toBe(['openai' => 1.1, 'anthropic' => 0.2]);
+
+    $month = (new AiUsageLedger())->summary('2026-11');
+    expect($month['period'])->toBe('month')
+        ->and([$month['from'], $month['to']])->toBe(['2026-11-01', '2026-11-03']) // a running month ends today
+        ->and($month['estimated_spent_usd'])->toBe(0.3)
+        ->and($month['by_day'])->toHaveCount(3);
+
+    expect((new AiUsageLedger())->summary('2026-10', 'nonsense'))
+        ->toMatchArray(['period' => 'month', 'from' => '2026-10-01', 'to' => '2026-10-31', 'estimated_spent_usd' => 6.0]);
+    expect((new AiUsageLedger())->summary(null, '30d')['estimated_spent_usd'])->toBe(6.3);
+
+    $user = new App\Models\User();
+    $user->forceFill(['id' => 1, 'uuid' => '00000000-0000-4000-8000-000000000002', 'name' => 'x', 'email' => 'x@example.test', 'type' => 0, 'level' => 0]);
+    $user->exists = true;
+    Laravel\Sanctum\Sanctum::actingAs($user, ['*']);
+    $this->withoutMiddleware([
+        App\Http\Middleware\ApiLocalization::class, App\Http\Middleware\HttpsProtocol::class,
+        App\Http\Middleware\Localization::class, Illuminate\Routing\Middleware\ThrottleRequests::class,
+    ]);
+    config()->set('core.ai_usage.spike', ['enabled' => true, 'multiplier' => 3.0, 'min_usd' => 2.0, 'baseline_days' => 7]);
+    $this->getJson('/api/v2/admin/ai-runtime/usage?period=30d')
+        ->assertOk()->assertJsonPath('data.period', '30d')->assertJsonCount(30, 'data.by_day')
+        ->assertJsonPath('data.spike_days.0.date', '2026-10-27');
+
+    Carbon\Carbon::setTestNow();
+});

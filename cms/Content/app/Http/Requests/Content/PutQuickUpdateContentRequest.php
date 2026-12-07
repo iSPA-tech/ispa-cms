@@ -9,6 +9,7 @@
 namespace Cms\Content\Http\Requests\Content;
 
 use App\Enums\ContentStatusEnum;
+use Cms\Content\Rules\StatusSetByPerson;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
  * Validates input for quick update of a content item.
  *
  * Rules: `col` is `status` or `is_confirmed`; `val` is a Content status value for `status`, a boolean for `is_confirmed`.
+ * A status the translation pipeline sets is refused unless the record is already in it ({@see StatusSetByPerson}).
  *
  * @package Cms\Content\Http\Requests\Content
  * @author  iSPA Team
@@ -42,7 +44,7 @@ class PutQuickUpdateContentRequest extends FormRequest
     {
         $col = $this->input('col');
         $val = match ($col) {
-            'status' => ['required', 'string', Rule::in(array_column(ContentStatusEnum::cases(), 'value'))],
+            'status' => ['required', 'string', Rule::in(array_column(ContentStatusEnum::cases(), 'value')), StatusSetByPerson::forRecord($this->route('uuid'))],
             'is_confirmed' => ['required', 'boolean'],
             default => ['nullable'],
         };

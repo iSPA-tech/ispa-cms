@@ -123,6 +123,19 @@ test('custom code and irreversible migrations raise warnings', function () {
         ->and(implode(' ', $result->changes))->toContain('Rebuild the admin');
 });
 
+test('listed irreversible migrations the site already ran raise no warning', function () {
+    // Content lists every irreversible migration it ever shipped; an upgrade runs none of them again.
+    preflightFakeHub($this->secret, ['irreversible' => ['2026_01_01_000001_drop_x.php', '2026_02_01_000001_drop_y.php']] + $this->version);
+
+    $allRan = preflightMake($this, ['ran' => fn (): array => ['2026_01_01_000001_drop_x', '2026_02_01_000001_drop_y']])->check('Probe', '2026.1.0');
+    $oneNew = preflightMake($this, ['ran' => fn (): array => ['2026_01_01_000001_drop_x']])->check('Probe', '2026.1.0');
+    $warning = collect($oneNew->warnings)->firstWhere('code', InstallPreflight::WARN_IRREVERSIBLE);
+
+    expect($allRan->warningCodes())->not->toContain(InstallPreflight::WARN_IRREVERSIBLE)
+        ->and($oneNew->warningCodes())->toContain(InstallPreflight::WARN_IRREVERSIBLE)
+        ->and($warning['details']['migrations'])->toBe(['2026_02_01_000001_drop_y.php']);
+});
+
 test('site level blocking codes', function (string $code, Closure $break) {
     preflightFakeHub($this->secret, $this->version);
     $break($this);

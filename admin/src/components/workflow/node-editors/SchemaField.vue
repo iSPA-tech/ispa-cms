@@ -106,6 +106,16 @@
             @update:model-value="(value) => update(value)"
         />
 
+        <ResourcePicker
+            v-else-if="kind === 'resources'"
+            :model-value="modelValue"
+            :read-only="readOnly"
+            :max="schema.maxItems || 20"
+            :label="label"
+            :loader="schema['x-widget'] === 'pre_action_resources' ? loadPreActionScreens : null"
+            @update:model-value="(value) => update(value)"
+        />
+
         <SlaDurationInput
             v-else-if="kind === 'duration'"
             :model-value="modelValue"
@@ -228,6 +238,8 @@ import ExpressionEditor from '@/components/workflow/inputs/ExpressionEditor.vue'
 import StoreNameInput from '@/components/workflow/inputs/StoreNameInput.vue'
 import { fieldSyntax, findDataItem, isIdField, readPath } from '@/components/workflow/inputs/dataTokens.js'
 import { useStepData } from '@/components/workflow/inputs/useStepData.js'
+import ResourcePicker from '@/components/workflow/inputs/ResourcePicker.vue'
+import { loadPreActionScreens } from '@/components/workflow/inputs/preActionScreens.js'
 import ReviewerPicker from '@/components/workflow/inputs/ReviewerPicker.vue'
 import SlaDurationInput from '@/components/workflow/inputs/SlaDurationInput.vue'
 import { fetchSelectableModels } from '@/services/workflowApi'

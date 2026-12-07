@@ -25,9 +25,9 @@ vi.mock('@/components/records/record-timeline.vue', () => ({
 }))
 vi.mock('@/components/resource/resource-form.vue', () => ({
     default: {
-        props: ['fields', 'endpoint', 'mode', 'submitLabel', 'requiredLabel'],
+        props: ['fields', 'endpoint', 'mode', 'submitLabel', 'requiredLabel', 'extraPayload'],
         emits: ['saved', 'cancel'],
-        template: '<form class="inline-form" :data-path="endpoint.path" :data-submit="submitLabel" :data-required="requiredLabel"><button class="emit-saved" type="button" @click="$emit(\'saved\', {})" /></form>',
+        template: '<form class="inline-form" :data-path="endpoint.path" :data-submit="submitLabel" :data-required="requiredLabel" :data-extra="JSON.stringify(extraPayload)"><button class="emit-saved" type="button" @click="$emit(\'saved\', {})" /></form>',
     },
 }))
 
@@ -237,6 +237,27 @@ describe('ResourceDetail', () => {
             expect(w.emitted('edit')![0]).toEqual([{ uuid: 'u1', name: 'Item', status: 'open' }])
         })
 
+        it('offers a duplicate button only next to a create form that allows copies, and emits duplicate with the record', async () => {
+            ajax.get.mockResolvedValue(rec())
+            const create = { endpoint: { method: 'POST', path: '/x' }, fields: [] }
+            expect((await mountDetail(makeSchema({ form: { create } }))).find('[data-test="duplicate"]').exists()).toBe(false)
+            expect((await mountDetail(makeSchema({ form: { duplicate: { except: [] } } }))).find('[data-test="duplicate"]').exists()).toBe(false)
+            const locked = makeSchema({ form: { create, duplicate: { except: [] } }, abilities: { view: true, manage: false } })
+            expect((await mountDetail(locked)).find('[data-test="duplicate"]').exists()).toBe(false)
+
+            const w = await mountDetail(makeSchema({ form: { create, duplicate: { except: ['code'] } } }))
+            await w.find('[data-test="duplicate"]').trigger('click')
+            expect(w.emitted('duplicate')![0]).toEqual([{ uuid: 'u1', name: 'Item', status: 'open' }])
+        })
+
+        it('sends the fixed payload of an action with its inline form', async () => {
+            ajax.get.mockResolvedValue(rec())
+            const move = { name: 'move', label: 'text.x.move', endpoint: { method: 'PUT', path: '/x/:uuid/quick' }, payload: { col: 'status' }, fields: [{ field: 'val', type: 'text', label: 'text.x.val', rules: {} }] }
+            const w = await mountDetail(withActions(move))
+            await w.find('[data-action="move"]').trigger('click')
+            expect(JSON.parse(w.find('.inline-form').attributes('data-extra') as string)).toEqual({ col: 'status' })
+        })
+
         it('delete: danger confirms first, then closes the drawer without reloading the record', async () => {
             ajax.get.mockResolvedValue(rec())
             ajax.request.mockResolvedValue({ data: {} })
@@ -312,6 +333,17 @@ describe('ResourceDetail', () => {
             ajax.get.mockResolvedValue(rec())
             const w = await mountDetail(withActions(del({ name: 'bulkdel', bulk: true })))
             expect(w.find('[data-action="bulkdel"]').exists()).toBe(false)
+        })
+
+        it('does not offer the action the board moves cards with: only the board adds the column it moves to', async () => {
+            ajax.get.mockResolvedValue(rec())
+            const schema = makeSchema({
+                actions: [del({ name: 'move_status', danger: false }), del()],
+                list: { views: { kanban: { group: 'status', move: 'move_status', param: 'val' } } },
+            })
+            const w = await mountDetail(schema)
+            expect(w.find('[data-action="move_status"]').exists()).toBe(false)
+            expect(w.find('[data-action="delete"]').exists()).toBe(true)
         })
     })
 })

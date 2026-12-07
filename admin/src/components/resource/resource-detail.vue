@@ -6,18 +6,25 @@
  * success) and `refresh` (`record` reloads the record, `list` only tells the page, `close` asks the page to close the
  * drawer); bulk actions are left to the list. When the form has an `update` context an edit button asks the page to
  * open it. When the schema carries `detail.timeline` the notes and history timeline is the last tab. Emits `changed` after an action succeeded, `close` for `refresh: 'close'`, `edit(record)` and `loaded`.
+ * When the form allows copies (`form.duplicate` next to a create form) a duplicate button emits `duplicate(record)`:
+ * the page opens the create form filled from this record.
+ * A workflow offered on the record (action `workflow:<uuid>`) that still has a run on it that has not ended shows
+ * that run (state, who started it and when, link to the request) instead of its start button.
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import ajax from '@/ajax'
-import { runActionHook, serverMessage } from '@/utils/resource/action-hooks'
+import { reportActionFailure, runActionHook } from '@/utils/resource/action-hooks'
 import { evaluateCondition } from '@/utils/resource/conditions'
 import { resolvePath, toAjaxPath } from '@/utils/resource/endpoints'
 import { getPath, safeEntries } from '@/utils/resource/field-path'
 import { customLabel, resolveOptions } from '@/utils/resource/custom-fields'
+import { announceRunStarted, isWorkflowAction, RECORD_RUN_OPEN, useRecordRuns } from '@/utils/resource/record-runs'
 import RecordTimeline from '@/components/records/record-timeline.vue'
 import ResourceForm from './resource-form.vue'
+import ResourceRunStatus from './resource-run-status.vue'
 import { resolveWidget } from './widgets'
 
 const props = defineProps({
@@ -26,8 +33,11 @@ const props = defineProps({
     /** UUID of the record to show. */
     uuid: { type: String, required: true },
 })
-const emit = defineEmits(['changed', 'loaded', 'edit', 'close'])
+const emit = defineEmits(['changed', 'loaded', 'edit', 'duplicate', 'close'])
 const { t, locale } = useI18n()
+const router = useRouter()
+/** Workflow runs that have not ended on this record. */
+const recordRuns = useRecordRuns(() => props.schema)
 /** Active locale code; specs that mock `useI18n` without a locale fall back to Vietnamese. */
 const activeLocale = () => String(locale?.value ?? locale ?? 'vi')
 
@@ -47,6 +57,8 @@ const readOnly = computed(() => props.schema?.abilities?.manage === false)
 const canManage = computed(() => !readOnly.value && (props.schema?.actions || []).length > 0)
 /** The schema grants an update form (the server omits `form` for users without the ability). */
 const canEdit = computed(() => !readOnly.value && Boolean(props.schema?.form?.update))
+/** The schema lets the operator start a new record as a copy of this one. */
+const canDuplicate = computed(() => !readOnly.value && Boolean(props.schema?.form?.create && props.schema?.form?.duplicate))
 
 const sections = computed(() =>
     safeEntries(detail.value.sections).map((section) => ({
@@ -65,8 +77,12 @@ const sections = computed(() =>
 const tabs = computed(() => (detail.value.tabs || []).map((tab) => ({ ...tab, component: resolveWidget(tab.widget) })))
 /** Record type of the timeline tab; the server sends it only when the user may view the history. */
 const timelineType = computed(() => detail.value.timeline?.record_type || '')
+/** The action the board moves a card with: only the board adds the column it moves to, so it is no button here. */
+const boardMove = computed(() => props.schema?.list?.views?.kanban?.move || '')
 const actions = computed(() =>
-    record.value && !readOnly.value ? (props.schema?.actions || []).filter((a) => !a.bulk && (!a.visible || evaluateCondition(a.visible, record.value))) : [],
+    record.value && !readOnly.value
+        ? (props.schema?.actions || []).filter((a) => !a.bulk && a.name !== boardMove.value && (!a.visible || evaluateCondition(a.visible, record.value)))
+        : [],
 )
 
 /** Abort any in-flight request and invalidate its result. */
@@ -88,6 +104,7 @@ async function load() {
         if (current !== sequence) return
         record.value = res.data?.data ?? res.data
         failed.value = false
+        recordRuns.refresh([record.value?.uuid || props.uuid])
         emit('loaded', record.value)
     } catch {
         if (current !== sequence) return
@@ -120,6 +137,9 @@ async function finish(action, response) {
     }
 }
 
+/** The open workflow run behind an action of this record, or null. */
+const runOf = (action) => recordRuns.runOf(action, { uuid: record.value?.uuid || props.uuid })
+
 /** Run a field-less action against its endpoint. */
 async function run(action) {
     if (acting.value) return
@@ -127,10 +147,20 @@ async function run(action) {
     try {
         const path = toAjaxPath(resolvePath(action.endpoint.path, record.value))
         const response = await ajax.request({ url: path, method: (action.endpoint.method || 'POST').toLowerCase(), data: action.payload, silent: true })
-        message.success(t(action.success_message || 'text.resource.saved'))
+        if (isWorkflowAction(action)) {
+            // Say what happens next (it waits for a person, or the record shows it until it ends), not only "started".
+            const uuid = record.value.uuid || props.uuid
+            await recordRuns.refresh([uuid])
+            const started = recordRuns.runOf(action, { uuid })
+            announceRunStarted(started, t, router)
+            if (started?.state !== 'waiting_person') recordRuns.refreshSoon([uuid])
+        } else {
+            message.success(t(action.success_message || 'text.resource.saved'))
+        }
         await finish(action, response)
     } catch (error) {
-        message.error(serverMessage(error) || t('text.resource.save_failed'))
+        reportActionFailure(error, t)
+        if (error?.response?.data?.error_code === RECORD_RUN_OPEN) recordRuns.refresh([record.value?.uuid || props.uuid])
     } finally {
         acting.value = false
     }
@@ -139,10 +169,13 @@ async function run(action) {
 /** Whether an action asks for confirmation: it says so, or it is destructive. */
 const needsConfirm = (action) => Boolean(action.confirm || action.danger)
 
-/** Button text of an action: `label_from.on` / `.off` chosen by the record's field, else `label`. */
+/**
+ * Button text of an action: `label_from.on` / `.off` chosen by the record's field, else `label_text` (plain text, such
+ * as the name of a workflow run on the record), else `label`.
+ */
 const actionLabel = (action) => {
     const source = action.label_from
-    return source && record.value ? t(record.value[source.field] ? source.on : source.off) : t(action.label)
+    return source && record.value ? t(record.value[source.field] ? source.on : source.off) : action.label_text || t(action.label)
 }
 
 /** Confirmation text of an action; a destructive action without its own text falls back to its label. */
@@ -181,15 +214,17 @@ load()
             </a-alert>
             <dl class="grid gap-3 sm:grid-cols-2">
                 <div v-for="s in sections" :key="s.key" class="section" :data-section="s.key">
-                    <dt class="text-sm text-gray-500">{{ s.label }}</dt>
+                    <dt class="text-sm text-ink-faint">{{ s.label }}</dt>
                     <dd><component :is="s.widget" :field="s.field" :record="record" :value="getPath(record, s.key)" /></dd>
                 </div>
             </dl>
-            <div v-if="actions.length || canEdit" class="flex flex-wrap gap-2">
+            <div v-if="actions.length || canEdit || canDuplicate" class="flex flex-wrap gap-2">
                 <i-button v-if="canEdit" class="action" data-test="edit" @click="emit('edit', record)">{{ t('action.update') }}</i-button>
+                <i-button v-if="canDuplicate" class="action" data-test="duplicate" @click="emit('duplicate', record)">{{ t('text.resource.duplicate') }}</i-button>
                 <template v-for="action in actions" :key="action.name">
+                    <resource-run-status v-if="runOf(action)" :run="runOf(action)" :name="actionLabel(action)" expanded :data-run-action="action.name" />
                     <a-popconfirm
-                        v-if="!action.fields?.length && needsConfirm(action)"
+                        v-else-if="!action.fields?.length && needsConfirm(action)"
                         :title="confirmText(action)"
                         :ok-text="actionLabel(action)"
                         :cancel-text="t('text.resource.cancel')"
@@ -216,6 +251,7 @@ load()
                     mode="inline"
                     :fields="action.fields"
                     :endpoint="formEndpoint(action)"
+                    :extra-payload="action.payload || null"
                     :success-message="action.success_message || ''"
                     :submit-label="action.submitLabel ? t(action.submitLabel) : actionLabel(action)"
                     :required-label="schema.form?.labels?.required || ''"

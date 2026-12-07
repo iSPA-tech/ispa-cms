@@ -119,6 +119,26 @@ describe('update batch panel', () => {
         expect(api.fetchCurrent).not.toHaveBeenCalled()
     })
 
+    it('says per updated workflow whether the new version runs or was turned off for setup', async () => {
+        api.fetchCurrent.mockResolvedValue(
+            batch({
+                status: 'succeeded',
+                items: [
+                    item('workflow', 'ispa.contact', 'done', { setup_url: '/setting/automation/workflows/setup/4', activation: 'running' }),
+                    item('workflow', 'ispa.weekly-report', 'done', { setup_url: '/setting/automation/workflows/setup/3', activation: 'switched_off' }),
+                ],
+                counts: { done: 2, failed: 0, skipped: 0, not_started: 0, left_out: 0 },
+            }),
+        )
+        const wrapper = await show()
+        const lines = wrapper.findAll('[data-testid="update-batch-line"]')
+
+        expect(lines[0].find('[data-testid="update-batch-workflow-running"]').text()).toContain('text.update_batch.workflow_running')
+        expect(lines[0].text()).not.toContain('text.update_batch.publish')
+        expect(lines[1].find('[data-testid="update-batch-workflow-off"]').text()).toContain('text.update_batch.workflow_switched_off')
+        expect(lines[1].text()).toContain('text.workflow.library.open_setup')
+    })
+
     it('polls while the run is open', async () => {
         api.fetchCurrent.mockResolvedValue(batch())
         await show()

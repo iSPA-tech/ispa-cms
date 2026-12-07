@@ -76,3 +76,8 @@ test('system info service does not use shell exec for composer checks', function
 
     expect($source)->not->toContain('shell_exec');
 });
+
+test('robots.txt counts as present when the Core route serves it without a static file', function () {
+    expect(file_exists(public_path('robots.txt')))->toBeFalse()
+        ->and(app(SystemInfoService::class)->getHtaccessInfo()['robots_txt_exists'])->toBe('Yes');
+});

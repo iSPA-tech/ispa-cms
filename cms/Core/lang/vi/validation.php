@@ -242,6 +242,11 @@ return [
     'not_in' => 'Giá trị :attribute được chọn không đúng.',
     'not_regex' => 'Định dạng của :attribute không đúng.',
     'numeric' => ':attribute phải là một số.',
+    'password' => [
+        'mixed' => ':attribute phải có ít nhất một chữ hoa và một chữ thường.',
+        'numbers' => ':attribute phải có ít nhất một chữ số.',
+        'symbols' => ':attribute phải có ít nhất một ký tự đặc biệt.',
+    ],
     'password-complicated' => 'Mật khẩu tối thiểu phải bao gồm chữ cái và chữ số.',
     'password-requirements' => 'Tối thiểu 8 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt.',
     'present' => ':attribute phải được khai báo.',

@@ -25,7 +25,9 @@ use Illuminate\Contracts\Support\Arrayable;
  *
  * Text that leaves the site (the module diagnostic bundle,) is additionally passed through
  * {@see self::redactKnownValues()}, {@see self::redactKeyValuePairs()} and {@see self::redactIps()}; those are
- * opt-in so the existing sinks keep their current output (for example the IP addresses operators rely on).
+ * opt-in so the existing sinks keep their current output (for example the IP addresses operators rely on). Log text
+ * shown to a Webmaster (the log viewer) goes through the same passes plus {@see self::redactUrlCredentials()},
+ * {@see self::redactCookieHeaders()} and {@see self::redactTokenShapes()}, all through {@see SecretTextMasker}.
  *
  * Usage:
  * ```php
@@ -121,9 +123,56 @@ class LogRedactor
 
     /**
      * "key=value", "key: value" and JSON "key":"value" pairs inside free text (query strings, log context); the value
-     * is masked when the key names a secret ({@see self::isSecretKey()}).
+     * (a bare word, a quoted string or a one-line JSON list) is masked when the key names a secret
+     * ({@see self::isSecretKey()}).
      */
-    protected const string KEY_VALUE_PATTERN = '/(["\']?)\b([A-Za-z][A-Za-z0-9_.-]{1,60})\1(\s*[=:]\s*)("(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|[^\s&?#,;}\])"\']+)/';
+    protected const string KEY_VALUE_PATTERN = '/(["\']?)\b([A-Za-z][A-Za-z0-9_.-]{1,60})\1(\s*[=:]\s*)(\[[^\]\r\n]*\]|"(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|[^\s&?#,;}\])"\']+)/';
+
+    /**
+     * Pair keys (separators removed) that hold a secret only in flat log text ({@see self::redactKeyValuePairs()}):
+     * named keys ("APP_KEY", "encryption_key"). Array payloads keep the narrower {@see self::SECRET_KEY_FRAGMENTS}.
+     */
+    protected const array SECRET_PAIR_KEY_FRAGMENTS = [
+        'appkey', 'encryptionkey', 'signingkey', 'licensekey', 'clientkey', 'masterkey', 'authkey', 'consumerkey',
+        'webhookkey', 'hmackey', 'sessionid', 'sessid',
+    ];
+
+    /**
+     * Pair key words whose value is a session id when it is long enough ("laravel_session=<40 chars>" is masked,
+     * "session: started" is not).
+     */
+    protected const array SESSION_KEY_WORDS = ['session', 'sid'];
+
+    /**
+     * Shortest value of a {@see self::SESSION_KEY_WORDS} pair, or of a bare "key" pair, that is treated as a secret.
+     */
+    protected const int MIN_PAIR_TOKEN_LENGTH = 16;
+
+    /**
+     * User and password in front of the host of a URL or DSN ("mysql://user:pass@host", "https://key@sentry.example"),
+     * also in the JSON-escaped spelling ("https:\/\/user:pass@host").
+     */
+    protected const string URL_CREDENTIAL_PATTERN = '/\b([a-z][a-z0-9+.-]{1,30}:(?:\\\\?\/){2})[^\s\/\\\\@"\'<>]+@(?=[^\s@])/i';
+
+    /**
+     * A "Cookie" or "Set-Cookie" header with its whole value, to the end of the line or the closing quote; also the
+     * JSON header dump spelling ("cookie":["a=b; c=d"]).
+     */
+    protected const string COOKIE_HEADER_PATTERN = '/\b((?:Set-)?Cookie)(["\']?\s*[:=]\s*\[?\s*["\']?)(?!\s*\[REDACTED\])[^\r\n"\']+/i';
+
+    /**
+     * Tokens recognisable by their shape alone: a JWT, an "sk-" / "rk-" provider key, a Stripe key, a Google API key,
+     * a GitHub or Slack token, an AWS access key id, a Telegram bot token and a Laravel Sanctum token ("12|<40+>").
+     */
+    protected const string TOKEN_SHAPE_PATTERN = '/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}'
+        . '|\b[sr]k-[A-Za-z0-9_-]{20,}'
+        . '|\b[spr]k_(?:live|test)_[A-Za-z0-9]{10,}'
+        . '|\bAIza[0-9A-Za-z_-]{30,}'
+        . '|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}'
+        . '|\bxox[abprs]-[A-Za-z0-9-]{10,}'
+        . '|\bAKIA[0-9A-Z]{16}\b'
+        . '|(?<![0-9])\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])'
+        . '|(?<![0-9])\d{1,12}\|[A-Za-z0-9]{40,}(?![A-Za-z0-9])/';
 
     /**
      * Replacement for IP addresses.
@@ -220,7 +269,9 @@ class LogRedactor
 
     /**
      * Mask the value of every "key=value", "key: value" or JSON "key":"value" pair whose key names a secret
-     * (password, token, secret, api key, authorization, ...), keeping the key and the quotes.
+     * (password, token, secret, api key, authorization, ...), keeping the key and the quotes. In flat text more keys
+     * count ({@see self::isSecretPair()}): named keys such as "APP_KEY", "dsn", a session id, and a bare "key" whose
+     * value looks like a token ("?key=AIza...").
      *
      * Opt-in (not part of {@see self::redactString()}): used for text that leaves the site, where log context and
      * query strings arrive as flat text instead of arrays. Fails closed like {@see self::redactString()}.
@@ -240,8 +291,17 @@ class LogRedactor
 
         $value = preg_replace_callback(self::KEY_VALUE_PATTERN, function (array $m): string {
             $words = $this->keyWords($m[2]);
-            if (!$this->isSecretKey($words, implode('', $words)) || $m[4] === 'null') {
+            $compact = implode('', $words);
+            $bare = trim($m[4], '"\'');
+            // An earlier pass already masked this value: leave it, so no "[REDACTED]]" is left behind.
+            if ($m[4] === 'null' || str_starts_with($bare, rtrim(self::MASK, ']'))) {
                 return $m[0];
+            }
+            if (!$this->isSecretKey($words, $compact) && !$this->isSecretPair($words, $compact, $bare)) {
+                // A quoted string or a list under an ordinary key may hold pairs itself ("url":"https://x?token=...").
+                return in_array($m[4][0], ['"', "'", '['], true) && strlen($m[4]) > 2
+                    ? $m[1] . $m[2] . $m[1] . $m[3] . $this->redactKeyValuePairs($m[4])
+                    : $m[0];
             }
             $quote = in_array($m[4][0], ['"', "'"], true) ? $m[4][0] : '';
 
@@ -249,6 +309,60 @@ class LogRedactor
         }, $value);
 
         return $value ?? self::MASK;
+    }
+
+    /**
+     * Mask the user and password inside URLs and DSNs ("mysql://user:pass@host/db" becomes
+     * "mysql://[REDACTED]@host/db"); host, path and query stay readable.
+     *
+     * Opt-in (not part of {@see self::redactString()}): used for log text shown to a person or leaving the site.
+     * Fails closed like {@see self::redactString()}.
+     *
+     * @param string $value Free text.
+     *
+     * @return string The text with URL credentials masked.
+     *
+     * @author iSPA Team
+     * @since  8.0.0 (2026-12-06)
+     */
+    public function redactUrlCredentials(string $value): string
+    {
+        return $value === '' ? $value : (preg_replace(self::URL_CREDENTIAL_PATTERN, '$1' . self::MASK . '@', $value) ?? self::MASK);
+    }
+
+    /**
+     * Mask the whole value of "Cookie" and "Set-Cookie" headers (every cookie of the line, not only the first), in
+     * plain header lines and in JSON header dumps.
+     *
+     * Opt-in like {@see self::redactUrlCredentials()}; fails closed.
+     *
+     * @param string $value Free text.
+     *
+     * @return string The text with cookie header values masked.
+     *
+     * @author iSPA Team
+     * @since  8.0.0 (2026-12-06)
+     */
+    public function redactCookieHeaders(string $value): string
+    {
+        return $value === '' ? $value : (preg_replace(self::COOKIE_HEADER_PATTERN, '$1$2' . self::MASK, $value) ?? self::MASK);
+    }
+
+    /**
+     * Mask tokens that are recognisable by their shape with no key beside them ({@see self::TOKEN_SHAPE_PATTERN}).
+     *
+     * Opt-in like {@see self::redactUrlCredentials()}; fails closed.
+     *
+     * @param string $value Free text.
+     *
+     * @return string The text with such tokens masked.
+     *
+     * @author iSPA Team
+     * @since  8.0.0 (2026-12-06)
+     */
+    public function redactTokenShapes(string $value): string
+    {
+        return $value === '' ? $value : (preg_replace(self::TOKEN_SHAPE_PATTERN, self::MASK, $value) ?? self::MASK);
     }
 
     /**
@@ -480,6 +594,37 @@ class LogRedactor
         }
 
         return false;
+    }
+
+    /**
+     * Check whether a flat-text pair holds a secret although {@see self::isSecretKey()} does not name its key: a named
+     * key ("APP_KEY", "session_id"), a "dsn", a long value under a session key, or a bare "key" with a token-shaped
+     * value (upper case, lower case and a digit together, or 32+ hex characters), so "key: cache_user_12" stays.
+     *
+     * @param array<int, string> $words   Key words.
+     * @param string             $compact Key words joined.
+     * @param string             $value   The pair value without quotes.
+     */
+    protected function isSecretPair(array $words, string $compact, string $value): bool
+    {
+        if (in_array('dsn', $words, true)) {
+            return true;
+        }
+        foreach (self::SECRET_PAIR_KEY_FRAGMENTS as $fragment) {
+            if (str_contains($compact, $fragment)) {
+                return true;
+            }
+        }
+        if (strlen($value) < self::MIN_PAIR_TOKEN_LENGTH) {
+            return false;
+        }
+        if (array_intersect($words, self::SESSION_KEY_WORDS) !== []) {
+            return true;
+        }
+
+        return $words === ['key'] && preg_match('/^[A-Za-z0-9_\-+\/=]+$/', $value) === 1
+            && (preg_match('/^[0-9a-f]{32,}$/i', $value) === 1
+                || (preg_match('/[A-Z]/', $value) === 1 && preg_match('/[a-z]/', $value) === 1 && preg_match('/\d/', $value) === 1));
     }
 
     /**

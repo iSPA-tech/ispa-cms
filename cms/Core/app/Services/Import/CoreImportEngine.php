@@ -17,6 +17,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Cms\Core\Services\Import\Support\CastHelper;
 use Cms\Core\Services\Import\Parser\ParserRegistry;
 use Cms\Core\Services\Import\Support\ErrorCsvExporter;
+use Cms\Core\Services\Workflow\PreAction\PreActionGate;
 use Illuminate\Contracts\Validation\Factory as ValidatorFactory;
 
 /**
@@ -66,6 +67,28 @@ class CoreImportEngine
      * @throws Throwable On fatal import errors.
      */
     public function run(
+        ImportDefinitionInterface $def,
+        UploadedFile              $file,
+        ImportOptions             $options,
+        ImportContext             $ctx
+    ): ImportReport
+    {
+        // Rows of an import are not a staff member's own edits: the workflow checks that run before a record is
+        // saved (`trigger_pre_action`) stand down for the whole import, also when it runs inside an admin request.
+        PreActionGate::suspend();
+        try {
+            return $this->runImport($def, $file, $options, $ctx);
+        } finally {
+            PreActionGate::resume();
+        }
+    }
+
+    /**
+     * The import itself ({@see self::run()}).
+     *
+     * @throws Throwable On fatal import errors.
+     */
+    protected function runImport(
         ImportDefinitionInterface $def,
         UploadedFile              $file,
         ImportOptions             $options,

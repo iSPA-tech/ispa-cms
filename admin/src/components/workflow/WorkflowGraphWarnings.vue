@@ -1,5 +1,5 @@
 <template>
-    <div v-if="errorRows.length || warningRows.length" class="space-y-2" data-testid="graph-warnings">
+    <div v-if="errorRows.length || warningRows.length || checkRows.length" class="space-y-2" data-testid="graph-warnings">
         <a-alert v-if="errorRows.length" type="error" show-icon data-testid="graph-save-errors">
             <template #message>
                 <span class="break-words text-sm font-semibold">{{ t('text.workflow.issue.title') }}</span>
@@ -27,6 +27,20 @@
                 </ul>
             </template>
         </a-alert>
+
+        <!-- A check before an action that holds a step it may not hold, guards no screen or can never refuse. -->
+        <a-alert v-if="checkRows.length" type="warning" show-icon data-testid="graph-pre-action-warnings">
+            <template #message>
+                <span class="break-words text-sm font-semibold">{{ t('text.workflow.pre_action.warning_title') }}</span>
+            </template>
+            <template #description>
+                <ul class="m-0 list-none space-y-2 p-0">
+                    <li v-for="row in checkRows" :key="row.code" class="break-words text-xs" :data-problem="row.code">
+                        {{ t(`text.workflow.pre_action.warning_${row.code}`, { steps: row.names }) }}
+                    </li>
+                </ul>
+            </template>
+        </a-alert>
     </div>
 </template>
 
@@ -34,6 +48,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { clearSaveErrors, lintTaint, setTaintWarnings, useNodeCatalog, useNodeIssues } from '@/components/workflows/nodeCatalog'
+import { preActionProblems } from '@/components/workflows/graphRules'
 
 const props = defineProps({
     /** Canvas (VueFlow) nodes and edges. */
@@ -72,6 +87,15 @@ const warningRows = computed(() =>
         originName: nameByCode.value[problem.origin] || problem.origin,
     }))
 )
+
+// Problems of a check before an action, each with the names of the steps it is about.
+const checkRows = computed(() => {
+    const names = Object.fromEntries(props.nodes.map((node) => [node.id, String(node?.data?.name || node?.data?.step_code || node.id)]))
+    return preActionProblems(props.nodes, props.edges, catalog.byType).map((problem) => ({
+        ...problem,
+        names: problem.nodeIds.map((id) => `"${names[id] ?? id}"`).join(', '),
+    }))
+})
 
 const errorRows = computed(() =>
     Object.entries(saveErrors.value).flatMap(([stepCode, rows]) =>

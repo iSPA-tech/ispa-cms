@@ -412,6 +412,11 @@ it('serves the version API: publish, list, diff, draft status and rollback', fun
     // Refused publish carries the problems.
     WorkflowStep::query()->create(['project_id' => $project->id, 'step_code' => 'call', 'name' => 'call', 'step_type' => 'http_request',
         'step_config' => ['method' => 'GET', 'url' => 'https://evil.example.net/x', 'storeAs' => 'vars.r']]);
+    // The preview already names what would refuse the publish, so the dialog can say it before the confirm.
+    $this->getJson("/api/v2/admin/workflows/{$project->uuid}/versions/preview-publish")->assertOk()
+        ->assertJsonPath('data.unchanged', false)
+        ->assertJsonPath('data.problems.0.code', 'host_not_allowlisted')
+        ->assertJsonPath('data.problems.0.step_code', 'call');
     $this->postJson("/api/v2/admin/workflows/{$project->uuid}/versions/publish")->assertStatus(422)
         ->assertJsonPath('error_code', WorkflowPublishRefused::CODE)
         ->assertJsonPath('data.problems.0.code', 'host_not_allowlisted');

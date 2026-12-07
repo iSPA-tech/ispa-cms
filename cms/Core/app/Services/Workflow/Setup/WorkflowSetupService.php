@@ -55,8 +55,11 @@ class WorkflowSetupService
 {
     public const KINDS = ['reviewers', 'notify_channel', 'schedule', 'credential', 'required_field', 'choice'];
 
-    /** Start step types whose runs come from an event, so a schedule is not asked. */
-    private const EVENT_TRIGGERS = ['trigger_webhook', 'trigger_model_event', 'trigger_event', 'trigger_error', 'trigger_sub_workflow'];
+    /**
+     * Start step types whose runs come from an event, so a schedule is not asked. A check before an action
+     * (`trigger_pre_action`) never runs on a schedule either: it is evaluated inside the staff member's request.
+     */
+    private const EVENT_TRIGGERS = ['trigger_webhook', 'trigger_model_event', 'trigger_event', 'trigger_error', 'trigger_sub_workflow', 'trigger_pre_action'];
 
     public function __construct(
         protected WorkflowPublishPolicy $policy,
@@ -570,7 +573,7 @@ class WorkflowSetupService
      *
      * @param array<string, mixed> $graph
      */
-    protected function startsOnEvent(array $graph): bool
+    public function startsOnEvent(array $graph): bool
     {
         foreach ($graph['steps'] as $step) {
             if ($step['is_start'] && in_array((string) $step['step_type'], ['trigger_model_event', 'trigger_event', 'trigger_webhook', 'trigger_error'], true)) {

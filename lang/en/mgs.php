@@ -52,6 +52,7 @@ return [
         'failed' => 'Login failed, the account or password you provided is not correct. Please try again.',
         'failed-remaining' => 'You logged in wrong :n times. Wrong more than 5 times the account will be temporarily locked.',
         'invalid_code' => 'The verification code does not exist or the verification code is incorrect. Please try again or contact the administrator for assistance.',
+        'ip-not-allowed' => 'Your network address (:ip) is not allowed to open the admin. Give this address to the Webmaster to have it added to the list.',
         'level_not_meet' => 'Cannot set Admin Level to a value lower than your level. Your level is :level.',
         'login-limited' => 'You\'ve logged in incorrectly too many times. Please try again later after :time.',
     ],
@@ -229,4 +230,14 @@ return [
     'new_device_notice_outro' => 'If this was not you, sign out of all devices and change your password.',
     'new_device_notice_subject' => 'New sign-in to your account',
     'new_device_notice_time' => 'Time: :time',
+    'workflow_pre_action' => [
+        'refused' => 'A rule of this site does not allow this action.',
+        'check_unavailable' => 'This action could not be checked right now, so it was not carried out. Please try again in a moment or tell the Webmaster.',
+    ],
+    'workflow_record_run' => [
+        'open' => 'This record already has a run of this workflow that has not finished. Wait for it to end, then start again.',
+    ],
+    'content_status' => [
+        'system_set' => 'The system sets this status itself while it translates. Choose another status.',
+    ],
 ];

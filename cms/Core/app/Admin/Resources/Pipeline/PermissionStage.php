@@ -98,6 +98,8 @@ final class PermissionStage implements SchemaStage
             $schema['actions'] = [];
             if (is_array($schema['list'] ?? null)) {
                 unset($schema['list']['rowActions'], $schema['list']['bulkActions'], $schema['list']['selectable']);
+                // The board stays, read-only: its move action went with the other actions.
+                unset($schema['list']['views']['kanban']['move'], $schema['list']['views']['kanban']['param'], $schema['list']['views']['kanban']['targets']);
             }
         }
 
@@ -124,6 +126,19 @@ final class PermissionStage implements SchemaStage
 
         if (isset($list['search']['fields'])) {
             $list['search']['fields'] = array_values(array_diff($list['search']['fields'], $denied));
+        }
+
+        // A view whose field the user may not see cannot be drawn: the board needs its group, the calendar its date.
+        if (in_array($list['views']['kanban']['group'] ?? null, $denied, true)) {
+            unset($list['views']['kanban']);
+        }
+        if (in_array($list['views']['calendar']['date'] ?? null, $denied, true)) {
+            unset($list['views']['calendar']);
+        } elseif (in_array($list['views']['calendar']['end'] ?? null, $denied, true)) {
+            unset($list['views']['calendar']['end']);
+        }
+        if (($list['views'] ?? null) === []) {
+            unset($list['views']);
         }
 
         return $list;

@@ -41,6 +41,11 @@
                 </div>
             </div>
 
+            <!-- A loop sends its items one at a time: say so, so the next item does not read as hidden work or a fault -->
+            <p v-if="showBatchHint" class="m-0 break-words rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink-muted" data-testid="inbox-batch-hint">
+                {{ t('text.agentic.inbox.batch_hint') }}
+            </p>
+
             <div v-if="isLoading" class="py-8 text-center"><a-spin /></div>
 
             <div
@@ -69,9 +74,13 @@
                         <div v-if="rowSubject(approval)" class="break-words text-xs text-ink-muted" data-testid="inbox-row-subject">
                             {{ rowSubject(approval) }}
                         </div>
+                        <div v-if="approval.record" class="min-w-0 text-xs" data-testid="inbox-row-record">
+                            <approval-record-line :record="approval.record" />
+                        </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-faint">
                             <a-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="inbox-row-status">{{ rowStatus(approval) }}</a-tag>
                             <a-tag v-if="rowRound(approval)" class="m-0" data-testid="inbox-row-round">{{ rowRound(approval) }}</a-tag>
+                            <a-tag v-if="rowBatch(approval)" color="blue" class="m-0" data-testid="inbox-row-batch">{{ rowBatch(approval) }}</a-tag>
                             <a-tag v-if="rowType(approval)" class="m-0" data-testid="inbox-row-type">{{ rowType(approval) }}</a-tag>
                             <!-- Workflow step: approval mode, and who decided when it was not a person -->
                             <!-- An AI proposal (`kind: proposal`) has no approval mode of its own, so it gets no mode tag -->
@@ -155,6 +164,7 @@ import { useAgenticMutations } from './composables/useAgenticMutations'
 import { useAgenticApprovals } from '@/hooks'
 import { assigneeNames, buildApprovalSentence, dueChip, formatApprovalDate } from './approval-sentence'
 import { approvalSubjectName } from './readable-diff'
+import ApprovalRecordLine from './components/ApprovalRecordLine.vue'
 import { decidedByJev, heldReasonLine, jevChip } from '@/components/workflow/widgets/autoPublishRules.js'
 
 defineOptions({ name: 'AgenticApprovalInbox' })
@@ -276,6 +286,21 @@ function rowRound(approval) {
     const max = Number(node?.max_rounds) || 0
     return max ? t('text.agentic.rewrite.round', { round, max }) : t('text.agentic.rewrite.round_n', { round })
 }
+
+/** "Item 1/3 of this run" on a pending item a workflow loop sends one at a time. */
+function rowBatch(approval) {
+    const batch = approval.diff_data?.workflow_node?.batch
+    const position = Number(batch?.position) || 0
+    const total = Number(batch?.total) || 0
+    if (approval.status !== 'pending' || total < 2 || position < 1) return ''
+    return t('text.agentic.workflow_node.batch', { position, total })
+}
+
+/** The hint shows while a listed pending item has more items of its run behind it. */
+const showBatchHint = computed(() => !isLoading.value && approvals.value.some((approval) => {
+    const batch = approval.diff_data?.workflow_node?.batch
+    return approval.status === 'pending' && Number(batch?.position) < Number(batch?.total)
+}))
 
 /** One-click approve and apply from the list; the row is then opened so the result is in view. */
 async function approveApplyRow(approval) {

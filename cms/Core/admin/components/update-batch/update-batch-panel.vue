@@ -65,7 +65,16 @@
                 >
                     {{ t('text.update_batch.see_history') }}
                 </button>
-                <router-link v-if="item.kind === 'workflow' && item.state === 'done' && item.setup_url" :to="item.setup_url" class="text-xs">
+                <span v-if="item.kind === 'workflow' && item.state === 'done' && item.activation === 'running'" class="text-xs text-green-700" data-testid="update-batch-workflow-running">
+                    · {{ t('text.update_batch.workflow_running') }}
+                </span>
+                <template v-else-if="item.kind === 'workflow' && item.state === 'done' && item.activation === 'switched_off'">
+                    <span class="text-xs font-medium text-amber-700" data-testid="update-batch-workflow-off">· {{ t('text.update_batch.workflow_switched_off') }}</span>
+                    <router-link v-if="item.setup_url" :to="{ path: item.setup_url, query: { updated: 'switched_off' } }" class="text-xs">
+                        {{ t('text.workflow.library.open_setup') }}
+                    </router-link>
+                </template>
+                <router-link v-else-if="item.kind === 'workflow' && item.state === 'done' && item.setup_url" :to="item.setup_url" class="text-xs">
                     {{ t('text.update_batch.publish') }}
                 </router-link>
             </li>

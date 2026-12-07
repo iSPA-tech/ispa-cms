@@ -374,7 +374,8 @@ class UserController extends AdminController
             if ($isAutoPassword) {
                 //  Prepare data for send mail
                 $autoPasswordData = [
-                    'password' => str()->random(8),
+                    // A random password that meets the site's staff password rule
+                    'password' => app(\Cms\Core\Services\Security\SignInSecuritySettings::class)->generatePassword(),
                     'email' => $model->email,
                     'name' => $model->name,
                     'subject' => __('text.auto-pws'),

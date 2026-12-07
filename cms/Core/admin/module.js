@@ -96,6 +96,22 @@ export const coreAdminModule = {
         { type: 'workflow.approval.requested', text: 'text.workflow.notifications.approval_requested', open: (payload) => workflowApprovalTarget(payload) },
         { type: 'workflow.approval.overdue', text: 'text.workflow.notifications.approval_overdue', open: (payload) => workflowApprovalTarget(payload) },
         { type: 'workflow.question.asked', text: 'text.workflow.notifications.question_asked', open: (payload) => workflowApprovalTarget(payload) },
+        // People copied on an approval step (payload `title`, and `decision` once decided): told for information only,
+        // so the row shows the title and opens nothing; they do not decide the item.
+        {
+            type: 'workflow.approval.cc',
+            text: 'text.workflow.notifications.cc_opened',
+            detail: (payload) => (payload.title ? String(payload.title) : ''),
+        },
+        {
+            type: 'workflow.approval.cc_decided',
+            text: 'text.workflow.notifications.cc_decided',
+            detail: (payload, t) => {
+                const decision = ['approved', 'rejected', 'expired', 'changes_requested'].includes(payload.decision) ? payload.decision : ''
+                const outcome = decision ? t(`text.workflow.notifications.cc_decided_${decision}`) : ''
+                return [payload.title ? String(payload.title) : '', outcome].filter(Boolean).join(' - ')
+            },
+        },
         // Workflow guardrail alerts to publishers and Webmasters (payload: names, counts only): open the workflows page.
         { type: 'workflow.change.version_published', text: 'text.workflow.notifications.change_version_published', open: () => ({ name: 'workflows' }) },
         { type: 'workflow.change.version_pending', text: 'text.workflow.notifications.change_version_pending', open: () => ({ name: 'workflows' }) },
@@ -105,6 +121,17 @@ export const coreAdminModule = {
         { type: 'workflow.change.integrity_violated', text: 'text.workflow.notifications.change_integrity_violated', open: () => ({ name: 'workflows' }) },
         { type: 'workflow.change.credential_changed', text: 'text.workflow.notifications.change_credential_changed', open: () => ({ name: 'workflows' }) },
         { type: 'workflow.change.global_pause_changed', text: 'text.workflow.notifications.change_global_pause_changed', open: () => ({ name: 'workflows' }) },
+        // A check before saving could not run (payload: workflow name and `outcome` allowed|refused): told to Webmasters
+        // once per workflow per hour; opens the workflows page where the workflow can be fixed or switched off.
+        {
+            type: 'workflow.pre_action.check_failed',
+            text: 'text.workflow.notifications.pre_action_check_failed',
+            detail: (payload, t) =>
+                [payload.workflow ? String(payload.workflow) : '', t(`text.workflow.notifications.pre_action_check_failed_${payload.outcome === 'refused' ? 'refused' : 'allowed'}`)]
+                    .filter(Boolean)
+                    .join(' - '),
+            open: () => ({ name: 'workflows' }),
+        },
         {
             type: 'workflow.notice',
             text: 'text.workflow.notifications.notice',
@@ -123,6 +150,21 @@ export const coreAdminModule = {
             text: 'text.notifications.security_stepup_locked',
             detail: (payload, t) => (payload.minutes ? t('text.notifications.security_stepup_locked_detail', { minutes: String(payload.minutes) }) : ''),
             open: () => ({ name: 'setting-security-tokens' }),
+        },
+        // To Webmasters when the admin sign-in of a staff account pauses after wrong passwords (payload `account`, `ip`,
+        // `minutes`): opens the sign-in security settings.
+        {
+            type: 'security.sign_in.locked',
+            text: 'text.notifications.security_sign_in_locked',
+            detail: (payload, t) =>
+                payload.account
+                    ? t('text.notifications.security_sign_in_locked_detail', {
+                          account: String(payload.account),
+                          ip: String(payload.ip || ''),
+                          minutes: String(payload.minutes || ''),
+                      })
+                    : '',
+            open: () => ({ name: 'setting-sign-in-security' }),
         },
     ],
     // Users dashboard KPI tiles: totals of the shared dashboard summary snapshot (people block), same rule as the Users menu.

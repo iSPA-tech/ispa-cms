@@ -90,13 +90,35 @@ it('shows each action only to a user holding its ability and addresses records b
     );
 
     expect($names(1))->toBe([]);
-    expect($names(2))->toBe(['publish']);
+    expect($names(2))->toBe(['publish', 'move_status']);
     expect($names(4))->toBe(['confirm', 'delete']);
 
     $actions = array_column((new SchemaBuilder)->build(new ContentResource, contentResourceUser(4))['actions'], null, 'name');
     expect($actions['delete']['endpoint']['path'])->toBe('content/:uuid');
     expect($actions['delete']['endpoint']['method'])->toBe('DELETE');
     expect($actions['confirm']['endpoint']['path'])->toBe('content/:uuid/quick');
+});
+
+it('offers a board by status that moves a card through the quick route, read-only for a viewer', function () {
+    $editor = (new SchemaBuilder)->build(new ContentResource, contentResourceUser(2));
+
+    // A person moves a card only into the statuses a person sets; the translation statuses are the system's.
+    expect($editor['list']['views'])->toBe(['kanban' => [
+        'group' => 'status',
+        'move' => 'move_status',
+        'param' => 'val',
+        'targets' => ['content_draft', 'content_moderated', 'content_published', 'content_rejected'],
+    ]]);
+    expect($editor['list']['rowActions'])->not->toContain('move_status');
+
+    $move = array_column($editor['actions'], null, 'name')['move_status'];
+    expect($move['endpoint'])->toMatchArray(['path' => 'content/:uuid/quick', 'method' => 'PUT']);
+    // The client adds the column value as `val`: together they are what PutQuickUpdateContentRequest validates.
+    expect($move['payload'])->toBe(['col' => 'status']);
+    expect($move['confirm'])->toBe('text.content.move_status_confirm');
+
+    $viewer = (new SchemaBuilder)->build(new ContentResource, contentResourceUser(1));
+    expect($viewer['list']['views'])->toBe(['kanban' => ['group' => 'status']]);
 });
 
 it('hides everything from a user without the list ability', function () {

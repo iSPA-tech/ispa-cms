@@ -500,6 +500,19 @@ describe('when this step fails', () => {
         await wrapper.setProps({ selectedNode: trigger })
         expect(wrapper.find('[data-testid="on-error-setting"]').exists()).toBe(false)
     })
+
+    it('a check before a save does not offer the choice: its failure handling is one setting on the start step', async () => {
+        const { nodes, edges } = storySplitGraph()
+        const notify = nodes.find((node) => node.id === 'notify')
+        // The same steps, started by a check before an action.
+        const checkSteps = nodes.map((node) => (node.id === 'trigger' ? { ...node, data: { ...node.data, step_type: 'trigger_pre_action', is_start: true } } : node))
+        const wrapper = mount(NodeEditorShell, { props: { selectedNode: notify, steps: checkSteps, edges, workflowId: 7 }, global: { stubs: radioStubs } })
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="on-error-setting"]').exists()).toBe(false)
+        await wrapper.setProps({ steps: nodes })
+        expect(wrapper.find('[data-testid="on-error-setting"]').exists()).toBe(true)
+    })
 })
 
 describe('advanced mode', () => {
@@ -570,6 +583,72 @@ describe('advanced mode', () => {
         await wrapper.setProps({ selectedNode: nodes.find((node) => node.id === 'notify') })
         await flushPromises()
         expect(api.fetchLastRunContext).toHaveBeenCalledTimes(1)
+        wrapper.unmount()
+    })
+})
+
+describe('manual start: the check of the run input lives in advanced mode', () => {
+    const { nodes, edges } = storySplitGraph()
+    const inputSchema = { type: 'object', required: ['place'], properties: { place: { type: 'string' } } }
+    const manualCatalog = {
+        ...catalog,
+        nodes: catalog.nodes.map((node) =>
+            node.type === 'trigger_manual'
+                ? { ...node, config_schema: { type: 'object', properties: { input_schema: { type: ['object', 'null'] }, storeAs: { type: ['string', 'null'], 'x-store': true } } } }
+                : node
+        ),
+    }
+    const start = (config: Record<string, unknown>) => {
+        const node = nodes.find((row) => row.id === 'trigger')!
+        return { ...node, data: { ...node.data, step_config: config } }
+    }
+    const mountShell = (config: Record<string, unknown>) =>
+        mount(NodeEditorShell, { props: { selectedNode: start(config), steps: nodes, edges, workflowId: 7 }, global: { stubs: radioStubs }, attachTo: document.body })
+
+    beforeEach(() => {
+        applyNodeCatalog(manualCatalog)
+    })
+
+    it('the form shows no raw input schema field, and no note when nothing is set there', async () => {
+        const wrapper = mountShell({ storeAs: 'vars.trigger', input_schema: null })
+        await flushPromises()
+
+        expect(wrapper.find('[data-field="input_schema"]').exists()).toBe(false)
+        expect(wrapper.find('[data-field="storeAs"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="node-editor-advanced-set"]').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
+    it('a workflow that has one keeps it, and every editor sees that something is set in advanced mode', async () => {
+        const wrapper = mountShell({ storeAs: 'vars.trigger', input_schema: inputSchema })
+        await flushPromises()
+
+        expect(wrapper.find('[data-field="input_schema"]').exists()).toBe(false)
+        const note = wrapper.get('[data-testid="node-editor-advanced-set"]')
+        expect(note.text()).toContain('text.workflow.advanced.set_note')
+        expect(note.text()).toContain('text.workflow.advanced.setting.input_schema')
+        // An editor who is not a Webmaster has no advanced mode, and the stored value is not printed in the form.
+        expect(wrapper.find('[data-testid="node-editor-advanced"]').exists()).toBe(false)
+        expect(wrapper.html()).not.toContain('&quot;required&quot;')
+        wrapper.unmount()
+    })
+
+    it('a Webmaster finds and changes it in advanced mode; the form never drops it', async () => {
+        account.webmaster = true
+        const wrapper = mountShell({ storeAs: 'vars.trigger', input_schema: inputSchema })
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="node-editor-advanced-set"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="node-editor-advanced-toggle"]').trigger('click')
+        const raw = wrapper.get('[data-testid="advanced-config-json"]')
+        expect(JSON.parse((raw.element as HTMLTextAreaElement).value).input_schema).toEqual(inputSchema)
+
+        await raw.setValue(JSON.stringify({ storeAs: 'vars.trigger', input_schema: null }))
+        await raw.trigger('blur')
+        await nextTick()
+        const [, saved] = (wrapper.emitted('updateNodeConfig') as Array<[string, Record<string, unknown>]>).pop()!
+        expect(saved.input_schema).toBeNull()
+        expect(wrapper.find('[data-testid="node-editor-advanced-set"]').exists()).toBe(false)
         wrapper.unmount()
     })
 })

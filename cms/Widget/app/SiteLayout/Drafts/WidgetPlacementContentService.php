@@ -10,6 +10,7 @@ use Cms\Widget\Instances\WidgetInstanceService;
 use Cms\Widget\Models\WidgetInstance;
 use Cms\Widget\Models\WidgetLayoutVersion;
 use Cms\Widget\Models\WidgetPlacement;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,7 +46,7 @@ final class WidgetPlacementContentService
     }
 
     /**
-     * @param array{slot_key: string, scope_type: string, scope_key?: string|null, target_type?: string|null, target_id?: string|null, widget_id: int, widget_theme_id: int, values?: array<string, mixed>} $input
+     * @param array{slot_key: string, scope_type: string, scope_key?: string|null, target_type?: string|null, target_id?: string|null, widget_id: int, widget_theme_id: int, values?: array<string, mixed>, locales?: list<string>} $input
      */
     public function create(string $projectName, string $layoutUuid, ?int $actorId, string $idempotencyKey, int $expectedRevision, array $input): WidgetPlacementContentResult
     {
@@ -61,7 +62,8 @@ final class WidgetPlacementContentService
             'target_type' => $input['target_type'] ?? null,
             'target_id' => isset($input['target_id']) ? (string) $input['target_id'] : null,
             'enabled' => true,
-            'rules' => [],
+            // The site languages the block shows in; none means every language.
+            'rules' => isset($input['locales']) && $input['locales'] !== [] ? [WidgetPlacementRules::LOCALES => array_values((array) $input['locales'])] : [],
         ];
 
         return $this->placeNewInstance(
@@ -297,7 +299,7 @@ final class WidgetPlacementContentService
                 'widget_instance_version' => (int) $p->instanceVersion?->version,
                 'position' => (int) $p->position,
                 'enabled' => (bool) $p->enabled,
-                'rules' => [],
+                'rules' => $p->rules ?? [],
             ])
             ->all();
     }

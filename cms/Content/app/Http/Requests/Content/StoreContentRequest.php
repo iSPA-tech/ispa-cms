@@ -8,6 +8,7 @@
 
 namespace Cms\Content\Http\Requests\Content;
 
+use Cms\Content\Rules\StatusSetByPerson;
 use Cms\Core\Http\RedirectFailedTrait;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -46,6 +47,8 @@ class StoreContentRequest extends FormRequest
             'description' => 'string|nullable|max:500',
             'content' => 'array|nullable',
             'video_url' => 'nullable|active_url|max:500',
+            // The controller fills the status from the request: a person may not set one the translation pipeline sets.
+            'status' => ['sometimes', 'nullable', 'string', new StatusSetByPerson(null)],
         ];
     }
 }

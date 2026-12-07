@@ -1,0 +1,8 @@
+# Security headers for the static admin shell (public/iPanel/index.html and its assets), which Apache serves without
+# Laravel. Mirrors ispa-cms config/security-headers.php; "setifempty" never doubles a header a proxy already set.
+<IfModule mod_headers.c>
+    Header setifempty X-Content-Type-Options "nosniff"
+    Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+    Header setifempty Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header setifempty X-Frame-Options "SAMEORIGIN"
+</IfModule>

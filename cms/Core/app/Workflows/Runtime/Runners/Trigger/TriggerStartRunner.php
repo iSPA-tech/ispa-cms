@@ -12,9 +12,11 @@ use Cms\Core\Workflows\Runtime\WorkflowContext;
 /**
  * Start node of every `trigger_*` type. The run service points a new run at it; it exposes what started the run as
  * its result (and in `storeAs` when set):
- * manual / sub_workflow → {input} (checked against `input_schema` when one is set); schedule → {fired_at, cron};
+ * manual / sub_workflow → {input} (checked against `input_schema` when one is set; a manual run started on a record of
+ * an admin resource also carries `record` = {resource, model, id, uuid}, RecordWorkflows); schedule → {fired_at, cron};
  * model_event → {record}; event → {event}; webhook → {body, query, headers, method, tainted: true};
- * error → {failed_instance, step, error}. Every result also carries {source, at}.
+ * error → {failed_instance, step, error}; pre_action → {record: {model, operation, id, uuid, before, after, changed},
+ * actor} (evaluated in memory by PreActionChecker, never inside a run). Every result also carries {source, at}.
  */
 class TriggerStartRunner implements StepRunner
 {
@@ -26,11 +28,16 @@ class TriggerStartRunner implements StepRunner
         $base = ['source' => $source, 'at' => $trigger['at'] ?? null];
 
         $data = match ($step->stepType) {
-            WorkflowTriggers::MANUAL, WorkflowTriggers::SUB_WORKFLOW => ['input' => is_array($meta['input'] ?? null) ? $meta['input'] : []],
+            WorkflowTriggers::MANUAL => [
+                'input' => is_array($meta['input'] ?? null) ? $meta['input'] : [],
+                'record' => is_array($meta['subject'] ?? null) ? $meta['subject'] : null,
+            ],
+            WorkflowTriggers::SUB_WORKFLOW => ['input' => is_array($meta['input'] ?? null) ? $meta['input'] : []],
             WorkflowTriggers::SCHEDULE => ['fired_at' => $trigger['at'] ?? null, 'cron' => $meta['cron'] ?? null],
             WorkflowTriggers::MODEL_EVENT => ['record' => $meta['record'] ?? null],
             WorkflowTriggers::EVENT => ['event' => $meta['event'] ?? null],
             WorkflowTriggers::WEBHOOK => (is_array($meta['webhook'] ?? null) ? $meta['webhook'] : []) + ['tainted' => true],
+            WorkflowTriggers::PRE_ACTION => ['record' => $meta['record'] ?? null, 'actor' => $meta['actor'] ?? null],
             WorkflowTriggers::ERROR => [
                 'failed_instance' => $meta['failed_instance'] ?? null,
                 'step' => $meta['step'] ?? null,

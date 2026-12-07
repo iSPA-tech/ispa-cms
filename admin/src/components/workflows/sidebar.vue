@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useVueFlow } from '@vue-flow/core'
 import { normalizeBlueprints } from './blueprintNormalizer'
 import { buildPaletteGroups, useNodeCatalog } from './nodeCatalog'
+import { isPreActionGraph, markBlockedSteps } from './graphRules'
 import CoreNodePalette from '@/components/workflow/CoreNodePalette.vue'
 import WorkflowGraphWarnings from '@/components/workflow/WorkflowGraphWarnings.vue'
 
@@ -132,12 +133,12 @@ const coreNodes = computed(() => [
 
 const { onDragStart, addAtFreeSpot } = useDragAndDrop()
 
-const startDrag = (event, payload) => {
-    if (props.disabled) return event.preventDefault()
+const startDrag = (event, payload, blocked = false) => {
+    if (props.disabled || blocked) return event.preventDefault()
     onDragStart(event, payload)
 }
-const addStep = (payload) => {
-    if (!props.disabled) addAtFreeSpot?.(payload)
+const addStep = (payload, blocked = false) => {
+    if (!props.disabled && !blocked) addAtFreeSpot?.(payload)
 }
 
 const buildBlueprintPayload = (className, fnName) => ({
@@ -179,11 +180,18 @@ const builtinNodes = computed(() => {
             label: t('text.workflow.node.output.label'),
             hint: t('text.workflow.node.output.hint'),
             hidden: !!catalog.byType?.terminate_workflow,
+            // A check before an action ends on "Refuse with a message", or simply lets the action through.
+            blocked: preAction.value,
         },
     ].filter((node) => !node.hidden)
 })
 
-const paletteGroups = computed(() => {
+// A check before an action only decides and refuses: steps that send, write or wait cannot be added to it, and
+// "Refuse with a message" cannot be added to any other workflow (graphRules.stepBlockReason).
+const preAction = computed(() => isPreActionGraph(canvasNodes.value || [], catalog.byType))
+const paletteGroups = computed(() => markBlockedSteps(listedGroups.value, canvasNodes.value || [], catalog.byType))
+
+const listedGroups = computed(() => {
     if (hasCatalog.value) {
         return buildPaletteGroups(catalog, searchQuery.value, t)
     }
@@ -295,14 +303,16 @@ const toggleExpanded = (groupKey) => {
                 v-for="node in builtinNodes"
                 :key="node.type"
                 class="node-pill cursor-grab rounded-lg border border-solid border-slate-200 bg-white px-3 py-2 shadow-sm transition hover:border-sky-300 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
-                :class="{ 'cursor-not-allowed opacity-60': disabled }"
-                :draggable="!disabled"
+                :class="{ 'cursor-not-allowed opacity-60': disabled || node.blocked }"
+                :draggable="!disabled && !node.blocked"
                 role="button"
                 :tabindex="disabled ? -1 : 0"
+                :aria-disabled="disabled || !!node.blocked"
+                :title="node.blocked ? t('text.workflow.pre_action.pre_action_only_decides') : undefined"
                 :data-builtin-node="node.type"
-                @dragstart="startDrag($event, node.type)"
-                @click="addStep(node.type)"
-                @keydown.enter.prevent="addStep(node.type)"
+                @dragstart="startDrag($event, node.type, node.blocked)"
+                @click="addStep(node.type, node.blocked)"
+                @keydown.enter.prevent="addStep(node.type, node.blocked)"
             >
                 <p class="mb-0 text-sm font-semibold text-gray-800">{{ node.label }}</p>
                 <p class="mb-0 text-xs text-gray-500">{{ node.hint }}</p>
@@ -344,17 +354,17 @@ const toggleExpanded = (groupKey) => {
                                 <a-tooltip
                                     v-for="fn in group.items"
                                     :key="fn.key"
-                                    :title="fn.hidden ? (fn.disallowed_reason || fn.reason || t('text.workflow.sidebar.hidden')) : ''"
+                                    :title="fn.hidden ? (fn.disallowed_reason || fn.reason || t('text.workflow.sidebar.hidden')) : preAction ? t('text.workflow.pre_action.pre_action_only_decides') : ''"
                                 >
                                     <span
                                         class="rounded-full border border-solid px-2.5 py-1 text-[11px] transition"
                                         :class="
-                                            fn.hidden || disabled
+                                            fn.hidden || disabled || preAction
                                                 ? 'cursor-not-allowed border-slate-300 bg-gray-200 text-slate-600 opacity-50'
                                                 : 'cursor-grab border-sky-200 bg-cyan-50 text-sky-800 hover:border-blue-300 hover:bg-blue-100'
                                         "
-                                        :draggable="!fn.hidden && !disabled"
-                                        @dragstart="!fn.hidden && startDrag($event, buildBlueprintPayload(group.groupKey, fn.label))"
+                                        :draggable="!fn.hidden && !disabled && !preAction"
+                                        @dragstart="!fn.hidden && startDrag($event, buildBlueprintPayload(group.groupKey, fn.label), preAction)"
                                     >
                                         {{ fn.label }}
                                         <span

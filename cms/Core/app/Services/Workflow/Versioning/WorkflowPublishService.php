@@ -46,8 +46,9 @@ use Throwable;
  * and verified, policy re-checked, change control applied like any publish).
  *
  * Instances are configured per call: withStepUpGrant() (the `X-Step-Up-Grant` header of the request),
- * trustingStepUp() (the caller already confirmed who it is) and asOperator() (a server operator's console command:
- * no change-control layer). Each returns a copy.
+ * trustingStepUp() (the caller already confirmed who it is), asOperator() (a server operator's console command:
+ * no change-control layer) and forTemplateUpdate() (a running workflow updated in place to a newer signed hub template
+ * version: no change-control layer). Each returns a copy.
  *
  * @package Cms\Core\Services\Workflow\Versioning
  * @since   2026-11-24
@@ -73,6 +74,8 @@ class WorkflowPublishService
     protected bool $stepUpTrusted = false;
 
     protected bool $operator = false;
+
+    protected bool $templateUpdate = false;
 
     public function __construct(protected WorkflowPublishPolicy $policy)
     {
@@ -104,6 +107,21 @@ class WorkflowPublishService
     {
         $copy = clone $this;
         $copy->operator = true;
+
+        return $copy;
+    }
+
+    /**
+     * A copy for a workflow that was running when it was updated in place to a newer version of its hub template
+     *. The new graph is the signed template
+     * (verified against the trusted keys) with this site's setup answers carried over unchanged, so change control
+     * (step-up, second person, cooling-off) does not apply; the policy is still checked and the go-live is audited
+     * as `template_update`. Only {@see \Cms\Core\Services\Workflow\Hub\WorkflowHubInstaller} uses it.
+     */
+    public function forTemplateUpdate(): static
+    {
+        $copy = clone $this;
+        $copy->templateUpdate = true;
 
         return $copy;
     }
@@ -170,7 +188,10 @@ class WorkflowPublishService
     /**
      * What publishing the draft now would do (no side effects): the contract of `GET versions/preview-publish`.
      *
-     * @return array{unchanged: bool, sensitive: bool, changes: list<array{kind: string, step_code?: string, detail: string}>, path: string, cooling_off_minutes: int, step_up_required: bool}
+     * `problems` are the policy problems that would refuse this publish today (the same check publish() runs; empty
+     * for an unchanged draft), so the publish dialog can say them before the confirm. Publishing checks again.
+     *
+     * @return array{unchanged: bool, sensitive: bool, changes: list<array{kind: string, step_code?: string, detail: string}>, path: string, cooling_off_minutes: int, step_up_required: bool, problems: list<array{code: string, message: string, step_code?: string}>}
      */
     public function preview(WorkflowProject $project, User $user): array
     {
@@ -193,6 +214,7 @@ class WorkflowPublishService
             'path' => $path,
             'cooling_off_minutes' => $this->coolingOffMinutes(),
             'step_up_required' => $sensitive && !$this->hasStepUp($user, false),
+            'problems' => $unchanged ? [] : $this->policy->problems($project, $graph, $user),
         ];
     }
 
@@ -427,7 +449,7 @@ class WorkflowPublishService
      */
     protected function gate(WorkflowProject $project, WorkflowVersion $candidate, User $user): ?string
     {
-        if ($candidate->publishChanges === [] || $this->operator) {
+        if ($candidate->publishChanges === [] || $this->operator || $this->templateUpdate) {
             return null;
         }
 
@@ -500,6 +522,9 @@ class WorkflowPublishService
 
         // Alerts and audit after the commit (Telegram must never run under the project lock).
         if ($version->publishPath === self::PATH_PUBLISHED) {
+            if ($this->templateUpdate) {
+                WorkflowAudit::project(WorkflowAudit::VERSION_PROMOTED, $project, ['version' => $version->number, 'reason' => 'template_update'], 'warning', (int) $user->getKey());
+            }
             $rollbackOf
                 ? $this->alert('version_rolled_back', $project, ['version' => $version->number, 'from_version' => $previousNumber, 'to_version' => $rollbackOf->number], $user)
                 : ($releasedNow

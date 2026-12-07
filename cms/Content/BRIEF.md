@@ -304,7 +304,7 @@ pages with `@component('components.page-content-view', ['content' => $view->cont
 
 **Admin** (`routes/api.php`): prefix `/api/v2/admin`, middleware `auth:sanctum`, `api.admin`, `throttle:500,1`
 (no `ISPA-ADMIN-AUTH-KEY`). Permission checks run in the controller: a refusal answers **HTTP 400**
-`{"status":"error","message":"<no permission>"}`, not 403. rule: `view`, `update`, `delete`, `restore` also pass
+`{"status":"error","message":"<no permission>"}`, not 403. Author rule: `view`, `update`, `delete`, `restore` also pass
 for the post's author (`user_id`). With `APP_ENV=local` every policy passes.
 
 | Method + path | Check | Request | Response |

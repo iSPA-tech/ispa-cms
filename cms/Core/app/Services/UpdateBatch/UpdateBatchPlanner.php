@@ -47,6 +47,7 @@ final class UpdateBatchPlanner
         private readonly WidgetAuthoringPolicy $authoring,
         private readonly WorkflowHubCatalog $workflows,
         private readonly ModuleUpgradeOrder $order,
+        private readonly InstallPreflight $preflight,
     ) {
     }
 
@@ -128,7 +129,7 @@ final class UpdateBatchPlanner
 
             $code = match (true) {
                 ! $allowed => 'INSTALL_NOT_ALLOWED',
-                InstallPreflight::isIrreversible($version['irreversible'] ?? false) => 'IRREVERSIBLE',
+                $this->preflight->isIrreversibleHere($version['irreversible'] ?? false) => 'IRREVERSIBLE',
                 $coreNeed !== null && ($core === null || ! ModuleVersionConstraint::satisfies($core, $coreNeed)) => 'NEEDS_NEWER_CORE',
                 default => null,
             };

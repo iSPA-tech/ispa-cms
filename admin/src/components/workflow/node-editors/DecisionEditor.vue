@@ -145,8 +145,9 @@ import {
 } from '@/components/workflow/widgets/widgetRules.js'
 
 /**
- * The question of a yes / no step, built from lists: which data, how it is compared, and the value (picked from the
- * values the data may hold when they are known). Stored as the engine reads it (`conditions` rows joined by
+ * The question of a yes / no step, built from lists: which data, how it is compared, and the value (picked by its
+ * label from the values the data may hold when they are known; a stored value that is no longer one of them stays,
+ * marked as unknown). Stored as the engine reads it (`conditions` rows joined by
  * `combinator`). Ready questions come from the data of the steps before this one.
  * A condition typed in an older workflow (`expression`) is shown and kept as it is until the operator rebuilds it.
  * Every other setting of the step is kept untouched.
@@ -229,8 +230,9 @@ const operatorOptions = (row) => {
 }
 const valueOptions = (row) => {
     const options = valuesOf(row).map((value) => ({ value: value.value, label: value.label }))
+    // A stored value the list no longer offers is kept and shown as it is stored, marked so the author sees it.
     if (row.right !== undefined && row.right !== null && row.right !== '' && !options.some((option) => option.value === row.right)) {
-        options.push({ value: row.right, label: String(row.right) })
+        options.push({ value: row.right, label: t('text.workflow.cond.value_unknown', { value: String(row.right) }) })
     }
     return options
 }

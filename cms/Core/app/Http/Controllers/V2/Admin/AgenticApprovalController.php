@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Validator;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Responses\AppResponse;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Cms\Core\Workflows\Runtime\Runners\Human\ReviewMeta;
 use Cms\Core\Services\Agentic\AgenticAuthorization;
 use Cms\Core\Services\DataScope\ScopeSummary;
@@ -251,7 +252,30 @@ class AgenticApprovalController extends Controller
             ? $round
             : array_merge($round, ['feedback' => null, 'added_info' => null]), $approvalService->revisionHistory($approval));
 
-        return $this->serializeApproval($approval, $includeRecordData, $approvalService) + ['revision_history' => $history];
+        return $this->serializeApproval($approval, $includeRecordData, $approvalService) + [
+            'revision_history' => $history,
+            'cc' => $this->copiedPeople($approval),
+        ];
+    }
+
+    /**
+     * People who receive a copy of the approval (the approval step's `cc`), by uuid and name, in the order they were
+     * named. They are informed and cannot decide.
+     *
+     * @return list<array{uuid: string, name: string}>
+     */
+    protected function copiedPeople(AgentApproval $approval): array
+    {
+        $ids = array_values(array_filter(array_map('intval', (array) data_get($approval->diff_data, 'workflow_node.cc_user_ids', []))));
+        if ($ids === []) {
+            return [];
+        }
+        $users = User::query()->whereIn('id', $ids)->get(['id', 'uuid', 'name'])->keyBy('id');
+
+        return array_values(array_filter(array_map(
+            static fn (int $id): ?array => $users->has($id) ? ['uuid' => (string) $users[$id]->uuid, 'name' => (string) $users[$id]->name] : null,
+            $ids,
+        )));
     }
 
     /**
@@ -601,6 +625,12 @@ class AgenticApprovalController extends Controller
                 'name' => $approval->applier?->name,
             ],
             'assignment' => $this->serializeAssignment($approval, request()->user()),
+            // Record the workflow run was started on (a workflow run by hand on a record): its name, and its uuid
+            // only when the caller may open it now.
+            'record' => app(RecordWorkflows::class)->describe(
+                data_get($approval->run?->workflowInstance?->context_snapshot, 'trigger.meta.subject'),
+                request()->user(),
+            ),
         ];
     }
 

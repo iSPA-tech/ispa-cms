@@ -342,6 +342,7 @@ const buildRegistryModule = (registryModule) => {
             mod: key,
             group: key,
             module,
+            resource: entry.resource,
             ...(entry.rule ? { rule: entry.rule } : {}),
         },
     }))

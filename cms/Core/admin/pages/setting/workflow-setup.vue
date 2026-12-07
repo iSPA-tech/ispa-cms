@@ -47,6 +47,16 @@
                     {{ progress.total ? t('text.workflow.setup.intro', { count: progress.total }) : t('text.workflow.setup.intro_none') }}
                 </p>
                 <a-alert v-if="!canUpdate" type="info" show-icon :message="t('text.workflow.setup.read_only')" data-testid="setup-read-only" />
+                <a-alert
+                    v-if="updatedNotice"
+                    :type="updatedNotice.type"
+                    show-icon
+                    :message="t(updatedNotice.title, { name: workflow.name })"
+                    :description="t(updatedNotice.hint)"
+                    :role="updatedNotice.type === 'warning' ? 'alert' : 'status'"
+                    data-testid="setup-updated"
+                    :data-state="route.query.updated"
+                />
             </template>
         </section>
 
@@ -428,6 +438,18 @@ const stepNameMap = computed(() =>
 )
 
 const openDesigner = () => router.push({ name: 'workflows', query: { open: workflow.value?.slug } })
+
+/** Set by the library after a template update: the workflow kept running, or was turned off because it needs setup. */
+const updatedNotice = computed(() => {
+    if (route.query.updated === 'running') {
+        return { type: 'success', title: 'text.workflow.setup.updated_running_title', hint: 'text.workflow.setup.updated_running_hint' }
+    }
+    if (route.query.updated === 'switched_off') {
+        const hint = route.query.reason === 'person' ? 'text.workflow.setup.updated_off_person_hint' : 'text.workflow.setup.updated_off_hint'
+        return { type: 'warning', title: 'text.workflow.setup.updated_off_title', hint }
+    }
+    return null
+})
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Names for the answers

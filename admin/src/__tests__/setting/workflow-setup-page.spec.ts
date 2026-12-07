@@ -6,7 +6,7 @@ const guard = vi.hoisted(() => ({ previewPublish: vi.fn() }))
 const libs = vi.hoisted(() => ({ updateWorkflow: vi.fn() }))
 const access = vi.hoisted(() => ({ rules: new Set<string>() }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
-const route = vi.hoisted(() => ({ params: { project: 'church-story' } }))
+const route = vi.hoisted(() => ({ params: { project: 'church-story' }, query: {} as Record<string, string> }))
 
 vi.mock('@core-admin/workflow-setup-api', async (original) => ({ ...(await original<Record<string, unknown>>()), ...api }))
 vi.mock('@core-admin/workflow-guard-api', () => guard)
@@ -80,6 +80,7 @@ beforeEach(() => {
     guard.previewPublish.mockReset().mockResolvedValue({ unchanged: false })
     libs.updateWorkflow.mockReset().mockResolvedValue({ status: 'success' })
     router.push.mockReset()
+    route.query = {}
     access.rules = new Set(['workflow_project.viewAny', 'workflow_project.update'])
     api.findWorkflow.mockResolvedValue(workflow)
     api.fetchWorkflowSetup.mockResolvedValue(setupOf([reviewers(), notify(), schedule()]))
@@ -292,5 +293,33 @@ describe('who is told by a notice', () => {
 
         await body().get('[data-testid="setup-notice-advanced"]').trigger('click')
         expect(body().find('[data-testid="setup-notice-group"] [data-testid="permission-picker"]').exists()).toBe(true)
+    })
+})
+
+describe('after a template update', () => {
+    it('says a running workflow keeps running on the new version', async () => {
+        route.query = { updated: 'running' }
+        const wrapper = await open()
+        const notice = wrapper.get('[data-testid="setup-updated"]')
+        expect(notice.text()).toContain('text.workflow.setup.updated_running_title')
+        expect(notice.text()).toContain('text.workflow.setup.updated_running_hint')
+    })
+
+    it('warns that the workflow was turned off and what to do next', async () => {
+        route.query = { updated: 'switched_off', reason: 'setup' }
+        let wrapper = await open()
+        expect(wrapper.get('[data-testid="setup-updated"]').text()).toContain('text.workflow.setup.updated_off_title')
+        expect(wrapper.get('[data-testid="setup-updated"]').text()).toContain('text.workflow.setup.updated_off_hint')
+        wrapper.unmount()
+
+        // Every answer is there: only a person allowed to publish can turn it back on.
+        route.query = { updated: 'switched_off', reason: 'person' }
+        wrapper = await open()
+        expect(wrapper.get('[data-testid="setup-updated"]').text()).toContain('text.workflow.setup.updated_off_person_hint')
+    })
+
+    it('shows no update notice on a normal visit', async () => {
+        const wrapper = await open()
+        expect(wrapper.find('[data-testid="setup-updated"]').exists()).toBe(false)
     })
 })

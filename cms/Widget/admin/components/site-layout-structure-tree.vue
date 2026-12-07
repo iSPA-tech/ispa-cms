@@ -102,6 +102,13 @@
                             >
                                 {{ scopeBadgeLabel(t, placement) }}
                             </span>
+                            <span
+                                v-if="languageName(placement)"
+                                class="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800"
+                                :data-test="`structure-language-${keyOf(placement)}`"
+                            >
+                                {{ languageName(placement) }}
+                            </span>
                         </button>
                         <span v-if="canEdit && siblingCount(placement) > 1" class="flex shrink-0 flex-col justify-center">
                             <button
@@ -140,7 +147,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { groupKey } from '../placement-canvas-utils'
 import { REGION_ORDER, regionForSlotKey, resolveSlotLabel, scopeBadgeLabel } from '../slot-label'
-import { widgetDisplayName } from '../area-format'
+import { placementLanguage, widgetDisplayName } from '../area-format'
 
 defineOptions({ name: 'SiteLayoutStructureTree' })
 
@@ -168,6 +175,11 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    /** Site languages (`{code, name}`); a block limited to one shows its name as a chip. */
+    languages: {
+        type: Array,
+        default: () => [],
+    },
     /** Area keys the page in the preview has; null while unknown (no hint shown). */
     visibleAreas: {
         type: Array,
@@ -191,6 +203,13 @@ const keyOf = (placement) => `${groupKey(placement)}::${placement.widget_instanc
 const labelFor = (placement) => widgetDisplayName(t, props.contentFor(placement))
 
 const isBlocked = (placement) => props.contentFor(placement)?.is_blocked === true
+
+/** Name of the one language a block is limited to; '' when it shows in every language. */
+function languageName(placement) {
+    const code = placementLanguage(placement)
+    if (!code) return ''
+    return props.languages.find((language) => language.code === code)?.name ?? code
+}
 
 function placementsForSlot(slotKey) {
     return props.placements.filter((placement) => placement.slot_key === slotKey)

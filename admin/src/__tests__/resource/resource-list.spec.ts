@@ -15,8 +15,9 @@ import { registerActionHook, unregisterActionHook } from '@/utils/resource/actio
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const modal = vi.hoisted(() => ({ warning: vi.fn(), confirm: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg }))
+vi.mock('ant-design-vue', () => ({ message: msg, Modal: modal }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const loadComponent = () => import('@/components/resource/resource-list.vue')
@@ -371,6 +372,22 @@ describe('ResourceList', () => {
             await flushPromises()
             expect(msg.error).toHaveBeenCalledWith('Has children')
             expect(ajax.get).toHaveBeenCalledTimes(1)
+            expect(w.find('[data-test="bulk-bar"]').exists()).toBe(true)
+        })
+
+        it('keeps a site rule refusal on screen instead of a short message, and keeps the selection', async () => {
+            mixed()
+            ajax.request.mockRejectedValue({
+                response: { status: 422, data: { message: 'Locked records cannot be deleted.', error_code: 'WORKFLOW_ACTION_REFUSED', data: { workflow: { name: 'Locked records stay' }, reason: 'refused' } } },
+            })
+            const w = await mountFull()
+            await w.findAll('input.sel')[0].trigger('change')
+            await w.find('[data-test="bulk-bar"] .pop-ok').trigger('click')
+            await flushPromises()
+            expect(msg.error).not.toHaveBeenCalled()
+            expect(modal.warning).toHaveBeenCalledTimes(1)
+            expect(modal.warning.mock.calls[0][0].title).toBe('text.resource.rule_refused_title')
+            expect(modal.warning.mock.calls[0][0].content.children[0].children).toBe('Locked records cannot be deleted.')
             expect(w.find('[data-test="bulk-bar"]').exists()).toBe(true)
         })
 

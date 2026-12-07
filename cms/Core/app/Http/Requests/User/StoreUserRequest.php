@@ -10,6 +10,7 @@ namespace Cms\Core\Http\Requests\User;
 
 use Cms\Core\Http\RedirectFailedTrait;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates input for creation of a user.
@@ -45,7 +46,8 @@ class StoreUserRequest extends FormRequest
             'name' => 'string|required|max:255',
             'username' => 'alpha_dash|required|max:100|unique:users,username',
             'email' => 'email|required|max:255|unique:users,email',
-            'password' => 'string|required|min:6',
+            // Staff password rule of the site (Settings > Sign-in security)
+            'password' => ['string', 'required', Password::defaults()],
             'roles' => 'array|required|min:1',
             'roles.*' => 'integer|exists:roles,id',
             'status' => 'required|exists:enumerates,enum_key',

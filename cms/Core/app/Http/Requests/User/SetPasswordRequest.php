@@ -10,11 +10,12 @@ namespace Cms\Core\Http\Requests\User;
 
 use Cms\Core\Http\RedirectFailedTrait;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Validates input for setting a user password.
  *
- * Rules: Requires password (min 6, confirmed) unless auto_password is true.
+ * Rules: Requires a confirmed password that meets the site's staff password rule, unless auto_password is true.
  *
  * @package Cms\Core\Http\Requests\User
  * @author  iSPA Team
@@ -41,14 +42,15 @@ class SetPasswordRequest extends FormRequest
      */
     public function rules(): array
     {
-        $password = '';
+        $password = ['required_if:auto_password,false'];
         if ((bool)request('auto_password', false) === false) {
-            $password = '|string|min:6|confirmed';
+            // Staff password rule of the site (Settings > Sign-in security)
+            array_push($password, 'string', 'confirmed', Password::defaults());
         }
 
         return [
             'auto_password' => 'boolean',
-            'password' => 'required_if:auto_password,false' . $password,
+            'password' => $password,
         ];
     }
 }

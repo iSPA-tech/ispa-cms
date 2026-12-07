@@ -10,7 +10,9 @@
  * error_workflow_project_id.
  */
 
+use Cms\Core\Services\Workflow\PreAction\PreActionTargets;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\ExecuteWorkflowRunner;
+use Cms\Core\Workflows\Runtime\Runners\Trigger\RefuseActionRunner;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\TriggerStartRunner;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\WebhookRespondRunner;
 
@@ -33,6 +35,11 @@ $part = static fn (string $key, string $type, string $label, array $item = []): 
 $results = [
     'trigger_manual' => [
         $part('input', 'object', 'Input'),
+        // Set when the run was started on a record of an admin resource (`resources` of the node).
+        $part('record.resource', 'string', 'Record screen'),
+        $part('record.model', 'string', 'Record type'),
+        $part('record.id', 'number', 'Record number'),
+        $part('record.uuid', 'string', 'Record ID'),
         $part('source', 'string', 'Source'),
         $part('at', 'datetime', 'Started at'),
     ],
@@ -73,6 +80,25 @@ $results = [
         $part('source', 'string', 'Source'),
         $part('at', 'datetime', 'Started at'),
     ],
+    // What a check before an action reads (PreActionChecker): the record before and after the change (visible fields
+    // only), the changed field names, the operation and the staff account making the change.
+    // `record.values` is what will be saved (for a delete: the record about to go); `record.before` is empty for a
+    // new record and `record.after` for a delete.
+    'trigger_pre_action' => [
+        $part('record.operation', 'string', 'Action'),
+        $part('record.values', 'object', 'Record'),
+        $part('record.after', 'object', 'After the change'),
+        $part('record.before', 'object', 'Before the change'),
+        $part('record.changed', 'list', 'Changed fields'),
+        $part('record.id', 'number', 'Record number'),
+        $part('record.uuid', 'string', 'Record ID'),
+        $part('actor.name', 'string', 'Staff member name'),
+        $part('actor.username', 'string', 'Staff member sign-in name'),
+        $part('actor.roles', 'list', 'Staff member roles'),
+        $part('actor.is_webmaster', 'boolean', 'Staff member is a Webmaster'),
+        $part('source', 'string', 'Source'),
+        $part('at', 'datetime', 'Started at'),
+    ],
     'trigger_error' => [
         $part('failed_instance.id', 'number', 'Failed run number'),
         $part('failed_instance.project_id', 'number', 'Failed workflow number'),
@@ -107,12 +133,19 @@ return [
         'trigger_webhook' => TriggerStartRunner::class,
         'trigger_sub_workflow' => TriggerStartRunner::class,
         'trigger_error' => TriggerStartRunner::class,
+        'trigger_pre_action' => TriggerStartRunner::class,
+        'refuse_action' => RefuseActionRunner::class,
         'execute_workflow' => ExecuteWorkflowRunner::class,
         'webhook_respond' => WebhookRespondRunner::class,
     ],
 
     'definitions' => [
-        'trigger_manual' => $trigger('trigger_manual', 'play', ['input_schema' => $map], ['input_schema' => null]),
+        // `resources`: admin resources (registry keys `<module>/<resource>`, at most 20) whose list and detail screens
+        // offer this workflow as an action on a record (RecordWorkflows); the run then carries that record.
+        'trigger_manual' => $trigger('trigger_manual', 'play', [
+            'input_schema' => $map,
+            'resources' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 20, 'x-widget' => 'resources'],
+        ], ['input_schema' => null, 'resources' => []]),
         'trigger_schedule' => $trigger('trigger_schedule', 'clock', [
             'cron' => $str, 'timezone' => $str,
         ], ['cron' => '0 7 * * *', 'timezone' => null]),
@@ -134,6 +167,25 @@ return [
         ], ['auth' => 'hmac', 'respond' => 'immediate'], true),
         'trigger_sub_workflow' => $trigger('trigger_sub_workflow', 'enter', ['input_schema' => $map], ['input_schema' => null]),
         'trigger_error' => $trigger('trigger_error', 'warning', [], []),
+        // Check before a staff member's create / change / delete in the admin is saved (PreActionGate). `resources`:
+        // screens whose records are checked (registry keys, the screens PreActionTargets offers); `operations`: which
+        // of create / update / delete (empty = all); `on_error`: what happens when the check itself cannot run
+        // (`allow` = the action goes through, the default; `refuse` = the action is refused). Such a workflow holds
+        // only decisions, a switch, "set variable" and `refuse_action`; it never becomes a run.
+        'trigger_pre_action' => $trigger('trigger_pre_action', 'shield-check', [
+            'resources' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 20, 'x-widget' => 'pre_action_resources'],
+            'operations' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => PreActionTargets::OPERATIONS], 'x-widget' => 'operations'],
+            'on_error' => $enum(['allow', 'refuse']),
+        ], ['resources' => [], 'operations' => PreActionTargets::OPERATIONS, 'on_error' => 'allow', 'storeAs' => 'vars.check']),
+        // End step of a check before an action: the action is not carried out and the staff member sees `message`
+        // (plain text, `{{ }}` values allowed, at most 500 characters shown).
+        'refuse_action' => $label('refuse_action') + [
+            'group' => 'flow', 'icon' => 'close-circle-outline',
+            'safety' => ['read'], 'approval_default' => 'off',
+            'config_schema' => $object(['message' => ['type' => ['string', 'null'], 'maxLength' => 2000]]),
+            'default_config' => ['message' => ''],
+            'outputs' => [],
+        ],
         'execute_workflow' => $label('execute_workflow') + [
             'result' => [
                 $part('instance_id', 'number', 'Run number'),

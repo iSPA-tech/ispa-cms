@@ -417,3 +417,45 @@ it('approval node exposes vars.approval.reason', function (): void {
         ->and(data_get($instance->context_snapshot, 'vars.approval.reason'))->toBe('wrong_info')
         ->and(data_get($instance->context_snapshot, 'vars.approval.note'))->toBe('Wrong facts');
 });
+
+it('marks each approval a loop sends one at a time with its place in the run', function (): void {
+    // A 3-story loop showed one story at a time; deciding one made the next appear and the inbox
+    // read as hidden work. Each approval now carries {position, total} for "Item 1/3 of this run".
+    $user = aroUser('editor');
+    $project = WorkflowProject::query()->create(['name' => 'Loop review', 'slug' => 'loop-review-' . uniqid(), 'trigger_event' => 'manual', 'target_entity_type' => User::class, 'is_active' => true]);
+    $steps = [
+        'items' => ['set_variable', ['assignments' => [['key' => 'vars.items', 'valueExpr' => '[1, 2, 3]']]]],
+        'each' => ['loop_each', ['collectionExpr' => 'vars.items', 'itemVar' => 'vars.item']],
+        'ask' => ['approval', ['title' => 'Check', 'payload' => "{'headline': 'Old'}", 'notify' => false]],
+    ];
+    $made = [];
+    $x = 1;
+    foreach ($steps as $code => [$type, $config]) {
+        $made[$code] = WorkflowStep::query()->create(['project_id' => $project->id, 'step_type' => $type, 'step_code' => $code, 'step_config' => $config, 'position_x' => $x, 'is_start' => $x === 1]);
+        $x++;
+    }
+    foreach ([['items', 'each', null], ['each', 'ask', 'loop'], ['ask', 'each', 'approved']] as [$from, $to, $handle]) {
+        WorkflowConnection::query()->create([
+            'project_id' => $project->id, 'from_step_id' => $made[$from]->id, 'to_step_id' => $made[$to]->id,
+            'condition' => $handle === null ? null : ['source_handle' => $handle, 'condition_type' => 'equals', 'condition_value' => $handle],
+        ]);
+    }
+    $instance = \Cms\Core\Tests\Support\WorkflowTestVersions::instance(['project_id' => $project->id, 'target_type' => User::class, 'target_id' => $user->id, 'status' => 'pending', 'delegated_by_user_id' => $user->id]);
+    app(WorkflowGraphExecutor::class)->execute($instance->id);
+
+    $seen = [];
+    for ($i = 0; $i < 3; $i++) {
+        $approval = AgentApproval::query()->latest('id')->firstOrFail();
+        $seen[] = data_get($approval->diff_data, 'workflow_node.batch');
+        app(AgentApprovalService::class)->approveAndApply($approval, $user);
+    }
+
+    expect($seen)->toBe([['position' => 1, 'total' => 3], ['position' => 2, 'total' => 3], ['position' => 3, 'total' => 3]])
+        ->and(AgentApproval::query()->count())->toBe(3);
+});
+
+it('marks no place for an approval outside a loop', function (): void {
+    aroRun([], aroUser('editor'));
+
+    expect(data_get(AgentApproval::query()->latest('id')->firstOrFail()->diff_data, 'workflow_node.batch'))->toBeNull();
+});

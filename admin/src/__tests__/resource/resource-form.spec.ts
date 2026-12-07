@@ -159,6 +159,32 @@ describe('ResourceForm', () => {
         expect(msg.error).toHaveBeenCalledWith('Portal is off')
     })
 
+    it('keeps a site rule refusal above the fields with the typed values, and clears it on the next save', async () => {
+        ajax.request.mockRejectedValueOnce({
+            response: { status: 422, data: { message: 'Ask the head of the office to unlock it.', error_code: 'WORKFLOW_ACTION_REFUSED', data: { workflow: { name: 'Locked records stay' }, reason: 'refused' } } },
+        })
+        const alert = { props: ['message'], template: '<div class="alert"><b>{{ message }}</b><slot name="description" /></div>' }
+        const w = mount<any>(ResourceForm, { props: { fields, endpoint }, global: { stubs: { ...stubs, 'a-alert': alert } } })
+        await setByField(w, 'name', 'typed')
+        await w.find('form').trigger('submit')
+        await flushPromises()
+
+        const notice = w.find('[data-test="rule-refusal"]')
+        expect(notice.attributes('role')).toBe('alert')
+        expect(notice.text()).toContain('text.resource.rule_refused_title')
+        expect(notice.text()).toContain('Ask the head of the office to unlock it.')
+        expect(notice.text()).toContain('text.resource.rule_refused_by:{"rule":"Locked records stay"}')
+        expect(notice.text()).toContain('text.resource.rule_refused_kept')
+        expect(msg.error).not.toHaveBeenCalled()
+        expect((w.find('[data-field="name"] input').element as HTMLInputElement).value).toBe('typed')
+        expect(w.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+
+        ajax.request.mockResolvedValueOnce({ data: {} })
+        await w.find('form').trigger('submit')
+        await flushPromises()
+        expect(w.find('[data-test="rule-refusal"]').exists()).toBe(false)
+    })
+
     it('shows save_failed for other errors and resets loading', async () => {
         ajax.request.mockRejectedValue({ response: { status: 500 } })
         const w = mountForm()

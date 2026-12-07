@@ -24,10 +24,12 @@ use Illuminate\Http\Request;
  *   `signature: {verified, key_id, publisher}`, `update_in_place` (true when the newest install is not modified and
  *   this version is newer), `install_as_copy`, `copy_reason` (`modified` | null; `installed` is no longer answered).
  * - `POST /{key}/install` (`workflow_project.create`; body `as_copy?: bool`) → 201 (200 when updated in place) `{data: {project_id, slug, name,
- *   version, version_label, is_active, as_copy, copy_reason, updated_in_place, setup_url}}`. With
- *   `updated_in_place: true` (`as_copy` false) the existing project was updated: only its draft changed, setup answers
- *   kept, `is_active` and the published version untouched; `project_id`/`setup_url` point at it and a normal publish
- *   makes the new version run. A new or copied project is inactive.
+ *   version, version_label, is_active, as_copy, copy_reason, updated_in_place, activation: {state, reasons, missing},
+ *   setup_url}}`. With `updated_in_place: true` (`as_copy` false) the existing project was updated, setup answers kept;
+ *   `activation.state` says what followed: `off` (it was off and stays off), `running` (it was on and the new version
+ *   went live at once) or `switched_off` (it was on, the new version needs setup: `reasons` such as
+ *   `setup_incomplete`, `missing` the open setup question keys). `project_id`/`setup_url` point at it. A new or copied
+ *   project is inactive (`activation.state` `off`).
  *
  * Errors: `{message, error_code, data?}` with 404 `WORKFLOW_HUB_NOT_FOUND`, 503 `WORKFLOW_HUB_UNREACHABLE`,
  * 422 `WORKFLOW_BUNDLE_UNTRUSTED`, 409 `WORKFLOW_TEMPLATE_NOT_AVAILABLE` (`data.missing_modules`), 422

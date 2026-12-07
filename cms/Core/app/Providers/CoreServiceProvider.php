@@ -105,6 +105,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(\Cms\Core\Admin\Resources\ResourceRegistry::class);
+        // MCP server: one tool registry per application; Core's provider turns every registered resource into read tools.
+        $this->app->singleton(\Cms\Core\Mcp\Tools\McpToolRegistry::class, static function ($app): \Cms\Core\Mcp\Tools\McpToolRegistry {
+            $registry = new \Cms\Core\Mcp\Tools\McpToolRegistry;
+            $registry->provider($app->make(\Cms\Core\Mcp\Tools\ResourceToolProvider::class));
+
+            return $registry;
+        });
         // One importer per application, so every module's translation seeder in an install knows the rows created before it.
         $this->app->singleton(\Cms\Core\Services\TranslationModuleSeederImporter::class);
         $this->app->singleton(\Cms\Core\Services\Toolchain\ProcessRunner::class);
@@ -125,6 +132,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
             'subject' => ['kind' => 'contact_message', 'field' => 'message_uuid'],
         ]);
         \Cms\Core\Services\Ai\Usage\AiCallLog::trackQueueJobs($this->app['events']);
+        // Routes are loaded before this provider boots and merges Core's config, so a route that exists only behind a
+        // config flag must have its config merged here (skipped when the config is cached, which already holds it).
+        foreach (['mcp', 'openapi'] as $flagged) {
+            $this->mergeConfigFrom(module_path('Core', 'config/' . $flagged . '.php'), 'core.' . $flagged);
+        }
         $this->app->register(RouteServiceProvider::class);
         $this->app->register(AuthServiceProvider::class);
         $this->app->register(CMSCacheServiceProvider::class);
@@ -266,6 +278,23 @@ final class CoreServiceProvider extends ModuleServiceProvider
         \Illuminate\Support\Facades\Blade::directive('moduleVite', static fn (string $expression): string => '<?php echo \\Cms\\Core\\Support\\ModuleAssets::tags(' . $expression . '); ?>');
         // API token audiences: Sanctum stores and loads tokens through the model with the audience and device columns.
         \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\Cms\Core\Models\ApiAccessToken::class);
+        // A token issued for the MCP server is a credential of that endpoint only (it reads the token itself): the
+        // Sanctum guard never signs anybody in with it, so every `auth:sanctum` route answers 401 in every token mode.
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            static fn ($token, bool $isValid): bool => $isValid
+                && $token->getAttribute('audience') !== \Cms\Core\Services\Security\TokenAudience::MCP
+        );
+        \Illuminate\Support\Facades\Route::aliasMiddleware('mcp.token', \Cms\Core\Http\Middleware\AuthenticateMcpToken::class);
+        // Staff password rule (Settings > Sign-in security): requests that set or change a staff password use
+        // `Password::defaults()`. The settings are read when a password is validated, never at boot. The callback is
+        // process-wide and outlives this application (one test after another), so it answers only while the application
+        // that registered it is current and not flushed; anywhere else the framework default applies.
+        $app = $this->app;
+        \Illuminate\Validation\Rules\Password::defaults(
+            static fn (): \Illuminate\Validation\Rules\Password => \Illuminate\Container\Container::getInstance() === $app && $app->bound('config')
+                ? $app->make(\Cms\Core\Services\Security\SignInSecuritySettings::class)->passwordRule()
+                : \Illuminate\Validation\Rules\Password::min(8)
+        );
         AgentApprovalAttentionProvider::register($this->app->make(AttentionRegistry::class));
         BackupAttentionProvider::register($this->app->make(AttentionRegistry::class));
         \Cms\Core\Services\Modules\Install\RevocationAttentionProvider::register($this->app->make(AttentionRegistry::class));
@@ -626,6 +655,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             AiCostSpikeCheckCommand::class,
             AiCallLogPruneCommand::class,
             \Cms\Core\Console\Commands\TokensForgetCachedCommand::class,
+            \Cms\Core\Console\Commands\AdminIpAllowListClearCommand::class,
             \Cms\Core\Console\Commands\TokensReportCommand::class,
             \Cms\Core\Console\Commands\TokensRevokeUnusedCommand::class,
             \Cms\Core\Console\Commands\TokensCutoverCommand::class,
@@ -651,6 +681,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\BackupPruneCommand::class,
             \Cms\Core\Console\Commands\ModuleRevocationCheckCommand::class,
             \Cms\Core\Console\Commands\PlatformReportCommand::class,
+            \Cms\Core\Console\Commands\OpenApiGenerateCommand::class,
             \Cms\Core\Console\Commands\ModuleIntegrityCommand::class,
             \Cms\Core\Console\Commands\HubSetupCodeCommand::class,
             \Cms\Core\Console\Commands\InstallCommand::class,
@@ -673,6 +704,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\WorkflowIntegrityCheckCommand::class,
             \Cms\Core\Console\Commands\WorkflowResealCommand::class,
             \Cms\Core\Console\Commands\WorkflowPauseAllCommand::class,
+            \Cms\Core\Console\Commands\WorkflowPreActionCommand::class,
             \Cms\Core\Console\Commands\AdminConfigCommand::class,
             \Cms\Core\Console\Commands\EnvSetCommand::class,
             \Cms\Core\Console\Commands\BuildCommand::class,

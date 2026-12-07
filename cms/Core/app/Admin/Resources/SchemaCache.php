@@ -8,6 +8,7 @@ use App\Models\User;
 use Closure;
 use Cms\Core\Facades\CMSLogger;
 use Cms\Core\Services\DataScope\DataScope;
+use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +33,11 @@ use Throwable;
  *   permission ability, the form ability, each action ability and each action input field's ability. Plus the sorted
  *   field names `DataScope::hiddenFields()` hides when the resource names a scoped resource (computed exactly like
  *   the permission stage), and whether the user is a Cms user. Two users with the same evaluated rights share one
- *   entry; a user with other rights can never get another user's entry.
+ *   entry; a user with other rights can never get another user's entry. Plus the workflows offered to this user on a
+ *   record of the resource (`WorkflowActionsStage`: project uuid and name of every published manual-trigger workflow
+ *   bound to the resource that the user may run), read from the workflow trigger index on every request. Binding a
+ *   workflow, publishing, renaming or turning it off clears that index (WorkflowProject / WorkflowStep saves), so the
+ *   next request computes another key: no epoch is needed for workflows.
  * - locale, schema version ({@see SchemaBuilder::VERSION}).
  * - custom / overlay epochs: random tokens under `resource-schema-epoch:{custom|overlay}:<resource key>` in the same
  *   store, replaced by {@see bumpCustomFields()} (CustomFieldService writes) and {@see bumpOverlay()} (ResourceOverlay
@@ -218,11 +223,18 @@ final class SchemaCache
             sort($hidden);
         }
 
-        return sha1(json_encode([
+        $facts = [
             'abilities' => $evaluated,
             'hidden' => $hidden,
             'cms_user' => $user instanceof User,
-        ], JSON_THROW_ON_ERROR));
+        ];
+        // Same list as WorkflowActionsStage; left out when empty so resources without workflows keep their key.
+        $workflows = app(RecordWorkflows::class)->offered($resource->key(), $user);
+        if ($workflows !== []) {
+            $facts['workflows'] = $workflows;
+        }
+
+        return sha1(json_encode($facts, JSON_THROW_ON_ERROR));
     }
 
     /** Current epoch token of a resource; a missing token is created now. */

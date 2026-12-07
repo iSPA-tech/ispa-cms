@@ -1,0 +1,1 @@
+function e(){return typeof window<`u`&&typeof window.matchMedia==`function`&&window.matchMedia(`(max-width: 767px)`).matches}var t={install(t){t.config.globalProperties.$isMobile=e}};export{t as n,e as t};

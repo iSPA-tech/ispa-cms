@@ -120,3 +120,25 @@ it('prints the evaluation without alerting in dry-run mode', function (): void {
         ->expectsOutputToContain('spike yes, alerted no')
         ->assertSuccessful();
 });
+
+it('lists the days of a range that reach the spike threshold, each against the days before it', function (): void {
+    aiSpikeBaseline(1.0); // 2026-10-17 .. 2026-10-23 at 1 USD a day
+    aiSpikeRow('2026-10-24', 6.0); // against an 11/7 USD average: threshold 4.71
+    aiSpikeRow('2026-10-20', 4.0, 'task_b'); // 5 USD that day
+
+    $days = app(AiCostSpikeDetector::class)->spikeDays('2026-10-18', '2026-10-24');
+
+    expect(array_column($days, 'date'))->toBe(['2026-10-20', '2026-10-24'])
+        ->and($days[0]['cost_usd'])->toBe(5.0)
+        ->and($days[0]['threshold_usd'])->toBe(2.0) // 3 days of history before 10-20: 3/7 x 3 < the 2 USD floor
+        ->and($days[1]['baseline_usd'])->toBe(round(11 / 7, 6));
+});
+
+it('lists no spike days when the alert is off or the range holds no spend', function (): void {
+    expect(app(AiCostSpikeDetector::class)->spikeDays('2026-10-18', '2026-10-24'))->toBe([]);
+
+    aiSpikeRow('2026-10-24', 50.0);
+    config()->set('core.ai_usage.spike.enabled', false);
+
+    expect(app(AiCostSpikeDetector::class)->spikeDays('2026-10-18', '2026-10-24'))->toBe([]);
+});

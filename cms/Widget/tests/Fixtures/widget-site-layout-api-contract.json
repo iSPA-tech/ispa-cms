@@ -894,9 +894,11 @@
                 "lock_version",
                 "placements",
                 "instance_fingerprints",
-                "contents"
+                "contents",
+                "languages"
             ],
             "nested": {
+                "languages": "list<{code, name}> -- the site languages a Placement can be limited to through rules.locales (codes like vi, en); empty when the site shows one language, and the area editor then hides the choice.",
                 "contents": "map<\"<widget_instance_uuid>:<widget_instance_version>\", {widget_id, widget_theme_id, widget_name, widget_display_name, schema, values, is_blocked}> -- what each Placement in this Draft shows (its pinned Instance Version), the widget's name (widget_display_name: in the request locale) and whether Core blocks it. The area editor reads placement content from here and never calls the /instances routes.",
                 "placements": "list<WidgetPlacementResource> -- each entry has the exact same frozen fields as WidgetPlacementResource: uuid, slot_key, scope_type, scope_key, target_type, target_id, widget_instance_uuid, widget_instance_version, position, enabled, rules",
                 "instance_fingerprints": "map<widget_instance_uuid, usage_fingerprint> -- one server-issued repin usage_fingerprint per Instance any Placement in this Draft references. The value is exactly what POST /layouts/{uuid}/draft/instances/{instance_uuid}/versions-and-repin validates its own `usage_fingerprint` request field against (this Draft's version/lock_version, the Instance's CURRENT version number, and the sorted uuids of Placements in this Draft referencing any Version of that Instance). Opaque: the admin canvas echoes the value for the Instance it repins and never recomputes it. Both this map and the repin validator derive the value from the one shared WidgetDraftUsageFingerprint primitive, so they cannot drift."

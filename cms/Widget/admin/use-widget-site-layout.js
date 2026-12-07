@@ -38,7 +38,9 @@ export function useWidgetSiteLayout() {
     //   read's `contents` map), so the editor never needs the `/instances` routes;
     // - `changes`: what publishing the draft would change (GET .../draft/changes), for the status chip and the
     //   publish dialog. `changesStatus` is idle | loading | ready | failed.
-    const extras = reactive({ contents: {}, changes: [], changesStatus: 'idle' })
+    // - `languages`: the site languages (`{code, name}`) a block can be limited to (`rules.locales`); empty when the
+    //   site has one language, and the "Shows in" choice is then hidden.
+    const extras = reactive({ contents: {}, languages: [], changes: [], changesStatus: 'idle' })
     let changesSequence = 0
 
     // Idempotency-key ledger + a preview-only abort handle are orchestration
@@ -83,10 +85,11 @@ export function useWidgetSiteLayout() {
                 placements: draft?.placements ?? [],
                 instanceFingerprints: draft?.instance_fingerprints ?? {},
                 contents: draft?.contents ?? {},
+                languages: draft?.languages ?? [],
             }
         } catch (error) {
             if (error?.aborted) throw error
-            return { placements: [], instanceFingerprints: {}, contents: {} }
+            return { placements: [], instanceFingerprints: {}, contents: {}, languages: [] }
         }
     }
 
@@ -119,10 +122,11 @@ export function useWidgetSiteLayout() {
             const resource = readOnly
                 ? await findLayoutByKey(layoutKey, controller.signal)
                 : await api.bootstrapWidgetLayoutByKey(layoutKey, { signal: controller.signal })
-            const { placements, instanceFingerprints, contents } = await loadDraftPlacements(resource.uuid, controller.signal)
+            const { placements, instanceFingerprints, contents, languages } = await loadDraftPlacements(resource.uuid, controller.signal)
             commit(stateMachine.applyBootstrapSuccess(state, { sequence, resource, placements, instanceFingerprints }))
             if (state.status === 'ready') {
                 extras.contents = contents
+                extras.languages = languages
                 loadChanges()
             }
         } catch (error) {
@@ -325,6 +329,7 @@ export function useWidgetSiteLayout() {
         commit(stateMachine.applyRepinDraftInstalled(state, { draft }))
         Object.assign(state, { instanceFingerprints: draft.instance_fingerprints ?? state.instanceFingerprints })
         extras.contents = draft.contents ?? {}
+        if (Array.isArray(draft.languages)) extras.languages = draft.languages
     }
 
     /** Reads the current draft again and installs it (drops unsaved local arrangement). */

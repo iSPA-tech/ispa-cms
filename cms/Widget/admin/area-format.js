@@ -58,3 +58,14 @@ export function isScopeComplete(scope) {
     if (scope?.scope_type === 'target') return Boolean(scope.target_type) && Boolean(scope.target_id)
     return true
 }
+
+/** The site language a placement is limited to (`rules.locales`), or '' when it shows in every language. */
+export function placementLanguage(placement) {
+    const locales = placement?.rules?.locales
+    return Array.isArray(locales) && locales.length > 0 ? String(locales[0]) : ''
+}
+
+/** Placement `rules` for a language choice: '' (every language) is no rule. */
+export function rulesForLanguage(code) {
+    return code ? { locales: [code] } : {}
+}

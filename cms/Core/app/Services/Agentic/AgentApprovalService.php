@@ -998,6 +998,48 @@ class AgentApprovalService
     }
 
     /**
+     * Record the people copied on a pending approval (`diff_data.workflow_node.cc_user_ids`, `cc_notify`): they are
+     * informed, never deciders (decisionRefusal()). Written under a row lock; a second call replaces the list.
+     *
+     * @param list<int> $userIds
+     */
+    public function recordCc(AgentApproval $approval, array $userIds, bool $notify): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $userIds)));
+        if ($ids === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($approval, $ids, $notify): void {
+            $locked = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
+            $this->mergeWorkflowMeta($locked, ['cc_user_ids' => $ids, 'cc_notify' => $notify]);
+        });
+    }
+
+    /**
+     * Claim the "decided" notice of the people copied on an approval: returns their user ids the first time it is
+     * called for a decided approval whose step notifies, and an empty list ever after (`cc_decided_notified_at` is
+     * set under a row lock), so they are told once however often the node runs again.
+     *
+     * @return list<int>
+     */
+    public function claimCcDecisionNotice(AgentApproval $approval): array
+    {
+        return DB::transaction(function () use ($approval): array {
+            $locked = AgentApproval::query()->lockForUpdate()->find($approval->id);
+            $meta = (array) data_get($locked?->diff_data, 'workflow_node', []);
+            $ids = array_values(array_map('intval', (array) ($meta['cc_user_ids'] ?? [])));
+            if ($locked === null || $locked->status === 'pending' || $ids === []
+                || ($meta['cc_notify'] ?? false) !== true || isset($meta['cc_decided_notified_at'])) {
+                return [];
+            }
+            $this->mergeWorkflowMeta($locked, ['cc_decided_notified_at' => now()->toIso8601String()]);
+
+            return $ids;
+        });
+    }
+
+    /**
      * Flag pending approvals past their `due_at` (once: `sla_breached_at` is set under a row lock) and tell their
      * assignees who still hold the reviewer permission, else the permission holders, with `workflow.approval.overdue`.
      * Run by `cms:workflow-run-scheduled`; idempotent.
@@ -1064,6 +1106,8 @@ class AgentApprovalService
      * - `reviewer_permission`: an item that names a reviewer permission (`workflow_node.reviewer_permission`: approval
      *   and ask_and_wait nodes always store one, the node's own or the configured default) needs the decider to hold it.
      * - `not_assignee`: an item with assignees is decided by one of them.
+     * - `cc_only`: a person copied on the item (`workflow_node.cc_user_ids`, the approval node's `cc`) is informed and
+     *   never decides it, whatever permission they hold.
      * - `own_run` / `workflow_author`: an approval node's item (`kind: approval`) is never decided by the user the run
      *   acts for (who started it, or whose submission it judges), nor by an author of the workflow version the run
      *   executes (WorkflowAuthors::ofVersion(): its publisher and the draft editors frozen into it).
@@ -1089,6 +1133,10 @@ class AgentApprovalService
         $permission = $meta['reviewer_permission'] ?? null;
         if (is_string($permission) && $permission !== '' && !Gate::forUser($user)->allows($permission)) {
             return ['code' => 'reviewer_permission', 'message' => 'Only people with the reviewer permission of this step can decide it.'];
+        }
+
+        if (in_array((int) $user->getKey(), array_map('intval', (array) ($meta['cc_user_ids'] ?? [])), true)) {
+            return ['code' => 'cc_only', 'message' => 'You are copied on this item for information; someone else decides it.'];
         }
 
         if (AgentApproval::hasAssignmentColumns()) {

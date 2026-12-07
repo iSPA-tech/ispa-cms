@@ -9,6 +9,7 @@ use Cms\Core\Models\Widget;
 use Cms\Widget\Models\WidgetLayout;
 use Cms\Widget\Models\WidgetLayoutVersion;
 use Cms\Widget\Models\WidgetPlacement;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotRegistry;
 use Cms\Widget\SiteLayout\Targets\WidgetTargetContextRegistry;
 use Illuminate\Support\Collection;
@@ -149,7 +150,9 @@ final class WidgetLayoutDraftChanges
     private function sameContent(WidgetPlacement $live, WidgetPlacement $draft): bool
     {
         return (int) $live->widget_instance_version_id === (int) $draft->widget_instance_version_id
-            && (bool) $live->enabled === (bool) $draft->enabled;
+            && (bool) $live->enabled === (bool) $draft->enabled
+            // A block moved to other languages counts as edited, so publishing it is listed.
+            && WidgetPlacementRules::groupKey($live->rules) === WidgetPlacementRules::groupKey($draft->rules);
     }
 
     /**

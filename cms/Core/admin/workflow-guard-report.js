@@ -112,24 +112,33 @@ export const publishButtonKey = (path) =>
     'text.workflow.guard.publish.publish_now'
 
 /**
+ * Problems of a check before a save. The designer already has their sentence (`text.workflow.issue.*`), so the
+ * publish dialog shows that instead of the server's English one.
+ */
+const ISSUE_SENTENCE_CODES = ['pre_action_step_not_allowed', 'pre_action_resource_refused', 'refuse_needs_pre_action']
+
+/**
  * Problems of a refused publish as sentences `{ code, text, steps }`, the way the designer shows a refused save.
  * Codes the package page already words are reused; publish-only codes have their own sentence.
  */
 export function publishProblems(problems, { t, names = {} } = {}) {
     const own = ['too_many_steps', 'loop_limit_exceeded', 'publish_needs_approval', 'host_not_allowlisted', 'auto_approval_not_ready']
     const alias = { unknown_type: 'unknown_node_type', class_not_allowed: 'callable_not_allowed' }
+    const issue = ISSUE_SENTENCE_CODES
     const rows = list(problems).map((row) => {
         // The publish policy names the address only in its message; the sentence should name it too.
         const host = text(row?.host) || (/outbound host (\S+) is not/i.exec(text(row?.message)) || [])[1]
         return { ...row, code: alias[row?.code] || row?.code, ...(host ? { host } : {}) }
     })
-    const shared = describeProblems(rows.filter((row) => !own.includes(row.code)), { t, names })
+    const shared = describeProblems(rows.filter((row) => !own.includes(row.code) && !issue.includes(row.code)), { t, names })
     const special = rows
-        .filter((row) => own.includes(row.code))
+        .filter((row) => own.includes(row.code) || issue.includes(row.code))
         .map((row) => ({
             code: row.code,
             // An address the site may not contact: name it when the server did.
-            text: t(`text.workflow.guard.problem.${row.code === 'host_not_allowlisted' && !row.host ? 'host_not_allowlisted_plain' : row.code}`, row.host ? { host: row.host } : {}),
+            text: issue.includes(row.code)
+                ? t(`text.workflow.issue.${row.code}`)
+                : t(`text.workflow.guard.problem.${row.code === 'host_not_allowlisted' && !row.host ? 'host_not_allowlisted_plain' : row.code}`, row.host ? { host: row.host } : {}),
             steps: row.step_code ? [stepName(names, String(row.step_code)) || String(row.step_code)] : [],
         }))
     return [...special, ...shared].map((row) => ({ code: row.code, text: row.text || t('text.workflow.guard.problem.other'), steps: row.steps }))
@@ -139,7 +148,8 @@ export function publishProblems(problems, { t, names = {} } = {}) {
 export function problemsForNodes(problems, ctx) {
     return list(problems)
         .filter((row) => row?.step_code)
-        .map((row) => ({ step_code: String(row.step_code), code: row.code, message: publishProblems([row], ctx)[0]?.text || '' }))
+        // The node card prints the issue sentence of the code itself; repeating it as the detail would say it twice.
+        .map((row) => ({ step_code: String(row.step_code), code: row.code, message: ISSUE_SENTENCE_CODES.includes(row.code) ? '' : publishProblems([row], ctx)[0]?.text || '' }))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

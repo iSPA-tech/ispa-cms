@@ -8,6 +8,7 @@ use Cms\Core\Admin\Resources\Pipeline\OverlayStage;
 use Cms\Core\Admin\Resources\Pipeline\PermissionStage;
 use Cms\Core\Admin\Resources\Pipeline\SchemaContext;
 use Cms\Core\Admin\Resources\Pipeline\SchemaStage;
+use Cms\Core\Admin\Resources\Pipeline\WorkflowActionsStage;
 use Cms\Core\Admin\Resources\ResourceRegistry;
 use Cms\Core\Admin\Resources\SchemaBuilder;
 use Cms\Core\Services\DataScope\ScopedResource;
@@ -169,7 +170,7 @@ beforeEach(function () {
     app(ResourceRegistry::class)->register('pipetest/organizations', PipeOptedResource::class);
 });
 
-it('runs the stages in definition, custom fields, overlay, permission order', function () {
+it('runs the stages in definition, custom fields, overlay, workflow actions, permission order', function () {
     $log = new ArrayObject;
     $spy = fn (string $name): SchemaStage => new class($name, $log) implements SchemaStage
     {
@@ -192,7 +193,7 @@ it('runs the stages in definition, custom fields, overlay, permission order', fu
 
     $default = (new ReflectionClass(new SchemaBuilder))->getProperty('stages')->getValue(new SchemaBuilder);
     expect(array_map(fn ($s) => $s::class, $default))->toBe([
-        DefinitionStage::class, CustomFieldsStage::class, OverlayStage::class, PermissionStage::class,
+        DefinitionStage::class, CustomFieldsStage::class, OverlayStage::class, WorkflowActionsStage::class, PermissionStage::class,
     ]);
 });
 

@@ -316,7 +316,9 @@ final class UpdateBatchRunner
                 $fields = ['state' => 'done', 'to' => UpdateBatchPlanner::widgetVersion((int) $widget->version)];
             } else {
                 $updated = $this->workflows->updateInPlaceOnly((string) $item['key'], $starter);
-                $fields = ['state' => 'done', 'to' => $updated['version_label'], 'project_id' => $updated['project_id'], 'setup_url' => $updated['setup_url']];
+                $fields = ['state' => 'done', 'to' => $updated['version_label'], 'project_id' => $updated['project_id'], 'setup_url' => $updated['setup_url'],
+                    // off | running | switched_off (the new version needs setup: the workflow was switched off).
+                    'activation' => $updated['activation']['state'] ?? null];
             }
         } catch (WidgetHubException|WorkflowHubException $e) {
             $fields = ['state' => 'skipped', 'reason_code' => $e->errorCode];

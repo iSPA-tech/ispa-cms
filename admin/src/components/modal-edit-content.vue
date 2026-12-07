@@ -108,14 +108,7 @@
                         <a-form-item :label="$t('validation.attributes.status')" class="mt-3!" name="status">
                             <a-select
                                 v-model:value="form.status"
-                                :options="
-                                    (statuses || [])
-                                        .filter((e) => e.type === 'content_status')
-                                        .map((s) => ({
-                                            value: s.enum_key,
-                                            label: `${s.name} (${s.enum_key})`,
-                                        }))
-                                "
+                                :options="statusOptions"
                                 :placeholder="$t('text.select')"
                                 class="w-full"
                             >
@@ -180,11 +173,12 @@
 </template>
 
 <script setup>
-import { defineComponent, h, onMounted, ref } from 'vue'
+import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import { isEmpty } from 'lodash-es'
 import { getContent, storeContent, updateContent } from '@/libs'
 import { finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import { useEnumerates } from '@/hooks'
+import { personContentStatuses } from '@/utils/content-status'
 import { useI18n } from 'vue-i18n'
 import { SaveOutlined, StopOutlined } from '@ant-design/icons-vue'
 
@@ -199,6 +193,12 @@ defineComponent({
 
 //  Always get Enumerate status
 const { data: statuses } = useEnumerates()
+/** Status the record had when it was loaded: a status the system set stays listed only while the record is in it. */
+const loadedStatus = ref(null)
+/** Statuses a person may pick: the translation pipeline's own statuses are not offered (the server refuses them). */
+const statusOptions = computed(() =>
+    personContentStatuses(statuses.value, loadedStatus.value).map((s) => ({ value: s.enum_key, label: `${s.name} (${s.enum_key})` })),
+)
 const visible = ref(false)
 const isLoading = ref(false)
 const formDefault = () => {
@@ -230,6 +230,7 @@ const editContent = async () => {
             if (isEmpty(res)) return
 
             form.value = objectAssignOnlyByKeyHasValue(formDefault(), res)
+            loadedStatus.value = form.value.status ?? null
         })
         .catch((err) => {
             iAlert(err, true)

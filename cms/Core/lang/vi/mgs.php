@@ -18,6 +18,7 @@ return [
         'failed' => 'Đăng nhập thất bại, tài khoản hoặc mật khẩu bạn cung cấp chưa đúng. Vui lòng thử lại.',
         'failed-remaining' => 'Bạn đã đăng nhập sai :n lần. Sai 5 lần liên tiếp tài khoản sẽ tạm khóa.',
         'invalid_code' => 'Không tồn tại mã xác minh hoặc mã xác minh không đúng. Vui lòng thử lại hoặc liên hệ với quản trị viên để được hỗ trợ.',
+        'ip-not-allowed' => 'Địa chỉ mạng của bạn (:ip) không được phép mở trang quản trị. Hãy báo địa chỉ này cho Webmaster để được thêm vào danh sách.',
         'level_not_meet' => 'Không thể thiết lập Cấp độ quản trị có giá trị thấp hơn cấp độ của bạn. Cấp độ của bạn là :level.',
         'login-limited' => 'Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau :time.',
     ],

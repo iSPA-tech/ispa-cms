@@ -3,7 +3,10 @@
 namespace Cms\Core\Services\Workflow\Triggers;
 
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
+use Cms\Core\Services\Workflow\PreAction\PreActionGate;
 use Cms\Core\Workflows\Security\WorkflowCallableGuard;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
@@ -13,7 +16,10 @@ use Illuminate\Queue\Events\JobProcessing;
  * - Eloquent created/updated/deleted wildcard → ModelEventTriggerListener (`trigger_model_event`);
  * - every event on the `core.workflow_security.trigger_events` / `events` allowlists → AppEventTriggerListener
  *   (`trigger_event`);
- * - JobProcessing / JobAttempted of RunWorkflowInstanceJob → TriggerChain (which run is executing in this process).
+ * - JobProcessing / JobAttempted of RunWorkflowInstanceJob → TriggerChain (which run is executing in this process);
+ * - JobProcessing / JobAttempted and CommandStarting / CommandFinished → PreActionGate stands down while a job or a
+ *   command runs. The checks before an action (`trigger_pre_action`) have NO listener here: PreActionGate wires them
+ *   per model class, inside an admin request only.
  *
  * Called once per application boot from CoreServiceProvider::boot().
  *
@@ -71,6 +77,14 @@ final class WorkflowTriggerBootstrap
                 TriggerChain::leave($id);
             }
         });
+
+        // A queued job (sync driver) or a console command that runs inside an admin request is not the staff
+        // member's own action: the checks before an action stand down while it runs (PreActionGate).
+        PreActionGate::reset();
+        $events->listen(JobProcessing::class, static fn () => PreActionGate::suspend());
+        $events->listen(JobAttempted::class, static fn () => PreActionGate::resume());
+        $events->listen(CommandStarting::class, static fn () => PreActionGate::suspend());
+        $events->listen(CommandFinished::class, static fn () => PreActionGate::resume());
     }
 
     /**

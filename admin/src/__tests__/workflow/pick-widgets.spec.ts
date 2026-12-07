@@ -537,6 +537,20 @@ describe('yes / no step: the value is picked, and common questions come from ear
         wrapper.unmount()
     })
 
+    it('a stored value that is no longer offered stays selected, marked as unknown, and is never dropped', async () => {
+        const stored = { conditions: [{ left: 'vars.jev.verdict', operator: 'eq', right: 'legacy' }], combinator: 'and' }
+        const wrapper = shell(stored)
+        await flushPromises()
+        const values = wrapper.get('[data-testid="decision-value-select"]')
+        expect((values.element as HTMLSelectElement).value).toBe('legacy')
+        const options = values.findAll('option').map((option) => option.text())
+        expect(options.slice(0, 3)).toEqual(['Đạt', 'Không đạt', 'Chưa chắc'])
+        expect(options[3]).toBe('text.workflow.cond.value_unknown {"value":"legacy"}')
+        // Showing it changes nothing in what is stored.
+        expect(wrapper.emitted('updateNodeConfig')).toBeUndefined()
+        wrapper.unmount()
+    })
+
     it('a condition typed in an older workflow is shown as it is and not rewritten', async () => {
         const wrapper = shell({ expression: 'vars.draft.pending == true and vars.jev.probability > 0.5' })
         await flushPromises()

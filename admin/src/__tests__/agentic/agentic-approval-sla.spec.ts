@@ -245,6 +245,27 @@ describe('approval detail: reviewer and deadline box', () => {
         expect(w.get('[data-testid="assignment-fallback"]').text()).toBe('Đã chuyển cho người có quyền duyệt')
     })
 
+    it('names who receives a copy, read only, also when nobody is assigned', () => {
+        const copied = [{ uuid: 'u-7', name: 'Phạm Dung' }, { uuid: 'u-8', name: 'Hồ Em' }]
+        const both = mountDetail(approval({ assignment: assignment(), cc: copied }))
+        expect(both.get('[data-testid="assignment-cc"]').text()).toContain('Phạm Dung, Hồ Em')
+        expect(both.get('[data-testid="assignment-cc"]').text()).toContain('text.agentic.sla.copied_note')
+        expect(both.get('[data-testid="approval-assignment"]').text()).not.toMatch(/u-7|u-8/)
+        expect(both.get('[data-testid="approval-assignment"]').findAll('input, select, button')).toHaveLength(0)
+
+        const onlyCopied = mountDetail(approval({ cc: copied }))
+        expect(onlyCopied.get('[data-testid="assignment-cc"]').text()).toContain('Phạm Dung, Hồ Em')
+        expect(onlyCopied.find('[data-testid="assignment-assignees"]').exists()).toBe(false)
+
+        expect(mountDetail(approval({ assignment: assignment(), cc: [] })).find('[data-testid="assignment-cc"]').exists()).toBe(false)
+    })
+
+    it('names the record the workflow run was started on', () => {
+        const w = mountDetail(approval({ record: { resource: 'content/contents', label: 'Bảng giá tháng 5', uuid: null } }))
+        expect(w.get('[data-testid="approval-record"]').text()).toContain('Bảng giá tháng 5')
+        expect(mountDetail(approval()).find('[data-testid="approval-record"]').exists()).toBe(false)
+    })
+
     it('renders an approval without assignment as before', () => {
         const w = mountDetail(approval())
         expect(w.find('[data-testid="approval-assignment"]').exists()).toBe(false)

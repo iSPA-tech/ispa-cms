@@ -131,6 +131,39 @@ Apache (in the site config, or in `public/.htaccess` with `mod_headers` enabled)
 In the Apache example the rule matches every file named `config.js`; to limit it to the admin, put it in a
 `<Directory "/path/to/my-site/public/iPanel">` block.
 
+## Security headers
+
+Every page, API answer and admin link that PHP serves carries `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off camera, microphone, location,
+payment and USB, `X-Frame-Options: SAMEORIGIN` and a `Content-Security-Policy-Report-Only` (browsers only log what the
+policy would block; nothing is blocked). A header your proxy or web server already sets is kept as it is. Pages made to
+be shown inside other sites (the embeddable widgets, Widget previews) keep their own framing rule.
+
+Settings in `.env` (see `config/security-headers.php`):
+
+- `SECURITY_HEADERS_ENABLED=false` turns all of them off.
+- An empty value leaves one header out, e.g. `SECURITY_HEADERS_X_FRAME_OPTIONS=` or `SECURITY_HEADERS_CSP=`.
+- `SECURITY_HEADERS_FRAME_EXEMPT_PATHS=partner/embed/*,other/*` lets other sites frame those paths.
+- `SECURITY_HEADERS_CSP_ENFORCE=true` makes the policy block instead of log. Check the browser console on your pages
+  first: a theme that loads scripts, fonts or frames from other hosts needs them added to `SECURITY_HEADERS_CSP`.
+- `SECURITY_HEADERS_CSP_REPORT_URI=` sends violation reports to an address you choose.
+
+The admin start page `/iPanel/` is a plain file that the web server sends without PHP. On Apache the admin build
+brings `public/iPanel/.htaccess`, which adds the same headers (needs `mod_headers`). On nginx add them yourself:
+
+```nginx
+location ^~ /iPanel/ {
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    try_files $uri $uri/ /index.php?$query_string;
+}
+```
+
+nginx does not inherit `add_header` lines into a `location` that has its own, so if you use the `config.js` block
+above, repeat these lines in it.
+
 ## Making your own changes
 
 `projects/Default` and the core modules in `cms/` belong to the core and are replaced when the core is updated. Do

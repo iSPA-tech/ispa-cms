@@ -11,7 +11,9 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Support\TokenGate;
 use Closure;
+use Cms\Core\Services\Security\AdminIpGate;
 use Cms\Core\Services\Security\TokenAudience;
+use Cms\Core\Services\Workflow\PreAction\PreActionGate;
 use Illuminate\Http\Request;
 use App\Constants\UserType;
 
@@ -21,6 +23,14 @@ use App\Constants\UserType;
  * `api.admin:admin,service` on the v3 admin routes), owner active, not idle, not expired; refused in `enforce`, counted in
  * `log`, ignored in `off`. A browser session (no bearer token, as the crawler web pages use) still passes on the account
  * type alone. An expired token is refused in every mode (resolver fix).
+ *
+ * A staff request that passed all of that is then held to the admin address list when a Webmaster turned it on
+ * ({@see AdminIpGate}, off by default): 403 `ADMIN_IP_NOT_ALLOWED` from an address that is not on the list. Tokens of
+ * the `service` audience are the credentials of site back ends, not staff sign-ins, and are not held to that list.
+ *
+ * Last, a request that may write arms the workflow checks that run before a record is saved or deleted
+ * ({@see PreActionGate}) for the length of the request: they apply to what this staff member saves here, never to
+ * service tokens, jobs, commands or the public site.
  */
 class ApiAdminVerifyMiddleware
 {
@@ -65,6 +75,18 @@ class ApiAdminVerifyMiddleware
                 ->errorCode(TokenGate::errorCode($decision['reason']));
         }
 
-        return $next($request);
+        if ($tokenAudience !== TokenAudience::SERVICE && ($refusal = app(AdminIpGate::class)->refusal($request)) !== null) {
+            return $refusal;
+        }
+
+        // Checks that run before a record is saved or deleted apply to this staff member's writes only: armed here,
+        // after every refusal above, and disarmed when the request ends (PreActionGate; nothing happens while no such
+        // workflow is published).
+        PreActionGate::enter($request, $user, is_string($tokenAudience) ? $tokenAudience : null);
+        try {
+            return $next($request);
+        } finally {
+            PreActionGate::leave();
+        }
     }
 }

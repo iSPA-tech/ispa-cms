@@ -105,6 +105,15 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
         ->middleware('throttle.route:120,1,workflow-webhook:')
         ->name('workflow.webhook');
 
+    // Model Context Protocol server (read-only tools over the registered resources). Registered only when
+    // core.mcp.enabled is on. Not `auth:sanctum`: `mcp.token` accepts tokens of the `mcp` audience only and applies
+    // the admin address list and the per-token rate limit itself.
+    if (config('core.mcp.enabled')) {
+        Route::post('mcp', \Cms\Core\Http\Controllers\V2\Mcp\McpController::class)
+            ->middleware('mcp.token')
+            ->name('mcp');
+    }
+
     // Admin APIs routes
     Route::prefix('admin')->group(static function () use ($moduleIsEnabled) {
         Route::get('qr', [AdminController::class, 'QrGenerate'])
@@ -133,6 +142,13 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
             Route::get('resources/{module}/{resource}/schema', [ResourceSchemaController::class, 'show'])
                 ->where(['module' => '[a-z0-9-]+', 'resource' => '[a-z0-9-]+'])
                 ->name('resources.schema');
+
+            // Generated OpenAPI document (cms:openapi), Webmaster only; registered only when core.openapi.endpoint_enabled
+            if (config('core.openapi.endpoint_enabled')) {
+                Route::get('openapi.json', \Cms\Core\Http\Controllers\V2\Admin\OpenApiSpecController::class)
+                    ->middleware('admin.webmaster')
+                    ->name('admin.openapi');
+            }
 
             // Starter packs, read only: starter_pack.view or starter_pack.apply (Webmaster only,)
             Route::prefix('starter-packs')->where(['key' => '[a-z0-9-]+'])->name('starter-packs.')->group(function () {
@@ -290,6 +306,27 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                     Route::delete('{key}', 'clear')->where('key', '[A-Za-z0-9_.\-]+')->name('clear');
                 });
 
+            // Sign-in security settings (staff password rule, sign-in pause, admin address list): Webmaster only.
+            Route::controller(\Cms\Core\Http\Controllers\V2\Admin\SecuritySignInSettingsController::class)
+                ->prefix('security/sign-in-settings')
+                ->middleware(['admin.webmaster', 'throttle.route:30,1,sign-in-settings:'])
+                ->name('admin.security.sign-in-settings.')
+                ->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::put('/', 'update')->name('update');
+                });
+
+            // Log viewer (Settings > System logs): file list and a masked, bounded tail of one of the application's
+            // own log files. Webmaster only, read-only.
+            Route::controller(\Cms\Core\Http\Controllers\V2\Admin\LogViewerController::class)
+                ->prefix('system/logs')
+                ->middleware(['admin.webmaster', 'throttle.route:60,1,log-viewer:'])
+                ->name('admin.system.logs.')
+                ->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('entries', 'show')->name('show');
+                });
+
             // API token settings: Webmaster only.
             Route::controller(\Cms\Core\Http\Controllers\V2\Admin\SecurityTokenSettingsController::class)
                 ->prefix('security/token-settings')
@@ -343,6 +380,20 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                         ->middleware(['throttle.route:5,1,tokens-revoke-bulk:', 'security.stepup:revoke_tokens,consume'])->name('revoke-audience');
                     Route::post('revoke-all', 'revokeAll')
                         ->middleware(['throttle.route:5,1,tokens-revoke-bulk:', 'security.stepup:revoke_tokens,consume'])->name('revoke-all');
+                });
+
+            // MCP server tokens: Webmaster only. A token is listed, created (shown once, needs a step-up grant) here and
+            // ended with the token revoke above. Listed even while the server is off, so the screen can say how to
+            // switch it on; creating is refused then.
+            Route::controller(\Cms\Core\Http\Controllers\V2\Admin\McpTokenController::class)
+                ->prefix('security/mcp-tokens')
+                ->middleware('admin.webmaster')
+                ->name('admin.security.mcp-tokens.')
+                ->group(function () {
+                    Route::get('/', 'index')->middleware('throttle.route:60,1,mcp-tokens:')->name('index');
+                    Route::get('staff', 'staff')->middleware('throttle.route:60,1,mcp-tokens-staff:')->name('staff');
+                    Route::post('/', 'store')
+                        ->middleware(['throttle.route:10,1,mcp-tokens-create:', 'security.stepup:revoke_tokens'])->name('store');
                 });
 
             Route::controller(AccountController::class)
@@ -421,6 +472,10 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                 ->whereUuid('project')
                 ->group(function () {
                     Route::post('run', 'run')->middleware('throttle.route:20,1,workflow-run:');
+                    // Run on one record of an admin resource (the action resource screens offer, RecordWorkflows).
+                    Route::post('records/{module}/{resource}/{uuid}/run', 'runOnRecord')
+                        ->middleware('throttle.route:20,1,workflow-run:')
+                        ->name('workflow.projects.run-on-record');
                     Route::put('schedule', 'schedule');
                     Route::get('instances', 'instances');
                 });
@@ -497,14 +552,18 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
 
             Route::controller(AiRuntimeController::class)
                 ->prefix('ai-runtime')->group(function () {
-                    Route::get('/', 'index');
+                    // Model picker of the workflow editor: the controller checks `workflow_project.viewAny`.
                     Route::get('selectable-models', 'selectableModels');
-                    Route::put('providers', 'updateProviders');
-                    Route::put('tasks', 'updateTasks');
-                    Route::put('budget', 'updateBudget');
-                    Route::get('usage', 'usage');
-                    Route::get('calls', 'calls');
-                    Route::post('test', 'testConnection');
+                    // Providers and their keys, task models, budget, spend and the call log: Webmaster only.
+                    Route::middleware('admin.webmaster')->group(function () {
+                        Route::get('/', 'index');
+                        Route::put('providers', 'updateProviders');
+                        Route::put('tasks', 'updateTasks');
+                        Route::put('budget', 'updateBudget');
+                        Route::get('usage', 'usage');
+                        Route::get('calls', 'calls');
+                        Route::post('test', 'testConnection');
+                    });
                 });
             //  Admin category
             Route::prefix('category')->controller(CategoryController::class)->group(function () {
@@ -561,6 +620,15 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                 Route::get('catalog', 'catalog');
             });
             // Permission picker of the workflow step form (workflow editors).
+            // Resources a manual trigger may be offered on (trigger editor picker).
+            Route::get('workflows/record-resources', [\Cms\Core\Http\Controllers\Workflow\WorkflowRecordResourceController::class, 'index']);
+            // Runs that have not ended on the records a resource screen shows (waiting state of the workflow action).
+            Route::get('workflows/record-runs', [\Cms\Core\Http\Controllers\Workflow\WorkflowRecordResourceController::class, 'runs']);
+            // Screens whose records a check before an action may guard (pre-action trigger editor picker).
+            Route::get('workflows/pre-action-resources', [\Cms\Core\Http\Controllers\Workflow\WorkflowPreActionResourceController::class, 'index']);
+            // What a check before an action did lately: refused actions and checks that could not run (manage screen).
+            Route::get('workflows/{project}/pre-action-log', [\Cms\Core\Http\Controllers\Workflow\WorkflowPreActionResourceController::class, 'log'])
+                ->whereUuid('project');
             Route::get('workflows/permission-options', [\Cms\Core\Http\Controllers\Workflow\WorkflowPermissionOptionsController::class, 'index']);
             // Ready-made choices of the workflow step form (JEV criteria, score rubrics, classify labels).
             Route::get('workflows/presets', [\Cms\Core\Http\Controllers\Workflow\WorkflowPresetController::class, 'index']);
@@ -859,6 +927,7 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                         Route::delete('modules/runtime/{name}', 'uninstall')
                             ->where('name', '[A-Z][A-Za-z0-9]{1,63}')
                             ->middleware('throttle.route:10,10');
+                        Route::get('modules/admin-rebuild', 'adminRebuildState');
                         Route::post('modules/admin-rebuild', 'adminRebuild')->middleware('throttle.route:1,10');
                     });
 
@@ -878,7 +947,9 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
             Route::get('import-definitions/{module}/{entity}', [ImportDefinitionController::class, 'show']);
         });
         // routes/core/auth.php
+        // The admin address list (Settings > Sign-in security, off by default) also covers the routes before sign-in.
         Route::controller(AuthController::class)
+            ->middleware(\Cms\Core\Http\Middleware\EnforceAdminIpAllowList::class)
             ->prefix('auth')->group(function () {
                 Route::post('sign-in', 'signIn')->middleware('throttle.route:10,1');
                 Route::post('passkey/options', 'passkeyOptions')->middleware('throttle.route:10,1');

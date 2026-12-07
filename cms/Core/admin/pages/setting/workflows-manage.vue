@@ -28,7 +28,8 @@
             @update:show-infrastructure="(value) => (filters.showInfrastructure = value)"
         />
 
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+        <!-- grid-cols-1: on a phone the one column keeps the screen width instead of growing to its widest child. -->
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
             <WorkflowList
                 :activation-state="activationState"
                 :can-delete="canDeleteWorkflow"
@@ -67,8 +68,9 @@
                     @open-builder="openBuilder"
                     @resumed="refreshGuardState"
                 />
+                <WorkflowCheckPanel v-if="selectedWorkflow && isCheckWorkflow(selectedWorkflow)" :workflow="selectedWorkflow" />
                 <WorkflowRunPanel
-                    v-if="selectedWorkflow"
+                    v-else-if="selectedWorkflow"
                     :can-run="selectedAbilities.canRun"
                     :can-update="canUpdateWorkflow"
                     :is-active="Boolean(activationState[selectedWorkflow.id])"
@@ -134,6 +136,8 @@ import WorkflowBuilderModal from './workflows-manage/components/workflow-builder
 import WorkflowDetailCard from './workflows-manage/components/workflow-detail-card.vue'
 import WorkflowFormModal from './workflows-manage/components/workflow-form-modal.vue'
 import WorkflowRunPanel from './workflows-manage/components/workflow-run-panel.vue'
+import WorkflowCheckPanel from './workflows-manage/components/workflow-check-panel.vue'
+import { isCheckWorkflow } from './workflows-manage/workflow-run-api'
 import WorkflowList from './workflows-manage/components/workflow-list.vue'
 import WorkflowsToolbar from './workflows-manage/components/workflows-toolbar.vue'
 import WorkflowGlobalPause from './workflows-manage/components/workflow-global-pause.vue'

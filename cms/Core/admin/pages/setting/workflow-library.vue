@@ -505,7 +505,12 @@ const install = async () => {
     try {
         const result = await installTemplate(detail.value.key, { asCopy: action.value === 'install_copy' })
         // Stays busy on success: the setup screen opens next (after an update it shows any new question).
-        await router.push({ name: 'workflows-setup', params: { project: result.slug || result.project_id } })
+        // After an update in place the setup screen says whether the workflow kept running or was turned off.
+        const state = result.updated_in_place ? result.activation?.state : null
+        const target = { name: 'workflows-setup', params: { project: result.slug || result.project_id } }
+        if (state === 'running') target.query = { updated: state }
+        if (state === 'switched_off') target.query = { updated: state, reason: result.activation.missing?.length ? 'setup' : 'person' }
+        await router.push(target)
     } catch (error) {
         installError.value = known(libraryError(error), INSTALL_KINDS)
         installing.value = false

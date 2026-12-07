@@ -135,6 +135,10 @@ class ApprovalRunner implements StepRunner
             'revision_options' => $this->revisionOptions($config),
             'reject_reasons' => ReviewMeta::rejectReasons($config['reject_reasons'] ?? []),
         ] + $rounds;
+        $batch = $this->loopPosition($context);
+        if ($batch !== null) {
+            $meta['batch'] = $batch;
+        }
         if ($stored !== null) {
             $meta['jev'] = $stored['jev'];
             if ($stored['held_reason'] !== null) {
@@ -214,6 +218,7 @@ class ApprovalRunner implements StepRunner
             ['approval_id' => (int) $approval->id, 'title' => mb_substr($title, 0, 200)],
             ($config['notify'] ?? true) !== false,
             true,
+            ApprovalAssignment::ccUuids($config['cc'] ?? null),
         );
         $this->gate->scheduleExpiry($approval, $expiresAt);
 
@@ -248,6 +253,8 @@ class ApprovalRunner implements StepRunner
         }
 
         $context->setVarPath($path, $this->decisionVars($approval, $output));
+        // People on CC hear about the decision here, where the node routes it (once per approval).
+        $this->assignment->informCcDecided($approval, $output);
 
         return StepRunResult::success(['approval_id' => (int) $approval->id, 'decision' => $output])->withOutput($output);
     }
@@ -416,6 +423,28 @@ class ApprovalRunner implements StepRunner
         }
 
         return ReviewMeta::revisionOptions($options);
+    }
+
+    /**
+     * Where this item stands when a `loop_each` sends items to review one at a time (exactly one loop in progress):
+     * {position, total}, so the inbox can say "item 1 of 3 of this run" and the next item reads as expected, not
+     * hidden. Null outside a loop, for a one-item loop, or with nested loops in progress.
+     *
+     * @return array{position: int, total: int}|null
+     */
+    protected function loopPosition(WorkflowContext $context): ?array
+    {
+        $open = [];
+        foreach ($context->getSteps() as $state) {
+            $meta = $state->getMeta();
+            $index = (int) ($meta['loop_index'] ?? 0);
+            $total = (int) ($meta['loop_total'] ?? 0);
+            if ($total > 1 && $index >= 1 && $index <= $total) {
+                $open[] = ['position' => $index, 'total' => $total];
+            }
+        }
+
+        return count($open) === 1 ? $open[0] : null;
     }
 
     /**

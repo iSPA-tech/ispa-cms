@@ -25,6 +25,21 @@ return [
     // Server-side switch: true pauses every workflow whatever the Webmaster's setting says (incident response).
     'paused_all' => (bool) env('WORKFLOW_PAUSED_ALL', false),
 
+    /*
+     * Checks before an action (`trigger_pre_action`, PreActionGate / PreActionChecker).
+     */
+    'pre_action' => [
+        // Server-side switch: true turns every check off at once (no rule is evaluated, every action goes through).
+        // The same from the shell without a deploy: `php artisan cms:workflow-pre-action off`.
+        'off' => (bool) env('WORKFLOW_PRE_ACTION_OFF', false),
+        // Budget of one rule for one record. A rule over budget counts as "could not run" (the action goes through
+        // unless the trigger is set to refuse in that case).
+        'max_steps' => (int) env('WORKFLOW_PRE_ACTION_MAX_STEPS', 50),
+        'max_milliseconds' => (int) env('WORKFLOW_PRE_ACTION_MAX_MS', 500),
+        // The Webmasters are told about a rule that could not run at most once per workflow in this many minutes.
+        'notify_minutes' => (int) env('WORKFLOW_PRE_ACTION_NOTIFY_MINUTES', 60),
+    ],
+
     // Seconds between checks of a run held by the global pause (it goes back to `waiting` and is queued again).
     'paused_recheck_seconds' => (int) env('WORKFLOW_PAUSED_RECHECK_SECONDS', 60),
 ];

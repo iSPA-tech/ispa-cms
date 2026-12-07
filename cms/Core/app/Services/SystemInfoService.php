@@ -15,6 +15,7 @@ use Throwable;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Nwidart\Modules\Facades\Module;
 use Illuminate\Database\ConnectionInterface;
 use Nwidart\Modules\Laravel\Module as LaravelModule;
@@ -504,8 +505,26 @@ class SystemInfoService
             'htaccess_exists' => file_exists($htaccessPath) ? 'Yes' : 'No',
             'htaccess_writable' => is_writable($htaccessPath) ? 'Yes' : 'No',
             'htaccess_location' => $htaccessPath,
-            'robots_txt_exists' => file_exists(public_path('robots.txt')) ? 'Yes' : 'No',
+            'robots_txt_exists' => $this->robotsTxtServed() ? 'Yes' : 'No',
         ];
+    }
+
+    /**
+     * robots.txt is answered: a static file in public/, or (since the Core sitemap) a `robots.txt` route that builds it.
+     */
+    private function robotsTxtServed(): bool
+    {
+        if (file_exists(public_path('robots.txt'))) {
+            return true;
+        }
+
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if ($route->uri() === 'robots.txt' && in_array('GET', $route->methods(), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

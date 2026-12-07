@@ -40,6 +40,20 @@ export const getWorkflowRuns = async (projectUuid, { page = 1, perPage = 10 } = 
 }
 
 /**
+ * What a check before an action did lately (refused actions, checks that could not run), newest first. A check starts
+ * no run, so this list stands in for the recent runs of such a workflow.
+ */
+export const getPreActionLog = async (projectUuid) => {
+    const res = await ajax.get(`workflows/${projectUuid}/pre-action-log`, quiet)
+    const rows = res.data?.data?.data
+    return Array.isArray(rows) ? rows : []
+}
+
+/** Whether a workflow of the list is a check before an action (its start step is `trigger_pre_action`). */
+export const isCheckWorkflow = (workflow) =>
+    Array.isArray(workflow?.nodes) && workflow.nodes.some((node) => node?.data?.step_type === 'trigger_pre_action')
+
+/**
  * The approvals waiting for a person, keyed by the run they belong to: `{ [runId]: approvalId }`. A run that waits at an
  * approval or question step is found through the approval's workflow link. Empty for people who may not see approvals.
  */

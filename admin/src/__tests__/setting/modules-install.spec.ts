@@ -1058,3 +1058,40 @@ describe('backup choice and requirements', () => {
         expect(wrapper.find('[data-testid=upload-backup-off]').exists()).toBe(true)
     })
 })
+
+describe('"Bản cập nhật" band', () => {
+    const planCalls = () => ajaxMock.get.mock.calls.filter(([url]) => url === 'utilities/updates/batch/plan').length
+
+    it('reads the plan again when the page reload button is pressed', async () => {
+        const wrapper = await mountPage()
+        const before = planCalls()
+        expect(before).toBeGreaterThan(0)
+
+        await wrapper.find('[data-testid=modules-reload]').trigger('click')
+        await flushPromises()
+
+        expect(planCalls()).toBe(before + 1)
+    })
+
+    it('reads the plan again once a single module install finishes', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        try {
+            let status = 'running'
+            ajaxMock.get.mockImplementation((url: string) => {
+                if (url === 'utilities/modules/catalog') return Promise.resolve({ data: { data: catalogBody } })
+                if (url === 'utilities/modules/installs') return Promise.resolve({ data: { data: [{ id: 1, module: 'Webmail', status }] } })
+                return Promise.reject(new Error('unexpected ' + url))
+            })
+            await mountPage()
+            const before = planCalls()
+
+            status = 'succeeded'
+            await vi.advanceTimersByTimeAsync(5000)
+            await flushPromises()
+
+            expect(planCalls()).toBe(before + 1)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+})

@@ -18,6 +18,7 @@ return [
         'failed' => 'Login failed, the account or password you provided is not correct. Please try again.',
         'failed-remaining' => 'You logged in wrong :n times. Wrong more than 5 times the account will be temporarily locked.',
         'invalid_code' => 'The verification code does not exist or the verification code is incorrect. Please try again or contact the administrator for assistance.',
+        'ip-not-allowed' => 'Your network address (:ip) is not allowed to open the admin. Give this address to the Webmaster to have it added to the list.',
         'level_not_meet' => 'Cannot set Admin Level to a value lower than your level. Your level is :level.',
         'login-limited' => 'You\'ve logged in incorrectly too many times. Please try again later after :time.',
     ],

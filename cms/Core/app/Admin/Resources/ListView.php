@@ -42,6 +42,12 @@ final class ListView
     /** @var array{route: string, label: string}|null */
     private ?array $breadcrumbParent = null;
 
+    /** @var array{group: string, move?: string, param?: string}|null */
+    private ?array $kanban = null;
+
+    /** @var array{date: string, end?: string, from?: string, to?: string}|null */
+    private ?array $calendar = null;
+
     /** Start a new list view. */
     public static function make(): static
     {
@@ -180,6 +186,101 @@ final class ListView
         }
 
         return $this;
+    }
+
+    /**
+     * Offer a board view next to the table: one column per option of `$groupField`, which must be an enum or status
+     * field that is also a list filter (each column loads its own records through that filter).
+     *
+     * With `$moveAction` (a declared action that is not bulk) a card can be moved to another column: the action runs
+     * on that record with its fixed payload plus `{<$valueParam>: <column value>}`. The endpoint stays the only judge
+     * of whether the move is allowed.
+     *
+     * `$moveTargets` names the columns a person may move a card into, for a field that also holds values the system
+     * sets itself (a status a background job writes): the board offers only these as a destination and says on the
+     * other columns that the system sets them. Cards already in such a column stay visible and can be moved out.
+     * Null (the default) lets a card go to every column. This only shapes what the screen offers.
+     *
+     * @param  string  $groupField  enum or status field the columns come from
+     * @param  string|null  $moveAction  name of the action that changes the group value, or null for a read-only board
+     * @param  string|null  $valueParam  payload key that carries the new value; defaults to the group field name
+     * @param  list<string>|null  $moveTargets  values of the group field a person may move a card into; null = all
+     *
+     * @throws \InvalidArgumentException when a name is empty, or targets are given without a move action or as an empty list
+     */
+    public function kanban(string $groupField, ?string $moveAction = null, ?string $valueParam = null, ?array $moveTargets = null): static
+    {
+        if ($groupField === '' || $moveAction === '' || $valueParam === '') {
+            throw new \InvalidArgumentException('The board view needs a group field; the move action and value parameter must be null or non-empty.');
+        }
+        if ($moveTargets !== null && ($moveAction === null || $moveTargets === [])) {
+            throw new \InvalidArgumentException('The board view takes move targets only with a move action, and at least one.');
+        }
+        $this->kanban = ['group' => $groupField];
+        if ($moveAction !== null) {
+            $this->kanban['move'] = $moveAction;
+            $this->kanban['param'] = $valueParam ?? $groupField;
+            if ($moveTargets !== null) {
+                $this->kanban['targets'] = array_values(array_unique(array_map('strval', $moveTargets)));
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Offer a calendar view next to the table: each record sits on the day of `$dateField` (through `$endField` when
+     * it is a period).
+     *
+     * When the list endpoint can filter by a date range, name its two query parameters: the calendar then asks for the
+     * records of the month on screen (`YYYY-MM-DD` values). Without them it shows the first records of the list and
+     * says so.
+     *
+     * @param  string  $dateField  date or datetime field a record is placed on
+     * @param  string|null  $endField  date or datetime field that ends the period, if any
+     * @param  string|null  $fromParam  query parameter for the first day on screen
+     * @param  string|null  $toParam  query parameter for the last day on screen
+     *
+     * @throws \InvalidArgumentException when a name is empty or only one range parameter is given
+     */
+    public function calendar(string $dateField, ?string $endField = null, ?string $fromParam = null, ?string $toParam = null): static
+    {
+        if ($dateField === '' || $endField === '' || $fromParam === '' || $toParam === '') {
+            throw new \InvalidArgumentException('The calendar view needs a date field; the other names must be null or non-empty.');
+        }
+        if (($fromParam === null) !== ($toParam === null)) {
+            throw new \InvalidArgumentException('The calendar view needs both range parameters or neither.');
+        }
+        $this->calendar = ['date' => $dateField];
+        if ($endField !== null) {
+            $this->calendar['end'] = $endField;
+        }
+        if ($fromParam !== null) {
+            $this->calendar['from'] = $fromParam;
+            $this->calendar['to'] = $toParam;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Board view definition, if declared.
+     *
+     * @return array{group: string, move?: string, param?: string}|null
+     */
+    public function getKanban(): ?array
+    {
+        return $this->kanban;
+    }
+
+    /**
+     * Calendar view definition, if declared.
+     *
+     * @return array{date: string, end?: string, from?: string, to?: string}|null
+     */
+    public function getCalendar(): ?array
+    {
+        return $this->calendar;
     }
 
     /**

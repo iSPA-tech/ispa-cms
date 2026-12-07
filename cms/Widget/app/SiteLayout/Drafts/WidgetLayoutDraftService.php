@@ -13,6 +13,7 @@ use Cms\Widget\Models\WidgetLayoutVersion;
 use Cms\Widget\Models\WidgetPlacement;
 use Cms\Widget\SiteLayout\Registry\WidgetRegistryContractSnapshot;
 use Cms\Widget\SiteLayout\Resolution\WidgetPlacementResolver;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotDeclaration;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotRegistry;
 use Cms\Widget\SiteLayout\Slots\WidgetTemplateContextRegistry;
@@ -39,7 +40,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  *    403, absent -> 404) in the authorized project, every pinned
  *    (widget_instance_uuid, widget_instance_version) pair resolves to a
  *    real Instance Version in the authorized project, and every `rules` is
- *    exactly `{}` (architecture.md: "MVP rejects rules != {} with 422").
+ *    `{}` or `{locales: [...]}` of site languages ({@see WidgetPlacementRules};
+ *    anything else is a 422).
  * 3. Reject a cardinality conflict: more than one row sharing a `single`/
  *    `replace` Slot's exact scope identity (architecture.md "Effective
  *    resolution": "allow at most one active Placement per exact scope
@@ -292,10 +294,10 @@ final class WidgetLayoutDraftService
                 $targetId = null;
             }
 
-            $rules = $placement['rules'] ?? [];
-            if (!is_array($rules) || $rules !== []) {
+            $rules = WidgetPlacementRules::normalize($placement['rules'] ?? []);
+            if ($rules === null) {
                 return WidgetLayoutDraftValidationOutcome::failed(
-                    WidgetLayoutDraftSaveResult::validationFailed("Slot '{$slotKey}': rules must be an empty object in MVP.")
+                    WidgetLayoutDraftSaveResult::validationFailed("Slot '{$slotKey}': rules may only list site languages (locales).")
                 );
             }
 
@@ -321,7 +323,7 @@ final class WidgetLayoutDraftService
                 'provider_refs' => is_array($instanceVersion->provider_refs) ? $instanceVersion->provider_refs : [],
                 'position' => (int) $placement['position'],
                 'enabled' => (bool) $placement['enabled'],
-                'rules' => [],
+                'rules' => $rules,
                 'cardinality' => $declaration->cardinality,
             ];
         }
@@ -358,7 +360,8 @@ final class WidgetLayoutDraftService
     {
         $groups = [];
         foreach ($rows as $row) {
-            $key = $row['slot_key'] . '|' . $row['scope_identity'];
+            // Blocks limited to different languages never show together, so they do not compete.
+            $key = $row['slot_key'] . '|' . $row['scope_identity'] . '|' . WidgetPlacementRules::groupKey($row['rules'] ?? []);
             $groups[$key][] = $row;
         }
 

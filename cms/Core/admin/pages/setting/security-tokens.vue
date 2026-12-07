@@ -43,6 +43,9 @@
                         </section>
                     </div>
                 </a-tab-pane>
+                <a-tab-pane key="mcp" :tab="t('text.security_tokens.tab.mcp')">
+                    <mcp-token-section v-if="activeTab === 'mcp'" />
+                </a-tab-pane>
             </template>
         </a-tabs>
     </div>
@@ -50,8 +53,8 @@
 
 <script setup>
 /**
- * "Sessions and tokens" (Settings > System). Four tabs: My devices (every operator: the API tokens of their own account),
- * All tokens, Lifetime settings and Cleanup (Webmaster only). Browser sessions are not listed, only API tokens; the page
+ * "Sessions and tokens" (Settings > System). Five tabs: My devices (every operator: the API tokens of their own account),
+ * All tokens, Lifetime settings, Cleanup and AI agents (MCP) (Webmaster only). Browser sessions are not listed, only API tokens; the page
  * says so. The step-up grant held in memory is dropped when the page closes.
  */
 import { computed, defineComponent, onBeforeUnmount, ref } from 'vue'
@@ -59,6 +62,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { isWebmaster } from '@/hooks/useCan'
 import { AUDIENCES, dropGrant } from '@/libs/securityTokens'
+import McpTokenSection from '../../components/security/mcp-token-section.vue'
 import RevokeAllDialog from '../../components/security/revoke-all-dialog.vue'
 import TokenList from '../../components/security/token-list.vue'
 import TokenSettingsForm from '../../components/security/token-settings-form.vue'
@@ -70,7 +74,7 @@ const webmaster = computed(() => isWebmaster())
 const route = useRoute()
 /** Tab and filters asked for in the URL (the my-tasks warnings link here); Webmaster tabs only for a Webmaster. */
 const requestedTab = String(route?.query?.tab ?? '')
-const activeTab = ref(['all', 'lifetime', 'cleanup'].includes(requestedTab) && isWebmaster() ? requestedTab : 'mine')
+const activeTab = ref(['all', 'lifetime', 'cleanup', 'mcp'].includes(requestedTab) && isWebmaster() ? requestedTab : 'mine')
 const initialFilters = { never: route?.query?.never === '1', legacy: route?.query?.legacy === '1' }
 const doneNotice = ref('')
 

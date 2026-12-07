@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Cms\Core\Workflows\Nodes;
 
 use Cms\Core\Services\Ai\JsonSchemaShapeValidator;
+use Cms\Core\Services\Workflow\PreAction\PreActionChecker;
+use Cms\Core\Services\Workflow\PreAction\PreActionTargets;
+use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
 use Cms\Core\Services\Mail\ManagedEmailTemplates;
 use Cms\Core\Services\Workflow\Mail\TriggerSubjectResolver;
 use Cms\Core\Workflows\Runtime\Runners\Integration\EmailSendPolicy;
@@ -110,7 +113,74 @@ class NodeConfigValidator
             }
         }
 
-        return array_merge($problems, $this->emailProblems($steps), $this->taintProblems($steps, $edges));
+        return array_merge($problems, $this->emailProblems($steps), $this->preActionProblems($steps), $this->taintProblems($steps, $edges));
+    }
+
+    /**
+     * Rules of a check that runs before an action (a graph holding a `trigger_pre_action` step).
+     *
+     * Such a workflow is evaluated inside the staff member's own request, before the record is written, so it may only
+     * decide: every step other than the start node must be a decision, a switch, "set variable" or the end step
+     * `refuse_action` (`pre_action_step_not_allowed`, one problem per offending step). Its `resources` must be screens
+     * whose records may be guarded (`pre_action_resource_refused`: unknown screen, module off, a screen that names no
+     * record type, or a record type on the deny list such as accounts, roles, settings, workflows and logs). A
+     * `refuse_action` step in a workflow that does not start with `trigger_pre_action` refuses nothing
+     * (`refuse_needs_pre_action`).
+     *
+     * @param list<array{step_code: string, step_type: string, step_config: array<string, mixed>|null}> $steps
+     * @return list<array{step_code: string, code: string, message: string}>
+     */
+    protected function preActionProblems(array $steps): array
+    {
+        $types = array_map(static fn (array $step): string => (string) $step['step_type'], $steps);
+        $guarded = in_array(WorkflowTriggers::PRE_ACTION, $types, true);
+
+        $problems = [];
+        if (!$guarded) {
+            foreach ($steps as $step) {
+                if ((string) $step['step_type'] === PreActionChecker::REFUSE) {
+                    $code = (string) $step['step_code'];
+                    $problems[] = $this->problem($code, 'refuse_needs_pre_action',
+                        "{$code}: \"Refuse with a message\" only works in a workflow that starts with \"Before a record is saved or deleted\".");
+                }
+            }
+
+            return $problems;
+        }
+
+        $allowed = PreActionChecker::allowedStepTypes();
+        $targets = app(PreActionTargets::class);
+        foreach ($steps as $step) {
+            $code = (string) $step['step_code'];
+            $type = (string) $step['step_type'];
+
+            if (!in_array($type, $allowed, true)) {
+                $problems[] = $this->problem($code, 'pre_action_step_not_allowed',
+                    "{$code}: the step type {$type} cannot be used in a check that runs before a record is saved or deleted. "
+                    . 'The check runs inside the staff member\'s own action, so it may only decide: use decisions, a switch, "Set variable" and "Refuse with a message". '
+                    . 'Steps that send, write, call another service or wait belong in a workflow that starts after the record is saved.');
+                continue;
+            }
+            if ($type !== WorkflowTriggers::PRE_ACTION) {
+                continue;
+            }
+
+            $config = is_array($step['step_config'] ?? null) ? $step['step_config'] : [];
+            foreach (is_array($config['resources'] ?? null) ? $config['resources'] : [] as $resource) {
+                $refusal = is_string($resource) ? $targets->refusal($resource) : 'resource_unknown';
+                if ($refusal === null) {
+                    continue;
+                }
+                $name = is_string($resource) ? $resource : 'this screen';
+                $problems[] = $this->problem($code, 'pre_action_resource_refused', "{$code}: " . match ($refusal) {
+                    'model_denied' => "records of {$name} cannot be checked before they are saved: accounts, roles and permissions, settings, workflows, tokens and logs are never guarded, so a rule cannot lock the staff out.",
+                    'resource_without_model' => "the screen {$name} does not say which records it saves, so they cannot be checked before they are saved yet.",
+                    default => "the screen {$name} is not available on this site (its module may be off).",
+                });
+            }
+        }
+
+        return $problems;
     }
 
     /**

@@ -51,6 +51,8 @@
             :busy="batchOpen"
             @started="onBatchStarted"
         />
+        <!-- "Dựng lại admin": only when the last module install could not rebuild the admin -->
+        <admin-rebuild-card v-if="webmaster" ref="adminRebuildCard" class="mb-4" />
         <hub-connect-drawer
             v-if="webmaster"
             ref="hubDrawer"
@@ -885,6 +887,7 @@ import ThirdPartyConfirm from './modules/third-party-confirm.vue'
 import CoreUpdateCard from './modules/core-update-card.vue'
 import HubConnectDrawer from './modules/hub-connect-drawer.vue'
 import InstallSwitch from './modules/install-switch.vue'
+import AdminRebuildCard from './modules/admin-rebuild-card.vue'
 import UpdateBatchBand from '../../components/update-batch/update-batch-band.vue'
 import UpdateBatchPanel from '../../components/update-batch/update-batch-panel.vue'
 import { isOpen as batchIsOpen } from '../../update-batch-api'
@@ -1205,6 +1208,8 @@ const coreCard = ref(null)
 
 const batchPanel = ref(null)
 const batchBand = ref(null)
+/** The "Dựng lại admin" card: read again when an install ends or the page reloads its data. */
+const adminRebuildCard = ref(null)
 /** The open or last upgrade-all run the panel shows (null when none). */
 const batchState = ref(null)
 const batchOpen = computed(() => batchIsOpen(batchState.value))
@@ -1421,6 +1426,10 @@ const scheduleInstallPoll = () => {
         hadUnfinished = false
         refetch()
         if (catalog.loaded) loadCatalog()
+        // The finished install changed what "Bản cập nhật" counts.
+        batchBand.value?.load?.()
+        // The install may have failed to rebuild the admin.
+        adminRebuildCard.value?.load?.()
     }
 }
 
@@ -1462,6 +1471,9 @@ const reloadAll = () => {
     if (catalog.loaded || tab.value === 'available') loadCatalog()
     loadInstalls()
     loadIntegrity()
+    // "Bản cập nhật" reads its own plan; without this it kept counting a module that was already upgraded.
+    batchBand.value?.load?.()
+    adminRebuildCard.value?.load?.()
 }
 
 watch(

@@ -15,6 +15,8 @@ import LoopEachEditor from './LoopEachEditor.vue'
 import BreakLoopEditor from './BreakLoopEditor.vue'
 import AgentActionEditor from './AgentActionEditor.vue'
 import EmailSendEditor from './EmailSendEditor.vue'
+import PreActionTriggerEditor from './PreActionTriggerEditor.vue'
+import RefuseActionEditor from './RefuseActionEditor.vue'
 import SchemaFormEditor from './SchemaFormEditor.vue'
 
 /**
@@ -42,6 +44,9 @@ export const editorRegistry = {
     ai_action: AgentActionEditor,
     // Typed text or a managed e-mail template.
     email_send: EmailSendEditor,
+    // A check before a record is saved or deleted: its start node and the step that refuses the action.
+    trigger_pre_action: PreActionTriggerEditor,
+    refuse_action: RefuseActionEditor,
 }
 
 export const getEditorComponent = (stepType) => {
@@ -68,6 +73,8 @@ const editorsByName = {
     BreakLoopEditor,
     AgentActionEditor,
     EmailSendEditor,
+    PreActionTriggerEditor,
+    RefuseActionEditor,
     SchemaFormEditor,
 }
 

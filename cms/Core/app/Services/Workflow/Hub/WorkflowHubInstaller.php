@@ -14,7 +14,12 @@ use Cms\Core\Services\Workflow\Package\WorkflowPackageBindings;
 use Cms\Core\Services\Workflow\Package\WorkflowPackageException;
 use Cms\Core\Services\Workflow\Package\WorkflowPackageInspector;
 use Cms\Core\Services\Workflow\Package\WorkflowPackageInstaller;
+use Cms\Core\Services\Workflow\Exceptions\WorkflowPublishRefused;
+use Cms\Core\Services\Workflow\Guard\WorkflowChangeAlerter;
+use Cms\Core\Services\Workflow\Setup\WorkflowSetupService;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishPolicy;
+use Cms\Core\Services\Workflow\Versioning\WorkflowPublishService;
+use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Services\Workflow\Versioning\WorkflowVersionSnapshot;
 use Cms\Core\Workflows\Upgrade\StepConfigUpgrader;
 use Illuminate\Support\Facades\DB;
@@ -30,13 +35,28 @@ use Illuminate\Support\Facades\DB;
  *   ({@see WorkflowTemplateHash}). A copy gets a free slug (`<slug>-<version>`, then `-2`, …) and the version in its
  *   name; a first install whose slug is taken by an unrelated local workflow also gets a free slug;
  * - `update`: the newest install is not modified and this version is newer:
- *   its DRAFT is updated in place ({@see updateInPlace()}), keeping the setup answers; the published version keeps
- *   running until someone publishes through the normal publish (change control included);
+ *   its DRAFT is updated in place ({@see updateInPlace()}), keeping the setup answers. What happens next depends on
+ * whether the workflow was on ({@see settleActivation},): an off workflow stays off; an
+ *   on workflow whose new version needs nothing from the site goes live at once (no off and on); an on workflow whose
+ *   new version needs setup again is switched off and the result says what is missing, so it is never "on" without
+ *   running;
  * - `current`: refused with 409 {@see WorkflowHubException::UP_TO_DATE} rather than a duplicate.
  */
 class WorkflowHubInstaller
 {
     public const AUDIT_UPDATED = 'workflow.template_updated';
+
+    /** Audited when a workflow that was on is switched off because its updated version needs setup again. */
+    public const AUDIT_SWITCHED_OFF = 'workflow.template_update_switched_off';
+
+    /** `activation.state` of a result: the workflow was off and stays off (also every new install or copy). */
+    public const ACTIVATION_OFF = 'off';
+
+    /** `activation.state`: the workflow was on and its new version runs now. */
+    public const ACTIVATION_RUNNING = 'running';
+
+    /** `activation.state`: the workflow was on, its new version needs setup, so it was switched off. */
+    public const ACTIVATION_SWITCHED_OFF = 'switched_off';
 
     public function __construct(
         protected WorkflowHubCatalog $catalog,
@@ -45,11 +65,14 @@ class WorkflowHubInstaller
         protected WorkflowPackageInspector $inspector,
         protected WorkflowPackageBindings $bindings,
         protected WorkflowPublishPolicy $policy,
+        protected WorkflowSetupService $setup,
+        protected WorkflowPublishService $publisher,
+        protected WorkflowProjectRunService $runs,
     ) {
     }
 
     /**
-     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, setup_url: string}
+     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, activation: array{state: string, reasons: list<string>, missing: list<string>}, setup_url: string}
      *
      * @throws WorkflowHubException
      */
@@ -68,7 +91,7 @@ class WorkflowHubInstaller
             throw self::upToDate();
         }
         if ($plan['mode'] === WorkflowHubCatalog::PLAN_UPDATE) {
-            return $this->result($this->updateInPlace($plan['project'], $bundle, $user), $bundle, null, true);
+            return $this->updated($plan['project'], $bundle, $user);
         }
 
         $copyReason = $plan['reason'];
@@ -103,7 +126,7 @@ class WorkflowHubInstaller
      * meanwhile is refused with {@see WorkflowHubException::CHANGED}; an install already at this version with
      * {@see WorkflowHubException::UP_TO_DATE}.
      *
-     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, setup_url: string}
+     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, activation: array{state: string, reasons: list<string>, missing: list<string>}, setup_url: string}
      *
      * @throws WorkflowHubException
      */
@@ -125,7 +148,113 @@ class WorkflowHubInstaller
             throw new WorkflowHubException(WorkflowHubException::CHANGED, 'the installed workflow changed meanwhile; try again', 409);
         }
 
-        return $this->result($this->updateInPlace($plan['project'], $bundle, $user), $bundle, null, true);
+        return $this->updated($plan['project'], $bundle, $user);
+    }
+
+    /**
+     * The one rule every update path shares (library install, upgrade-all, console): update the draft in place, then
+     * settle whether the workflow runs.
+     *
+     * @return array<string, mixed> as {@see result()}
+     */
+    protected function updated(WorkflowProject $target, WorkflowBundle $bundle, User $user): array
+    {
+        $wasActive = (bool) $target->is_active;
+        $project = $this->updateInPlace($target, $bundle, $user);
+
+        return $this->result($project, $bundle, null, true, $this->settleActivation($project, $user, $wasActive));
+    }
+
+    /**
+     * After an update in place (outside its transaction, so alerts never run under the project lock):
+     * - the workflow was off: it stays off;
+     * - it was on and the new version needs nothing from the site (every required setup question answered, the
+     *   updater may publish, and an unattended start has someone its runs act for): the new draft goes live now
+     *   ({@see WorkflowPublishService::forTemplateUpdate()}), so the new version runs without an off and on;
+     * - otherwise it is switched off, audited ({@see self::AUDIT_SWITCHED_OFF}) and alerted, and the result names what
+     *   is missing (`reasons`, `missing` setup question keys) so the setup screen can say it.
+     *
+     * @return array{state: string, reasons: list<string>, missing: list<string>}
+     */
+    protected function settleActivation(WorkflowProject $project, User $user, bool $wasActive): array
+    {
+        if (!$wasActive) {
+            return ['state' => self::ACTIVATION_OFF, 'reasons' => [], 'missing' => []];
+        }
+
+        $project->refresh();
+        $missing = [];
+        foreach ($this->setup->describe($project)['questions'] as $question) {
+            if ($question['required'] && !$question['answered']) {
+                $missing[] = (string) $question['key'];
+            }
+        }
+        $reasons = $missing !== [] ? ['setup_incomplete'] : [];
+        if (!$user->can(WorkflowPublishService::PUBLISH_ABILITY, $project)) {
+            $reasons[] = 'cannot_publish';
+        }
+        if ($this->runsUnattended($project) && $project->scheduled_by_user_id === null) {
+            $reasons[] = 'no_runner';
+        }
+
+        if ($reasons === []) {
+            try {
+                $this->publisher->forTemplateUpdate()->publish($project, $user, 'Updated to template version ' . WorkflowBundle::versionLabel((int) ($project->source['version'] ?? 0)));
+
+                return ['state' => self::ACTIVATION_RUNNING, 'reasons' => [], 'missing' => []];
+            } catch (WorkflowPublishRefused) {
+                $reasons[] = 'publish_refused';
+            }
+        }
+
+        $project->refresh()->forceFill(['is_active' => false])->save();
+        WorkflowAudit::project(self::AUDIT_SWITCHED_OFF, $project, ['reasons' => $reasons, 'missing' => $missing], 'warning', (int) $user->getKey());
+        try {
+            app(WorkflowChangeAlerter::class)->notify('activation_changed', $project, ['active' => false, 'reason' => 'template_update_needs_setup'], $user);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return ['state' => self::ACTIVATION_SWITCHED_OFF, 'reasons' => $reasons, 'missing' => $missing];
+    }
+
+    /**
+     * Whether runs start with nobody clicking and act for `scheduled_by_user_id`: an event start, or a schedule (a
+     * workflow "run only by hand" needs nobody).
+     */
+    protected function runsUnattended(WorkflowProject $project): bool
+    {
+        return trim((string) $project->schedule_cron) !== '' || $this->setup->startsOnEvent(WorkflowVersionSnapshot::fromDraft($project));
+    }
+
+    /**
+     * Keep the schedule answer and give the unattended runs a user to act for, after the step writes of an update in
+     * place. Those writes made WorkflowScheduleOwnershipObserver clear the schedule and its user whenever the updater
+     * is not the scheduler (and always from a process with nobody signed in, such as upgrade-all): the workflow then
+     * stayed "on" while every run was refused (`scheduler_not_allowed`). The updater chose the new version, so it
+     * becomes the owner of the new content, as a setup answer does ({@see WorkflowSetupService::apply()}); when the
+     * updater may not act for runs, nobody does and {@see settleActivation()} switches a running workflow off.
+     *
+     * @param array{cron: string, timezone: ?string} $before the project schedule read before the step writes
+     */
+    protected function keepRunner(WorkflowProject $project, User $user, array $before): void
+    {
+        $runner = $this->runs->schedulerMayRun($user) ? (int) $user->getKey() : null;
+        $changes = [];
+        if ($before['cron'] !== '') {
+            $changes = $runner !== null
+                ? ['schedule_cron' => $before['cron'], 'schedule_timezone' => $before['timezone'], 'scheduled_by_user_id' => $runner]
+                : ['schedule_cron' => null, 'schedule_timezone' => null, 'scheduled_by_user_id' => null];
+        } elseif ($this->setup->startsOnEvent(WorkflowVersionSnapshot::fromDraft($project))) {
+            $changes = ['scheduled_by_user_id' => $runner];
+        }
+        if ($changes === []) {
+            return;
+        }
+
+        // A query update: no model events, so the schedule-ownership observer is not re-entered.
+        WorkflowProject::query()->whereKey($project->getKey())->update($changes);
+        $project->forceFill($changes)->syncOriginalAttributes(array_keys($changes));
     }
 
     /**
@@ -176,6 +305,7 @@ class WorkflowHubInstaller
             if ($bundle->version <= $fromVersion) {
                 throw self::upToDate();
             }
+            $schedule = ['cron' => trim((string) $project->schedule_cron), 'timezone' => $project->schedule_timezone];
 
             // Carry the setup answers of the old draft over to steps whose code and type stay.
             $old = WorkflowVersionSnapshot::fromDraft($project);
@@ -227,6 +357,7 @@ class WorkflowHubInstaller
                     'condition' => $connection['condition'],
                 ]);
             }
+            $this->keepRunner($project, $user, $schedule);
 
             $metadata = [];
             foreach (['description', 'trigger_event', 'target_entity_type'] as $field) {
@@ -297,9 +428,9 @@ class WorkflowHubInstaller
     }
 
     /**
-     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, setup_url: string}
+     * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, activation: array{state: string, reasons: list<string>, missing: list<string>}, setup_url: string}
      */
-    protected function result(WorkflowProject $project, WorkflowBundle $bundle, ?string $copyReason, bool $updated): array
+    protected function result(WorkflowProject $project, WorkflowBundle $bundle, ?string $copyReason, bool $updated, ?array $activation = null): array
     {
         return [
             'project_id' => (int) $project->getKey(),
@@ -312,6 +443,7 @@ class WorkflowHubInstaller
             'as_copy' => $copyReason !== null,
             'copy_reason' => $copyReason,
             'updated_in_place' => $updated,
+            'activation' => $activation ?? ['state' => self::ACTIVATION_OFF, 'reasons' => [], 'missing' => []],
             'setup_url' => WorkflowHubCatalog::setupUrl((string) $project->slug),
         ];
     }

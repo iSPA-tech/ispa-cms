@@ -14,6 +14,7 @@ use Cms\Core\Services\Ai\AiModelChoices;
 use Cms\Core\Services\Ai\AiRuntimeSettingsService;
 use Cms\Core\Services\Ai\AiStructuredExtractionService;
 use Cms\Core\Services\Ai\Usage\AiCallLog;
+use Cms\Core\Services\Ai\Usage\AiCostSpikeDetector;
 use Cms\Core\Services\Ai\Usage\AiUsageLedger;
 use Illuminate\Http\Request;
 
@@ -72,13 +73,16 @@ final class AiRuntimeController extends AdminController
     }
 
     /**
-     * LLM usage summary of one UTC month (`month` query, `Y-m`).
+     * LLM usage summary of one UTC month (`month` query, `Y-m`) or of the last days (`period` query, `7d` or `30d`),
+     * with the days the cost spike rule flags (`spike_days`).
      */
-    public function usage(Request $request, AiUsageLedger $ledger): AppResponse
+    public function usage(Request $request, AiUsageLedger $ledger, AiCostSpikeDetector $spikes): AppResponse
     {
         $month = $request->query('month');
+        $period = $request->query('period');
+        $summary = $ledger->summary(is_string($month) ? $month : null, is_string($period) ? $period : null);
 
-        return ires()->data($ledger->summary(is_string($month) ? $month : null));
+        return ires()->data($summary + ['spike_days' => $spikes->spikeDays($summary['from'], $summary['to'])]);
     }
 
     /**

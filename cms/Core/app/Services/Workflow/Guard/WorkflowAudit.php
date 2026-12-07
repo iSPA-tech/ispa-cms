@@ -46,6 +46,12 @@ final class WorkflowAudit
     public const VERSION_REJECTED = 'workflow.version_rejected';
     public const VERSION_CANCELLED = 'workflow.version_cancelled';
     public const VERSION_PROMOTED = 'workflow.version_promoted';
+    // Checks before an action (`trigger_pre_action`): a refused action (target = the workflow, user = the staff member
+    // whose action was refused; record key and operation only, never field values), a check that could not run, and
+    // the switch that turns every check off.
+    public const ACTION_REFUSED = 'workflow.action_refused';
+    public const ACTION_CHECK_FAILED = 'workflow.action_check_failed';
+    public const PRE_ACTION_SWITCH_CHANGED = 'workflow.pre_action_switch_changed';
 
     /**
      * @param array<string, mixed> $changed

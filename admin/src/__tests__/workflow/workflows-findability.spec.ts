@@ -11,6 +11,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 const ruleState = vi.hoisted(() => ({ allowed: (() => true) as (name: unknown) => boolean }))
 vi.mock('@/mixins', () => ({ rule: (name: unknown) => ruleState.allowed(name), perm: (name: string) => name }))
 vi.mock('@/ajax', () => ({ default: { get: vi.fn(() => Promise.reject(new Error('offline'))) } }))
+const webmasterState = vi.hoisted(() => ({ value: false }))
+vi.mock('@/hooks/useCan', async (original) => ({ ...((await original()) as object), isWebmaster: () => webmasterState.value }))
 
 import { coreAdminModule } from '../../../../cms/Core/admin/module'
 import { coreWorkflowsRouteConfig, coreSettingRouteContributions } from '../../../../cms/Core/admin/route-config'
@@ -36,6 +38,7 @@ const mountPage = (component: any) => mount(component, { global: { mocks: { $t: 
 describe('workflows are one click away', () => {
     beforeEach(() => {
         ruleState.allowed = () => true
+        webmasterState.value = false
         routeState.value = { name: 'setting-agentic', path: '/iPanel/setting/automation/agentic', meta: {} }
     })
 
@@ -105,6 +108,8 @@ describe('workflows are one click away', () => {
     })
 
     it('leaves Agentic CMS and AI Runtime in the settings group, with a line pointing to the sidebar group', () => {
+        // AI Runtime is a Webmaster page.
+        webmasterState.value = true
         const card = mountPage(SettingHub).find('[data-testid="setting-hub-automation"]')
         expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'setting-ai-runtime', 'workflows'])
         expect(card.text()).toContain('setting.hub.workflows_moved')
@@ -114,7 +119,17 @@ describe('workflows are one click away', () => {
         expect(card.find('a a').exists()).toBe(false)
     })
 
+    it('keeps AI Runtime out of the settings group for staff who are not Webmasters, whatever their rules', () => {
+        const card = mountPage(SettingHub).find('[data-testid="setting-hub-automation"]')
+        expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'workflows'])
+        const menu = mountPage(SettingCategoryLayout)
+            .findAll('a')
+            .map((link) => link.attributes('data-to'))
+        expect(menu).toEqual(['setting-hub', 'setting-agentic'])
+    })
+
     it('shows the pointer line only to people allowed to open workflows', () => {
+        webmasterState.value = true
         ruleState.allowed = (rule) => rule !== VIEW
         const card = mountPage(SettingHub).find('[data-testid="setting-hub-automation"]')
         expect(card.findAll('a').map((link) => link.attributes('data-to'))).toEqual(['setting-agentic', 'setting-ai-runtime'])
@@ -122,11 +137,13 @@ describe('workflows are one click away', () => {
         expect(card.find('a[data-to="workflows"]').exists()).toBe(false)
 
         // The legacy `workflow.viewAny` rule no longer shows anything of the workflow pages.
+        webmasterState.value = false
         ruleState.allowed = (rule) => rule === 'workflow.viewAny'
         expect(mountPage(SettingHub).find('[data-testid="setting-hub-automation"]').exists()).toBe(false)
     })
 
     it('drops workflows and credentials from the automation settings menu', () => {
+        webmasterState.value = true
         const links = mountPage(SettingCategoryLayout)
             .findAll('a')
             .map((link) => link.attributes('data-to'))

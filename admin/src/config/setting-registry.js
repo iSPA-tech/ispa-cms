@@ -143,6 +143,13 @@ const TRAILING_GROUPS = [
                 rule: '',
             },
             {
+                name: 'setting-sign-in-security',
+                text: 'nav.a.setting-sign-in-security',
+                desc: 'text.sign_in_security.hub_desc',
+                keywords: ['mật khẩu', 'độ dài mật khẩu', 'khóa đăng nhập', 'nhập sai', 'địa chỉ ip', 'giới hạn ip', 'bảo mật', 'password', 'lockout', 'ip', 'allow list', 'whitelist', 'security'],
+                webmasterOnly: true,
+            },
+            {
                 name: 'setting-backups',
                 text: 'nav.a.setting-backups',
                 desc: 'setting.hub.desc.backups',
@@ -175,7 +182,7 @@ const TRAILING_GROUPS = [
                 text: 'text.ai_runtime.title',
                 desc: 'setting.hub.desc.ai_runtime',
                 keywords: ['ai', 'mô hình', 'dịch vụ ai', 'nhà cung cấp', 'openai', 'claude', 'gemini', 'model', 'provider'],
-                rule: 'setting.viewAny',
+                webmasterOnly: true,
             },
         ],
     },
@@ -235,6 +242,13 @@ const TRAILING_GROUPS = [
                 desc: 'setting.hub.desc.api_logs',
                 keywords: ['nhật ký', 'lịch sử api', 'kết nối', 'api', 'log', 'request'],
                 rule: 'api_log.viewAny',
+            },
+            {
+                name: 'setting-system-logs',
+                text: 'nav.a.setting-system-logs',
+                desc: 'text.system_logs.hub_desc',
+                keywords: ['nhật ký hệ thống', 'nhật ký lỗi', 'tệp log', 'lỗi', 'laravel.log', 'log', 'error', 'debug', 'stack trace'],
+                webmasterOnly: true,
             },
             {
                 name: 'setting-enumerate',

@@ -14,7 +14,6 @@ use Exception;
 use RuntimeException;
 use App\Models\User;
 use App\Constants\UserType;
-use App\Constants\Headers;
 use App\Enums\UserStatusEnum;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
@@ -37,6 +36,7 @@ use Cms\Core\Http\Requests\PasskeyLoginRequest;
 use Cms\Core\Http\Requests\PasskeyRegistrationRequest;
 use Cms\Core\Repositories\Interfaces\PasswordResetInterface;
 use Cms\Core\Services\Security\AdminMfaService;
+use Cms\Core\Services\Security\AdminSignInLockout;
 use Cms\Core\Services\Security\PasskeyService;
 use Cms\Core\Services\Security\TokenRevoker;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -46,7 +46,7 @@ use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
  * Authentication flows for Admin v2: password login with optional 2FA, password reset
  * (request code → verify code → set new password), and token issuance.
  *
- * Also handles audit logging for sign-in attempts, login rate-limiting headers, and
+ * Also handles audit logging for sign-in attempts, the sign-in pause after repeated failures, and
  * integration with email delivery for verification codes.
  *
  * @see AdminMfaService
@@ -75,6 +75,7 @@ class AuthController extends Controller
         protected EmailLogInterface      $log,
         protected PasswordResetInterface $pws,
         protected AdminMfaService        $adminMfaService,
+        protected AdminSignInLockout     $lockout,
     )
     {
         parent::__construct();
@@ -114,7 +115,6 @@ class AuthController extends Controller
                 $result = $this->adminMfaService->verifyChallenge($challenge, (string)$request->input('code'));
 
                 if ($result['type'] === 'auth') {
-                    $this->resetLoginThrottle($request->ip());
                     event(new AuditLogEvent('admin-signIn-success', [], User::class, $challenge->user_id, 'fa fa-sign-in', 'success'));
 
                     return ires()->data($result['payload'])->message(__('mgs.ok.sign-in'));
@@ -137,7 +137,6 @@ class AuthController extends Controller
             event(new AuditLogEvent('admin-signIn-success', [], User::class, $user?->id, 'fa fa-sign-in', 'success'));
 
             cache()->forget($cacheKey);
-            $this->resetLoginThrottle($request->ip());
 
             return ires()->data($payload)->message(__('mgs.ok.sign-in'));
         } catch (RuntimeException|NotFoundExceptionInterface $e) {
@@ -151,8 +150,8 @@ class AuthController extends Controller
      * Verify an MFA authentication challenge using the supplied code.
      *
      * Looks up the pending challenge by UUID, verifies the code, and on success
-     * issues a Sanctum token (type=auth) or confirms a non-auth challenge. Resets
-     * login throttle and writes an audit log entry on successful authentication.
+     * issues a Sanctum token (type=auth) or confirms a non-auth challenge. Writes
+     * an audit log entry on successful authentication.
      *
      * @param VerifyAuthChallengeRequest $request Validated request with challenge_id and code.
      * @return mixed Standardized response with auth payload or verification result.
@@ -172,7 +171,6 @@ class AuthController extends Controller
             $result = $this->adminMfaService->verifyChallenge($challenge, (string)$request->input('code'));
 
             if ($result['type'] === 'auth') {
-                $this->resetLoginThrottle($request->ip());
                 event(new AuditLogEvent('admin-signIn-success', [], User::class, $challenge->user_id, 'fa fa-sign-in', 'success'));
 
                 return ires()->data($result['payload'])->message(__('mgs.ok.sign-in'));
@@ -188,7 +186,7 @@ class AuthController extends Controller
      * Verify an MFA authentication challenge using a one-time recovery code.
      *
      * Resolves the pending challenge by UUID and verifies via the recovery code method.
-     * On success, authenticates the user, resets login throttle, and writes an audit log entry.
+     * On success, authenticates the user and writes an audit log entry.
      *
      * @param VerifyAuthChallengeRequest $request Validated request with challenge_id and recovery code.
      * @return mixed Standardized response with auth payload or verification result.
@@ -212,7 +210,6 @@ class AuthController extends Controller
             );
 
             if ($result['type'] === 'auth') {
-                $this->resetLoginThrottle($request->ip());
                 event(new AuditLogEvent('admin-signIn-success', [], User::class, $challenge->user_id, 'fa fa-sign-in', 'success'));
 
                 return ires()->data($result['payload'])->message(__('mgs.ok.sign-in'));
@@ -450,46 +447,34 @@ class AuthController extends Controller
     }
 
     /**
-     * Admin sign-in with optional email-based 2FA and login rate limiting.
+     * Admin password sign-in, with the second-factor challenge when the account has one.
      *
-     * Applies a 5-minute IP-based throttle window. If credentials match and the user has 2FA
-     * enabled, a code is generated, cached for 5 minutes, emailed, and the response indicates
-     * `type = two_fa`. Otherwise, issues a Sanctum token with user permission scopes and returns
-     * `type = auth` along with basic user and locale info.
-     *
-     * Response headers may include remaining-attempt counters and block indicators when limited.
+     * Failed sign-ins are counted per "name typed + address" ({@see AdminSignInLockout}); after the configured number
+     * the sign-in for that pair pauses and the password is no longer looked at. A wrong password, an unknown account,
+     * an account that is not staff and a paused sign-in all get the same answer (same text, same status, no counter
+     * headers), so the answer says nothing about whether the account exists or is paused. A right password clears the
+     * counter.
      *
      * @param SignInRequest $request Validated request with `username` and `password`.
      *
      * @return mixed
      *
-     * @throws Psr\SimpleCache\InvalidArgumentException
      * @throws Exception
      *
      * @author malayvuong
      * @since  1.0.0 - 2022-01-15, 11:36 (+07:00)
-     * @last_updated 8.0.0 - 2025-09-06, 10:15 (+07:00)
+     * @last_updated 2026-12-06: lockout per name and address replaces the address-only counter
      */
     public function signIn(SignInRequest $request)
     {
-        //  Check limited login for 1 hour and from IP address
-        $limited = cache()->remember('login-limited-' . $request->ip(), 300, function (): array {
-            return [
-                'count' => 0,
-                'time' => now()->addMinutes(5),
-            ];
-        });
+        $username = (string) $request->input('username');
+        $failed = static fn () => ires()->failed()->code(200)->message(__('mgs.auth.failed'));
 
-        if ($limited['count'] > 4 && $limited['time'] > now()) {
-            return ires()->failed()->headers([
-                Headers::ISPA_AUTH_FAILED_REMAINING_COUNT => $limited['count'],
-                Headers::ISPA_AUTH_FAILED_REMAINING_MESSAGE => __('mgs.auth.failed-remaining', ['n' => $limited['count']]),
-                Headers::ISPA_AUTH_FAILED_BLOCK => 1,
-                Headers::ISPA_AUTH_FAILED_REMAINING_TIME => $limited['time'],
-            ])->code(200)->message(__('mgs.auth.login-limited', ['time' => $limited['time']->format('Y-m-d H:i:s')]));
+        if ($this->lockout->isLocked($username, $request->ip())) {
+            return $failed();
         }
 
-        $user = $this->model->getByEmailOrUsername($request->input('username'), [
+        $user = $this->model->getByEmailOrUsername($username, [
             'roles.permissions', 'settings', 'mfaFactors.recoveryCodes',
         ]);
 
@@ -499,24 +484,13 @@ class AuthController extends Controller
             if ($user) {
                 event(new AuditLogEvent('admin-signIn-failed', [], User::class, $user->id, 'fa fa-sign-in', 'danger'));
             }
-            $plus = $limited['count'] + 1;
-            cache()->set('login-limited-' . $request->ip(), [
-                'count' => $plus,
-                'time' => now()->addMinutes(5), //  5 min after the last time
-            ], 300);
+            $this->lockout->recordFailure($username, $request->ip(), $user ?: null);
 
-            $headers = [
-                Headers::ISPA_AUTH_FAILED_REMAINING_COUNT => $plus,
-                Headers::ISPA_AUTH_FAILED_REMAINING_MESSAGE => __('mgs.auth.failed-remaining', ['n' => $plus]),
-            ];
-
-            if ($plus > 4) {
-                $headers[Headers::ISPA_AUTH_FAILED_BLOCK] = 1;
-                $headers[Headers::ISPA_AUTH_FAILED_REMAINING_TIME] = now()->addMinutes(5);
-            }
-
-            return ires()->failed()->code(200)->headers($headers)->message(__('mgs.auth.failed'));
+            return $failed();
         }
+
+        //  The password was right: the failures of this name from this address are forgotten
+        $this->lockout->clear($username, $request->ip());
 
         try {
             $challenge = $this->adminMfaService->createChallenge(
@@ -537,9 +511,6 @@ class AuthController extends Controller
 
         /** Audit log sign in */
         event(new AuditLogEvent('admin-signIn-success', [], User::class, $user->id, 'fa fa-sign-in', 'success'));
-
-        //  Reset the cache
-        $this->resetLoginThrottle($request->ip());
 
         return ires()->data($payload)->message(__('mgs.ok.sign-in'));
     }
@@ -592,7 +563,6 @@ class AuthController extends Controller
 
         $authPayload = $this->adminMfaService->buildAuthPayload($user);
         event(new AuditLogEvent('admin-signIn-success', [], User::class, $user->id, 'fa fa-sign-in', 'success'));
-        $this->resetLoginThrottle($request->ip());
 
         return ires()->data($authPayload)->message(__('mgs.ok.sign-in'));
     }
@@ -638,14 +608,6 @@ class AuthController extends Controller
         $passkeys->delete($user, $passkey);
 
         return ires()->data(['ok' => true]);
-    }
-
-    private function resetLoginThrottle(string $ipAddress): void
-    {
-        cache()->set('login-limited-' . $ipAddress, [
-            'count' => 0,
-            'time' => now()->addMinutes(5),
-        ], 300);
     }
 
     private function passwordResetForm(string $email): array

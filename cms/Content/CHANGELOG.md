@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.04 - 2026-12-07
+- The content list has a board with one column per status. A card can be moved only into the statuses a person sets; the translation statuses are set by the translation itself.
+- No admin route lets a person move a content record into a translation status.
+- Marking a content as confirmed needs the confirm permission on the save and create routes too.
+- The save and create routes no longer take the author, the identifier or the attached record of a content from the request.
+- Filtering the content list by the kind of record a content belongs to works again; it answered a server error.
+- A content attached to a record of a module that is no longer installed is shown as a content without a record, instead of breaking the list.
+- Needs Core 2026.12.07 or newer.
+
+## 2026.12.03 - 2026-12-06
+- Articles, pages and categories are listed in the site's sitemap.xml, with the date each one last changed.
+- The names of these sitemap groups appear in the Sitemap settings page in the site language.
+- Post search in the admin needs permission to view posts; draft and scheduled posts are no longer reachable by their public link before they are published.
+
 ## 2026.11.12 - 2026-11-29
 - Switching language on a post or category that exists only in the other language now opens the home page of the chosen language instead of "page not found".
 - The news list shows only the posts of the visitor's language. Before, the list of whichever language was opened first was shown in every language, and its links answered "page not found".

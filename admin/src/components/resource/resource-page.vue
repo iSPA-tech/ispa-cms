@@ -12,6 +12,10 @@ export const SUPPORTED_SCHEMA_VERSION = 1
  * A record without a uuid still opens, only that drawer is not in the address.
  * The saved views bar sits above the list (list key = the resource key); a view can be shared when the schema has a form
  * (the share ability is the form ability, enforced by the server).
+ * The create and edit forms keep an unsaved draft in the browser (`<resource>:new`, `<resource>:<uuid>`). When the
+ * schema allows copies (`form.duplicate`), the detail drawer's duplicate button opens the create form filled with that
+ * record's values, minus the fields the schema excepts; a copy keeps its own draft (`<resource>:copy:<uuid>`), so it
+ * never mixes with the draft of a blank create form.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -22,6 +26,8 @@ import ResourceForm from './resource-form.vue'
 import ResourceList from './resource-list.vue'
 import SavedViewsBar from '@/components/saved-views-bar.vue'
 import { isUuid, listStateSchema, RECORD_QUERY_KEY } from '@/utils/resource/list-schema'
+import { getPath, nestPaths, safeEntries } from '@/utils/resource/field-path'
+import { pruneDrafts } from '@/utils/resource/form-drafts'
 import { parseListState, withReturnTo } from '@/utils/list-state'
 
 const props = defineProps({
@@ -42,6 +48,8 @@ const schema = ref(null)
 const loading = ref(true)
 const failed = ref(false)
 const createOpen = ref(false)
+/** Record the open create form is a copy of; null for a blank create form. */
+const duplicateSource = ref(null)
 const editRecord = ref(null)
 const localDetailKey = ref('')
 /** Record key from the address: the first `record` value when it is a uuid, else ''. */
@@ -77,11 +85,59 @@ const editOpen = computed({
         if (!open) editRecord.value = null
     },
 })
+/** Create fields a copy takes over, and the ones the schema excepts (codes and other values that must stay unique). */
+const duplicateFields = computed(() => {
+    const except = schema.value?.form?.duplicate?.except || []
+    const fields = createForm.value?.fields || []
+    return { copied: fields.filter((field) => !except.includes(field.field)), excepted: fields.filter((field) => except.includes(field.field)) }
+})
+/**
+ * Starting values of the create form when it copies a record: its create fields, minus the excepted ones. A relation
+ * whose API payload names the value differently (`from_record.value`) is read from that key.
+ */
+const duplicateValues = computed(() => {
+    const source = duplicateSource.value
+    if (!source || !createForm.value) return null
+    const copied = duplicateFields.value.copied
+        .map((field) => [field.field, getPath(source, field.field) ?? (field.from_record?.value ? source[field.from_record.value] : undefined)])
+        .filter(([, value]) => value !== undefined && value !== null)
+
+    return nestPaths(Object.fromEntries(copied))
+})
+/**
+ * What the widgets of a copy may read from the copied record (the names of related records): the record without its
+ * own identity and without anything an excepted field would show or prefill.
+ */
+const duplicateRecord = computed(() => {
+    const source = duplicateSource.value
+    if (!source) return null
+    const hidden = ['uuid', 'id', ...duplicateFields.value.excepted.flatMap((field) => [field.field, field.from_record?.value, field.from_record?.label])]
+    return Object.fromEntries(Object.entries(source).filter(([key]) => !hidden.includes(key)))
+})
+/** How the hint names the copied record: its name, else the text of the list's link column (a code, a title). */
+const duplicateName = computed(() => {
+    const source = duplicateSource.value
+    if (!source) return ''
+    const columns = safeEntries(schema.value?.list?.columns)
+    const link = columns.find((column) => column.link === 'detail') || columns[0]
+    return String(source.name ?? (link ? getPath(source, link.field) : null) ?? detailName.value)
+})
+/** Draft scope of the create form: one for a blank form, one per copied record (none when that record has no uuid). */
+const createDraftKey = computed(() => {
+    if (!duplicateSource.value) return `${props.resource}:new`
+    return duplicateSource.value.uuid ? `${props.resource}:copy:${duplicateSource.value.uuid}` : ''
+})
+/** Draft scope of the edit form; a record without a uuid is not drafted. */
+const editDraftKey = computed(() => (editRecord.value?.uuid ? `${props.resource}:${editRecord.value.uuid}` : ''))
 /** Create drawer text declared by the schema (`form.labels`): title, hint and submit button. */
 const formLabels = computed(() => schema.value?.form?.labels || {})
-const createTitle = computed(() => t(formLabels.value.title || labels.value.create || 'text.resource.create'))
-/** Edit drawer title: the detail title for the record, else the page title. */
-const editTitle = computed(() => detailTitle.value)
+/** Create drawer title; a copy says so, because it opens on top of the detail drawer of the record it copies. */
+const createTitle = computed(() => t(duplicateSource.value ? 'text.resource.duplicate' : formLabels.value.title || labels.value.create || 'text.resource.create'))
+/**
+ * Edit drawer title: the action and the record's name ("Update: Acme"). It opens on top of the detail drawer, so the
+ * detail title would show the same words twice and not say which of the two drawers is the form.
+ */
+const editTitle = computed(() => [t('action.update'), String(editRecord.value?.name ?? detailName.value ?? '')].filter(Boolean).join(': '))
 /** Detail drawer title (`detail.labels.title`, `{name}` = record name); the page title when the schema has none. */
 const detailTitle = computed(() => {
     const key = schema.value?.detail?.labels?.title
@@ -171,6 +227,19 @@ function openEdit(record) {
     if (updateForm.value) editRecord.value = record
 }
 
+/** Open the create form as a copy of the record the detail view loaded. */
+function openDuplicate(record) {
+    if (!createForm.value || !schema.value?.form?.duplicate) return
+    duplicateSource.value = record
+    createOpen.value = true
+}
+
+/** Open a blank create form. */
+function openCreate() {
+    duplicateSource.value = null
+    createOpen.value = true
+}
+
 /** Close the edit drawer, reload the list and the open detail record. */
 function onUpdated() {
     editRecord.value = null
@@ -192,13 +261,16 @@ function onCreated(response) {
     if (created?.uuid) openRecord(created)
 }
 
-onMounted(loadSchema)
+onMounted(() => {
+    pruneDrafts()
+    loadSchema()
+})
 </script>
 
 <template>
     <div class="mx-auto max-w-7xl space-y-4">
         <breadcrumbs :items="breadcrumbItems">
-            <i-button v-if="ready && createForm" size="sm" data-test="create" @click="createOpen = true">{{ t(labels.create || 'text.resource.create') }}</i-button>
+            <i-button v-if="ready && createForm" size="sm" data-test="create" @click="openCreate">{{ t(labels.create || 'text.resource.create') }}</i-button>
             <i-button v-if="ready" size="sm" data-test="reload" @click="reload">{{ t(labels.reload || 'text.resource.reload') }}</i-button>
             <template v-if="pageSubtitle" #description>{{ t(pageSubtitle) }}</template>
         </breadcrumbs>
@@ -225,6 +297,7 @@ onMounted(loadSchema)
                     @changed="listKey += 1"
                     @loaded="onDetailLoaded"
                     @edit="openEdit"
+                    @duplicate="openDuplicate"
                     @close="onDetailClosed"
                 />
             </a-drawer>
@@ -238,14 +311,26 @@ onMounted(loadSchema)
                     :success-message="updateForm.success_message || ''"
                     :after-hook="updateForm.after || ''"
                     :required-label="formLabels.required || ''"
+                    :draft-key="editDraftKey"
                     mode="drawer"
                     @saved="onUpdated"
                     @cancel="editOpen = false"
                 />
             </a-drawer>
             <a-drawer v-if="createForm" v-model:open="createOpen" width="min(480px, 100vw)" :title="createTitle" destroy-on-close>
-                <p v-if="formLabels.hint" class="mb-4 text-sm text-gray-600" data-test="create-hint">{{ t(formLabels.hint) }}</p>
+                <p v-if="formLabels.hint" class="mb-4 text-sm text-ink-muted" data-test="create-hint">{{ t(formLabels.hint) }}</p>
+                <a-alert
+                    v-if="duplicateSource"
+                    class="mb-4"
+                    type="info"
+                    show-icon
+                    data-test="duplicate-hint"
+                    :message="t('text.resource.duplicate_hint', { name: duplicateName })"
+                />
                 <resource-form
+                    :initial-values="duplicateValues"
+                    :source-record="duplicateRecord"
+                    :draft-key="createDraftKey"
                     :fields="createForm.fields"
                     :endpoint="createForm.endpoint"
                     :success-message="createForm.success_message || ''"

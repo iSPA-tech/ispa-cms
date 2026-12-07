@@ -27,6 +27,7 @@
             </h2>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                 <span v-if="subjectName" class="min-w-0 break-words font-medium text-ink" data-testid="approval-subject">{{ subjectName }}</span>
+                <approval-record-line v-if="approval.record" :record="approval.record" />
                 <span data-testid="approval-created-at">{{ createdAtText }}</span>
             </div>
         </header>
@@ -63,17 +64,17 @@
         </div>
 
         <!-- Who was asked to review, by when, and how the decision compares to the target time -->
-        <section v-if="assignment" class="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-4" data-testid="approval-assignment">
+        <section v-if="assignment || copiedNames" class="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-4" data-testid="approval-assignment">
             <h3 class="m-0 border-b border-border pb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ t('text.agentic.sla.box_title') }}</h3>
             <dl class="m-0 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
-                <template v-if="assignedNames || assignment.assigned_to_me">
+                <template v-if="assignment && (assignedNames || assignment.assigned_to_me)">
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.assigned_to') }}</dt>
                     <dd class="m-0 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-ink" data-testid="assignment-assignees">
                         <span v-if="assignedNames" class="min-w-0 break-words">{{ assignedNames }}</span>
                         <a-tag v-if="assignment.assigned_to_me" color="blue" class="m-0" data-testid="assignment-mine">{{ t('text.agentic.sla.assigned_to_you') }}</a-tag>
                     </dd>
                 </template>
-                <template v-if="assignment.due_at">
+                <template v-if="assignment?.due_at">
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.due_at') }}</dt>
                     <dd class="m-0 flex min-w-0 flex-wrap items-center gap-1.5 text-ink" data-testid="assignment-due">
                         <span>{{ formatApprovalDate(assignment.due_at) }}</span>
@@ -85,11 +86,11 @@
                         </a-tag>
                     </dd>
                 </template>
-                <template v-if="assignment.decided_by?.name">
+                <template v-if="assignment?.decided_by?.name">
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.decided_by') }}</dt>
                     <dd class="m-0 min-w-0 break-words text-ink" data-testid="assignment-decided-by">{{ assignment.decided_by.name }}</dd>
                 </template>
-                <template v-if="assignment.decided_at">
+                <template v-if="assignment?.decided_at">
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.response_time') }}</dt>
                     <dd class="m-0 flex min-w-0 flex-wrap items-center gap-1.5 text-ink" data-testid="assignment-response">
                         <span>{{ formatDuration(assignment.response_seconds, t) }}</span>
@@ -102,8 +103,16 @@
                         <a-tag :color="dueState.color" class="m-0" :data-tone="dueState.tone" data-testid="assignment-sla-result">{{ dueState.text }}</a-tag>
                     </dd>
                 </template>
+                <!-- People who only receive a copy: named so the reviewer knows who else was told; they do not decide -->
+                <template v-if="copiedNames">
+                    <dt class="text-ink-muted">{{ t('text.agentic.sla.copied_to') }}</dt>
+                    <dd class="m-0 min-w-0 text-ink" data-testid="assignment-cc">
+                        <span class="break-words">{{ copiedNames }}</span>
+                        <span class="block text-xs text-ink-muted">{{ t('text.agentic.sla.copied_note') }}</span>
+                    </dd>
+                </template>
             </dl>
-            <p v-if="assignment.fallback" class="m-0 break-words text-xs text-ink-muted" data-testid="assignment-fallback">
+            <p v-if="assignment?.fallback" class="m-0 break-words text-xs text-ink-muted" data-testid="assignment-fallback">
                 {{ t('text.agentic.sla.fallback_note') }}
             </p>
         </section>
@@ -585,6 +594,7 @@ import { useAgenticApproval } from '@/hooks'
 import AgenticArtifactDiff from './components/AgenticArtifactDiff.vue'
 import { assigneeNames, buildApprovalSentence, dueChip, formatApprovalDate, formatDuration } from './approval-sentence'
 import { approvalSubjectName, fieldLabel as translatedFieldLabel } from './readable-diff'
+import ApprovalRecordLine from './components/ApprovalRecordLine.vue'
 import ScopeSummary from '@/components/data-scope/scope-summary.vue'
 
 const props = defineProps({
@@ -640,6 +650,8 @@ const approval = computed(() => approvalQuery.value || null)
 // Assignment and target time; absent on approvals opened before the feature (the box is then left out).
 const assignment = computed(() => approval.value?.assignment || null)
 const assignedNames = computed(() => assigneeNames(approval.value))
+/** Names of the people who receive a copy of this approval (the step's CC), read only. */
+const copiedNames = computed(() => (Array.isArray(approval.value?.cc) ? approval.value.cc.map((person) => person?.name).filter(Boolean).join(', ') : ''))
 const dueState = computed(() => dueChip(approval.value, t))
 
 const sentence = computed(() => (approval.value ? buildApprovalSentence(approval.value, t, { artifactTypeLabel }) : ''))

@@ -61,6 +61,8 @@ class Kernel extends HttpKernel
     protected $middleware = [
         // \App\Http\Middleware\TrustHosts::class,
         TrustProxies::class,
+        // Baseline security headers (config/security-headers.php); outermost on the way out, never overwrites.
+        \App\Http\Middleware\SecurityHeaders::class,
         // One request id per request, shared with API logs, AI call logs and dispatched jobs (Context).
         \App\Http\Middleware\AssignRequestId::class,
         HandleCors::class,

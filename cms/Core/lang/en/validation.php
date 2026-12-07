@@ -242,6 +242,11 @@ return [
     'not_in' => 'The selected :attribute is invalid.',
     'not_regex' => 'The :attribute format is invalid.',
     'numeric' => 'The :attribute must be a number.',
+    'password' => [
+        'mixed' => 'The :attribute must contain at least one uppercase and one lowercase letter.',
+        'numbers' => 'The :attribute must contain at least one number.',
+        'symbols' => 'The :attribute must contain at least one symbol.',
+    ],
     'password-complicated' => 'Password must contain at least letters and numbers.',
     'password-requirements' => 'Minimum 8 characters with uppercase, lowercase, number, and special character.',
     'present' => 'The :attribute field must be present.',

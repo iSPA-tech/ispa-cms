@@ -21,6 +21,9 @@
             <a-tab-pane key="overview" :tab="$t('text.ai_runtime.tab.overview')">
                 <AiRuntimeOverviewTab />
             </a-tab-pane>
+            <a-tab-pane key="spend" :tab="$t('text.ai_runtime.tab.spend')">
+                <AiRuntimeSpendTab />
+            </a-tab-pane>
             <a-tab-pane key="tasks" :tab="$t('text.ai_runtime.tab.tasks')">
                 <AiRuntimeTasksTab />
             </a-tab-pane>
@@ -36,6 +39,7 @@ import { defineComponent, onMounted } from 'vue'
 import AiRuntimeHeader from './ai-runtime/AiRuntimeHeader.vue'
 import AiRuntimeOverviewTab from './ai-runtime/AiRuntimeOverviewTab.vue'
 import AiRuntimeProvidersTab from './ai-runtime/AiRuntimeProvidersTab.vue'
+import AiRuntimeSpendTab from './ai-runtime/AiRuntimeSpendTab.vue'
 import AiRuntimeTasksTab from './ai-runtime/AiRuntimeTasksTab.vue'
 import { provideAiRuntime } from './ai-runtime/useAiRuntime'
 

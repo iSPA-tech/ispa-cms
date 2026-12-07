@@ -41,6 +41,15 @@
             <p v-else-if="!groups.length" class="m-0 py-3 text-center text-sm text-slate-600" data-testid="step-picker-empty">
                 {{ search ? t('text.workflow.palette.no_match') : t('text.workflow.palette.empty') }}
             </p>
+            <!-- A check before an action only decides: the other steps stay listed, greyed, with this one reason. -->
+            <p
+                v-if="onlyDecides"
+                :id="noticeId"
+                class="mb-2 mt-0 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-900"
+                data-testid="step-picker-pre-action-notice"
+            >
+                {{ t('text.workflow.pre_action.palette_notice') }}
+            </p>
             <section v-for="group in groups" :key="group.key" class="mb-2 last:mb-0">
                 <p class="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-600">
                     <i-icon :icon="group.icon" class="h-4 w-4" />
@@ -48,14 +57,27 @@
                 </p>
                 <ul class="m-0 grid list-none gap-1 p-0">
                     <li v-for="node in group.nodes" :key="node.type">
+                        <!-- A blocked step keeps the focus (aria-disabled, not disabled) so its reason can be read. -->
                         <button
                             type="button"
-                            class="w-full cursor-pointer rounded-lg border border-solid border-transparent bg-white px-2 py-1.5 text-left hover:border-sky-300 hover:bg-sky-50 focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
+                            class="w-full rounded-lg border border-solid border-transparent px-2 py-1.5 text-left focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
+                            :class="node.blocked ? 'cursor-not-allowed bg-slate-100' : 'cursor-pointer bg-white hover:border-sky-300 hover:bg-sky-50'"
+                            :aria-disabled="node.blocked ? 'true' : undefined"
+                            :aria-describedby="node.blocked === 'pre_action_only_decides' ? noticeId : undefined"
+                            :title="node.blocked ? t(`text.workflow.pre_action.${node.blocked}`) : undefined"
                             :data-node-type="node.type"
-                            @click="$emit('pick', buildDropPayload(node, node.title, usedCodes))"
+                            :data-blocked="node.blocked || undefined"
+                            @click="pick(node)"
                         >
-                            <span class="block break-words text-sm font-semibold text-slate-900">{{ node.title }}</span>
+                            <span class="block break-words text-sm font-semibold" :class="node.blocked ? 'text-slate-600' : 'text-slate-900'">{{ node.title }}</span>
                             <span v-if="node.summary" class="line-clamp-2 block break-words text-xs text-slate-600">{{ node.summary }}</span>
+                            <span
+                                v-if="node.blocked && node.blocked !== 'pre_action_only_decides'"
+                                class="mt-0.5 block break-words text-xs text-amber-800"
+                                data-testid="step-picker-blocked-reason"
+                            >
+                                {{ t(`text.workflow.pre_action.${node.blocked}`) }}
+                            </span>
                         </button>
                     </li>
                 </ul>
@@ -67,13 +89,15 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useVueFlow } from '@vue-flow/core'
 import { buildDropPayload, buildPaletteGroups, useNodeCatalog } from './nodeCatalog'
+import { markBlockedSteps } from './graphRules'
 
 defineOptions({
     name: 'StepPicker',
 })
 
-defineProps({
+const props = defineProps({
     /** Place of the box inside the canvas, in pixels. */
     left: { type: Number, default: 8 },
     top: { type: Number, default: 8 },
@@ -85,13 +109,24 @@ const emit = defineEmits(['pick', 'close'])
 
 const { t } = useI18n()
 const { catalog } = useNodeCatalog()
+const { getNodes: canvasNodes } = useVueFlow()
 
 const search = ref('')
 const box = ref(null)
 const searchField = ref(null)
 
 // A step added from an output continues the workflow, so the steps that start one are left out.
-const groups = computed(() => buildPaletteGroups(catalog, search.value, t).filter((group) => group.key !== 'trigger'))
+// Steps the workflow on the canvas cannot hold stay listed, greyed, with the reason (graphRules.stepBlockReason).
+const groups = computed(() =>
+    markBlockedSteps(buildPaletteGroups(catalog, search.value, t).filter((group) => group.key !== 'trigger'), canvasNodes.value || [], catalog.byType)
+)
+const noticeId = 'workflow-step-picker-pre-action-notice'
+const onlyDecides = computed(() => groups.value.some((group) => group.nodes.some((node) => node.blocked === 'pre_action_only_decides')))
+
+const pick = (node) => {
+    if (node.blocked) return
+    emit('pick', buildDropPayload(node, node.title, props.usedCodes))
+}
 
 const closeOnOutside = (event) => {
     if (box.value && !box.value.contains(event.target)) emit('close')

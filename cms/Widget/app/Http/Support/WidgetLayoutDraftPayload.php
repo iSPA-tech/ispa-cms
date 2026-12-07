@@ -8,6 +8,7 @@ use Cms\Core\Models\Widget;
 use Cms\Widget\Models\WidgetLayoutVersion;
 use Cms\Widget\Models\WidgetPlacement;
 use Cms\Widget\SiteLayout\Drafts\WidgetDraftUsageFingerprint;
+use Cms\Widget\SiteLayout\Resolution\WidgetPlacementRules;
 
 /**
  * The one projection of a Layout Draft returned by `GET /layouts/{uuid}/draft`, `PUT
@@ -17,7 +18,7 @@ use Cms\Widget\SiteLayout\Drafts\WidgetDraftUsageFingerprint;
 final class WidgetLayoutDraftPayload
 {
     /**
-     * @return array{version: int, lock_version: int, placements: list<array<string, mixed>>, instance_fingerprints: array<string, string>}
+     * @return array{version: int, lock_version: int, placements: list<array<string, mixed>>, instance_fingerprints: array<string, string>, contents: array<string, mixed>, languages: list<array{code: string, name: string}>}
      */
     public static function draft(WidgetLayoutVersion $draft): array
     {
@@ -27,6 +28,8 @@ final class WidgetLayoutDraftPayload
             'placements' => self::placements($draft),
             'instance_fingerprints' => self::instanceFingerprints($draft),
             'contents' => self::contents($draft),
+            // The site languages a block can be limited to; empty when the site has one language.
+            'languages' => WidgetPlacementRules::siteLanguages(),
         ];
     }
 

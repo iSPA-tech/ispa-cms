@@ -3,7 +3,9 @@
   it in plain words: the sensitive changes, and whether the version goes live now, waits for a second person or goes
   live after a waiting time, which the only publisher of a site may skip ("go live now"). A sensitive publish asks for
   the account confirmation (step-up) and is then sent once more.
-  A refused publish lists its problems the way a refused save does.
+  A refused publish lists its problems the way a refused save does. The preview already names the problems that would
+  refuse the publish: they are then shown first, in the danger style, with what to do, and there is no "what happens"
+  line and no confirm button (the server's refusal stays as the backstop for a problem that appears in between).
 -->
 <template>
     <a-modal
@@ -47,6 +49,17 @@
                 :message="outcome.text"
                 data-testid="publish-unchanged"
             />
+            <!-- It cannot be published as it is: say that first, and nothing about going live. -->
+            <section v-else-if="problems.length" class="space-y-2" data-testid="publish-problems">
+                <a-alert type="error" show-icon :message="t('text.workflow.guard.publish.refused_title')" />
+                <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-ink">
+                    <li v-for="(row, index) in problems" :key="index" class="break-words" data-testid="publish-problem">
+                        {{ row.text }}
+                        <span v-if="row.steps.length" class="text-ink-muted">{{ t('text.workflow.guard.at_step', { step: row.steps.join(', ') }) }}</span>
+                    </li>
+                </ul>
+                <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.guard.publish.blocked_hint') }}</p>
+            </section>
             <template v-else>
                 <section v-if="changes.length" class="space-y-2" data-testid="publish-changes">
                     <h4 class="m-0 text-sm font-semibold text-gray-800">{{ t('text.workflow.guard.publish.sensitive_title') }}</h4>
@@ -74,16 +87,7 @@
                     </p>
                 </section>
 
-                <section v-if="problems.length" class="space-y-2" data-testid="publish-problems">
-                    <a-alert type="error" show-icon :message="t('text.workflow.guard.publish.refused_title')" />
-                    <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-gray-800">
-                        <li v-for="(row, index) in problems" :key="index" class="break-words" data-testid="publish-problem">
-                            {{ row.text }}
-                            <span v-if="row.steps.length" class="text-gray-500">{{ t('text.workflow.guard.at_step', { step: row.steps.join(', ') }) }}</span>
-                        </li>
-                    </ul>
-                </section>
-                <a-alert v-else-if="actionErrorKey" type="error" show-icon :message="t(actionErrorKey)" data-testid="publish-error" />
+                <a-alert v-if="actionErrorKey" type="error" show-icon :message="t(actionErrorKey)" data-testid="publish-error" />
 
                 <label class="block space-y-1">
                     <span class="text-sm font-medium text-gray-700">{{ t('text.workflow.guard.publish.note_label') }}</span>
@@ -100,10 +104,10 @@
 
             <div class="flex flex-wrap justify-end gap-2">
                 <a-button :disabled="busy" data-testid="publish-cancel" @click="close">
-                    {{ outcome.path === 'unchanged' ? t('text.workflow.guard.close') : $t('nav.b.cancel') }}
+                    {{ outcome.path === 'unchanged' || problems.length ? t('text.workflow.guard.close') : $t('nav.b.cancel') }}
                 </a-button>
                 <a-button
-                    v-if="outcome.path !== 'unchanged'"
+                    v-if="outcome.path !== 'unchanged' && !problems.length"
                     type="primary"
                     :loading="busy"
                     :disabled="busy || stepUp.open.value"
@@ -158,6 +162,7 @@ const releaseNow = ref(false)
 const busy = ref(false)
 const loadErrorKey = ref('')
 const actionErrorKey = ref('')
+/** Problems that refuse the publish: known from the preview, or sent back by a refused publish. */
 const problems = ref([])
 const result = ref({ path: 'published', tone: 'success', text: '' })
 
@@ -175,6 +180,14 @@ const errorKey = (error, fallback) =>
         auto_approval_not_ready: 'text.workflow.issue.auto_approval_not_ready',
     })[guardErrorCode(error)] || fallback
 
+/** List the problems, mark their steps in the designer and tell the page (it opens the first step at fault). */
+function showProblems(rows) {
+    if (!rows.length) return
+    problems.value = publishProblems(rows, ctx.value)
+    recordSaveErrors({ data: { errors: problemsForNodes(rows, ctx.value) } })
+    emit('refused', rows)
+}
+
 let token = 0
 async function load() {
     const id = props.workflow?.uuid
@@ -187,6 +200,7 @@ async function load() {
         const body = await previewPublish(id)
         if (mine !== token) return
         preview.value = body || {}
+        if (!preview.value.unchanged) showProblems(Array.isArray(preview.value.problems) ? preview.value.problems : [])
         stage.value = 'ready'
     } catch (error) {
         if (mine !== token) return
@@ -213,9 +227,7 @@ async function confirm() {
     } catch (error) {
         const rows = refusalProblems(error)
         if (rows.length) {
-            problems.value = publishProblems(rows, ctx.value)
-            recordSaveErrors({ data: { errors: problemsForNodes(rows, ctx.value) } })
-            emit('refused', rows)
+            showProblems(rows)
         } else {
             actionErrorKey.value = errorKey(error, 'text.workflow.guard.publish.failed')
         }

@@ -31,6 +31,9 @@ final class StoreWidgetPlacementRequest extends AbstractWidgetPlacementContentRe
             'widget_id' => ['required', 'integer', 'min:1'],
             'widget_theme_id' => ['required', 'integer', 'min:1'],
             'values' => ['present', 'array'],
+            // Site languages the block shows in (codes like `vi`, `en`); empty or missing = every language.
+            'locales' => ['sometimes', 'array'],
+            'locales.*' => ['string', 'max:20'],
         ];
     }
 }

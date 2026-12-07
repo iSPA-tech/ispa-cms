@@ -120,6 +120,7 @@
                         :can-edit="canEdit"
                         :content-for="layout.contentFor"
                         flat
+                        :languages="layout.extras.languages"
                         :placements="layout.state.localDraft?.placements ?? []"
                         :selected-key="selectedPlacementKey"
                         :slots="slots"
@@ -200,6 +201,12 @@
                     @update:scope="editScope = $event"
                     @update:values="editValues = $event"
                 />
+                <area-language-choice
+                    v-if="canEdit"
+                    v-model="editLanguage"
+                    :languages="layout.extras.languages"
+                    name="area-edit-language"
+                />
             </div>
 
             <template v-if="canEdit" #footer>
@@ -255,10 +262,11 @@ import * as api from '../api'
 import { iWidgetError } from '../widget-error-toast'
 import { groupKey, movePlacement, normalizePositions, removePlacement } from '../placement-canvas-utils'
 import { resolveSlotLabel, sortSlotsByPageOrder } from '../slot-label'
-import { isScopeComplete, widgetDisplayName } from '../area-format'
+import { isScopeComplete, placementLanguage, rulesForLanguage, widgetDisplayName } from '../area-format'
 import { setAreaCount } from '../area-count'
 import { defaultLocale } from '@/config'
 import AreaAddDrawer from '../components/area-add-drawer.vue'
+import AreaLanguageChoice from '../components/area-language-choice.vue'
 import AreaPublishDialog from '../components/area-publish-dialog.vue'
 import WidgetPlacementInspector from '../components/widget-placement-inspector.vue'
 import SiteLayoutContextToolbar from '../components/site-layout-context-toolbar.vue'
@@ -366,6 +374,8 @@ const editTitle = computed(() =>
 /** Content typed in the open editor; null until the user changes a field (an untouched form saves no new content). */
 const editValues = ref(null)
 const editScope = ref({ scope_type: 'global', scope_key: null, target_type: null, target_id: null })
+// '' = every site language, else the one language the block shows in.
+const editLanguage = ref('')
 const editBusy = ref(false)
 const editError = ref('')
 const editScopeComplete = computed(() => isScopeComplete(editScope.value))
@@ -382,6 +392,7 @@ function handleSelect(placement) {
     selectedPlacementKey.value = keyOf(placement)
     editValues.value = null
     editScope.value = scopeOf(placement)
+    editLanguage.value = placementLanguage(placement)
     editError.value = ''
 }
 
@@ -420,11 +431,15 @@ async function saveEdit() {
     try {
         let key = selectedPlacementKey.value
 
-        // 1. Where it shows: an arrangement change, saved with the draft.
-        if (!sameScope(selectedPlacement.value, editScope.value)) {
+        // 1. Where and in which language it shows: an arrangement change, saved with the draft.
+        if (!sameScope(selectedPlacement.value, editScope.value) || placementLanguage(selectedPlacement.value) !== editLanguage.value) {
             const index = draftPlacements().findIndex((placement) => keyOf(placement) === key)
             const next = normalizePositions(
-                draftPlacements().map((placement, i) => (i === index ? { ...placement, ...scopeOf(editScope.value) } : placement))
+                draftPlacements().map((placement, i) =>
+                    i === index
+                        ? { ...placement, ...scopeOf(editScope.value), rules: rulesForLanguage(editLanguage.value) }
+                        : placement
+                )
             )
             layout.updateLocalDraft(next)
             key = keyOf(next[index])
