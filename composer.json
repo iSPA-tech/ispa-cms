@@ -30,7 +30,7 @@
         "league/flysystem-aws-s3-v3": "^3.35",
         "league/flysystem-sftp-v3": "^3.36",
         "league/flysystem-webdav": "^3.31",
-        "nesbot/carbon": "3.11.4",
+        "nesbot/carbon": "3.15.2",
         "nwidart/laravel-modules": "^13.0",
         "openai-php/laravel": "^0.19.1",
         "php-webdriver/webdriver": "^1.15",
