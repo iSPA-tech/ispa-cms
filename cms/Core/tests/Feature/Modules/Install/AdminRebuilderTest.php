@@ -430,9 +430,286 @@ test('a second press while a rebuild is queued follows it instead of queueing an
     Queue::assertNothingPushed();
 });
 
+test('the scheduler queues the rebuild by itself while the admin needs one, waiting longer after each failed retry', function () {
+    Queue::fake();
+    $state = new \Cms\Core\Services\Modules\Install\AdminRebuildState();
+    $tasks = fn (): int => BackgroundTask::query()->where('type', 'core.admin_build')->count();
+    $this->travelTo('2026-12-10 09:00:00');
+
+    // A fine admin: nothing is queued.
+    expect($state->queueAutomaticRetry())->toBeNull();
+    Queue::assertNothingPushed();
+
+    arInstallRow(['MODULE_WARN_CUSTOM_CODE', 'MODULE_ADMIN_BUILD_FAILED'], '2026-12-10 08:00:00');
+    $first = $state->queueAutomaticRetry();
+    expect($first)->not->toBeNull()->and($first->started_by)->toBeNull();
+    Queue::assertPushed(RebuildAdminJob::class, fn (RebuildAdminJob $job) => $job->taskUuid === $first->uuid);
+
+    // While it is queued nothing else is.
+    expect($state->queueAutomaticRetry())->toBeNull()->and($tasks())->toBe(1);
+
+    // It failed: one hour before the next try, then two hours.
+    $recorder = new BackgroundTaskRecorder();
+    $recorder->fail($first->refresh(), 'MODULE_ADMIN_BUILD_FAILED: x');
+    $this->travelTo('2026-12-10 09:59:00');
+    expect($state->queueAutomaticRetry())->toBeNull();
+    $this->travelTo('2026-12-10 10:00:01');
+    $second = $state->queueAutomaticRetry();
+    expect($second)->not->toBeNull();
+    $recorder->fail($second->refresh(), 'MODULE_ADMIN_BUILD_FAILED: x');
+    $this->travelTo('2026-12-10 11:30:00');
+    expect($state->queueAutomaticRetry())->toBeNull();
+    $this->travelTo('2026-12-10 12:00:02');
+    $third = $state->queueAutomaticRetry();
+    expect($third)->not->toBeNull();
+
+    // A rebuild that succeeds ends the retries.
+    $recorder->succeed($third->refresh());
+    $this->travelTo('2026-12-11 12:00:00');
+    expect($state->queueAutomaticRetry())->toBeNull()->and($tasks())->toBe(3);
+});
+
+test('no automatic rebuild while a module install is unfinished, and the retry is on the schedule', function () {
+    Queue::fake();
+    arInstallRow(['MODULE_WARN_CUSTOM_CODE', 'MODULE_ADMIN_BUILD_FAILED'], '2026-12-10 08:00:00');
+    ModuleInstall::query()->create([
+        'name' => 'Other', 'version' => '2026.12.01', 'source' => ModuleInstall::SOURCE_HUB,
+        'status' => ModuleInstall::STATUS_PLACING, 'background_task_uuid' => (string) \Illuminate\Support\Str::uuid(),
+        'started_at' => now(),
+    ]);
+
+    expect((new \Cms\Core\Services\Modules\Install\AdminRebuildState())->queueAutomaticRetry())->toBeNull();
+    Queue::assertNothingPushed();
+
+    $names = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->map(fn ($event) => $event->description);
+    expect($names)->toContain('core:admin-rebuild-retry');
+});
+
 test('a non-Webmaster admin cannot read the rebuild state', function () {
     arAdmin('rebuild-state-filler@test.local', false);
     Sanctum::actingAs(arAdmin('rebuild-state-editor@test.local', false));
 
     $this->getJson('/api/v2/admin/utilities/modules/admin-rebuild')->assertForbidden();
+});
+
+/**
+ * A flat site (not a deployed release) whose update runner wrote a fresh heartbeat as the owner of the code folder.
+ * Returns the base; the web side is simulated with another uid.
+ */
+function arRunnerSite(string $tmp, bool $heartbeat = true, int $at = 0): string
+{
+    $base = $tmp.'/flat';
+    mkdir($base, 0755, true);
+    if ($heartbeat) {
+        mkdir($base.'/storage/app/ispa', 0775, true);
+        file_put_contents($base.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::HEARTBEAT_FILE, json_encode([
+            'format' => 1, 'at' => $at ?: time(), 'user' => 'owner', 'uid' => fileowner($base), 'php_version' => PHP_VERSION,
+        ]));
+    }
+
+    return $base;
+}
+
+test('on a site whose code belongs to the update runner, the web side hands the build over and returns its result', function () {
+    $base = arRunnerSite($this->tmp);
+    Process::fake();
+    $seen = null;
+    // The runner's minute: it takes the request, builds, and leaves the result.
+    $runner = function () use ($base, &$seen): void {
+        $tick = new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base);
+        if ($tick->hasRequestFile()) {
+            $seen = $tick->readRequest();
+            $tick->removeRequest();
+            \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::writeAdminBuildResult($base, $seen['task_uuid'], true, null);
+        }
+    };
+
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $runner))->rebuild();
+
+    expect($result['ok'])->toBeTrue()
+        ->and($result['errorCode'])->toBeNull()
+        ->and($seen['action'])->toBe('admin-build')
+        ->and($seen['version'])->toBeNull()
+        ->and(glob($base.'/storage/app/ispa/admin-build-result*'))->toBe([]);
+    Process::assertNothingRan();
+
+    // A build the runner could not do comes back with its code.
+    $failing = function () use ($base): void {
+        $tick = new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base);
+        if (($request = $tick->readRequest()) !== null) {
+            $tick->removeRequest();
+            \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::writeAdminBuildResult($base, $request['task_uuid'], false, AdminRebuilder::ERROR_NOT_DEPLOYED);
+        }
+    };
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $failing))->rebuild();
+    expect($result['ok'])->toBeFalse()->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_NOT_DEPLOYED);
+});
+
+test('on a deployed site whose code belongs to the update runner, the web side hands the build over instead of running the script', function () {
+    $release = arRelease($this->tmp);
+    mkdir($release.'/storage/app/ispa', 0775, true);
+    file_put_contents($release.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::HEARTBEAT_FILE, json_encode([
+        'format' => 1, 'at' => time(), 'user' => 'owner', 'uid' => fileowner($release), 'php_version' => PHP_VERSION,
+    ]));
+    Process::fake();
+    $seen = null;
+    $runner = function () use ($release, &$seen): void {
+        $tick = new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($release);
+        if ($tick->hasRequestFile()) {
+            $seen = $tick->readRequest();
+            $tick->removeRequest();
+            \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::writeAdminBuildResult($release, $seen['task_uuid'], true, null);
+        }
+    };
+
+    $result = (new AdminRebuilder(arArtisan(), $release, fileowner($release) + 1, $runner))->rebuild();
+
+    expect($result['ok'])->toBeTrue()->and($seen['action'])->toBe('admin-build');
+    Process::assertNothingRan();
+
+    // The runner itself runs the deploy script.
+    Process::fake(['*' => Process::result(output: "ADMIN_BUILD_OK /x/runtime/admin-builds/3-1\n", exitCode: 0)]);
+    $result = (new AdminRebuilder(arArtisan(), $release, fileowner($release), fn () => throw new RuntimeException('no wait')))->rebuild();
+    expect($result['ok'])->toBeTrue()->and($result['outputDir'])->toBe('/x/runtime/admin-builds/3-1');
+    Process::assertRan(fn ($process) => $process->command[0] === 'bash');
+});
+
+test('a runner that stops before it takes the request fails the build and the request is taken back', function () {
+    $start = time();
+    $base = arRunnerSite($this->tmp, true, $start);
+    $now = $start;
+    $sleep = function (int $seconds) use (&$now): void {
+        $now += 200;
+    };
+
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $sleep, function () use (&$now): int {
+        return $now;
+    }))->rebuild();
+
+    expect($result['ok'])->toBeFalse()
+        ->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_FAILED)
+        ->and(is_file($base.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::REQUEST_FILE))->toBeFalse();
+});
+
+test('a request that goes away without a result (a runner that does not know it) fails once the runner lock is free', function () {
+    $base = arRunnerSite($this->tmp);
+    $sleep = function () use ($base): void {
+        (new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base))->removeRequest();
+    };
+
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $sleep))->rebuild();
+
+    expect($result['ok'])->toBeFalse()->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_FAILED);
+});
+
+test('a build the runner holds past the time limit fails', function () {
+    $start = time();
+    $base = arRunnerSite($this->tmp, true, $start);
+    $now = $start;
+    $lock = null;
+    $sleep = function () use ($base, &$now, &$lock): void {
+        $lock ??= \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::acquireLock($base);
+        (new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base))->removeRequest();
+        $now += AdminRebuilder::TIMEOUT;
+    };
+
+    try {
+        $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $sleep, function () use (&$now): int {
+        return $now;
+    }))->rebuild();
+    } finally {
+        \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::releaseLock($lock);
+    }
+
+    expect($lock)->not->toBeNull()->and($result['ok'])->toBeFalse()->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_FAILED);
+});
+
+test('a waiting core update request is never overwritten by an admin build', function () {
+    $base = arRunnerSite($this->tmp);
+    $upgrade = (string) \Illuminate\Support\Str::uuid();
+    \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::writeRequest($base, 'upgrade', $upgrade, '2026.12.9', PHP_VERSION);
+
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, fn () => throw new RuntimeException('no wait')))->rebuild();
+
+    expect($result['ok'])->toBeFalse()
+        ->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_FAILED)
+        ->and((new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base))->readRequest()['task_uuid'])->toBe($upgrade);
+});
+
+test('the code owner itself, or a site without a live runner, builds here as before', function () {
+    $requestFile = fn (string $base): string => $base.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::REQUEST_FILE;
+    Process::fake();
+
+    // The runner: no admin sources here, so the local build says not deployed.
+    $base = arRunnerSite($this->tmp);
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base), fn () => throw new RuntimeException('no wait')))->rebuild();
+    expect($result['errorCode'])->toBe(AdminRebuilder::ERROR_NOT_DEPLOYED)->and(is_file($requestFile($base)))->toBeFalse();
+
+    // No heartbeat: nobody would take the request.
+    arRemoveTree($base);
+    $base = arRunnerSite($this->tmp, false);
+    $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, fn () => throw new RuntimeException('no wait')))->rebuild();
+    expect($result['errorCode'])->toBe(AdminRebuilder::ERROR_NOT_DEPLOYED)->and(is_file($requestFile($base)))->toBeFalse();
+    Process::assertNothingRan();
+});
+
+test('a build the runner takes late still gets its whole time', function () {
+    // Review finding: the time limit counted from the request, so a slow build taken late was reported as failed.
+    $start = time();
+    $base = arRunnerSite($this->tmp, true, $start);
+    $now = $start;
+    $lock = null;
+    $step = 0;
+    $sleep = function () use ($base, &$now, &$lock, &$step): void {
+        $step++;
+        if ($step === 1) {
+            $lock = \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::acquireLock($base);
+            $request = (new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base))->readRequest();
+            (new \Cms\Core\Services\CoreUpgrade\CoreRunnerTick($base))->removeRequest();
+            file_put_contents($base.'/taken-id', $request['task_uuid']);
+            $now += 100;
+        } elseif ($step === 2) {
+            $now += AdminRebuilder::TIMEOUT - 50;
+        } else {
+            \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::writeAdminBuildResult($base, (string) file_get_contents($base.'/taken-id'), true, null);
+        }
+    };
+
+    try {
+        $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $sleep, function () use (&$now): int {
+            return $now;
+        }))->rebuild();
+    } finally {
+        \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::releaseLock($lock);
+    }
+
+    expect($result['ok'])->toBeTrue()->and($step)->toBe(3);
+});
+
+test('a runner that stays busy and never takes the request fails after the pickup time', function () {
+    $start = time();
+    $base = arRunnerSite($this->tmp, true, $start);
+    $now = $start;
+    $lock = null;
+    $sleep = function () use ($base, &$now, &$lock): void {
+        // Another runner holds the lock (a core update) and keeps writing its heartbeat.
+        $lock ??= \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::acquireLock($base);
+        $now += 60;
+        file_put_contents($base.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::HEARTBEAT_FILE, json_encode([
+            'format' => 1, 'at' => $now, 'user' => 'owner', 'uid' => fileowner($base), 'php_version' => PHP_VERSION,
+        ]));
+    };
+
+    try {
+        $result = (new AdminRebuilder(arArtisan(), $base, fileowner($base) + 1, $sleep, function () use (&$now): int {
+            return $now;
+        }))->rebuild();
+    } finally {
+        \Cms\Core\Services\CoreUpgrade\CoreRunnerTick::releaseLock($lock);
+    }
+
+    expect($result['ok'])->toBeFalse()
+        ->and($result['errorCode'])->toBe(AdminRebuilder::ERROR_FAILED)
+        ->and($now - $start)->toBe(AdminRebuilder::RUNNER_PICKUP_SECONDS)
+        ->and(is_file($base.'/'.\Cms\Core\Services\CoreUpgrade\CoreRunnerTick::REQUEST_FILE))->toBeFalse();
 });

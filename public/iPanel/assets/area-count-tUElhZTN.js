@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/api-DjUqSiEc.js","assets/config-D-nXkkAv.js","assets/vue.runtime.esm-bundler-CJPaJrF5.js"])))=>i.map(i=>d[i]);
-import{t as e,wt as t}from"./vue.runtime.esm-bundler-CJPaJrF5.js";import{t as n}from"./preload-helper-Y8GzLIb2.js";e();var r=t(null),i=!1;function a(e){i=!0,r.value=Number(e)||0}function o(){return i||(i=!0,n(()=>import(`./api-DjUqSiEc.js`).then(e=>e.getAreaCount()),__vite__mapDeps([0,1,2])).then(e=>{r.value=Number(e)||0}).catch(()=>{r.value=0})),!(r.value>0)}export{a as n,o as t};

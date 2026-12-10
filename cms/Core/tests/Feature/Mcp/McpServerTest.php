@@ -245,9 +245,8 @@ beforeEach(function (): void {
     McpRecordsFixtureController::$calls = 0;
     McpRecordsFixtureController::$largestPage = 0;
 
-    // The endpoint exists only with the flag on: load Core's API routes again the way the route provider does.
+    // The server keeps MCP on (the environment flag), so the endpoint answers.
     config(['core.mcp.enabled' => true]);
-    Route::middleware('api')->prefix('api')->name('api.')->group(module_path('Core', '/routes/api.php'));
 
     // Fixture data: one record per node of the scope tree, with a title, a status, a secret and a contact.
     $this->createScopeTreeFixture();

@@ -44,7 +44,7 @@ final class CoreUpgradeRequests
      * Codes with their own result key; every other code uses `failed` or `restore_failed`. The backup codes say why
      * the safety backup failed and that nothing changed, instead of the generic "old files were put back".
      */
-    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED', 'CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE'];
+    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED', 'CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED'];
 
     /** Message of a task refused because modules updated on their own would not accept the new Core ({modules}). */
     public const NEEDS_MODULE_UPDATE_KEY = 'text.modules.core_update.needs_module_update';
@@ -106,6 +106,45 @@ final class CoreUpgradeRequests
         }
 
         return self::RESULT_KEY_PREFIX.($restore || $code === 'CORE_RESTORE_FAILED' ? 'restore_failed' : 'failed');
+    }
+
+    /**
+     * SHA-1 of the site's composer.lock (null when it has none): a refused CORE_NEEDS_DEPLOY task stores it, so the
+     * refusal holds only until a deploy changes the site's PHP packages.
+     */
+    public static function lockHash(string $base): ?string
+    {
+        $hash = @sha1_file(rtrim($base, '/\\').'/composer.lock');
+
+        return is_string($hash) ? $hash : null;
+    }
+
+    /**
+     * The PHP packages (one line) the last CORE_NEEDS_DEPLOY refusal of `$version` named, while the site's
+     * composer.lock is still the one that refusal saw; null otherwise. A CI-deployed site gets those packages only
+     * from a deploy, so asking again would take another safety backup and fail the same way (2026-12-08/09: a
+     * production site took a 1.1 GB backup for each press of Update to 2026.12.04).
+     */
+    public static function deployRefusal(string $base, string $version): ?string
+    {
+        $hash = self::lockHash($base);
+        if ($hash === null) {
+            return null;
+        }
+        try {
+            $tasks = BackgroundTask::query()->where('type', self::TASK_TYPE)->where('status', BackgroundTask::STATUS_FAILED)
+                ->orderByDesc('id')->limit(10)->get(['id', 'message_params']);
+        } catch (Throwable) {
+            return null;
+        }
+        foreach ($tasks as $task) {
+            $params = (array) $task->message_params;
+            if (($params['code'] ?? null) === 'CORE_NEEDS_DEPLOY' && ($params['to'] ?? null) === $version && ($params['lock_sha'] ?? null) === $hash) {
+                return (string) ($params['modules'] ?? '');
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -205,12 +205,15 @@ function cdoUpgrader(string $release, array $pkg, ?CoreHealthCheck $health = nul
         }
     };
     $gate = new class extends BackupGate {
+        public int $calls = 0;
+
         public function __construct()
         {
         }
 
         public function ensure(string $reason, ?int $userId, ?\Cms\Core\Models\BackgroundTask $task = null): Backup
         {
+            $this->calls++;
             $backup = new Backup();
             $backup->uuid = 'backup-uuid-1';
 
@@ -229,7 +232,7 @@ function cdoUpgrader(string $release, array $pkg, ?CoreHealthCheck $health = nul
     };
     $preflight = new CoreUpgradePreflight($release, null, fn (): int => PHP_INT_MAX, fn (): ?array => ['at' => time(), 'user' => 'owner', 'uid' => 1000, 'php_version' => PHP_VERSION], fn (): bool => false, fn (): bool => false);
 
-    return [new CoreUpgrader($release, $preflight, $source, new PackageVerifier($pkg[2], []), $gate, $runner, $health), $runner];
+    return [new CoreUpgrader($release, $preflight, $source, new PackageVerifier($pkg[2], []), $gate, $runner, $health), $runner, $gate];
 }
 
 beforeEach(function () {
@@ -468,6 +471,158 @@ test('a package that needs PHP packages the release lacks asks for a deploy', fu
 
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY'));
     expect(file_get_contents($this->release.'/app/X.php'))->toBe('x-v1');
+});
+
+test('a package refused for deploy packages costs no safety backup and keeps the version and lock hash for the admin', function () {
+    // 2026-12-08/09, a production site: each press of Update to 2026.12.04 dumped a 1.1 GB database backup, then CORE_NEEDS_DEPLOY.
+    $pkg = cdoPackage($this->dir.'/deps', [], '{"packages":[{"name":"laravel/framework"},{"name":"vendor/new-thing"}]}');
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    [$up, , $gate] = cdoUpgrader($this->release, $pkg, null, ['--version']);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
+        ->and($e->details['to'] ?? null)->toBe('2026.11.55')
+        ->and($e->details['lock_sha'] ?? null)->toBe(sha1_file($this->release.'/composer.lock'))
+        ->and($e->details['modules'] ?? null)->toBe(['vendor/new-thing']));
+    expect($gate->calls)->toBe(0);
+});
+
+/** A package lock that keeps the site's packages and adds one; versions show what is newer. */
+const CDO_SYNC_LOCK = '{"packages":[{"name":"laravel/framework","version":"v13.5.0"},{"name":"acme/private","version":"1.0.0"},{"name":"vendor/new-thing","version":"1.0.0"}]}';
+
+const CDO_STAGING_INSTALL = 'install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader';
+const CDO_ROOT_INSTALL = 'install --no-dev --no-interaction';
+
+test('a package that needs new PHP packages installs them with Composer and swaps vendor/ and composer.lock', function () {
+    // the admin update installs the PHP packages a new Core needs itself, without a CI deploy.
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    [$up, $runner, $gate] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    $commands = $runner->commands;
+    $manifest = CoreManifest::installed($this->release);
+    expect($commands)->toContain('--version', CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+        // Composer works in staging before the safety backup, the root install comes after the files are swapped.
+        ->and(array_search(CDO_STAGING_INSTALL, $commands, true))->toBeLessThan(array_search(CDO_ROOT_INSTALL, $commands, true))
+        ->and(array_search(CDO_ROOT_INSTALL, $commands, true))->toBeLessThan(array_search('artisan migrate --force', $commands, true))
+        ->and($gate->calls)->toBe(1)
+        ->and(file_get_contents($this->release.'/vendor/laravel/framework/x.php'))->toBe('framework-public')
+        ->and(file_get_contents($this->release.'/composer.lock'))->toBe(CDO_SYNC_LOCK)
+        // The deploy's composer.json stays; the old vendor/ is gone once the site is healthy.
+        ->and(file_get_contents($this->release.'/composer.json'))->toBe('{"private":true}')
+        ->and(glob($this->release.'/vendor.old-*'))->toBe([])
+        ->and($manifest->origin)->toBe(CoreManifest::ORIGIN_DEPLOY)
+        ->and($manifest->composerLockSha256)->toBe(hash('sha256', CDO_SYNC_LOCK))
+        ->and($manifest->replaced)->toBe([]);
+});
+
+test('a failing Composer install in staging refuses before the backup and changes nothing', function () {
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    $before = cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app');
+    [$up, , $gate] = cdoUpgrader($this->release, $pkg, null, [CDO_STAGING_INSTALL]);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_COMPOSER_FAILED'));
+    expect($gate->calls)->toBe(0)
+        ->and(cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app'))->toBe($before)
+        ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.05');
+});
+
+test('a failing Composer install after the swap puts vendor/, composer.lock and the files back', function () {
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    $before = cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app');
+    [$up] = cdoUpgrader($this->release, $pkg, null, [CDO_ROOT_INSTALL]);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_COMPOSER_FAILED'));
+    expect(cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app'))->toBe($before)
+        ->and(glob($this->release.'/vendor.old-*'))->toBe([])
+        ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.05');
+});
+
+test('Composer never drops a package of the site nor downgrades a newer one: it asks for a deploy instead', function () {
+    // The package lock lacks the site's acme/private: installing it would remove that package from the site.
+    $drop = cdoPackage($this->dir.'/drop', [], '{"packages":[{"name":"laravel/framework"},{"name":"vendor/new-thing"}]}');
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($drop[2])]]);
+    [$up, $runner] = cdoUpgrader($this->release, $drop);
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
+        ->and($e->details['modules'] ?? null)->toBe(['acme/private']));
+    expect($runner->commands)->not->toContain(CDO_STAGING_INSTALL);
+
+    // The site runs a newer laravel/framework than the package ships: no Composer, a deploy brings the new packages.
+    cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.6.0"},{"name":"acme/private","version":"1.0.0"}]}');
+    $newer = cdoPackage($this->dir.'/newer', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($newer[2])]]);
+    [$up, $runner, $gate] = cdoUpgrader($this->release, $newer);
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
+        ->and($e->details['modules'] ?? null)->toBe(['vendor/new-thing']));
+    expect($runner->commands)->not->toContain(CDO_STAGING_INSTALL)
+        ->and($gate->calls)->toBe(0);
+});
+
+test('a site whose vendor/ was installed with dev packages keeps them and boots without the stale provider cache', function () {
+    // 2026-12-10, a development site: its deploy installs dev packages; a --no-dev sync dropped nunomaduro/collision
+    // while bootstrap/cache/packages.php still listed its provider, so the new version's finishing step could not boot.
+    cdoPut($this->release, 'vendor/composer/installed.json', '{"packages":[],"dev":true,"dev-package-names":["nunomaduro/collision"]}');
+    cdoPut($this->release, 'bootstrap/cache/packages.php', '<?php return ["nunomaduro/collision" => []];');
+    cdoPut($this->release, 'bootstrap/cache/services.php', '<?php return [];');
+    cdoPut($this->release, 'bootstrap/cache/config.php', '<?php return [];');
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    [$up, $runner] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    expect($runner->commands)->toContain('install --no-interaction --no-progress --no-scripts --no-autoloader', 'install --no-interaction')
+        ->and($runner->commands)->not->toContain(CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+        ->and(file_exists($this->release.'/bootstrap/cache/packages.php'))->toBeFalse()
+        ->and(file_exists($this->release.'/bootstrap/cache/services.php'))->toBeFalse()
+        ->and(file_exists($this->release.'/bootstrap/cache/config.php'))->toBeTrue();
+});
+
+test('with dev packages installed, a dev package the package lock lacks is never dropped', function () {
+    cdoPut($this->release, 'vendor/composer/installed.json', '{"packages":[],"dev":true}');
+    cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.4.0"},{"name":"acme/private","version":"1.0.0"}],"packages-dev":[{"name":"acme/dev-tool","version":"1.0.0"}]}');
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    [$up] = cdoUpgrader($this->release, $pkg);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
+        ->and($e->details['modules'] ?? null)->toBe(['acme/dev-tool']));
+});
+
+test('a package that only ships newer versions of the site packages updates them with Composer too', function () {
+    cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.4.0"},{"name":"acme/private","version":"1.0.0"}]}');
+    $lock = '{"packages":[{"name":"laravel/framework","version":"v13.5.0"},{"name":"acme/private","version":"1.0.0"}]}';
+    $pkg = cdoPackage($this->dir.'/bump', [], $lock);
+    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    [$up, $runner] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    expect($runner->commands)->toContain(CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+        ->and(file_get_contents($this->release.'/composer.lock'))->toBe($lock);
+});
+
+test('the admin preflight refuses a version the runner refused for deploy packages and lists them', function () {
+    chmod($this->release, 0755);
+    $asked = [];
+    $refusal = function (string $version) use (&$asked): ?string {
+        $asked[] = $version;
+
+        return $version === '2026.11.55' ? 'spomky-labs/aes-key-wrap, symfony/polyfill-php81' : null;
+    };
+    $preflight = new CoreUpgradePreflight($this->release, null, fn (): int => PHP_INT_MAX, fn (): ?array => ['at' => time(), 'user' => 'owner', 'uid' => fileowner($this->release), 'php_version' => PHP_VERSION], fn (): bool => false, fn (): bool => false, fn (): array => [], $refusal);
+    $installed = CoreManifest::installed($this->release);
+
+    $blocking = $preflight->check($installed, '2026.11.55', true)->blocking;
+    expect(array_column($blocking, 'code'))->toBe(['CORE_NEEDS_DEPLOY'])
+        ->and($blocking[0]['details']['files'])->toBe(['spomky-labs/aes-key-wrap', 'symfony/polyfill-php81'])
+        ->and($preflight->check($installed, '2026.11.56', true)->blockingCodes())->toBe([])
+        // The runner's own preflight downloads the package and decides itself.
+        ->and($preflight->check($installed, '2026.11.55', false)->blockingCodes())->not->toContain('CORE_NEEDS_DEPLOY')
+        ->and($asked)->toBe(['2026.11.55', '2026.11.56']);
 });
 
 test('the admin preflight allows a deploy-origin release behind current and ignores module composer files', function () {

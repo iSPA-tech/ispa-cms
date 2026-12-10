@@ -143,12 +143,18 @@ final class CoreFileSwapper
         }
     }
 
+    /** What a CI-deployed release takes from the package after a Composer sync (CoreUpgrader::prepareDeployVendor). */
+    public const DEPLOY_SYNCED = ['vendor', 'composer.lock'];
+
     /**
      * What the upgrade will do.
      *
+     * @param bool $deployVendor A CI-deployed release whose vendor/ was built in staging by Composer: vendor/ and
+     *                           composer.lock are replaced too ({@see self::DEPLOY_SYNCED}); composer.json stays the deploy's.
+     *
      * @return array{write: list<string>, remove: list<string>, replace: list<string>, skipped: list<string>}
      */
-    public function plan(CoreManifest $installed, CoreManifest $new, string $staging, bool $skipVendor): array
+    public function plan(CoreManifest $installed, CoreManifest $new, string $staging, bool $skipVendor, bool $deployVendor = false): array
     {
         // A CI-deployed release (deploy-origin manifest): only paths inside the package are written, an existing site
         // file only when the generated manifest proves it came from a core build, a missing one only inside a top
@@ -193,7 +199,7 @@ final class CoreFileSwapper
             }
         }
         $replace = [];
-        foreach ($deploy ? [] : $new->replaced as $path) {
+        foreach ($deploy ? ($deployVendor ? self::DEPLOY_SYNCED : []) : $new->replaced as $path) {
             if (self::isProtected($path) || ($skipVendor && $path === 'vendor')) {
                 continue;
             }

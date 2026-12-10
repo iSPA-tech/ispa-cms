@@ -6,6 +6,7 @@ namespace Cms\Core\Services\CoreUpgrade;
 
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Services\BackgroundTasks\BackgroundTaskRecorder;
+use Cms\Core\Services\Modules\Install\AdminRebuilder;
 use Throwable;
 
 /**
@@ -13,18 +14,26 @@ use Throwable;
  * heartbeat, then pick up the core upgrade or restore the admin asked for (spec 4.3). The task is claimed atomically
  * from `queued`, so a request is worked on at most once, and the request file is removed before the work starts, so
  * a failure is never retried on the next minute.
+ *
+ * It also builds the admin when the web user asks for it ({@see CoreRunnerTick::ACTION_ADMIN_BUILD}): on a site whose
+ * code belongs to the runner, a module install or the Webmaster's rebuild button cannot write the admin build. The
+ * build reads the same tree, runtime modules included, that a core update already builds as the code owner.
  */
 final class CoreRequestRunner
 {
     private readonly string $base;
+
+    private readonly AdminRebuilder $rebuilder;
 
     public function __construct(
         private readonly CoreUpgrader $upgrader,
         private readonly CoreUpgradePreflight $preflight,
         private readonly BackgroundTaskRecorder $recorder,
         ?string $base = null,
+        ?AdminRebuilder $rebuilder = null,
     ) {
         $this->base = rtrim($base ?? $upgrader->basePath(), '/\\');
+        $this->rebuilder = $rebuilder ?? new AdminRebuilder(null, $this->base);
     }
 
     /**
@@ -56,6 +65,9 @@ final class CoreRequestRunner
             $tick->removeRequest();
 
             return 'invalid';
+        }
+        if ($request['action'] === CoreRunnerTick::ACTION_ADMIN_BUILD) {
+            return $this->buildAdmin($tick, $request['task_uuid']);
         }
         // An upgrade asked from the admin gets its safety backup from the web user first (cms:core-upgrade-backup);
         // wait for it, then take one here after the wait (a host whose scheduler never ran the backup).
@@ -127,6 +139,39 @@ final class CoreRequestRunner
             }
 
             return 'failed';
+        } finally {
+            CoreRunnerTick::releaseLock($lock);
+        }
+    }
+
+    /**
+     * Build the admin for the web side and leave the result under `$id`, before the lock is let go (the waiting side
+     * reads a free lock without a result as a runner that stopped). It never waits for a module install: the install
+     * that asked for the build is still unfinished and waits on it. New installs wait while the lock is held.
+     */
+    private function buildAdmin(CoreRunnerTick $tick, string $id): string
+    {
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        if ($lock === null) {
+            return 'busy';
+        }
+
+        try {
+            $tick->removeRequest($id);
+            try {
+                $built = $this->rebuilder->rebuild();
+            } catch (Throwable $e) {
+                report($e);
+                $built = ['ok' => false, 'errorCode' => AdminRebuilder::ERROR_FAILED];
+            }
+            $ok = ($built['ok'] ?? false) === true;
+            try {
+                CoreRunnerTick::writeAdminBuildResult($this->base, $id, $ok, $ok ? null : (string) ($built['errorCode'] ?? AdminRebuilder::ERROR_FAILED));
+            } catch (Throwable $e) {
+                report($e);
+            }
+
+            return $ok ? 'succeeded' : 'failed';
         } finally {
             CoreRunnerTick::releaseLock($lock);
         }

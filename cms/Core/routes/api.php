@@ -105,14 +105,13 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
         ->middleware('throttle.route:120,1,workflow-webhook:')
         ->name('workflow.webhook');
 
-    // Model Context Protocol server (read-only tools over the registered resources). Registered only when
-    // core.mcp.enabled is on. Not `auth:sanctum`: `mcp.token` accepts tokens of the `mcp` audience only and applies
-    // the admin address list and the per-token rate limit itself.
-    if (config('core.mcp.enabled')) {
-        Route::post('mcp', \Cms\Core\Http\Controllers\V2\Mcp\McpController::class)
-            ->middleware('mcp.token')
-            ->name('mcp');
-    }
+    // Model Context Protocol server (read-only tools over the registered resources). Always registered (a cached route
+    // list must not freeze the admin switch); `mcp.token` answers 404 while the server is off (McpSwitch). Not
+    // `auth:sanctum`: `mcp.token` accepts tokens of the `mcp` audience only and applies the admin address list and the
+    // per-token rate limit itself.
+    Route::post('mcp', \Cms\Core\Http\Controllers\V2\Mcp\McpController::class)
+        ->middleware('mcp.token')
+        ->name('mcp');
 
     // Admin APIs routes
     Route::prefix('admin')->group(static function () use ($moduleIsEnabled) {
@@ -382,9 +381,11 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                         ->middleware(['throttle.route:5,1,tokens-revoke-bulk:', 'security.stepup:revoke_tokens,consume'])->name('revoke-all');
                 });
 
-            // MCP server tokens: Webmaster only. A token is listed, created (shown once, needs a step-up grant) here and
-            // ended with the token revoke above. Listed even while the server is off, so the screen can say how to
-            // switch it on; creating is refused then.
+            // MCP server and its tokens: Webmaster only. The server switch, and tokens listed, created (shown once),
+            // limited to modules, paused, resumed and their activity; a token is ended with the token revoke above.
+            // Listed even while the server is off, so the screen can say how to switch it on; creating is refused then.
+            // Switching on (checked in the controller), creating, resuming and changing modules need a step-up grant;
+            // switching off and pausing never do, so an emergency stop is one click.
             Route::controller(\Cms\Core\Http\Controllers\V2\Admin\McpTokenController::class)
                 ->prefix('security/mcp-tokens')
                 ->middleware('admin.webmaster')
@@ -392,8 +393,15 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                 ->group(function () {
                     Route::get('/', 'index')->middleware('throttle.route:60,1,mcp-tokens:')->name('index');
                     Route::get('staff', 'staff')->middleware('throttle.route:60,1,mcp-tokens-staff:')->name('staff');
+                    Route::put('server', 'server')->middleware('throttle.route:10,1,mcp-server:')->name('server');
                     Route::post('/', 'store')
                         ->middleware(['throttle.route:10,1,mcp-tokens-create:', 'security.stepup:revoke_tokens'])->name('store');
+                    Route::put('{uuid}/modules', 'modules')->whereUuid('uuid')
+                        ->middleware(['throttle.route:20,1,mcp-tokens-change:', 'security.stepup:revoke_tokens'])->name('modules');
+                    Route::post('{uuid}/pause', 'pause')->whereUuid('uuid')->middleware('throttle.route:20,1,mcp-tokens-change:')->name('pause');
+                    Route::post('{uuid}/resume', 'resume')->whereUuid('uuid')
+                        ->middleware(['throttle.route:20,1,mcp-tokens-change:', 'security.stepup:revoke_tokens'])->name('resume');
+                    Route::get('{uuid}/activity', 'activity')->whereUuid('uuid')->middleware('throttle.route:60,1,mcp-tokens-activity:')->name('activity');
                 });
 
             Route::controller(AccountController::class)

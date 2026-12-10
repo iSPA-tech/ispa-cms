@@ -437,15 +437,17 @@ const ISSUE_CODES = [
     'CORE_MODULE_INSTALL_RUNNING',
     'CORE_CODE_DIR_SHARED',
     'CORE_BACKUP_NOT_WRITABLE',
+    'CORE_NEEDS_DEPLOY',
 ]
 /** Problems the card itself answers (restore button), so they alone never bring the command hint. */
 const SELF_SERVICE_CODES = ['CORE_UPGRADE_INTERRUPTED']
 /**
  * Problems that hide the command hint whatever else is listed: with no runner the setup block and the AI agent prompt
  * cover the other blockers, a running module install is transient, a shared code folder makes the command refuse
- * too (the prompt covers it), and a backup folder the site cannot write is fixed by its permissions, not the command.
+ * too (the prompt covers it), a backup folder the site cannot write is fixed by its permissions, not the command, and
+ * PHP packages only a deploy installs make the command refuse as well.
  */
-const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED', 'CORE_BACKUP_NOT_WRITABLE']
+const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_NEEDS_DEPLOY']
 /** Failure codes of a finished task that have their own plain text; anything else gets the generic text. */
 const RESULT_KEYS = {
     CORE_RUNNER_TIMEOUT: 'text.modules.core_update.result.CORE_RUNNER_TIMEOUT',
@@ -453,6 +455,9 @@ const RESULT_KEYS = {
     CORE_BACKUP_FAILED: 'text.modules.core_update.result.CORE_BACKUP_FAILED',
     CORE_BACKUP_NOT_WRITABLE: 'text.modules.core_update.result.CORE_BACKUP_NOT_WRITABLE',
     CORE_BACKUP_NO_SPACE: 'text.modules.core_update.result.CORE_BACKUP_NO_SPACE',
+    CORE_NEEDS_DEPLOY: 'text.modules.core_update.result.CORE_NEEDS_DEPLOY',
+    CORE_PACKAGE_OLDER: 'text.modules.core_update.result.CORE_PACKAGE_OLDER',
+    CORE_COMPOSER_FAILED: 'text.modules.core_update.result.CORE_COMPOSER_FAILED',
 }
 const quiet = { silent: true }
 

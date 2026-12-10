@@ -1502,9 +1502,10 @@ test('CORE_MODULE_NEEDS_UPDATE when an updated module\'s core range rejects the 
             ->and($e->getMessage())->toContain('Content');
     }
 
-    // Downloaded and the DB backup kept, but no backup tar, no state file and no file changed.
+    // Downloaded, but refused before the DB backup (2026-12-09: a refused package never costs a dump): no backup tar,
+    // no state file and no file changed.
     expect($source->tickets)->toBe(1)
-        ->and($gate->calls)->toBe(1)
+        ->and($gate->calls)->toBe(0)
         ->and($health->calls)->toBe(0)
         ->and($runner->commands)->toBe([])
         ->and(is_dir($this->tree.'/.ispa-runner/upgrade-backups/2026.12.0-2026.12.1'))->toBeFalse()
@@ -1538,7 +1539,7 @@ test('CORE_MODULE_NEEDS_UPDATE when the shipped runtime_modules.json no longer l
             ->and($e->details)->toBe(['modules' => ['Content']]);
     }
 
-    expect($gate->calls)->toBe(1)
+    expect($gate->calls)->toBe(0)
         ->and(is_dir($this->tree.'/.ispa-runner/upgrade-backups/2026.12.0-2026.12.1'))->toBeFalse()
         ->and(file_exists($this->tree.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE))->toBeFalse()
         ->and(file_get_contents($this->tree.'/runtime_modules.json'))->toBe('["Content"]')

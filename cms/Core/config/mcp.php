@@ -2,8 +2,10 @@
 
 return [
     // Model Context Protocol server (POST api/v2/mcp): lets an external AI agent read the site's registered resources
-    // with the rights of the staff account its token belongs to. Off by default; while off the route is not registered.
-    'enabled' => (bool) env('CMS_MCP_ENABLED', false),
+    // with the rights of the staff account its token belongs to. Tri-state: unset lets the Webmaster's switch in the
+    // admin decide (off by default), `true` keeps it on and `false` keeps it off whatever the switch says
+    // (Cms\Core\Mcp\McpSwitch). While off the endpoint answers 404.
+    'enabled' => env('CMS_MCP_ENABLED'),
 
     // Requests one token may send per minute (every JSON-RPC message counts).
     'rate_limit_per_minute' => (int) env('CMS_MCP_RATE_LIMIT', 60),

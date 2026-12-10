@@ -88,6 +88,8 @@ class SettingController extends AdminController
         \Cms\Core\Services\Workflow\PreAction\PreActionSwitch::SETTING_KEY,
         // Who reviews workflow changes belongs to WorkflowGuardController (Webmaster, audited, alerted).
         \Cms\Core\Services\Workflow\Guard\WorkflowChangeReviewers::SETTING_KEY,
+        // The MCP server switch belongs to McpTokenController (Webmaster, step-up to switch on, audited).
+        \Cms\Core\Mcp\McpSwitch::SETTING_KEY,
     ];
 
     /** Message for a refused write to a protected key. */

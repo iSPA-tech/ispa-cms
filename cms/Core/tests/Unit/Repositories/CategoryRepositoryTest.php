@@ -86,16 +86,16 @@ test('CategoryRepository public post cards retain media and publish fields', fun
         'published_at',
         'video_url',
     );
-    expect(CategoryRepository::PUBLIC_POST_CARD_CACHE_VERSION)->toBe('v3');
+    expect(CategoryRepository::PUBLIC_POST_CARD_CACHE_VERSION)->toBe('v4');
 });
 
-test('category post queries eagerly load the primary category and its slug', function () {
+test('category post queries eagerly load the primary category, its slug and the post pictures', function () {
     withCategoryRepositoryCacheStore('array', function (): void {
         $query = new class((new \Cms\Content\Models\Post())->newQuery()->getQuery()) extends Builder {
             public function paginate($perPage = null, $columns = ['*'], $pageName = 'page', $page = null, $total = null)
             {
                 expect($this->getQuery()->columns)->toContain('posts.category_id');
-                expect(array_keys($this->getEagerLoads()))->toContain('category', 'category.slugs');
+                expect(array_keys($this->getEagerLoads()))->toContain('category', 'category.slugs', 'images');
                 return new \Illuminate\Pagination\LengthAwarePaginator([], 0, 12);
             }
         };

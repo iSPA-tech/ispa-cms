@@ -505,3 +505,110 @@ test('the web-side backup hands over to the runner at once', function () {
     $runner = array_values(array_filter($spawned, static fn (array $c): bool => in_array('--run-requested', $c, true)));
     expect($runner)->toHaveCount(1)->and($runner[0][1])->toBe($this->base.'/ispa');
 });
+
+/** Rebuilder double for the runner: counts the builds and returns a fixed result, or throws. */
+final class CrrFakeRebuilder extends \Cms\Core\Services\Modules\Install\AdminRebuilder
+{
+    public int $calls = 0;
+
+    /** @param array{ok: bool, errorCode: ?string}|null $result Null throws. */
+    public function __construct(private readonly ?array $result)
+    {
+    }
+
+    public function rebuild(): array
+    {
+        $this->calls++;
+        if ($this->result === null) {
+            throw new RuntimeException('vite crashed');
+        }
+
+        return $this->result + ['outputDir' => null, 'message' => 'x'];
+    }
+}
+
+function crrAdminRunner(string $base, CoreUpgrader $upgrader, CrrFakeRebuilder $rebuilder): CoreRequestRunner
+{
+    $preflight = new CoreUpgradePreflight(
+        $base,
+        null,
+        static fn (string $path) => 10 ** 12,
+        static fn (): array => ['at' => time(), 'user' => 'deploy', 'uid' => posix_geteuid(), 'php_version' => PHP_VERSION],
+        static fn (): bool => false,
+    );
+
+    return new CoreRequestRunner($upgrader, $preflight, app(BackgroundTaskRecorder::class), null, $rebuilder);
+}
+
+test('an admin build asked by the web side is built by the runner, which leaves the result for it', function () {
+    $rebuilder = new CrrFakeRebuilder(['ok' => true, 'errorCode' => null]);
+    $runner = crrAdminRunner($this->base, $this->upgrader, $rebuilder);
+    $id = (string) \Illuminate\Support\Str::uuid();
+    CoreRunnerTick::writeRequest($this->base, CoreRunnerTick::ACTION_ADMIN_BUILD, $id, null, PHP_VERSION);
+
+    expect($runner->tick())->toBe('succeeded')
+        ->and($rebuilder->calls)->toBe(1)
+        ->and(is_file($this->requestFile))->toBeFalse()
+        ->and(CoreRunnerTick::readAdminBuildResult($this->base, $id))->toBe(['ok' => true, 'error_code' => null])
+        ->and(CoreRunnerTick::readAdminBuildResult($this->base, (string) \Illuminate\Support\Str::uuid()))->toBeNull()
+        ->and($this->upgrader->runs)->toBe([])
+        ->and(BackgroundTask::query()->count())->toBe(0);
+
+    expect($runner->tick())->toBe('idle')->and($rebuilder->calls)->toBe(1);
+});
+
+test('the runner builds the admin for the module install that waits on it, and reports a failed build by its code', function () {
+    // The install asking for the build is unfinished until the build is done: waiting for it would never end.
+    \Cms\Core\Models\ModuleInstall::query()->create([
+        'uuid' => (string) \Illuminate\Support\Str::uuid(), 'name' => 'Probe', 'version' => '2026.1.0',
+        'source' => \Cms\Core\Models\ModuleInstall::SOURCE_HUB, 'kind' => \Cms\Core\Models\ModuleInstall::KIND_UPGRADE,
+        'status' => \Cms\Core\Models\ModuleInstall::STATUS_MIGRATING, 'requested_by' => 1, 'warnings' => [],
+    ]);
+    $rebuilder = new CrrFakeRebuilder(['ok' => false, 'errorCode' => \Cms\Core\Services\Modules\Install\AdminRebuilder::ERROR_NOT_DEPLOYED]);
+    $id = (string) \Illuminate\Support\Str::uuid();
+    CoreRunnerTick::writeRequest($this->base, CoreRunnerTick::ACTION_ADMIN_BUILD, $id, null, PHP_VERSION);
+
+    expect(crrAdminRunner($this->base, $this->upgrader, $rebuilder)->tick())->toBe('failed')
+        ->and($rebuilder->calls)->toBe(1)
+        ->and(CoreRunnerTick::readAdminBuildResult($this->base, $id))->toBe(['ok' => false, 'error_code' => 'MODULE_ADMIN_BUILD_NOT_DEPLOYED']);
+
+    $throwing = new CrrFakeRebuilder(null);
+    $id = (string) \Illuminate\Support\Str::uuid();
+    CoreRunnerTick::writeRequest($this->base, CoreRunnerTick::ACTION_ADMIN_BUILD, $id, null, PHP_VERSION);
+    expect(crrAdminRunner($this->base, $this->upgrader, $throwing)->tick())->toBe('failed')
+        ->and(CoreRunnerTick::readAdminBuildResult($this->base, $id))->toBe(['ok' => false, 'error_code' => 'MODULE_ADMIN_BUILD_FAILED']);
+});
+
+test('an admin build waits while another runner holds the lock, and one naming a version is invalid', function () {
+    $rebuilder = new CrrFakeRebuilder(['ok' => true, 'errorCode' => null]);
+    $runner = crrAdminRunner($this->base, $this->upgrader, $rebuilder);
+    CoreRunnerTick::writeRequest($this->base, CoreRunnerTick::ACTION_ADMIN_BUILD, (string) \Illuminate\Support\Str::uuid(), null, PHP_VERSION);
+    $lock = CoreRunnerTick::acquireLock($this->base);
+    try {
+        expect($runner->tick())->toBe('busy')->and(is_file($this->requestFile))->toBeTrue()->and($rebuilder->calls)->toBe(0);
+    } finally {
+        CoreRunnerTick::releaseLock($lock);
+    }
+
+    file_put_contents($this->requestFile, json_encode(['format' => 1, 'action' => 'admin-build', 'task_uuid' => (string) \Illuminate\Support\Str::uuid(), 'version' => '2026.12.0', 'web_php' => PHP_VERSION, 'requested_at' => 'now']));
+    expect($runner->tick())->toBe('invalid')->and($rebuilder->calls)->toBe(0)->and(is_file($this->requestFile))->toBeFalse();
+});
+
+test('a deploy-package refusal holds for its version until the site composer.lock changes', function () {
+    // 2026-12-08/09, a production site: the admin offered Update to 2026.12.04 again after the runner refused it for PHP
+    // packages only a deploy installs, and each press took another safety backup.
+    file_put_contents($this->base.'/composer.lock', '{"packages":[{"name":"laravel/framework"}]}');
+    $task = $this->requests->create('upgrade', '2026.12.4', 7);
+    app(BackgroundTaskRecorder::class)->fail($task, CoreUpgradeRequests::failureMessage('CORE_NEEDS_DEPLOY'), [
+        'code' => 'CORE_NEEDS_DEPLOY', 'modules' => 'spomky-labs/aes-key-wrap, symfony/polyfill-php81',
+        'to' => '2026.12.4', 'lock_sha' => CoreUpgradeRequests::lockHash($this->base),
+    ]);
+
+    expect($task->refresh()->message)->toBe('text.modules.core_update.result.CORE_NEEDS_DEPLOY')
+        ->and(CoreUpgradeRequests::deployRefusal($this->base, '2026.12.4'))->toBe('spomky-labs/aes-key-wrap, symfony/polyfill-php81')
+        ->and(CoreUpgradeRequests::deployRefusal($this->base, '2026.12.5'))->toBeNull();
+
+    // A deploy brought the packages: the same version may be asked for again.
+    file_put_contents($this->base.'/composer.lock', '{"packages":[{"name":"laravel/framework"},{"name":"spomky-labs/aes-key-wrap"}]}');
+    expect(CoreUpgradeRequests::deployRefusal($this->base, '2026.12.4'))->toBeNull();
+});

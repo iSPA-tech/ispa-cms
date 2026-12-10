@@ -1,1 +1,0 @@
-import{$ as e,A as t,M as n,T as r,rt as i,t as a}from"./vue.runtime.esm-bundler-CJPaJrF5.js";import"./config-D-nXkkAv.js";a();var o={class:`xl:flex-1 w-full`},s={__name:`media`,setup(a){return n({name:`Media`}),(n,a)=>{let s=i(`router-view`);return e(),r(`div`,o,[t(s)])}}};export{s as default};

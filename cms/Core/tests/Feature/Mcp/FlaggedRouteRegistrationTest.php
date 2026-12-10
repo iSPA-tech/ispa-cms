@@ -28,6 +28,5 @@ test('a real boot registers a flagged route only with its environment flag', fun
 
     expect(Route::has($route))->toBeFalse();
 })->with([
-    'MCP server' => ['CMS_MCP_ENABLED', 'api.v2.mcp'],
     'OpenAPI document' => ['CMS_OPENAPI_ENDPOINT', 'api.v2.admin.openapi'],
 ]);

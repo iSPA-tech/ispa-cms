@@ -304,6 +304,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerCoreUpgradeRunnerSchedule();
         $this->registerHubConnectPruneSchedule();
         $this->registerModuleInstallSchedule();
+        $this->registerAdminRebuildRetrySchedule();
         $this->registerSitemap();
         $this->registerTokenRevocationTriggers();
         $this->registerDataScopeCleanup();
@@ -423,6 +424,22 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
             $schedule->call(static fn () => app(\Cms\Core\Services\CoreUpgrade\CoreRunnerLauncher::class)->tick())
                 ->name('core-upgrade-runner')->everyMinute();
+        });
+    }
+
+    /**
+     * a failed admin build heals by itself. Every five minutes the scheduler queues the rebuild the
+     * Webmaster's button would queue, when the admin still needs one, with a growing wait after failed retries
+     * ({@see \Cms\Core\Services\Modules\Install\AdminRebuildState::queueAutomaticRetry()}). Nothing else runs when
+     * the admin is fine (a few small queries).
+     *
+     * @return void
+     */
+    protected function registerAdminRebuildRetrySchedule(): void
+    {
+        $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
+            $schedule->call(static fn () => app(\Cms\Core\Services\Modules\Install\AdminRebuildState::class)->queueAutomaticRetry())
+                ->everyFiveMinutes()->name('core:admin-rebuild-retry')->withoutOverlapping(60)->onOneServer();
         });
     }
 

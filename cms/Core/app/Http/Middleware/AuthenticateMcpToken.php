@@ -10,6 +10,7 @@ use App\Support\SanctumRequestUserResolver;
 use App\Support\TokenGate;
 use Closure;
 use Cms\Core\Mcp\McpProtocol;
+use Cms\Core\Mcp\McpSwitch;
 use Cms\Core\Mcp\Tools\McpAbility;
 use Cms\Core\Models\ApiAccessToken;
 use Cms\Core\Services\Security\AdminIpGate;
@@ -20,8 +21,11 @@ use Illuminate\Support\Facades\RateLimiter;
 /**
  * The gate of the MCP endpoint (alias `mcp.token`).
  *
+ * While the MCP server is off ({@see McpSwitch}) the endpoint answers the 404 of a route that does not exist, before
+ * anything else is looked at.
+ *
  * The request must carry a bearer token that was issued for the `mcp` audience, is not expired, belongs to an active
- * staff account (Webmaster or Admin) and holds the read ability. Tokens of every other audience, tokens without an
+ * staff account (Webmaster or Admin) and holds the read ability (a paused token does not). Tokens of every other audience, tokens without an
  * audience and browser sessions are refused in every token enforcement mode; the idle timeout follows the site's mode
  * like every other audience. All of these answer the same 401, so a caller learns nothing about why.
  *
@@ -48,6 +52,10 @@ final class AuthenticateMcpToken
      */
     public function handle(Request $request, Closure $next): mixed
     {
+        if (! app(McpSwitch::class)->enabled()) {
+            abort(404);
+        }
+
         if (! $this->originAllowed($request)) {
             return McpProtocol::error(403, McpProtocol::FORBIDDEN, 'This origin may not call the MCP endpoint.');
         }

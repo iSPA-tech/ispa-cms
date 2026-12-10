@@ -15,9 +15,9 @@ use Illuminate\Http\Response;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * The MCP endpoint (`POST api/v2/mcp`, registered only when `core.mcp.enabled` is on): one JSON-RPC message per
- * request, answered with one JSON object. Authentication, the admin address list and the rate limit are the job of
- * {@see AuthenticateMcpToken}; the protocol is the job of {@see McpServer}.
+ * The MCP endpoint (`POST api/v2/mcp`, answering only while the MCP server is on, see McpSwitch): one JSON-RPC
+ * message per request, answered with one JSON object. The switch, authentication, the admin address list and the rate
+ * limit are the job of {@see AuthenticateMcpToken}; the protocol is the job of {@see McpServer}.
  *
  * @package Cms\Core\Http\Controllers\V2\Mcp
  */

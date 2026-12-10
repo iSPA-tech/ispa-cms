@@ -237,7 +237,8 @@ describe('core update card', () => {
         failed.unmount()
 
         // A failed safety backup says why and that nothing changed, not the generic "old files were put back".
-        for (const code of ['CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE']) {
+        // So do the PHP package outcomes of a CI-deployed site: needs a deploy, older than the deploy, Composer failed.
+        for (const code of ['CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED']) {
             const backup = await finishWith({ status: 'failed', message_params: { code }, result: null }, { can_update: true })
             expect(backup.get('[data-testid="core-update-result"]').text()).toBe(`text.modules.core_update.result.${code}`)
             backup.unmount()
@@ -599,6 +600,20 @@ describe('core update card', () => {
         const issue = w.findAll('[data-testid="core-update-issue"]')[0]
         expect(issue.text()).toContain('text.modules.core_update.issue.CORE_BACKUP_NOT_WRITABLE')
         expect(issue.text()).toContain('storage/backups/staging')
+        expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
+    })
+
+    it('a version that needs a deploy gets its own text, lists the PHP packages and shows no command hint', async () => {
+        answer(status({
+            can_update: false,
+            preflight: { ok: false, issues: [{ code: 'CORE_NEEDS_DEPLOY', message: 'raw', files: ['spomky-labs/aes-key-wrap', 'symfony/polyfill-php81'] }] },
+            runner: { seen_at: '2026-12-09T10:00:00+07:00', user: 'deploy' },
+            runner_setup: { user: 'deploy', line: 'x', base: '/srv/site', root_owner: false },
+        }))
+        const w = await mountCard()
+        const issue = w.findAll('[data-testid="core-update-issue"]')[0]
+        expect(issue.text()).toContain('text.modules.core_update.issue.CORE_NEEDS_DEPLOY')
+        expect(issue.text()).toContain('spomky-labs/aes-key-wrap, symfony/polyfill-php81')
         expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
     })
 

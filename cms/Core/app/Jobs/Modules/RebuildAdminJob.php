@@ -20,7 +20,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Throwable;
 
 /**
- * Rebuilds the admin for the Webmaster retry endpoint, recording progress on a `core.admin_build` background task.
+ * Rebuilds the admin for the Webmaster retry endpoint and the scheduler's automatic retry, recording progress on a `core.admin_build` background task.
  */
 final class RebuildAdminJob implements ShouldQueue
 {

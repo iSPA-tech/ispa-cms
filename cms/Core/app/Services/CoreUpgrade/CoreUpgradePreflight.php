@@ -49,14 +49,18 @@ class CoreUpgradePreflight
     /** @var Closure(): list<string> */
     private readonly Closure $backupBlocked;
 
+    /** @var Closure(string): ?string */
+    private readonly Closure $deployRefusal;
+
     /**
      * @param (callable(string): (float|int|false))|null $freeSpace Free bytes under a path (default disk_free_space).
      * @param (callable(): ?array)|null                  $heartbeat The fresh runner heartbeat or null (default {@see CoreRunnerTick::freshHeartbeat()}).
      * @param (callable(): bool)|null                    $lockHeld  Whether a runner holds its lock now (default {@see CoreRunnerTick::lockHeld()}).
      * @param (callable(): bool)|null                    $moduleInstallRunning Whether a module install is unfinished (default {@see CoreUpgradeRequests::moduleInstallRunning()}).
      * @param (callable(): list<string>)|null            $backupBlocked Backup folders this PHP user cannot write (default {@see self::unwritableBackupDirs()}).
+     * @param (callable(string): ?string)|null           $deployRefusal Packages of the last CORE_NEEDS_DEPLOY refusal of a version, still valid (default {@see CoreUpgradeRequests::deployRefusal()}).
      */
-    public function __construct(?string $base = null, ?CoreIntegrity $integrity = null, ?callable $freeSpace = null, ?callable $heartbeat = null, ?callable $lockHeld = null, ?callable $moduleInstallRunning = null, ?callable $backupBlocked = null)
+    public function __construct(?string $base = null, ?CoreIntegrity $integrity = null, ?callable $freeSpace = null, ?callable $heartbeat = null, ?callable $lockHeld = null, ?callable $moduleInstallRunning = null, ?callable $backupBlocked = null, ?callable $deployRefusal = null)
     {
         $root = $this->base = rtrim($base ?? base_path(), '/\\');
         $this->integrity = $integrity ?? new CoreIntegrity();
@@ -65,6 +69,7 @@ class CoreUpgradePreflight
         $this->lockHeld = $lockHeld !== null ? Closure::fromCallable($lockHeld) : static fn (): bool => CoreRunnerTick::lockHeld($root);
         $this->moduleInstallRunning = $moduleInstallRunning !== null ? Closure::fromCallable($moduleInstallRunning) : static fn (): bool => CoreUpgradeRequests::moduleInstallRunning();
         $this->backupBlocked = $backupBlocked !== null ? Closure::fromCallable($backupBlocked) : static fn (): array => self::unwritableBackupDirs();
+        $this->deployRefusal = $deployRefusal !== null ? Closure::fromCallable($deployRefusal) : static fn (string $version): ?string => CoreUpgradeRequests::deployRefusal($root, $version);
     }
 
     /**
@@ -210,6 +215,14 @@ class CoreUpgradePreflight
         // Visible to the web user too: the base folder's owner and mode (the runner refuses the same at run time).
         if ($forAdmin && ! $selfRunner && CoreRunnerTick::codeDirShared($this->base, $heartbeat['uid'] ?? null)) {
             $add($blocking, 'CORE_CODE_DIR_SHARED', 'The code folder can be written by group or others, or belongs to another user than the runner; updates from the admin stay off until the folder permissions are fixed.');
+        }
+
+        // The runner already refused this version for PHP packages only a deploy installs, and the site's composer.lock
+        // is unchanged since: shown before the button instead of another safety backup and the same refusal.
+        $refusedPackages = $forAdmin && $targetVersion !== null && $installed->fromDeploy() ? ($this->deployRefusal)($targetVersion) : null;
+        if ($refusedPackages !== null) {
+            $packages = array_values(array_filter(array_map('trim', explode(',', $refusedPackages)), static fn (string $p): bool => $p !== ''));
+            $add($blocking, 'CORE_NEEDS_DEPLOY', 'Version '.$targetVersion.' needs PHP packages this site does not have yet; sync the deploy repository and deploy instead.', ['files' => $packages]);
         }
 
         $changes = ['Back up the database and the core files that change.', 'Replace the core files and vendor/, then migrate and rebuild caches.'];

@@ -35,9 +35,10 @@ use Throwable;
  *
  * CI-deployed release (deploy-origin manifest, written by the deploy hook): upgraded in place inside the live release
  * like a flat install (the deploy script refuses non-numeric release folders, and earlier releases are its rollback),
- * with the narrower file plan of {@see CoreFileSwapper::plan()}; refused when the package's Core, Content or Widget is
- * older than the release's (CORE_PACKAGE_OLDER) or needs PHP packages the release's composer.lock lacks
- * (CORE_NEEDS_DEPLOY); the placed manifest stays a deploy manifest.
+ * with the narrower file plan of {@see CoreFileSwapper::plan()}; refused when the package's Core is older than the
+ * release's (CORE_PACKAGE_OLDER). PHP packages the release lacks or runs older: Composer installs the package's set in
+ * staging and vendor/ and composer.lock are swapped like a flat install's; without Composer, or when
+ * that would drop or downgrade a package of the site, CORE_NEEDS_DEPLOY. The placed manifest stays a deploy manifest.
  *
  * Staging and backups live in `<base>/.ispa-runner/` (runner-only, 0700), never in the shared `storage/` tree: no
  * folder on the path from the base to a staged or backed-up file is writable by anyone but the code owner. Before any
@@ -55,6 +56,12 @@ class CoreUpgrader
 
     /** Safety backup the web side took for the next run() ({@see self::usePreparedBackup()}); used once. */
     private ?string $preparedBackupUuid = null;
+
+    /** The Composer command found for this run: false until looked up, null when there is none. */
+    private string|null|false $composerBinary = false;
+
+    /** Whether the CI-deployed release's vendor/ holds its dev packages too: a Composer sync keeps that mode. */
+    private bool $composerDev = false;
 
     /** Runner-only folder under the base that holds staging, backups and the upgrade state. */
     /** Failure codes the new version's finishing steps may report; any other becomes CORE_UPGRADE_FAILED. */
@@ -174,15 +181,31 @@ class CoreUpgrader
                 throw new CoreUpgradeException('CORE_NOT_NEWER', "Version {$targetVersion} is not newer than the installed {$installed->version}.");
             }
 
+            // The package and its refusals (modules, deploy packages) come before the safety backup: a refused package
+            // never costs a database dump (2026-12-08: a CI-deployed site dumped 1.1 GB, then CORE_NEEDS_DEPLOY).
+            $this->progress($task, 8, 'download');
+            [$signed, $new] = $this->fetch($targetVersion, $staging);
+            $customDeps = $this->customDependencies($installed);
+            $this->assertPreflight($this->preflightService()->check($installed, $targetVersion, false, $overwriteModified, $signed->zipSize, $new, $extraPhpVersions));
+            $this->assertModulesKeepTheirPlace($staging, $installed->fromDeploy());
+            $tree = $this->treeOf($staging);
+            // A CI-deployed release whose PHP packages are missing or older than the package's: Composer installs the
+            // package's set into staging now, so a refusal or a Composer failure still costs no backup.
+            $composerSync = $installed->fromDeploy() && $this->deployComposerSync($staging, $targetVersion);
+            if ($composerSync) {
+                $this->progress($task, 12, 'composer');
+                $this->prepareDeployVendor($new, $tree, $targetVersion);
+            }
+
             $prepared = $this->preparedBackupUuid !== null
                 ? $this->backupGate()->prepared($this->preparedBackupUuid, Backup::REASON_PRE_CORE_UPGRADE)
                 : null;
             $this->preparedBackupUuid = null;
             if ($prepared !== null) {
-                $this->progress($task, 8, 'backup_prepared');
+                $this->progress($task, 20, 'backup_prepared');
                 $backupUuid = (string) $prepared->uuid;
             } else {
-                $this->progress($task, 8, 'backup');
+                $this->progress($task, 20, 'backup');
                 $this->assertBackupWritable();
                 try {
                     $backupUuid = (string) $this->backupGate()->ensure(Backup::REASON_PRE_CORE_UPGRADE, $userId)->uuid;
@@ -194,22 +217,12 @@ class CoreUpgrader
                 }
             }
 
-            $this->progress($task, 20, 'download');
-            [$signed, $new] = $this->fetch($targetVersion, $staging);
-            $customDeps = $this->customDependencies($installed);
-            $this->assertPreflight($this->preflightService()->check($installed, $targetVersion, false, $overwriteModified, $signed->zipSize, $new, $extraPhpVersions));
-            $this->assertModulesKeepTheirPlace($staging, $installed->fromDeploy());
-            if ($installed->fromDeploy()) {
-                $this->assertDeployCompatible($staging);
-            }
-
             $layout = $installed->fromDeploy() ? null : $this->releaseLink();
-            $tree = $this->treeOf($staging);
             if ($customDeps) {
                 $this->resolveCustomDependencies($new, $tree);
             }
             $swapDir = $layout === null ? $this->base : $this->base.'-core-'.$new->version;
-            $plan = (new CoreFileSwapper($this->base))->plan($installed, $new, $tree, $customDeps);
+            $plan = (new CoreFileSwapper($this->base))->plan($installed, $new, $tree, $customDeps, $composerSync);
             $stamp = date('YmdHis');
             $from = $installed->version;
             $tar = $layout === null ? $this->backupsRoot().'/'.$from.'-'.$new->version.'/files.tar' : null;
@@ -245,7 +258,7 @@ class CoreUpgrader
             $state['aside'] = $swapper->apply($plan, $tree, $stamp, $new->checked);
 
             $this->progress($task, 70, 'migrate');
-            $warnings = $this->warnings = $this->finish($swapDir, $customDeps, $installed->fromDeploy());
+            $warnings = $this->warnings = $this->finish($swapDir, $customDeps || $composerSync, $installed->fromDeploy());
 
             if ($layout !== null) {
                 $this->placeManifest($staging, $swapDir);
@@ -264,7 +277,7 @@ class CoreUpgrader
                 // The health check compiled views as the code owner; the web user cannot touch() those files (Blade
                 // sets their mtime), so pages answered 500 until they were cleared (seen on a CI-deployed site).
                 $this->runner()->run([(new PhpExecutableFinder())->find() ?: 'php', 'artisan', 'view:clear'], $this->base, [], true);
-                $this->placeDeployManifest($installed, $new, $plan);
+                $this->placeDeployManifest($installed, $new, $plan, $composerSync);
             } elseif ($layout === null) {
                 $this->placeManifest($staging, $this->base);
             }
@@ -412,15 +425,18 @@ class CoreUpgrader
     }
 
     /**
-     * A CI-deployed release keeps its own vendor/ and modules, so refuse (before the backup tar and the state file,
-     * nothing changed yet) a package whose Core is older than the release's own copy (CORE_PACKAGE_OLDER: never
-     * downgrade a newer deploy), or whose composer.lock has packages the release's composer.lock lacks
-     * (CORE_NEEDS_DEPLOY: only a deploy installs PHP packages). Content and Widget are not compared: a Core update
-     * never writes them ({@see CoreFileSwapper::HUB_MODULE_PREFIXES}).
+     * A CI-deployed release keeps its own modules and, unless the package needs other PHP packages, its own vendor/.
+     * Refuses (before the backup and the state file, nothing changed yet) a package whose Core is older than the
+     * release's own copy (CORE_PACKAGE_OLDER: never downgrade a newer deploy). Answers true when the package's
+     * composer.lock has packages the release lacks or newer versions of them and Composer can bring them here (owner
+     * 2026-12-09: the admin update installs the PHP packages it needs itself, without a CI deploy). Without Composer,
+     * or when the release runs a newer version of a package (the package's set would downgrade it), a missing package
+     * refuses with CORE_NEEDS_DEPLOY and a version difference alone keeps the release's vendor/ as before. Content and
+     * Widget are not compared: a Core update never writes them ({@see CoreFileSwapper::HUB_MODULE_PREFIXES}).
      *
      * @throws CoreUpgradeException
      */
-    private function assertDeployCompatible(string $staging): void
+    private function deployComposerSync(string $staging, string $targetVersion): bool
     {
         $tree = $this->treeOf($staging);
         $older = [];
@@ -435,23 +451,137 @@ class CoreUpgrader
             throw new CoreUpgradeException('CORE_PACKAGE_OLDER', 'This site already runs newer code than the core package ('.implode(', ', $older).'); it is updated by its deploy.', null, ['modules' => $older]);
         }
 
-        $names = static function (array $lock): array {
-            $out = [];
-            foreach ((array) ($lock['packages'] ?? []) as $package) {
-                if (is_array($package) && is_string($package['name'] ?? null)) {
-                    $out[strtolower($package['name'])] = true;
+        $needed = self::lockVersions($this->readJson($tree.'/composer.lock'));
+        $site = self::lockVersions($this->readJson($this->base.'/composer.lock'));
+        $missing = array_keys(array_diff_key($needed, $site));
+        $outdated = [];
+        $newer = [];
+        foreach (array_intersect_key($needed, $site) as $name => $version) {
+            $order = self::compareLockVersions($version, $site[$name]);
+            if ($order > 0) {
+                $outdated[] = $name;
+            } elseif ($order < 0) {
+                $newer[] = $name;
+            }
+        }
+        if ($missing === [] && $outdated === []) {
+            return false;
+        }
+        sort($newer, SORT_STRING);
+        $why = $newer !== []
+            ? 'it runs newer versions of '.implode(', ', array_slice($newer, 0, 5))
+            : ($this->composerBinary() === null ? 'Composer is not available to the user running the update' : null);
+        if ($why === null) {
+            return true;
+        }
+        if ($missing === []) {
+            return false;
+        }
+        sort($missing, SORT_STRING);
+
+        throw $this->needsDeploy($missing, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($missing, 0, 10)).') and cannot install them here: '.$why.'; sync the deploy repository and deploy instead.');
+    }
+
+    /**
+     * Build the package's vendor/ for a CI-deployed release in staging: the site's own packages are resolved into the
+     * shipped composer.lock ({@see self::resolveCustomDependencies()}), then `composer install` completes the shipped
+     * vendor/ (no scripts, no autoloader: those run in the site after the swap). A lock that would drop a package the
+     * site has refuses instead (CORE_NEEDS_DEPLOY): the deploy knows where that package comes from.
+     *
+     * @throws CoreUpgradeException CORE_NEEDS_DEPLOY, CORE_CUSTOM_DEPS_CONFLICT or CORE_COMPOSER_FAILED; nothing changed.
+     */
+    private function prepareDeployVendor(CoreManifest $new, string $tree, string $targetVersion): void
+    {
+        // Some deploys install the dev packages too (seen on a development site, 2026-12-10): its cached provider list then
+        // names dev providers, so the sync installs the same way and never drops a dev package either.
+        $this->composerDev = ($this->readJson($this->base.'/vendor/composer/installed.json')['dev'] ?? false) === true;
+        $this->resolveCustomDependencies($new, $tree);
+        $lost = array_keys(array_diff_key(
+            self::lockVersions($this->readJson($this->base.'/composer.lock'), $this->composerDev),
+            self::lockVersions($this->readJson($tree.'/composer.lock'), $this->composerDev),
+        ));
+        if ($lost !== []) {
+            sort($lost, SORT_STRING);
+
+            throw $this->needsDeploy($lost, $targetVersion, 'Installing this core version with Composer would remove PHP packages this site uses ('.implode(', ', array_slice($lost, 0, 10)).'); sync the deploy repository and deploy instead.');
+        }
+        $install = array_merge([(string) $this->composerBinary(), 'install'], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction', '--no-progress', '--no-scripts', '--no-autoloader']);
+        if ($this->runner()->run($install, $tree, [], true) !== 0) {
+            throw new CoreUpgradeException('CORE_COMPOSER_FAILED', 'Composer could not install the PHP packages of this core version (is the network reachable?); nothing was changed.');
+        }
+    }
+
+    /**
+     * @param list<string> $packages
+     */
+    private function needsDeploy(array $packages, string $targetVersion, string $message): CoreUpgradeException
+    {
+        return new CoreUpgradeException('CORE_NEEDS_DEPLOY', $message, null, [
+            'modules' => array_slice($packages, 0, 10), 'to' => $targetVersion, 'lock_sha' => CoreUpgradeRequests::lockHash($this->base),
+        ]);
+    }
+
+    /**
+     * Runtime packages of a composer.lock (with the dev packages when asked): lower-case name => version (null when
+     * the lock gives none).
+     *
+     * @return array<string, ?string>
+     */
+    private static function lockVersions(array $lock, bool $withDev = false): array
+    {
+        $out = [];
+        foreach (array_merge((array) ($lock['packages'] ?? []), $withDev ? (array) ($lock['packages-dev'] ?? []) : []) as $package) {
+            if (is_array($package) && is_string($package['name'] ?? null)) {
+                $out[strtolower($package['name'])] = is_string($package['version'] ?? null) ? $package['version'] : null;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Order of two composer.lock versions of one package: >0 when `$shipped` is newer, <0 when the site's is newer
+     * (also for versions that do not compare, such as branches: the site's is never replaced on a guess), 0 when equal
+     * or unknown.
+     */
+    private static function compareLockVersions(?string $shipped, ?string $site): int
+    {
+        if ($shipped === null || $site === null || $shipped === $site) {
+            return 0;
+        }
+        $a = ltrim($shipped, 'vV');
+        $b = ltrim($site, 'vV');
+        $pattern = '/^\d+(\.\d+)*(-[0-9A-Za-z.]+)?$/';
+        if (preg_match($pattern, $a) !== 1 || preg_match($pattern, $b) !== 1) {
+            return -1;
+        }
+
+        return version_compare($a, $b);
+    }
+
+    /** The Composer found by {@see self::composerBinary()} when this run looked for one, else plain `composer`. */
+    private function composerCommand(): string
+    {
+        return is_string($this->composerBinary) ? $this->composerBinary : 'composer';
+    }
+
+    /**
+     * The Composer command the runner can start (`composer` on the PATH, else the usual global install), or null.
+     * A cron line without PATH (the default runner line) does not see /usr/local/bin.
+     */
+    private function composerBinary(): ?string
+    {
+        if ($this->composerBinary === false) {
+            $this->composerBinary = null;
+            foreach (['composer', '/usr/local/bin/composer'] as $candidate) {
+                if ($this->runner()->run([$candidate, '--version'], $this->base, [], true) === 0) {
+                    $this->composerBinary = $candidate;
+                    break;
                 }
             }
-
-            return $out;
-        };
-        $needed = $names($this->readJson($tree.'/composer.lock'));
-        $missing = array_keys(array_diff_key($needed, $names($this->readJson($this->base.'/composer.lock'))));
-        if ($missing !== []) {
-            sort($missing, SORT_STRING);
-
-            throw new CoreUpgradeException('CORE_NEEDS_DEPLOY', 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($missing, 0, 10)).'); sync the deploy repository and deploy instead.', null, ['modules' => array_slice($missing, 0, 10)]);
         }
+
+        return $this->composerBinary;
     }
 
     /**
@@ -509,7 +639,7 @@ class CoreUpgrader
         }
         file_put_contents($rootFile, json_encode($merged, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
-        $exit = $this->runner()->run(array_merge(['composer', 'update'], $packages, ['--with-all-dependencies', '--no-dev', '--no-install', '--no-interaction']), $tree, [], false);
+        $exit = $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--with-all-dependencies', '--no-dev', '--no-install', '--no-interaction']), $tree, [], false);
         // The shipped composer.json stays byte-identical to the manifest hash; only the lock keeps the result.
         file_put_contents($rootFile, $original);
         if ($exit !== 0) {
@@ -684,7 +814,7 @@ class CoreUpgrader
      *
      * @param array{write: list<string>, remove: list<string>, replace: list<string>, skipped: list<string>} $plan
      */
-    private function placeDeployManifest(CoreManifest $installed, CoreManifest $new, array $plan): void
+    private function placeDeployManifest(CoreManifest $installed, CoreManifest $new, array $plan, bool $composerSync = false): void
     {
         $written = array_flip($plan['write']);
         $checked = [];
@@ -695,7 +825,9 @@ class CoreUpgrader
                 $checked[$path] = $hash;
             }
         }
-        $manifest = new CoreManifest($new->version, $new->phpMin, $checked, [], $installed->composerLockSha256, CoreManifest::ORIGIN_DEPLOY, $installed->version);
+        // After a Composer sync the release runs the package's composer.lock (plus its own packages).
+        $lockSha = $composerSync ? (string) hash_file('sha256', $this->base.'/composer.lock') : $installed->composerLockSha256;
+        $manifest = new CoreManifest($new->version, $new->phpMin, $checked, [], $lockSha, CoreManifest::ORIGIN_DEPLOY, $installed->version);
         $json = json_encode($manifest->toArray(date('c')), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
         $this->writeAtomic($this->base.'/'.CoreManifest::FILE, $json, 0644);
     }
@@ -754,8 +886,16 @@ class CoreUpgrader
     private function finish(string $root, bool $customDeps, bool $deploy = false): array
     {
         // Before anything boots the new code: its vendor/ must have the site's own packages.
-        if ($customDeps && $this->runner()->run(['composer', 'install', '--no-dev', '--no-interaction'], $root, [], true) !== 0) {
-            throw new CoreUpgradeException('CORE_COMPOSER_FAILED', '`composer install --no-dev` failed. Is Composer installed and the network reachable?');
+        if ($customDeps) {
+            $install = array_merge([$this->composerCommand(), 'install'], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction']);
+            if ($this->runner()->run($install, $root, [], true) !== 0) {
+                throw new CoreUpgradeException('CORE_COMPOSER_FAILED', '`composer install` failed. Is Composer installed and the network reachable?');
+            }
+            // vendor/ changed: the cached provider and service lists may name classes it no longer has, and the app
+            // could not boot to rebuild them (Laravel's own post-autoload-dump clears the same two files).
+            foreach (['packages.php', 'services.php'] as $cached) {
+                @unlink($root.'/bootstrap/cache/'.$cached);
+            }
         }
         if (is_file($root.'/'.CoreUpgradeFinisher::COMMAND_FILE)) {
             return $this->finishWithNewVersion($root, $deploy);
@@ -1079,6 +1219,13 @@ class CoreUpgrader
             if (is_array($modules) && $modules !== []) {
                 // Message params hold scalars only, so the list is stored as one line.
                 $params['modules'] = implode(', ', array_map('strval', $modules));
+            }
+            // A CORE_NEEDS_DEPLOY refusal keeps the version and the site's composer.lock hash, so the admin preflight
+            // refuses the same version again before any backup until a deploy changes the lock (CoreUpgradeRequests::deployRefusal).
+            foreach (['to', 'lock_sha'] as $key) {
+                if (is_string($e->details[$key] ?? null)) {
+                    $params[$key] = $e->details[$key];
+                }
             }
             $this->recorder()->fail($task, CoreUpgradeRequests::failureMessage($e->errorCode), $params);
         }

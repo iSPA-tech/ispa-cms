@@ -31,6 +31,24 @@ const stubs = {
     'a-tabs': { template: '<div><slot /></div>' },
     'a-tab-pane': { props: ['tab'], template: '<section><h4 data-tab>{{ tab }}</h4><slot /></section>' },
     'a-modal': { props: ['open'], template: '<div v-if="open"><slot /></div>' },
+    'a-drawer': { props: ['open', 'title'], template: '<aside v-if="open"><h3>{{ title }}</h3><slot /></aside>' },
+    // The switch as a button that asks for the opposite state, like the real control does.
+    'a-switch': {
+        props: ['checked', 'disabled', 'loading'],
+        emits: ['change'],
+        template: '<button type="button" role="switch" :aria-checked="String(!!checked)" :disabled="disabled" @click="$emit(\'change\', !checked)" />',
+    },
+    'a-checkbox': {
+        props: ['checked', 'disabled'],
+        emits: ['update:checked'],
+        template: '<label><input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+    },
+    'a-radio-group': {
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template:
+            '<div><label v-for="o in options" :key="o.value"><input type="radio" :value="o.value" :checked="value === o.value" :disabled="disabled" @change="$emit(\'update:value\', o.value)" />{{ o.label }}</label></div>',
+    },
     // The staff picker as a plain select: options carry the label the operator reads.
     'a-select': {
         props: ['value', 'options', 'notFoundContent', 'loading'],
@@ -63,10 +81,18 @@ const item = (over: Record<string, unknown> = {}) => ({
     never_expires: false,
     current: false,
     user: staff[0],
+    paused: false,
+    modules: null,
     ...over,
 })
+const modules = [
+    { key: 'content', name: 'Content' },
+    { key: 'product', name: 'Product' },
+]
 const server = (over: Record<string, unknown> = {}) => ({
     enabled: true,
+    switch: { setting: true, locked: false, server: 'unset' },
+    modules,
     env_flag: 'CMS_MCP_ENABLED',
     endpoint: 'https://site.example/api/v2/mcp',
     limits: { requests_per_minute: 60, max_page_size: 50 },
@@ -136,20 +162,19 @@ describe('MCP token helpers', () => {
 })
 
 describe('MCP token section', () => {
-    it('says how to switch the feature on while it is off, hides the form and still lets a token be ended', async () => {
-        current = server({ enabled: false })
+    it('says who can switch the feature on while the server keeps it off, hides the form and still lets a token be ended', async () => {
+        current = server({ enabled: false, switch: { setting: false, locked: true, server: 'off' } })
         const w = await mountSection()
 
         expect(t(w, 'mcp-off').text()).toContain('text.security_tokens.mcp.off_title')
-        expect(t(w, 'mcp-env-line').text()).toBe('CMS_MCP_ENABLED=true')
+        // The server setting only locks: the hint names the line to remove, and no line is offered to copy.
+        expect(t(w, 'mcp-switch-hint').text()).toBe('text.security_tokens.mcp.locked_off|CMS_MCP_ENABLED')
+        expect(t(w, 'mcp-switch-control').attributes('disabled')).toBeDefined()
+        expect(t(w, 'mcp-env-line').exists()).toBe(false)
+        expect(t(w, 'mcp-copy-env').exists()).toBe(false)
         expect(t(w, 'mcp-create').exists()).toBe(false)
         expect(t(w, 'mcp-connect').exists()).toBe(false)
         expect(t(w, 'mcp-revoke-k-1').exists()).toBe(true)
-
-        await t(w, 'mcp-copy-env').trigger('click')
-        await flushPromises()
-        expect(writeText).toHaveBeenCalledWith('CMS_MCP_ENABLED=true')
-        expect(t(w, 'mcp-copy-env').text()).toBe('text.security_tokens.mcp.copied')
     })
 
     it('shows the address, a configuration with a placeholder, the limits and the tokens with the account by name', async () => {
@@ -321,6 +346,285 @@ describe('MCP token section', () => {
         await t(w, 'mcp-revoke-k-1').trigger('click')
         await flushPromises()
         expect(t(w, 'mcp-action-error').text()).toContain('text.security_tokens.list.action_error')
+    })
+
+    it('switches MCP on only after the step-up confirmation, and off at once without one', async () => {
+        current = server({ enabled: false, switch: { setting: false, locked: false, server: 'unset' } })
+        ajaxMock.put.mockImplementation((_url: string, body: { enabled: boolean }) =>
+            Promise.resolve({ data: { data: { enabled: body.enabled, switch: { setting: body.enabled, locked: false, server: 'unset' } } } })
+        )
+        const w = await mountSection()
+        expect(t(w, 'mcp-switch-hint').text()).toBe('text.security_tokens.mcp.off_hint|CMS_MCP_ENABLED')
+        // While MCP is off no token works: a token is not called "working".
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_waiting')
+        expect(t(w, 'mcp-env-line').exists()).toBe(false)
+        expect(t(w, 'mcp-create').exists()).toBe(false)
+
+        await t(w, 'mcp-switch-control').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.put).not.toHaveBeenCalled()
+        expect(t(w, 'stepup-intro').text()).toContain('text.security_tokens.mcp.confirm_switch_on')
+        await t(w, 'stepup-password').setValue('correct horse')
+        await t(w, 'stepup-password-form').trigger('submit')
+        await flushPromises()
+
+        expect(ajaxMock.put).toHaveBeenCalledTimes(1)
+        expect(ajaxMock.put.mock.calls[0].slice(0, 2)).toEqual(['security/mcp-tokens/server', { enabled: true }])
+        expect(ajaxMock.put.mock.calls[0][2].headers['X-Step-Up-Grant']).toBe('g-1')
+        expect(t(w, 'mcp-on').text()).toBe('text.security_tokens.mcp.on_title')
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_active')
+        expect(t(w, 'mcp-switch-control').attributes('aria-checked')).toBe('true')
+        expect(t(w, 'mcp-create').exists()).toBe(true)
+
+        // Switching off is the quick way to stop every agent: no confirmation, no grant header.
+        dropGrant()
+        await t(w, 'mcp-switch-control').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.put).toHaveBeenCalledTimes(2)
+        expect(ajaxMock.put.mock.calls[1]).toEqual(['security/mcp-tokens/server', { enabled: false }, { silent: true }])
+        expect(t(w, 'mcp-off').exists()).toBe(true)
+        expect(t(w, 'stepup-intro').exists()).toBe(false)
+    })
+
+    it('sends one switch request on a double click and says why a failed switch did not happen', async () => {
+        let release: (value: unknown) => void = () => {}
+        ajaxMock.put.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)))
+        const w = await mountSection()
+        await t(w, 'mcp-switch-control').trigger('click')
+        await t(w, 'mcp-switch-control').trigger('click')
+        expect(ajaxMock.put).toHaveBeenCalledTimes(1)
+        expect(t(w, 'mcp-switch-control').attributes('disabled')).toBeDefined()
+        release({ data: { data: { enabled: false, switch: { setting: false, locked: false, server: 'unset' } } } })
+        await flushPromises()
+        expect(t(w, 'mcp-off').exists()).toBe(true)
+
+        // A plain failure: the state stays as it was and the card says so.
+        holdGrant('g-held', 300)
+        ajaxMock.put.mockRejectedValueOnce(new Error('x'))
+        await t(w, 'mcp-switch-control').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-switch-error').text()).toContain('text.security_tokens.mcp.switch_on_error')
+        expect(t(w, 'mcp-off').exists()).toBe(true)
+    })
+
+    it('explains who decides when the server has locked the switch, also when that is learned from a refused change', async () => {
+        current = server({ switch: { setting: true, locked: true, server: 'on' } })
+        const locked = await mountSection()
+        expect(t(locked, 'mcp-switch-hint').text()).toBe('text.security_tokens.mcp.locked_on|CMS_MCP_ENABLED')
+        expect(t(locked, 'mcp-switch-control').attributes('disabled')).toBeDefined()
+        expect(t(locked, 'mcp-env-line').exists()).toBe(false)
+        await t(locked, 'mcp-switch-control').trigger('click')
+        expect(ajaxMock.put).not.toHaveBeenCalled()
+
+        // The lock came after the page was loaded: the refusal is explained and the card reloads into its locked form.
+        current = server()
+        const w = await mountSection()
+        current = server({ switch: { setting: true, locked: true, server: 'on' } })
+        ajaxMock.put.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_MANAGED_BY_SERVER' } } })
+        await t(w, 'mcp-switch-control').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-switch-error').text()).toContain('text.security_tokens.mcp.error_managed')
+        expect(t(w, 'mcp-switch-hint').text()).toBe('text.security_tokens.mcp.locked_on|CMS_MCP_ENABLED')
+
+        holdGrant('g-held', 300)
+        current = server({ enabled: false, switch: { setting: false, locked: false, server: 'unset' } })
+        const off = await mountSection()
+        ajaxMock.put.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_FORBIDDEN_BY_SERVER' } } })
+        await t(off, 'mcp-switch-control').trigger('click')
+        await flushPromises()
+        expect(t(off, 'mcp-switch-error').text()).toContain('text.security_tokens.mcp.error_forbidden')
+    })
+
+    it('shows what each token may read and marks a paused token', async () => {
+        current = server({
+            items: [item(), item({ uuid: 'k-2', label: 'Shop agent', paused: true, modules: ['product', 'gone'] })],
+        })
+        const w = await mountSection()
+
+        expect(t(w, 'mcp-scope-k-1').text()).toBe('text.security_tokens.mcp.modules_all')
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_active')
+        expect(t(w, 'mcp-paused-note-k-1').exists()).toBe(false)
+        expect(t(w, 'mcp-pause-k-1').exists()).toBe(true)
+        expect(t(w, 'mcp-resume-k-1').exists()).toBe(false)
+
+        // Module names come from the list of the site; a key without a name is shown as it is.
+        expect(t(w, 'mcp-scope-k-2').text()).toBe('Product, gone')
+        expect(t(w, 'mcp-status-k-2').text()).toBe('text.security_tokens.mcp.status_paused')
+        expect(t(w, 'mcp-token-k-2').attributes('data-paused')).toBe('true')
+        expect(t(w, 'mcp-paused-note-k-2').text()).toBe('text.security_tokens.mcp.paused_note')
+        expect(t(w, 'mcp-resume-k-2').exists()).toBe(true)
+        expect(t(w, 'mcp-pause-k-2').exists()).toBe(false)
+    })
+
+    it('pauses a token at once without a confirmation and resumes it only after one', async () => {
+        ajaxMock.post.mockImplementation((url: string) => {
+            if (url === 'security/step-up') return Promise.resolve({ data: { data: { status: 'confirmed', grant: 'g-1', expires_in: 300 } } })
+            return Promise.resolve({ data: { data: { item: item({ paused: url.endsWith('/pause') }) } } })
+        })
+        const w = await mountSection()
+        // A second click while the first request is on its way sends nothing.
+        const pauseButton = t(w, 'mcp-pause-k-1')
+        pauseButton.element.dispatchEvent(new Event('click'))
+        pauseButton.element.dispatchEvent(new Event('click'))
+        await flushPromises()
+
+        expect(ajaxMock.post).toHaveBeenCalledTimes(1)
+        expect(ajaxMock.post.mock.calls[0]).toEqual(['security/mcp-tokens/k-1/pause', {}, { silent: true }])
+        expect(t(w, 'mcp-notice').text()).toContain('text.security_tokens.mcp.paused_done|Reporting agent')
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_paused')
+
+        await t(w, 'mcp-resume-k-1').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.post).toHaveBeenCalledTimes(1)
+        const intro = t(w, 'stepup-intro').text()
+        expect(intro).toContain('text.security_tokens.mcp.confirm_resume')
+        expect(intro).toContain('Reporting agent')
+        await t(w, 'stepup-password').setValue('correct horse')
+        await t(w, 'stepup-password-form').trigger('submit')
+        await flushPromises()
+
+        const call = ajaxMock.post.mock.calls.find(([url]) => url === 'security/mcp-tokens/k-1/resume')
+        expect(call?.[2].headers['X-Step-Up-Grant']).toBe('g-1')
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_active')
+        expect(t(w, 'mcp-notice').text()).toContain('text.security_tokens.mcp.resumed_done|Reporting agent')
+    })
+
+    it('says so when a pause fails, and reloads the list when the token is gone', async () => {
+        const w = await mountSection()
+        ajaxMock.post.mockRejectedValueOnce(new Error('x'))
+        await t(w, 'mcp-pause-k-1').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-action-error').text()).toContain('text.security_tokens.list.action_error')
+        expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_active')
+
+        current = server({ items: [] })
+        ajaxMock.post.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_TOKEN_NOT_FOUND' } } })
+        await t(w, 'mcp-pause-k-1').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-action-error').text()).toContain('text.security_tokens.mcp.error_token_gone')
+        expect(t(w, 'mcp-empty').exists()).toBe(true)
+    })
+
+    it('creates a token for every module by default and for the ticked modules when narrowed', async () => {
+        holdGrant('g-held', 300)
+        const w = await mountSection()
+        const mode = (value: string) => t(w, 'mcp-create-modules-mode').find(`input[value="${value}"]`)
+
+        expect((mode('all').element as HTMLInputElement).checked).toBe(true)
+        expect(t(w, 'mcp-create-modules-list').exists()).toBe(false)
+
+        // Narrowed with nothing ticked: asked to tick one, nothing sent.
+        await fill(w)
+        await mode('some').trigger('change')
+        await w.find('form').trigger('submit')
+        await flushPromises()
+        expect(t(w, 'mcp-create-modules-error').text()).toBe('text.security_tokens.mcp.required_modules')
+        expect(ajaxMock.post).not.toHaveBeenCalled()
+
+        await t(w, 'mcp-create-modules-option-product').find('input').setValue(true)
+        await w.find('form').trigger('submit')
+        await flushPromises()
+        expect(ajaxMock.post.mock.calls[0][1]).toEqual({ user: 's-1', label: 'Reporting agent', expires: '90d', modules: ['product'] })
+        // The form goes back to every module.
+        expect((mode('all').element as HTMLInputElement).checked).toBe(true)
+
+        ajaxMock.post.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_MODULE_UNKNOWN' } } })
+        await fill(w)
+        await w.find('form').trigger('submit')
+        await flushPromises()
+        expect(t(w, 'mcp-create-error').text()).toContain('text.security_tokens.mcp.error_module_unknown')
+    })
+
+    it('offers only "every module" when the site lists no module', async () => {
+        current = server({ modules: [] })
+        const w = await mountSection()
+        expect(t(w, 'mcp-create-modules-mode').findAll('input')).toHaveLength(1)
+    })
+
+    it('changes the modules of a token behind the confirmation and keeps the choice open until it is saved', async () => {
+        current = server({ items: [item({ modules: ['content'] })] })
+        ajaxMock.put.mockResolvedValue({ data: { data: { item: item({ modules: ['content', 'product'] }) } } })
+        const w = await mountSection()
+        expect(t(w, 'mcp-modules-dialog').exists()).toBe(false)
+        await t(w, 'mcp-modules-open-k-1').trigger('click')
+
+        // Opens with what the token may read now.
+        expect((t(w, 'mcp-edit-modules-option-content').find('input').element as HTMLInputElement).checked).toBe(true)
+        expect((t(w, 'mcp-edit-modules-option-product').find('input').element as HTMLInputElement).checked).toBe(false)
+
+        await t(w, 'mcp-edit-modules-option-content').find('input').setValue(false)
+        await t(w, 'mcp-modules-save').trigger('click')
+        expect(t(w, 'mcp-edit-modules-error').text()).toBe('text.security_tokens.mcp.required_modules')
+        expect(t(w, 'stepup-intro').exists()).toBe(false)
+
+        await t(w, 'mcp-edit-modules-option-content').find('input').setValue(true)
+        await t(w, 'mcp-edit-modules-option-product').find('input').setValue(true)
+        await t(w, 'mcp-modules-save').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.put).not.toHaveBeenCalled()
+        expect(t(w, 'stepup-intro').text()).toContain('text.security_tokens.mcp.confirm_modules')
+        await t(w, 'stepup-password').setValue('correct horse')
+        await t(w, 'stepup-password-form').trigger('submit')
+        await flushPromises()
+
+        expect(ajaxMock.put.mock.calls[0].slice(0, 2)).toEqual(['security/mcp-tokens/k-1/modules', { modules: ['content', 'product'] }])
+        expect(ajaxMock.put.mock.calls[0][2].headers['X-Step-Up-Grant']).toBe('g-1')
+        expect(t(w, 'mcp-modules-dialog').exists()).toBe(false)
+        expect(t(w, 'mcp-scope-k-1').text()).toBe('Content, Product')
+        expect(t(w, 'mcp-notice').text()).toContain('text.security_tokens.mcp.modules_saved|Reporting agent')
+
+        // Back to every module is sent as an empty list; a failed save keeps the dialog open with the reason.
+        ajaxMock.put.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_MODULE_UNKNOWN' } } })
+        await t(w, 'mcp-modules-open-k-1').trigger('click')
+        await t(w, 'mcp-edit-modules-mode').find('input[value="all"]').trigger('change')
+        await t(w, 'mcp-modules-save').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.put.mock.calls[1].slice(0, 2)).toEqual(['security/mcp-tokens/k-1/modules', { modules: [] }])
+        expect(t(w, 'mcp-modules-save-error').text()).toContain('text.security_tokens.mcp.error_module_unknown')
+        expect(t(w, 'mcp-modules-dialog').exists()).toBe(true)
+    })
+
+    it('shows what a token did: counts, the last call and the recent calls with failed ones marked', async () => {
+        const at = new Date(2026, 11, 8, 9, 30).toISOString()
+        const activity = {
+            calls_24h: 3,
+            calls_7d: 12,
+            last: { at, tool: 'content_posts_list', outcome: 'ok', address: '203.0.113.9' },
+            recent: [
+                { at, tool: 'content_posts_list', outcome: 'ok', address: '203.0.113.9' },
+                { at, tool: 'product_items_get', outcome: 'unknown_tool', address: '203.0.113.9' },
+            ],
+        }
+        const w = await mountSection()
+        expect(t(w, 'mcp-activity-24h').exists()).toBe(false)
+
+        ajaxMock.get.mockImplementationOnce(() => Promise.reject(new Error('x')))
+        await t(w, 'mcp-activity-open-k-1').trigger('click')
+        await flushPromises()
+        expect(ajaxMock.get.mock.calls.at(-1)).toEqual(['security/mcp-tokens/k-1/activity', { silent: true }])
+        expect(t(w, 'mcp-activity-error').exists()).toBe(true)
+
+        ajaxMock.get.mockImplementationOnce(() => Promise.resolve({ data: { data: activity } }))
+        await t(w, 'mcp-activity-retry').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-activity').text()).toContain('text.security_tokens.mcp.activity_title|Reporting agent')
+        expect(t(w, 'mcp-activity-24h').text()).toBe('3')
+        expect(t(w, 'mcp-activity-7d').text()).toBe('12')
+        expect(t(w, 'mcp-activity-last').text()).toContain('09:30 08/12/2026')
+        const rows = w.findAll('[data-testid="mcp-activity-row"]').map((row) => row.text())
+        expect(rows).toHaveLength(2)
+        expect(rows[0]).toContain('content_posts_list')
+        expect(rows[0]).toContain('text.security_tokens.mcp.activity_ok')
+        expect(rows[0]).toContain('text.security_tokens.mcp.activity_address|203.0.113.9')
+        expect(rows[1]).toContain('text.security_tokens.mcp.activity_failed')
+    })
+
+    it('says so when a token has not been used', async () => {
+        const w = await mountSection()
+        ajaxMock.get.mockImplementationOnce(() => Promise.resolve({ data: { data: { calls_24h: 0, calls_7d: 0, last: null, recent: [] } } }))
+        await t(w, 'mcp-activity-open-k-1').trigger('click')
+        await flushPromises()
+        expect(t(w, 'mcp-activity-empty').text()).toBe('text.security_tokens.mcp.activity_empty')
     })
 
     it('says so when the browser refuses to copy', async () => {

@@ -18,7 +18,7 @@ use Cms\Core\Jobs\Modules\RebuildAdminJob;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Models\ModuleInstall;
 use Cms\Core\Services\BackgroundTasks\BackgroundTaskRecorder;
-use Cms\Core\Services\Modules\Install\AdminRebuilder;
+use Cms\Core\Services\Modules\Install\AdminRebuildState;
 use Cms\Core\Services\Modules\Install\InstallPreflight;
 use Cms\Core\Services\Modules\Install\InstallRecorder;
 use Cms\Core\Services\Modules\Install\InstallRunDispatcher;
@@ -53,7 +53,6 @@ final class ModuleInstallController extends AdminController
     private const LIST_LIMIT = 20;
 
     /** Background task type of an admin rebuild. */
-    private const ADMIN_BUILD_TASK = 'core.admin_build';
 
     /**
      * Start an install: preflight again, check the confirmation, refuse a second running install, record and queue it.
@@ -397,12 +396,12 @@ final class ModuleInstallController extends AdminController
         }
 
         // A second press while a build is still queued or running follows that build instead of queueing another.
-        $open = $this->openAdminBuild();
+        $open = app(AdminRebuildState::class)->openTask();
         if ($open !== null) {
             return ires()->accepted(['task_uuid' => $open->uuid], 'Admin rebuild already queued.');
         }
 
-        $task = $recorder->start(self::ADMIN_BUILD_TASK, 'Core', (int) $user->id);
+        $task = $recorder->start(AdminRebuildState::TASK, 'Core', (int) $user->id);
         RebuildAdminJob::dispatch($task->uuid);
 
         return ires()->accepted(['task_uuid' => $task->uuid], 'Admin rebuild queued.');
@@ -425,64 +424,19 @@ final class ModuleInstallController extends AdminController
             return ires()->forbidden('Only a Webmaster can use this endpoint.')->errorCode('WEBMASTER_ONLY');
         }
 
-        $task = BackgroundTask::query()->where('type', self::ADMIN_BUILD_TASK)->orderByDesc('id')->first();
+        $state = app(AdminRebuildState::class);
+        $task = BackgroundTask::query()->where('type', AdminRebuildState::TASK)->orderByDesc('id')->first();
 
         return ires()->data([
-            'needed' => $this->adminRebuildNeeded(),
+            'needed' => $state->needed(),
             'task' => $task === null ? null : [
                 'uuid' => $task->uuid,
-                'status' => $this->openAdminBuild()?->is($task) || ! in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)
+                'status' => $state->openTask()?->is($task) || ! in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)
                     ? $task->status
                     : BackgroundTask::STATUS_FAILED,
                 'finished_at' => $task->finished_at?->toIso8601String(),
             ],
         ]);
-    }
-
-    /**
-     * The newest `core.admin_build` task that is still queued or running and not stale, or null.
-     */
-    private function openAdminBuild(): ?BackgroundTask
-    {
-        $task = BackgroundTask::query()
-            ->where('type', self::ADMIN_BUILD_TASK)
-            ->whereIn('status', [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING])
-            ->orderByDesc('id')
-            ->first();
-
-        return $task !== null && ! $task->isStale(1) ? $task : null;
-    }
-
-    /**
-     * See {@see adminRebuildState()}: the newest failed admin build is still the last word on the admin.
-     */
-    private function adminRebuildNeeded(): bool
-    {
-        $rows = ModuleInstall::query()
-            ->where('status', ModuleInstall::STATUS_SUCCEEDED)
-            ->orderByDesc('id')
-            ->limit(self::LIST_LIMIT)
-            ->get();
-
-        $codes = static fn (ModuleInstall $row): array => array_column(is_array($row->warnings) ? $row->warnings : [], 'code');
-        foreach ($rows as $row) {
-            $warnings = $codes($row);
-            if (in_array(AdminRebuilder::ERROR_FAILED, $warnings, true)) {
-                $since = $row->finished_at ?? $row->updated_at;
-
-                return ! BackgroundTask::query()
-                    ->where('type', self::ADMIN_BUILD_TASK)
-                    ->where('status', BackgroundTask::STATUS_SUCCEEDED)
-                    ->when($since !== null, static fn ($query) => $query->where('finished_at', '>=', $since))
-                    ->exists();
-            }
-            if (in_array('MODULE_WARN_CUSTOM_CODE', $warnings, true)) {
-                // A later install rebuilt the admin cleanly.
-                return false;
-            }
-        }
-
-        return false;
     }
 
     /**

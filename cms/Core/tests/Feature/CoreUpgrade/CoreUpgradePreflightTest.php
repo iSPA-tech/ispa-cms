@@ -133,6 +133,29 @@ test('language files the site writes again from its translations are never repor
     expect($modified)->toBe(['cms/Widget/app/Real.php']);
 });
 
+test('the component list the admin build rewrites never blocks the next update', function () {
+    // A Core update with an admin rebuild rewrites admin/components.d.ts with the site's own module components; the
+    // next update from the admin was then refused with CORE_MODIFIED (demo.ispa.tech, 2026-12-08).
+    $files = ['admin/components.d.ts' => 'declare module "vue" {}', 'admin/src/main.js' => 'v1'];
+    $checked = ['app/X.php' => hash('sha256', 'x-v1')];
+    foreach ($files as $path => $content) {
+        @mkdir(dirname($this->base.'/'.$path), 0755, true);
+        file_put_contents($this->base.'/'.$path, $content);
+        $checked[$path] = hash('sha256', $content);
+    }
+    $manifest = json_decode((string) file_get_contents($this->base.'/'.CoreManifest::FILE), true);
+    file_put_contents($this->base.'/'.CoreManifest::FILE, json_encode(['checked' => $checked] + $manifest, JSON_UNESCAPED_SLASHES));
+    file_put_contents($this->base.'/admin/components.d.ts', 'declare module "vue" { ASlider: x }');
+
+    $preflight = new CoreUpgradePreflight($this->base, null, fn (): int => PHP_INT_MAX, fn (): ?array => cpfHeartbeat(), fn (): bool => false, fn (): bool => false, fn (): array => []);
+    expect($preflight->check(CoreManifest::installed($this->base), '2026.12.1', true)->blockingCodes())->not->toContain('CORE_MODIFIED');
+
+    // Any other admin file is still a changed core file.
+    file_put_contents($this->base.'/admin/src/main.js', 'edited');
+    $issue = collect($preflight->check(CoreManifest::installed($this->base), '2026.12.1', true)->blocking)->firstWhere('code', 'CORE_MODIFIED');
+    expect($issue['details']['files'] ?? null)->toBe(['admin/src/main.js']);
+});
+
 test('a backup folder is judged by its nearest existing parent', function () {
     if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
         $this->markTestSkipped('root can write any folder');

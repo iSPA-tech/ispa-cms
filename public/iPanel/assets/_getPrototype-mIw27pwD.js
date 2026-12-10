@@ -1,0 +1,1 @@
+import{Kc as e}from"./config-D6Up3rJ1.js";var t=e(Object.getPrototypeOf,Object);export{t};

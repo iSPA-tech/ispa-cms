@@ -2,6 +2,24 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.05
+
+- **Ships Core module 2026.12.08, Content 2026.12.05 and Widget 2026.12.03.**
+- **Core update from the admin on CI-deployed sites**: when a new version needs PHP packages the site does not have yet,
+  the update installs them with Composer itself, so no deploy is needed first. The install keeps the development
+  packages a deploy put on the site and clears Laravel's package cache afterwards. An update that still needs a deploy
+  is refused before the safety backup, with a message that says so.
+- **Admin rebuild heals by itself**: on sites where the web server user cannot write the code, the update runner (the
+  code owner) builds the admin, on deployed sites too. When the admin build after a module install fails, the site
+  tries again by itself: first after 1 hour, then with doubling waits up to once a day, never while an install or
+  another build runs. The "Rebuild admin" button still starts a build at once.
+- **MCP server for Webmasters**: an admin screen turns the MCP server on or off for the site, chooses which modules
+  tokens may reach, pauses it and shows its activity. Token routes accept uuids only.
+- **Content**: category and news pages show post cards with a picture and a date, with pictures loaded together with
+  the page; blog pages use the Default theme frame, aligned with the header.
+- **Fixes**: the admin component list that the build rewrites no longer blocks the next Core update; Widget declares
+  the Core versions it supports, so release installs can update it from the hub.
+
 ## 2026.12.04
 
 - **Ships Core module 2026.12.07, Content 2026.12.04 and Widget 2026.12.02.**

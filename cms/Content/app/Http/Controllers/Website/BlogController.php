@@ -109,7 +109,7 @@ class BlogController extends Controller
         $news = cache()->remember($cacheKey, config('setting.cache.blog', 3600), function () use ($cacheKey) {
 
             return $this->post->model()->select(
-                'id', 'name', 'description', 'category_id',
+                'id', 'name', 'description', 'category_id', 'published_at', 'created_at',
             )
                 ->where([
                     'status' => StatusEnum::PUBLISHED->value,
@@ -120,6 +120,8 @@ class BlogController extends Controller
                 })->with([
                     'category:id,name',
                     'slugs:target_id,slug',
+                    // Cards show the post picture: load it with the page, not one query per card.
+                    'images',
                 ])->whereHas('category')->orderBy('published_at', 'DESC')->orderBy('id', 'desc')->paginate(request('limit', 12));
         });
 

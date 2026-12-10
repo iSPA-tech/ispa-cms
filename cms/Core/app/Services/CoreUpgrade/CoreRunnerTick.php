@@ -28,7 +28,17 @@ final class CoreRunnerTick
 
     public const REQUEST_MAX_BYTES = 4096;
 
-    public const ACTIONS = ['upgrade', 'restore'];
+    /**
+     * An admin build the web user asks for on a site whose code belongs to the runner: the web user cannot write the
+     * admin build there ({@see \Cms\Core\Services\Modules\Install\AdminRebuilder}). The request names nothing to run;
+     * its `task_uuid` is only the id the runner writes the result under ({@see self::ADMIN_BUILD_RESULT_FILE}).
+     */
+    public const ACTION_ADMIN_BUILD = 'admin-build';
+
+    public const ACTIONS = ['upgrade', 'restore', self::ACTION_ADMIN_BUILD];
+
+    /** Result of the last admin build the runner did for the web side (`id`, `ok`, `error_code`). */
+    public const ADMIN_BUILD_RESULT_FILE = self::DIR.'/admin-build-result.json';
 
     private const FORMAT = 1;
 
@@ -291,7 +301,8 @@ final class CoreRunnerTick
     }
 
     /**
-     * Ask the runner to upgrade (to `$version`, null = latest) or restore, for the background task `$taskUuid`.
+     * Ask the runner to upgrade (to `$version`, null = latest) or restore, for the background task `$taskUuid`, or to
+     * build the admin ({@see self::ACTION_ADMIN_BUILD}, no version, `$taskUuid` names the result).
      *
      * @param string $webPhp The PHP binary of the web user, so the runner can check it matches.
      *
@@ -347,6 +358,46 @@ final class CoreRunnerTick
         }
         if ($this->hasRequestFile()) {
             @unlink($this->base.'/'.self::REQUEST_FILE);
+        }
+    }
+
+    /**
+     * Leave the result of the admin build asked for under `$id` (written by the runner before it lets the lock go).
+     */
+    public static function writeAdminBuildResult(string $base, string $id, bool $ok, ?string $errorCode): void
+    {
+        self::writeJson($base, self::ADMIN_BUILD_RESULT_FILE, [
+            'format' => self::FORMAT,
+            'id' => $id,
+            'ok' => $ok,
+            'error_code' => $ok ? null : $errorCode,
+        ]);
+    }
+
+    /**
+     * The result of the admin build asked for under `$id`, or null when there is none for that id (yet).
+     *
+     * @return array{ok: bool, error_code: ?string}|null
+     */
+    public static function readAdminBuildResult(string $base, string $id): ?array
+    {
+        $data = self::readJson(rtrim($base, '/\\').'/'.self::ADMIN_BUILD_RESULT_FILE);
+        if ($data === null || ($data['format'] ?? null) !== self::FORMAT || ($data['id'] ?? null) !== $id
+            || ! is_bool($data['ok'] ?? null)) {
+            return null;
+        }
+        $code = $data['error_code'] ?? null;
+
+        return ['ok' => $data['ok'], 'error_code' => is_string($code) && $code !== '' ? $code : null];
+    }
+
+    /**
+     * Remove the result of the admin build asked for under `$id`.
+     */
+    public static function removeAdminBuildResult(string $base, string $id): void
+    {
+        if (self::readAdminBuildResult($base, $id) !== null) {
+            @unlink(rtrim($base, '/\\').'/'.self::ADMIN_BUILD_RESULT_FILE);
         }
     }
 
@@ -446,7 +497,7 @@ final class CoreRunnerTick
             || ! is_bool($overwrite) || ($overwrite && $action !== 'upgrade')) {
             return null;
         }
-        if ($action === 'restore' ? $version !== null
+        if ($action !== 'upgrade' ? $version !== null
             : $version !== null && (! is_string($version) || preg_match(self::VERSION_PATTERN, $version) !== 1)) {
             return null;
         }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.05 - 2026-12-10
+- Category and news pages show post cards with a picture and a date; the pictures load together with the page.
+- Blog pages use the Default theme frame, aligned with the header.
+
 ## 2026.12.04 - 2026-12-07
 - The content list has a board with one column per status. A card can be moved only into the statuses a person sets; the translation statuses are set by the translation itself.
 - No admin route lets a person move a content record into a translation status.

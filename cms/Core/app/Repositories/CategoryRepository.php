@@ -42,7 +42,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 class CategoryRepository extends RepositoriesAbstract implements CategoryInterface
 {
     public const PUBLIC_POST_CARD_COLUMNS = ['id', 'posts.category_id', 'name', 'description', 'published_at', 'video_url'];
-    public const PUBLIC_POST_CARD_CACHE_VERSION = 'v3';
+    public const PUBLIC_POST_CARD_CACHE_VERSION = 'v4';
 
     /**
      * Initialize the repository and bind the Category model.
@@ -246,6 +246,8 @@ class CategoryRepository extends RepositoriesAbstract implements CategoryInterfa
                     'slugs:target_id,slug',
                     'category:id,name',
                     'category.slugs:target_id,slug',
+                    // Cards show the post picture: load it with the page, not one query per card.
+                    'images',
                 ])->whereHas('slugs')
                     ->orderBy('published_at', 'DESC')->orderBy('id', 'desc')->paginate(request('limit', 12));
             };
@@ -279,6 +281,7 @@ class CategoryRepository extends RepositoriesAbstract implements CategoryInterfa
                             'slugs:target_id,slug',
                             'category:id,name',
                             'category.slugs:target_id,slug',
+                            'images',
                         ])->whereHas('slugs')
                             ->whereHas('categories', function ($q) use ($childIds) {
                                 $q->whereIn('category_id', $childIds);

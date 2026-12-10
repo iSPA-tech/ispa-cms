@@ -34,16 +34,20 @@ final class CoreIntegrity
     }
 
     /**
-     * Files every site writes again from its own translations table (`cms:translation-generate`: `lang/*`, each
-     * module's `lang/*` and `database/seeders/sql/translate.php`), for example right after a Core update on a deployed
-     * site. A difference there is the site's own translations, never a change to iSPA CMS, so it is not reported as a
-     * modified core file; an update still replaces these files and the site writes them again afterwards.
+     * Files every site writes again on its own, so a difference there is never a change to iSPA CMS and is not reported
+     * as a modified core file; an update still replaces them and the site writes them again afterwards:
+     * - from its own translations table (`cms:translation-generate`: `lang/*`, each module's `lang/*` and
+     *   `database/seeders/sql/translate.php`), for example right after a Core update on a deployed site;
+     * - from its own admin build: `admin/components.d.ts`, the component list the build rewrites with the components of
+     *   the site's own modules. The admin rebuild of a Core update writes it too, so counting it blocked the next
+     *   update from the admin (demo.ispa.tech, 2026-12-08).
      */
     public static function regenerated(string $path): bool
     {
         $path = ltrim(str_replace('\\', '/', $path), '/');
 
         return str_starts_with($path, 'lang/')
+            || $path === 'admin/components.d.ts'
             || preg_match('#^cms/[^/]+/lang/#', $path) === 1
             || preg_match('#^cms/[^/]+/database/seeders/sql/translate\.php$#', $path) === 1;
     }

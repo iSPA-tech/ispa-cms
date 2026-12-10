@@ -23,12 +23,12 @@ use Throwable;
  * in the base path) unless `--allow-git-checkout` is given, so a developer checkout is never overwritten by accident.
  *
  * `--run-requested` is the upgrade runner: it picks up an upgrade or restore
- * the admin asked for. A real run and `--restore` take the same runner lock, so the CLI and the runner never work at
- * the same time and the admin never marks the CLI's task as dead.
+ * the admin asked for, or an admin build the web user cannot write itself. A real run and `--restore` take the same
+ * runner lock, so the CLI and the runner never work at the same time and the admin never marks the CLI's task as dead.
  */
 class CoreUpgradeCommand extends Command
 {
-    protected $signature = 'cms:core-upgrade {--to= : Version to upgrade to (default: the newest the hub offers)} {--check : Print the installed and available versions and the preflight result only} {--dry-run : Download and verify, then print what would change} {--overwrite-modified : Back up modified core files and overwrite them} {--restore : Put back the files of an interrupted upgrade} {--allow-git-checkout : Allow a real swap in a folder that contains .git} {--run-requested : Upgrade runner: pick up an upgrade or restore asked from the admin (cron, every minute)}';
+    protected $signature = 'cms:core-upgrade {--to= : Version to upgrade to (default: the newest the hub offers)} {--check : Print the installed and available versions and the preflight result only} {--dry-run : Download and verify, then print what would change} {--overwrite-modified : Back up modified core files and overwrite them} {--restore : Put back the files of an interrupted upgrade} {--allow-git-checkout : Allow a real swap in a folder that contains .git} {--run-requested : Upgrade runner: pick up an upgrade, restore or admin build asked from the admin (cron, every minute)}';
 
     protected $description = 'Upgrade the iSPA CMS core (ispa upgrade).';
 

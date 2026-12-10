@@ -337,10 +337,52 @@ export const MCP_TOKEN_PLACEHOLDER = 'YOUR_TOKEN'
 
 /**
  * State of the MCP server and its live tokens.
- * @returns {Promise<object>} Body whose `data` has `enabled`, `env_flag`, `endpoint`, `limits`, `address_list`,
- * `expiry_options`, `default_expiry` and `items`.
+ * @returns {Promise<object>} Body whose `data` has `enabled`, `switch` (`setting`, `locked`, `server`), `modules`
+ * (`[{ key, name }]`), `env_flag`, `endpoint`, `limits`, `address_list`, `expiry_options`, `default_expiry` and `items`
+ * (each with `paused` and `modules`: module keys, or null for every module).
  */
 export const fetchMcpState = async () => unwrap(await ajax.get('security/mcp-tokens', quiet))
+
+/**
+ * Switch the MCP server of the site on or off. Switching on needs a step-up grant; switching off never does.
+ * @param {boolean} enabled Wanted state.
+ * @param {string|null} [grant] Step-up grant (only read when switching on).
+ * @returns {Promise<object>} Body whose `data` has `enabled` and `switch`.
+ */
+export const setMcpServer = async (enabled, grant = null) =>
+    unwrap(await ajax.put('security/mcp-tokens/server', { enabled: !!enabled }, grant ? grantConfig(grant) : quiet))
+
+/**
+ * Change the modules one token may read.
+ * @param {string} uuid Token uuid.
+ * @param {string[]} modules Module keys; an empty list means every module.
+ * @param {string} grant Step-up grant.
+ * @returns {Promise<object>} Body whose `data` has `item`.
+ */
+export const setMcpTokenModules = async (uuid, modules, grant) =>
+    unwrap(await ajax.put(`security/mcp-tokens/${uuid}/modules`, { modules: Array.isArray(modules) ? modules : [] }, grantConfig(grant)))
+
+/**
+ * Pause one token (no confirmation: an emergency action).
+ * @param {string} uuid Token uuid.
+ * @returns {Promise<object>} Body whose `data` has `item`.
+ */
+export const pauseMcpToken = async (uuid) => unwrap(await ajax.post(`security/mcp-tokens/${uuid}/pause`, {}, quiet))
+
+/**
+ * Let a paused token work again.
+ * @param {string} uuid Token uuid.
+ * @param {string} grant Step-up grant.
+ * @returns {Promise<object>} Body whose `data` has `item`.
+ */
+export const resumeMcpToken = async (uuid, grant) => unwrap(await ajax.post(`security/mcp-tokens/${uuid}/resume`, {}, grantConfig(grant)))
+
+/**
+ * What one token did: call counts, the last call and the recent calls (newest first).
+ * @param {string} uuid Token uuid.
+ * @returns {Promise<object>} Body whose `data` has `calls_24h`, `calls_7d`, `last` and `recent` (`{ at, tool, outcome, address }`).
+ */
+export const fetchMcpTokenActivity = async (uuid) => unwrap(await ajax.get(`security/mcp-tokens/${uuid}/activity`, quiet))
 
 /**
  * Staff accounts a token can be made for.
@@ -354,7 +396,8 @@ export const searchMcpStaff = async (q = '') => {
 
 /**
  * Create a token for a staff account. The answer carries the token itself, once.
- * @param {{ user: string, label: string, expires: string }} body Staff account uuid, name of the token, expiry option.
+ * @param {{ user: string, label: string, expires: string, modules?: string[] }} body Staff account uuid, name of the
+ * token, expiry option, and the module keys it may read (left out or empty: every module).
  * @param {string} grant Step-up grant.
  * @returns {Promise<object>} Body whose `data` has `token` and `item`.
  */

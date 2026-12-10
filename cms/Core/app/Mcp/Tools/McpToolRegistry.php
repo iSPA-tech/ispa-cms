@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Core\Mcp\Tools;
 
 use App\Models\User;
+use Cms\Core\Mcp\McpTokenScope;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
@@ -14,7 +15,8 @@ use LogicException;
  *
  * Providers supply the tools a staff account may use; the registry then keeps the ones the token's abilities cover.
  * Two rules hold for every tool, whoever provides it: a tool that is not read-only must ask for
- * {@see McpAbility::WRITE}, and a tool whose ability the token lacks is neither listed nor callable. Since no token is
+ * {@see McpAbility::WRITE}, and a tool whose ability the token lacks is neither listed nor callable. A token limited to
+ * some modules ({@see McpTokenScope}) sees only the tools of those modules' resources. Since no token is
  * issued with the write ability, adding write tools later needs a new provider and a way to grant that ability, and
  * nothing else in the server.
  */
@@ -47,7 +49,7 @@ final class McpToolRegistry
                 if (isset($tools[$tool->name])) {
                     throw new LogicException("MCP tool name [{$tool->name}] is used twice.");
                 }
-                if ($token->can($tool->ability)) {
+                if ($token->can($tool->ability) && McpTokenScope::allows($token, $tool->resource)) {
                     $tools[$tool->name] = $tool;
                 }
             }
