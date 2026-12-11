@@ -2,6 +2,13 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.06
+
+- **Ships Core module 2026.12.09, Content 2026.12.05 and Widget 2026.12.03.**
+- **Core translations**: Core carries the admin labels of the weekly tuning report page of the game admin, so a site
+  that runs it shows the page in Vietnamese and English after a Core update.
+- **Core update package**: the list of files a Core update carries is refreshed for this release.
+
 ## 2026.12.05
 
 - **Ships Core module 2026.12.08, Content 2026.12.05 and Widget 2026.12.03.**

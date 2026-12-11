@@ -1,1 +1,0 @@
-import{_ as e}from"./isEqual-DGJlpS1Y.js";import{t}from"./_baseAssignValue-Cwl3w1B4.js";var n=Object.prototype.hasOwnProperty;function r(r,i,a){var o=r[i];(!(n.call(r,i)&&e(o,a))||a===void 0&&!(i in r))&&t(r,i,a)}export{r as t};

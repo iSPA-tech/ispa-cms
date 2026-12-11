@@ -1,1 +1,0 @@
-import{g as e}from"./config-D6Up3rJ1.js";var t=(t={})=>{let{errorFields:n=[]}=t,r=``;n.forEach(e=>{r+=`${e.errors[0]}<br>`}),e(r,!0)};export{t};
