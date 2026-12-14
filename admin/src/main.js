@@ -14,10 +14,12 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 
 import App from './App.vue'
-import AntDesignVue from 'ant-design-vue'
-import iSPAElement from 'ispa-element'
+import { IspaElement } from '@ispa-tech/element-vue'
 import { router } from '@/config/route'
 import { i18n } from '@/config/i18n'
+import { createElementTranslator } from '@/config/element-i18n'
+import { iconMaps } from '@/config/icon-maps'
+import { appRuntime } from '@/runtime'
 import { setAlertTitleTranslator } from '@/mixins/utils'
 import VueGoogleMaps from '@/components/maps/main'
 import VueApexCharts from 'vue3-apexcharts'
@@ -26,10 +28,10 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 /** Components import */
 // import NavSecond from '@/components/nav-second.vue'
 import IContents from '@/components/i-contents.vue'
-import IUpload from '@/components/i-upload.vue'
+import CopyText from '@/components/copy-text.vue'
+import FilePondUpload from '@/components/file-pond-upload.vue'
 import IImage from '@/components/i-image.vue'
 import ISeo from '@/components/i-seo.vue'
-import IIcon from '@/components/i-icon.vue'
 import IFormConfig from '@/components/i-form-config.vue'
 import MenuItemV2 from '@/components/menu-item-v2.vue'
 import FieldImage from '@/components/fields/field-image.vue'
@@ -39,10 +41,6 @@ import FieldSelect from '@/components/fields/field-select.vue'
 import FieldBoolean from '@/components/fields/field-boolean.vue'
 import FieldText from '@/components/fields/field-text.vue'
 import QuickReport from '@/components/quick-report.vue'
-import IStatTile from '@/components/common/i-stat-tile.vue'
-import IStatStrip from '@/components/common/i-stat-strip.vue'
-import IChart from '@/components/common/i-chart.vue'
-import IAttentionStrip from '@/components/common/i-attention-strip.vue'
 import IBox from '@/components/common/i-box.vue'
 import IConfigIcons from '@/components/i-config-icons.vue'
 import NoPermissionError from '@/components/no-permission-error.vue'
@@ -90,8 +88,13 @@ setAlertTitleTranslator((key) => (i18n.global.te(key) ? i18n.global.t(key) : nul
 
 const app = createApp(App)
 
-app.use(iSPAElement)
-    .use(AntDesignVue)
+// iSPA Element: components follow the admin language, wording and icon set, and render links through the router.
+app.use(IspaElement, {
+    locale: () => (appRuntime.locale.value === 'vi' ? 'vi-VN' : 'en-US'),
+    t: createElementTranslator(i18n.global),
+    icons: iconMaps,
+    router: true,
+})
     .use(VueQueryPlugin, {
         queryClientConfig: {
             defaultOptions: {
@@ -114,7 +117,8 @@ app.use(iSPAElement)
 
 // app.component('NavSecond', NavSecond)
 app.component('IContents', IContents)
-app.component('IUpload', IUpload)
+app.component('CopyText', CopyText)
+app.component('FilePondUpload', FilePondUpload)
 app.component('IImage', IImage)
 app.component('ISeo', ISeo)
 app.component('IFormConfig', IFormConfig)
@@ -127,11 +131,9 @@ app.component('FieldText', FieldText)
 app.component('FieldBoolean', FieldBoolean)
 app.component('QuickReport', QuickReport)
 app.component('IConfigIcons', IConfigIcons)
-app.component('i-icon', IIcon)
-app.component('i-stat-tile', IStatTile)
-app.component('i-stat-strip', IStatStrip)
-app.component('i-chart', IChart)
-app.component('i-attention-strip', IAttentionStrip)
+// <i-box> stays the admin's own component. The package one carries its padding and child spacing as utilities, and
+// this app builds Tailwind with `important`: they would override margins that the `.i-box` rule in app.css lets
+// children keep (an Ant Design form item, a child with its own `my-6`).
 app.component('i-box', IBox)
 app.component('NoPermissionError', NoPermissionError)
 app.component('i-filter', Filter)

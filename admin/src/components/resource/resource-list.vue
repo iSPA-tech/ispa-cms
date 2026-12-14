@@ -24,7 +24,7 @@
  * that run in the row instead of its start button (`useRecordRuns`, asked once per loaded page).
  */
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message, Modal } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useListQueryState } from '@/hooks/useListQueryState'
@@ -490,9 +490,9 @@ load()
 <template>
     <div class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">
-            <a-input-search
+            <i-input type="search"
                 v-if="searchConfig"
-                v-model:value="search"
+                v-model="search"
                 class="w-full sm:max-w-xs"
                 allow-clear
                 :maxlength="SEARCH_MAX_LENGTH"
@@ -500,43 +500,43 @@ load()
             />
             <template v-for="filter in filterDefs" :key="filter.field">
                 <span v-if="filter.range" class="flex w-full flex-wrap items-center gap-1 sm:w-auto" :data-filter="filter.field">
-                    <a-date-picker
+                    <i-date-picker
                         v-if="filter.date"
-                        v-model:value="filters[filter.slots[0].key]"
+                        v-model="filters[filter.slots[0].key]"
                         value-format="YYYY-MM-DD"
                         format="DD/MM/YYYY"
                         class="w-full sm:w-auto"
                         :placeholder="t('text.resource.range_from', { label: filter.label })"
                         @change="reloadFirstPage"
                     />
-                    <a-input-number
+                    <i-input-number
                         v-else
-                        v-model:value="filters[filter.slots[0].key]"
+                        v-model="filters[filter.slots[0].key]"
                         class="!w-full sm:!w-40"
                         :placeholder="t('text.resource.range_from', { label: filter.label })"
                         @change="reloadFirstPage"
                     />
                     <span aria-hidden="true">–</span>
-                    <a-date-picker
+                    <i-date-picker
                         v-if="filter.date"
-                        v-model:value="filters[filter.slots[1].key]"
+                        v-model="filters[filter.slots[1].key]"
                         value-format="YYYY-MM-DD"
                         format="DD/MM/YYYY"
                         class="w-full sm:w-auto"
                         :placeholder="t('text.resource.range_to', { label: filter.label })"
                         @change="reloadFirstPage"
                     />
-                    <a-input-number
+                    <i-input-number
                         v-else
-                        v-model:value="filters[filter.slots[1].key]"
+                        v-model="filters[filter.slots[1].key]"
                         class="!w-full sm:!w-40"
                         :placeholder="t('text.resource.range_to', { label: filter.label })"
                         @change="reloadFirstPage"
                     />
                 </span>
-                <a-select
+                <i-select
                     v-else
-                    v-model:value="filters[filter.field]"
+                    v-model="filters[filter.field]"
                     class="w-full sm:w-44"
                     :mode="filter.multiple ? 'multiple' : undefined"
                     :options="filter.options"
@@ -558,7 +558,7 @@ load()
                         {{ t(`text.resource.view_${mode}`) }}
                     </i-button>
                 </div>
-                <a-popover v-if="showColumnChooser && viewMode !== 'calendar'" trigger="click" placement="bottomRight">
+                <i-popover v-if="showColumnChooser && viewMode !== 'calendar'" trigger="click" placement="bottomRight">
                     <template #content>
                         <div class="w-56 max-w-[calc(100vw-4rem)] space-y-2" data-test="column-chooser">
                             <p class="text-xs text-ink-faint">{{ t('text.resource.columns_hint') }}</p>
@@ -580,15 +580,15 @@ load()
                     <i-button size="sm" data-test="columns" :aria-label="t('text.resource.columns_hint')">
                         {{ t('text.resource.columns') }}<span v-if="hiddenColumns.length" class="ml-1 text-xs opacity-75">{{ shownColumnCount }}/{{ columnChoices.length }}</span>
                     </i-button>
-                </a-popover>
+                </i-popover>
             </div>
         </div>
 
-        <a-alert v-if="failed" type="error" show-icon :message="t(labels.load_failed || 'text.resource.load_failed')">
+        <i-alert v-if="failed" variant="error" show-icon :message="t(labels.load_failed || 'text.resource.load_failed')">
             <template #action>
                 <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <div
             v-if="selectedKeys.length && bulkActions.length"
             class="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface-sunken px-3 py-2"
@@ -597,7 +597,7 @@ load()
             <span class="text-xs text-ink-muted">{{ t('text.selected') }}: {{ selectedKeys.length }}</span>
             <div class="flex flex-wrap items-center gap-2">
                 <template v-for="action in bulkActions" :key="action.name">
-                    <a-popconfirm
+                    <i-popconfirm
                         v-if="needsConfirm(action) && !hasFields(action)"
                         :title="confirmText(action)"
                         :ok-text="t(action.label)"
@@ -605,14 +605,14 @@ load()
                         @confirm="runAction(action)"
                     >
                         <i-button size="sm" :data-action="action.name" :variant="variantOf(action)" :disabled="acting">{{ t(action.label) }}</i-button>
-                    </a-popconfirm>
+                    </i-popconfirm>
                     <i-button v-else size="sm" :data-action="action.name" :variant="variantOf(action)" :disabled="acting" @click="startAction(action)">
                         {{ t(action.label) }}
                     </i-button>
                 </template>
             </div>
         </div>
-        <a-skeleton v-if="!loaded" active />
+        <i-skeleton v-if="!loaded" active />
         <resource-kanban
             v-else-if="viewMode === 'kanban'"
             :schema="schema"
@@ -673,11 +673,11 @@ load()
                     @start="(action) => startAction(action, record)"
                 />
             </div>
-            <a-pagination
+            <i-pagination
                 v-if="pagination.total > pagination.pageSize"
-                size="small"
+                size="xs"
                 simple
-                :current="pagination.current"
+                :modelValue="pagination.current"
                 :page-size="pagination.pageSize"
                 :total="pagination.total"
                 :show-size-changer="false"
@@ -685,7 +685,7 @@ load()
                 @change="(page) => onTableChange({ current: page, pageSize: pagination.pageSize })"
             />
         </div>
-        <a-table
+        <i-table
             v-else
             data-testid="resource-table"
             size="small"
@@ -716,9 +716,9 @@ load()
                 />
                 <component :is="column.widget" v-else :value="getPath(record, column.dataIndex)" :field="column.field" :record="record" />
             </template>
-        </a-table>
+        </i-table>
 
-        <a-drawer v-model:open="formOpen" width="min(480px, 100vw)" :title="formAction ? actionLabel(formAction, formRecord) : ''" destroy-on-close>
+        <i-drawer v-model="formOpen" width="min(480px, 100vw)" :title="formAction ? actionLabel(formAction, formRecord) : ''" destroy-on-close>
             <template v-if="formAction">
                 <p v-if="formAction.bulk" class="mb-2 text-sm text-ink-muted" data-test="action-form-count">{{ t('text.selected') }}: {{ formPayload?.uuids?.length || 0 }}</p>
                 <p v-if="formAction.confirm" class="mb-4 text-sm text-ink-muted" data-test="action-form-note">{{ t(formAction.confirm) }}</p>
@@ -733,6 +733,6 @@ load()
                     @cancel="closeActionForm"
                 />
             </template>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>

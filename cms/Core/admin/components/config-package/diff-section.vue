@@ -11,9 +11,9 @@
 
         <ul class="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="diff-counts">
             <li v-for="action in ACTIONS" :key="action">
-                <a-tag class="m-0" :data-testid="`diff-count-${action}`">
+                <i-tag class="m-0" :data-testid="`diff-count-${action}`">
                     {{ t(`text.config_package.action_${action}`) }}: {{ counts[action] }}
-                </a-tag>
+                </i-tag>
             </li>
         </ul>
 
@@ -21,7 +21,7 @@
             <li v-for="(warning, index) in warnings" :key="index" class="list-none break-words">{{ warning }}</li>
         </ul>
 
-        <a-empty v-if="!rows.length" :description="t('text.config_package.import_no_items')" data-testid="diff-empty" />
+        <i-empty v-if="!rows.length" :title="t('text.config_package.import_no_items')" data-testid="diff-empty" />
         <div v-else class="max-w-full overflow-x-auto" data-testid="diff-table-wrap">
             <table class="w-full border-collapse text-left text-sm" data-testid="diff-table">
                 <thead>
@@ -36,18 +36,18 @@
                     <tr v-for="row in rows" :key="row.key" :data-testid="`diff-row-${row.action}`" class="align-top">
                         <td class="max-w-[16rem] break-words p-2">{{ row.label || row.key }}</td>
                         <td class="p-2">
-                            <a-tag class="m-0">{{ t(`text.config_package.action_${row.action}`) }}</a-tag>
+                            <i-tag class="m-0">{{ t(`text.config_package.action_${row.action}`) }}</i-tag>
                             <p v-if="row.reason" class="m-0 mt-1 break-words text-ink-muted" data-testid="diff-reason">{{ row.reason }}</p>
                             <p v-for="(warning, index) in row.warnings" :key="index" class="m-0 mt-1 break-words text-ink-muted" data-testid="diff-item-warning">{{ warning }}</p>
-                            <a-checkbox
+                            <i-checkbox
                                 v-if="row.needsChoice"
                                 class="mt-1"
-                                :checked="row.choice"
+                                :modelValue="row.choice"
                                 data-testid="diff-choice"
-                                @update:checked="(on) => setChoice(row.key, on)"
+                                @update:modelValue="(on) => setChoice(row.key, on)"
                             >
                                 {{ t('text.config_package.import_choice_label') }}
-                            </a-checkbox>
+                            </i-checkbox>
                         </td>
                         <td v-if="row.action === 'unchanged'" colspan="2" class="p-2 text-ink-muted" data-testid="diff-same">
                             {{ t('text.config_package.import_same_as_now') }}

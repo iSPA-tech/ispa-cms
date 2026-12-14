@@ -13,7 +13,7 @@
             </div>
 
             <div>
-                <a-tooltip v-if="!seoState" :title="$t('nav.b.add_seo')">
+                <i-tooltip v-if="!seoState" :title="$t('nav.b.add_seo')">
                     <span
                         class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
                         role="button"
@@ -24,7 +24,7 @@
                             icon="pencil-outline"
                         />
                     </span>
-                </a-tooltip>
+                </i-tooltip>
             </div>
         </div>
         <!--        SEO layout preview in search engine -->

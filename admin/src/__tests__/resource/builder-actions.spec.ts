@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> }, replaced: [] as any[] }))
 vi.mock('vue-router', () => ({
     useRoute: () => nav.route,
@@ -14,18 +15,25 @@ vi.mock('vue-router', () => ({
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" class="ibtn" @click="$emit(\'click\')"><slot /></button>' },
     'a-alert': { template: '<div />' },
+    'i-alert': asElementAlert({ template: '<div />' }),
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-input-search': { template: '<input />' },
+    'i-input': asElementField({ template: '<input />' }, 'a-input-search'),
     'a-select': { template: '<select />' },
+    'i-select': asElementField({ template: '<select />' }, 'a-select'),
     'a-popconfirm': { template: '<div class="pop"><slot /></div>' },
+    'i-popconfirm': { template: '<div class="pop"><slot /></div>' },
     'a-tabs': { template: '<div><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { template: '<section><slot /></section>' },
+    'i-tab-panel': { template: '<section><slot /></section>' },
     'a-table': {
         props: ['dataSource', 'columns', 'rowSelection'],
         template:

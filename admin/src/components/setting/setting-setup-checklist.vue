@@ -71,7 +71,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import ajax from '@/ajax'
-import IButton from '@/components/i-button.vue'
+import { IButton } from '@ispa-tech/element-vue'
 
 defineOptions({ name: 'SettingSetupChecklist' })
 

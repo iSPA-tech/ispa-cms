@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { resetPermissionIndexCache } from '@/hooks/useCan'
-import IStatStrip from '@/components/common/i-stat-strip.vue'
+import { IStatStrip } from '@ispa-tech/element-vue'
+import { asElementAlert, asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 vi.stubGlobal('IntersectionObserver', undefined)
 
@@ -55,24 +56,33 @@ vi.mock('@/hooks', () => ({
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k, te: () => false }) }))
 
-const IStatTile = defineComponent({
-    name: 'IStatTile',
-    props: ['label', 'value', 'previous', 'tone', 'to', 'format', 'loading', 'spark', 'sparkSlot', 'valueTone', 'fractionDigits'],
-    setup: () => () => h('div', { 'data-tile': '1' }),
+// The page imports these three from the package: the mock swaps them and keeps the rest (IStatStrip) real. The
+// stubs are hoisted with the mock, because this file's own import of the package runs the factory first.
+const { IStatTile, IChart, IAttentionStrip } = await vi.hoisted(async () => {
+    const { defineComponent, h } = await import('vue')
+    return {
+        IStatTile: defineComponent({
+            name: 'IStatTile',
+            props: ['label', 'value', 'previous', 'tone', 'to', 'format', 'loading', 'spark', 'sparkSlot', 'valueTone', 'fractionDigits'],
+            setup: () => () => h('div', { 'data-tile': '1' }),
+        }),
+        IChart: defineComponent({
+            name: 'IChart',
+            props: ['type', 'series', 'categories'],
+            setup: () => () => h('div', { 'data-chart': '1' }),
+        }),
+        IAttentionStrip: defineComponent({
+            name: 'IAttentionStrip',
+            props: ['items'],
+            setup: (p) => () => h('div', { 'data-strip': p.items.length }),
+        }),
+    }
 })
-const IChart = defineComponent({
-    name: 'IChart',
-    props: ['type', 'series', 'categories'],
-    setup: () => () => h('div', { 'data-chart': '1' }),
-})
-vi.mock('@/components/common/i-stat-tile.vue', () => ({ default: IStatTile }))
-vi.mock('@/components/common/i-chart.vue', () => ({ default: IChart }))
-vi.mock('@/components/common/i-attention-strip.vue', () => ({
-    default: defineComponent({
-        name: 'IAttentionStrip',
-        props: ['items'],
-        setup: (p) => () => h('div', { 'data-strip': p.items.length }),
-    }),
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@ispa-tech/element-vue')>()),
+    IStatTile,
+    IChart,
+    IAttentionStrip,
 }))
 
 const IButton = defineComponent({
@@ -119,9 +129,13 @@ const mountPage = async (
                 'i-stat-strip': IStatStrip,
                 'i-icon': true,
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-popover': passthrough('div'),
+                'i-popover': asElementField(passthrough('div'), 'a-popover', 'open'),
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'student-report': true,
             },
         },

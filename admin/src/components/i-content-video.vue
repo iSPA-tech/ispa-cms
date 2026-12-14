@@ -49,51 +49,49 @@ watch(
 <template>
     <div class="grid grid-cols-3 gap-y-4 md:gap-y-0 md:gap-x-4">
         <div class="col-span-3 md:col-span-1">
-            <a-form-item
+            <i-form-item
                 :label="$t('validation.attributes.video_url')"
                 :name="['content', index, 'value']"
                 class="mb-0"
                 @change="updateUrl"
             >
-                <a-input
-                    v-model="form[index].value"
+                <i-input v-model="form[index].value"
                     :default-value="form[index].value"
                     :placeholder="$t('validation.attributes.video_url')"
                     type="url"
                 />
-            </a-form-item>
+            </i-form-item>
         </div>
         <div class="col-span-3 md:col-span-1">
-            <a-form-item
+            <i-form-item
                 :label="$t('text.video-desktop-height')"
                 :name="['content', index, 'options', 'desktopHeight']"
                 class="mb-0"
                 @change="updateOptionDesktopHeight"
             >
-                <a-input
-                    v-model="form[index].options.desktopHeight"
+                <i-input v-model="form[index].options.desktopHeight"
                     :default-value="form[index].options.desktopHeight"
                     :max="1000"
                     :min="100"
                     type="number"
                 />
-            </a-form-item>
+            </i-form-item>
         </div>
         <div class="col-span-3 md:col-span-1">
-            <a-form-item
+            <i-form-item
                 :label="$t('text.video-mobile-height')"
                 :name="['content', index, 'options', 'mobileHeight']"
                 class="mb-0"
                 @change="updateOptionMobileHeight"
             >
-                <a-input
-                    v-model:value="form[index].options.mobileHeight"
+                <i-input
+                    v-model="form[index].options.mobileHeight"
                     :default-value="form[index].options.mobileHeight"
                     :max="1000"
                     :min="100"
                     type="number"
                 />
-            </a-form-item>
+            </i-form-item>
         </div>
     </div>
 </template>

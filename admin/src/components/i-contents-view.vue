@@ -97,35 +97,35 @@ watch(
                             class="grid grid-cols-2 gap-y-4 md:gap-y-0 md:gap-x-4"
                         >
                             <div class="col-span-2 md:col-span-1">
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('text.image.caption')"
                                     :name="['content', `${ind}`, 'options', 'cation']"
                                 >
-                                    <a-input
-                                        v-model:value="innerValue[ind].options.caption"
+                                    <i-input
+                                        v-model="innerValue[ind].options.caption"
                                         :placeholder="$t('text.editor.caption_placeholder')"
                                         type="text"
-                                    ></a-input>
+                                    ></i-input>
                                     <p class="text-xs m-0 text-gray-500">
                                         {{ $t('text.image.caption-desc') }}
                                     </p>
-                                </a-form-item>
+                                </i-form-item>
                             </div>
 
                             <div class="col-span-2 md:col-span-1">
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('text.image.alt')"
                                     :name="['content', `${ind}`, 'options', 'alt']"
                                 >
-                                    <a-input
-                                        v-model:value="innerValue[ind].options.alt"
+                                    <i-input
+                                        v-model="innerValue[ind].options.alt"
                                         :placeholder="$t('text.editor.alt_placeholder')"
                                         type="text"
-                                    ></a-input>
+                                    ></i-input>
                                     <p class="text-xs m-0 text-gray-500">
                                         {{ $t('text.image.alt-desc') }}
                                     </p>
-                                </a-form-item>
+                                </i-form-item>
                             </div>
                         </div>
                     </div>

@@ -13,30 +13,30 @@
                     <h4 class="m-0 text-sm font-semibold">{{ t('text.config_package.history_title') }}</h4>
                     <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.history_hint') }}</p>
                 </div>
-                <a-button :disabled="loading" data-testid="history-reload" @click="load">
+                <i-button size="base" :disabled="loading" data-testid="history-reload" @click="load">
                     {{ t('text.config_package.history_reload') }}
-                </a-button>
+                </i-button>
             </div>
 
             <div v-if="loading" class="space-y-2 py-2" role="status" data-testid="history-loading">
-                <a-skeleton active :paragraph="{ rows: 4 }" />
+                <i-skeleton active :paragraph="{ rows: 4 }" />
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.history_loading') }}</p>
             </div>
-            <a-alert
+            <i-alert
                 v-else-if="loadError"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t('text.config_package.history_error')"
                 :description="t('text.config_package.history_error_hint')"
                 data-testid="history-error"
             >
                 <template #action>
-                    <a-button size="small" data-testid="history-retry" @click="load">
+                    <i-button size="xs" data-testid="history-retry" @click="load">
                         {{ t('text.config_package.export_retry') }}
-                    </a-button>
+                    </i-button>
                 </template>
-            </a-alert>
-            <a-empty v-else-if="!rows.length" :description="t('text.config_package.history_empty')" data-testid="history-empty" />
+            </i-alert>
+            <i-empty v-else-if="!rows.length" :title="t('text.config_package.history_empty')" data-testid="history-empty" />
             <div v-else class="max-w-full overflow-x-auto" data-testid="history-table-wrap">
                 <table class="w-full border-collapse text-left text-sm" data-testid="history-table">
                     <thead>
@@ -53,24 +53,24 @@
                         <tr v-for="row in rows" :key="row.uuid" class="align-top" :data-testid="`history-row-${row.uuid}`">
                             <td class="whitespace-nowrap p-2">{{ t(`text.config_package.kind_${row.kind}`) }}</td>
                             <td class="whitespace-nowrap p-2">{{ row.when }}</td>
-                            <td class="p-2"><a-tag class="m-0">{{ t(`text.config_package.history_status_${row.status}`) }}</a-tag></td>
+                            <td class="p-2"><i-tag class="m-0">{{ t(`text.config_package.history_status_${row.status}`) }}</i-tag></td>
                             <td class="max-w-[14rem] break-words p-2">{{ row.sections }}</td>
                             <td class="max-w-[14rem] break-words p-2 text-ink-muted">{{ row.result }}</td>
                             <td class="p-2">
                                 <div class="flex flex-wrap gap-2">
-                                    <a-button
+                                    <i-button
                                         v-if="row.canDownload"
-                                        size="small"
+                                        size="xs"
                                         :loading="downloading === row.uuid"
                                         :disabled="!!downloading"
                                         :data-testid="`history-download-${row.uuid}`"
                                         @click="download(row.uuid)"
                                     >
                                         {{ t('text.config_package.export_download') }}
-                                    </a-button>
-                                    <a-button v-if="row.canView" size="small" :data-testid="`history-view-${row.uuid}`" @click="view(row)">
+                                    </i-button>
+                                    <i-button v-if="row.canView" size="xs" :data-testid="`history-view-${row.uuid}`" @click="view(row)">
                                         {{ t('text.config_package.history_view') }}
-                                    </a-button>
+                                    </i-button>
                                 </div>
                             </td>
                         </tr>
@@ -79,14 +79,14 @@
             </div>
         </section>
 
-        <a-alert v-if="downloadError" type="error" show-icon :message="t('text.config_package.export_error_download')" :description="t('text.config_package.history_download_error_hint')" data-testid="history-download-error" />
+        <i-alert v-if="downloadError" variant="error" show-icon :message="t('text.config_package.export_error_download')" :description="t('text.config_package.history_download_error_hint')" data-testid="history-download-error" />
 
         <section v-if="viewed" class="i-box space-y-3" data-testid="history-detail">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="m-0 text-sm font-semibold">{{ t('text.config_package.history_detail_title', { kind: t(`text.config_package.kind_${viewed.kind}`), when: viewed.when }) }}</h4>
-                <a-button size="small" data-testid="history-detail-close" @click="viewed = null">{{ t('text.config_package.history_close') }}</a-button>
+                <i-button size="xs" data-testid="history-detail-close" @click="viewed = null">{{ t('text.config_package.history_close') }}</i-button>
             </div>
-            <a-empty v-if="!viewed.detail.rows.length" :description="t('text.config_package.history_detail_none')" />
+            <i-empty v-if="!viewed.detail.rows.length" :title="t('text.config_package.history_detail_none')" />
             <div v-else class="max-w-full overflow-x-auto">
                 <table class="w-full border-collapse text-left text-sm" data-testid="history-detail-table">
                     <thead>

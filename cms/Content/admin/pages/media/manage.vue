@@ -30,11 +30,11 @@
                     <span class="text-xs text-slate-500">
                         {{ $t('nav.b.filter') }}
                     </span>
-                    <a-select
-                        v-model:value="selectedType"
+                    <i-select
+                        v-model="selectedType"
                         :options="typeOptions"
                         class="min-w-[160px]"
-                        size="small"
+                        size="xs"
                     />
                 </div>
             </div>

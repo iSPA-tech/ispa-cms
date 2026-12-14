@@ -2,11 +2,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ResourceForm from '@/components/resource/resource-form.vue'
 import { registerActionHook, unregisterActionHook } from '@/utils/resource/action-hooks'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key) }),
 }))
@@ -22,8 +23,15 @@ const stubs = {
         emits: ['update:value'],
         template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
     },
+    'i-input': asElementField({
+        props: ['value'],
+        emits: ['update:value'],
+        template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+    }, 'a-input'),
     'a-select': { props: ['value'], template: '<select class="sel" />' },
+    'i-select': asElementField({ props: ['value'], template: '<select class="sel" />' }, 'a-select'),
     'a-switch': { template: '<span />' },
+    'i-switch': asElementSwitch({ template: '<span />' }),
 }
 
 const fields = [
@@ -164,7 +172,7 @@ describe('ResourceForm', () => {
             response: { status: 422, data: { message: 'Ask the head of the office to unlock it.', error_code: 'WORKFLOW_ACTION_REFUSED', data: { workflow: { name: 'Locked records stay' }, reason: 'refused' } } },
         })
         const alert = { props: ['message'], template: '<div class="alert"><b>{{ message }}</b><slot name="description" /></div>' }
-        const w = mount<any>(ResourceForm, { props: { fields, endpoint }, global: { stubs: { ...stubs, 'a-alert': alert } } })
+        const w = mount<any>(ResourceForm, { props: { fields, endpoint }, global: { stubs: { ...stubs, 'a-alert': alert, 'i-alert': asElementAlert(alert) } } })
         await setByField(w, 'name', 'typed')
         await w.find('form').trigger('submit')
         await flushPromises()

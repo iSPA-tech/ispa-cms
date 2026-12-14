@@ -10,9 +10,9 @@
             @update:model-value="onEdit"
         />
         <div class="flex items-center gap-2">
-            <a-button size="small" type="default" :loading="loading" @click="preview">
+            <i-button size="xs" variant="default" :loading="loading" @click="preview">
                 {{ t('nav.b.preview') }}
-            </a-button>
+            </i-button>
             <span v-if="status === 'ok'" class="text-xs text-green-600">{{ t('text.workflow.editor.template.rendered_status') }}</span>
             <span v-if="status === 'error'" class="text-xs text-red-600">{{ t('text.agentic.label.failed') }}</span>
         </div>

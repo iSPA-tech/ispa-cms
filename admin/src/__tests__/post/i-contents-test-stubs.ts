@@ -1,3 +1,4 @@
+import { asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 // Shared mocks and stubs of the i-contents specs.
 
 export const defaultMocks = {
@@ -8,6 +9,9 @@ export const defaultStubs = {
     'a-button': {
         template: '<button type="button"><slot /></button>',
     },
+    'i-button': asElementButton({
+        template: '<button type="button"><slot /></button>',
+    }),
     'a-form-item': {
         template: '<div><slot /><slot name="label" /></div>',
     },
@@ -16,9 +20,17 @@ export const defaultStubs = {
         emits: ['update:value', 'input'],
         template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value); $emit(\'input\', $event)" />',
     },
+    'i-input': asElementField({
+        props: ['value'],
+        emits: ['update:value', 'input'],
+        template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value); $emit(\'input\', $event)" />',
+    }, 'a-input'),
     'a-switch': {
         template: '<div />',
     },
+    'i-switch': asElementSwitch({
+        template: '<div />',
+    }),
     draggable: {
         props: ['modelValue'],
         template: `<div><slot v-for="(element, index) in modelValue" name="item" :element="element" :index="index" :isDragging="false" /></div>`,

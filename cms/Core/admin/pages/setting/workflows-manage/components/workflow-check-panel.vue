@@ -6,27 +6,27 @@
 -->
 
 <template>
-    <a-card v-if="workflow" size="small" :title="t('text.workflow.pre_action.manage_title')" data-testid="workflow-check-panel">
+    <i-card v-if="workflow" size="small" :title="t('text.workflow.pre_action.manage_title')" data-testid="workflow-check-panel">
         <div class="space-y-4">
             <!-- A check starts no run: say how it works instead of offering "Run now" and a schedule. -->
-            <a-alert type="info" show-icon :message="t('text.workflow.pre_action.manage_note')" data-testid="check-note" />
+            <i-alert variant="info" show-icon :message="t('text.workflow.pre_action.manage_note')" data-testid="check-note" />
 
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-sm font-medium">{{ t('text.workflow.pre_action.log_title') }}</div>
-                    <a-button size="small" :loading="loading" data-testid="check-log-refresh" @click="load">
+                    <i-button size="xs" :loading="loading" data-testid="check-log-refresh" @click="load">
                         {{ t('text.workflow.runs.refresh') }}
-                    </a-button>
+                    </i-button>
                 </div>
 
-                <a-alert v-if="error" type="error" show-icon :message="error" data-testid="check-log-error" />
+                <i-alert v-if="error" variant="error" show-icon :message="error" data-testid="check-log-error" />
                 <p v-else-if="!loading && !rows.length" class="m-0 text-sm text-gray-500" data-testid="check-log-empty">
                     {{ t('text.workflow.pre_action.log_empty') }}
                 </p>
                 <ul v-else class="m-0 list-none divide-y divide-gray-100 p-0" data-testid="check-log">
                     <li v-for="row in rows" :key="row.id" class="space-y-1 py-2" data-testid="check-log-row">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <a-tag class="m-0" :color="row.kind === 'refused' ? 'orange' : 'red'">{{ outcomeLabel(row) }}</a-tag>
+                            <i-tag class="m-0" :color="row.kind === 'refused' ? 'orange' : 'red'">{{ outcomeLabel(row) }}</i-tag>
                             <span class="text-xs text-gray-500">{{ formatRunDate(row.at) }}</span>
                         </div>
                         <div class="break-words text-sm">{{ summary(row) }}</div>
@@ -35,7 +35,7 @@
                 </ul>
             </div>
         </div>
-    </a-card>
+    </i-card>
 </template>
 
 <script setup>

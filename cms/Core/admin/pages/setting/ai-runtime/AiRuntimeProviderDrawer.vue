@@ -1,19 +1,19 @@
 <template>
-    <a-drawer
-        :open="Boolean(provider)"
+    <i-drawer
+        :modelValue="Boolean(provider)"
         :title="provider ? $t('text.ai_runtime.provider_drawer.title', { label: provider.label }) : ''"
         :width="$isMobile() ? '100%' : 720"
         destroy-on-close
         @close="guard.requestClose"
     >
         <div v-if="provider" class="space-y-4">
-            <a-alert v-if="error" :message="error" role="alert" show-icon type="error" />
+            <i-alert v-if="error" :message="error" role="alert" show-icon variant="error" />
 
             <div>
                 <label class="block text-xs font-medium text-slate-700" for="provider-model">{{ $t('text.ai_runtime.col.default_model') }}</label>
-                <a-input
+                <i-input
                     id="provider-model"
-                    v-model:value="form.model"
+                    v-model="form.model"
                     aria-describedby="provider-model-help"
                     :placeholder="provider.env_model || $t('text.ai_runtime.provider_drawer.model_placeholder')"
                 />
@@ -26,20 +26,20 @@
                 <label class="block text-xs font-medium text-slate-700" for="provider-base-uri">
                     {{ $t('text.ai_runtime.provider_drawer.base_uri') }}
                 </label>
-                <a-input id="provider-base-uri" v-model:value="form.base_uri" placeholder="https://…" />
+                <i-input id="provider-base-uri" v-model="form.base_uri" placeholder="https://…" />
             </div>
 
             <div>
                 <label class="block text-xs font-medium text-slate-700" for="provider-api-key">{{ $t('text.ai_runtime.col.api_key') }}</label>
                 <div class="flex items-center gap-2">
-                    <a-input-password
+                    <i-input type="password"
                         id="provider-api-key"
-                        v-model:value="form.api_key"
+                        v-model="form.api_key"
                         aria-describedby="provider-key-help"
                         autocomplete="new-password"
                         placeholder="••••••••"
                     />
-                    <a-button v-if="provider.has_api_key" danger @click="form.clear_api_key = !form.clear_api_key">
+                    <i-button size="base" v-if="provider.has_api_key" danger @click="form.clear_api_key = !form.clear_api_key">
                         {{
                             $t(
                                 form.clear_api_key
@@ -47,7 +47,7 @@
                                     : 'text.ai_runtime.provider_drawer.clear_key'
                             )
                         }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p id="provider-key-help" class="mt-0.5 text-[11px] text-slate-500">
                     <template v-if="provider.has_api_key">{{ $t('text.ai_runtime.provider_drawer.key_saved') }}</template>
@@ -65,13 +65,13 @@
 
         <template #footer>
             <div class="flex justify-end gap-2">
-                <a-button @click="guard.requestClose">{{ $t('text.ai_runtime.common.cancel') }}</a-button>
-                <a-button :disabled="saving" :loading="saving" type="primary" @click="save">
+                <i-button size="base" @click="guard.requestClose">{{ $t('text.ai_runtime.common.cancel') }}</i-button>
+                <i-button size="base" :disabled="saving" :loading="saving" variant="primary" @click="save">
                     {{ $t('text.ai_runtime.provider_drawer.save') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     getRecordNotes: vi.fn(),
@@ -10,7 +11,7 @@ const api = vi.hoisted(() => ({
     searchMentionable: vi.fn(),
 }))
 vi.mock('@/libs/records', () => api)
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
         t: (k: string, p?: Record<string, string>) => (p ? `${k}|${Object.values(p).join('|')}` : k),
@@ -78,10 +79,15 @@ const mountNotes = async (props: Record<string, unknown> = {}) => {
         global: {
             stubs: {
                 'a-skeleton': { template: '<div data-testid="skeleton" />' },
+                'i-skeleton': { template: '<div data-testid="skeleton" />' },
                 'a-alert': AlertStub,
+                'i-alert': asElementAlert(AlertStub),
                 'a-textarea': TextArea,
+                'i-textarea': asElementField(TextArea, 'a-textarea'),
                 'a-input': Input,
+                'i-input': asElementField(Input, 'a-input'),
                 'a-popconfirm': Popconfirm,
+                'i-popconfirm': Popconfirm,
                 'i-button': IButton,
             },
         },

@@ -19,15 +19,15 @@
                 <ul class="m-0 list-none space-y-0.5 p-0 text-ink-muted">
                     <li v-for="node in visibleNodes(dim)" :key="node.key">
                         {{ nodeText(node) }}
-                        <a-tag v-if="isAdded(dim, node)" color="success" class="ml-1" data-testid="scope-added">
+                        <i-tag v-if="isAdded(dim, node)" color="success" class="ml-1" data-testid="scope-added">
                             {{ t('text.data_scope.added') }}
-                        </a-tag>
+                        </i-tag>
                     </li>
                 </ul>
                 <ul v-if="removedNodes(dim).length" class="m-0 list-none space-y-0.5 p-0 text-ink-muted" data-testid="scope-removed-list">
                     <li v-for="node in removedNodes(dim)" :key="node.key" data-testid="scope-removed">
                         <span class="line-through">{{ nodeText(node) }}</span>
-                        <a-tag color="error" class="ml-1">{{ t('text.data_scope.removed') }}</a-tag>
+                        <i-tag color="error" class="ml-1">{{ t('text.data_scope.removed') }}</i-tag>
                     </li>
                 </ul>
                 <span v-if="!isExpanded(dim) && presentHidden(dim) > 0">
@@ -40,14 +40,14 @@
                     >
                         {{ t('text.data_scope.more', { n: hiddenCount(dim) }) }}
                     </button>
-                    <a-tag
+                    <i-tag
                         v-if="hiddenAdded(dim) > 0"
                         color="success"
                         class="ml-1"
                         data-testid="scope-more-added"
                     >
                         {{ t('text.data_scope.more_added', { n: hiddenAdded(dim) }) }}
-                    </a-tag>
+                    </i-tag>
                 </span>
                 <div
                     v-else-if="remainder(dim) > 0"

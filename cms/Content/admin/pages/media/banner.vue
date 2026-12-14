@@ -33,7 +33,7 @@
         <template v-if="rule('banner.viewAny')">
             <i-filter module="banner"></i-filter>
 
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="dataRef?.data || []"
                 :pagination="{
@@ -83,19 +83,19 @@
                         {{ $t(getBannerTypeName(row.type)) || 'N/a' }}
                     </template>
                     <template v-else-if="col.key === 'status'">
-                        <a-tag class="m-0!">
+                        <i-tag class="m-0!">
                             {{ row.status || 'Not set' }}
-                        </a-tag>
+                        </i-tag>
                     </template>
                     <template v-else-if="col.key === 'counter'">
-                        <a-tag color="green">
+                        <i-tag color="green">
                             <i-icon class="size-4" icon="eye" />
                             {{ row.view }}
-                        </a-tag>
-                        <a-tag class="m-0!" color="red">
+                        </i-tag>
+                        <i-tag class="m-0!" color="red">
                             <i-icon icon="mouse" class="size-4" />
                             {{ row.click }}
-                        </a-tag>
+                        </i-tag>
                     </template>
                     <template v-else-if="col.key === 'action'">
                         <div class="inline-flex items-center justify-end">
@@ -109,7 +109,7 @@
                                 </span>
                             </span>
                             <span class="mx-2.5 text-gray-300 bg-gray-300 w-px h-1/2"></span>
-                            <a-popconfirm
+                            <i-popconfirm
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.delete')"
                                 :title="$t('text.del-confirm')"
@@ -119,24 +119,24 @@
                                 <span class="text-rose-500" role="button">
                                     <i-icon class="size-4" icon="delete" />
                                 </span>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
 
             <!-- Upload banner popup -->
-            <a-modal
-                v-model:open="modalState"
+            <i-modal
+                v-model="modalState"
                 :title="`${form.id > 0 ? $t('nav.b.update') : $t('nav.b.create')} ${$t('nav.a.banners')}`"
                 width="75%"
                 @cancel="modalClose"
             >
-                <a-form id="bannerForm" :model="form" layout="vertical" @finish="submitForm">
+                <i-form id="bannerForm" :model="form" layout="vertical" @finish="submitForm">
                     <div
                         class="grid grid-cols-1 md:grid-cols-2 gap-x-0 md:gap-x-4 gap-y-3 md:gap-y-0"
                     >
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.banner.name')"
                             :rules="[
                                 {
@@ -147,22 +147,22 @@
                             ]"
                             name="name"
                         >
-                            <a-input
-                                v-model:value="form.name"
+                            <i-input
+                                v-model="form.name"
                                 :placeholder="$t('text.banner.name')"
-                            ></a-input>
-                        </a-form-item>
+                            ></i-input>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('text.banner.title')" name="custom">
-                            <a-input
-                                v-model:value="form.custom.title"
+                        <i-form-item :label="$t('text.banner.title')" name="custom">
+                            <i-input
+                                v-model="form.custom.title"
                                 :placeholder="$t('text.banner.title')"
-                            ></a-input>
-                        </a-form-item>
+                            ></i-input>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('text.banner.type')" name="type">
-                            <a-select
-                                v-model:value="form.type"
+                        <i-form-item :label="$t('text.banner.type')" name="type">
+                            <i-select
+                                v-model="form.type"
                                 :options="
                                     bannerTypeList.map((item) => {
                                         return {
@@ -173,10 +173,10 @@
                                 "
                             >
                                 })">
-                            </a-select>
-                        </a-form-item>
+                            </i-select>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.banner.url')"
                             :rules="[
                                 {
@@ -187,13 +187,13 @@
                             ]"
                             name="url"
                         >
-                            <a-input
-                                v-model:value="form.url"
+                            <i-input
+                                v-model="form.url"
                                 :placeholder="$t('text.banner.url')"
-                            ></a-input>
-                        </a-form-item>
+                            ></i-input>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.language_id')"
                             :rules="[
                                 {
@@ -208,8 +208,8 @@
                             ]"
                             name="language_id"
                         >
-                            <a-select
-                                v-model:value="form.language_id"
+                            <i-select
+                                v-model="form.language_id"
                                 :disabled="form.parent_id && form.parent_id.length > 0"
                                 :options="
                                     (languages?.data || []).map((l) => {
@@ -222,67 +222,60 @@
                                 :placeholder="$t('text.select')"
                                 class="w-full"
                             >
-                            </a-select>
-                        </a-form-item>
+                            </i-select>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('text.banner.limit_by')" name="limit_by">
-                            <a-select v-model:value="form.limit_by" :placeholder="$t('text.select')">
-                                <a-select-option
+                        <i-form-item :label="$t('text.banner.limit_by')" name="limit_by">
+                            <i-select v-model="form.limit_by" :placeholder="$t('text.select')">
+                                <i-select-option
                                     v-for="(type, ind) in [0, 1, 2, 3]"
                                     :key="ind"
                                     :value="type"
                                 >
                                     {{ $t(`text.banner.limit_${type}`) }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
+                                </i-select-option>
+                            </i-select>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             v-if="form.limit_by === 1"
                             :label="$t('text.banner.limit_' + form.limit_by)"
                             name="limit_date"
                         >
-                            <a-range-picker
-                                v-model:value="form.limit_date"
+                            <i-range-picker
+                                v-model="form.limit_date"
                                 :disabled-date="disabledDate"
-                                :disabled-time="disabledRangeTime"
-                                :show-time="{
-                                    hideDisabledOptions: true,
-                                    defaultValue: [
-                                        dayjs('00:00:00', 'HH:mm:ss'),
-                                        dayjs('11:59:59', 'HH:mm:ss'),
-                                    ],
-                                }"
+                                show-time
                                 format="YYYY-MM-DD HH:mm:ss"
                                 style="width: 400px"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             v-if="form.limit_by === 2"
                             :label="$t('text.banner.limit_' + form.limit_by)"
                             name="limit_click"
                         >
-                            <a-input
-                                v-model:value="form.limit_click"
+                            <i-input
+                                v-model="form.limit_click"
                                 :max="1000000"
                                 :min="0"
                                 type="number"
-                            ></a-input>
-                        </a-form-item>
+                            ></i-input>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             v-if="form.limit_by === 3"
                             :label="$t('text.banner.limit_' + form.limit_by)"
                             name="limit_view"
                         >
-                            <a-input
-                                v-model:value="form.limit_view"
+                            <i-input
+                                v-model="form.limit_view"
                                 :max="1000000"
                                 :min="0"
                                 type="number"
-                            ></a-input>
-                        </a-form-item>
+                            ></i-input>
+                        </i-form-item>
                     </div>
 
                     <media-selection
@@ -290,29 +283,29 @@
                         :limit="1"
                         folder="Banner"
                     ></media-selection>
-                </a-form>
+                </i-form>
 
                 <template #footer>
                     <div class="flex flex-nowrap">
                         <div class="flex-1"></div>
-                        <a-button @click="modalState = false">
+                        <i-button size="base" @click="modalState = false">
                             <span class="pr-2"><i-icon icon="close" /></span>
                             <span>{{ $t('nav.b.cancel') }}</span>
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button size="base"
                             :loading="btnState"
                             :disabled="btnState"
                             danger
                             form="bannerForm"
-                            html-type="submit"
-                            type="primary"
+                            native-type="submit"
+                            variant="primary"
                         >
                             <span class="pr-2"><i-icon icon="content-save" class="size-4" /></span>
                             <span>{{ $t('nav.b.save') }}</span>
-                        </a-button>
+                        </i-button>
                     </div>
                 </template>
-            </a-modal>
+            </i-modal>
         </template>
         <no-permission-error v-else></no-permission-error>
     </div>
@@ -325,7 +318,7 @@ import { getRouteType, iAlert, initFilter, objectAssignOnlyByKeyHasValue, rule }
 import { useRoute, useRouter } from 'vue-router'
 import { bannerFilter } from '@/config'
 import { deleteBanner, getBanner, storeBanner, updateBanner } from '@/libs'
-import { Form } from 'ant-design-vue'
+import { Form } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import { useAppRuntime } from '@/runtime'
 
@@ -346,33 +339,9 @@ const bannerTypeList = [
     { value: '300_600', label: 'text.banner.300_600' },
     { value: '320_50', label: 'text.banner.320_50' },
 ]
-const range = (start, end) => {
-    const result = []
-
-    for (let i = start; i < end; i++) {
-        result.push(i)
-    }
-
-    return result
-}
-
 const disabledDate = (current) => {
     // Can not select days before today and today
     return current && current < dayjs().endOf('day')
-}
-const disabledRangeTime = (_, type) => {
-    if (type === 'start') {
-        return {
-            disabledHours: () => range(0, 60).splice(4, 20),
-            disabledMinutes: () => range(30, 60),
-            disabledSeconds: () => [55, 56],
-        }
-    }
-    return {
-        disabledHours: () => range(0, 60).splice(20, 4),
-        disabledMinutes: () => range(0, 31),
-        disabledSeconds: () => [55, 56],
-    }
 }
 const route = useRoute()
 const router = useRouter()

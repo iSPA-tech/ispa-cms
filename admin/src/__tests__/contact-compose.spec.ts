@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ComposeMail from '../../../cms/Content/admin/pages/contact/compose.vue'
 import SelectInputContact from '@/components/select-input-contact.vue'
 import { storeEmail } from '@/libs'
+import { asElementButton, asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/libs', () => ({
     storeEmail: vi.fn(),
@@ -44,8 +45,11 @@ const composeStubs = {
     },
     'a-form-item': passthroughStub,
     'a-divider': passthroughStub,
+    'i-divider': passthroughStub,
     'a-input': { props: ['value', 'disabled'], template: '<input />' },
+    'i-input': asElementField({ props: ['value', 'disabled'], template: '<input />' }, 'a-input'),
     'a-button': { template: '<button><slot /></button>' },
+    'i-button': asElementButton({ template: '<button><slot /></button>' }),
     'select-input-contact': {
         name: 'SelectInputContact',
         props: ['modelValue', 'multiple', 'disabled', 'label', 'name'],
@@ -248,15 +252,21 @@ describe('SelectInputContact email values', () => {
                     'a-form-item': passthroughStub,
                     'a-select': {
                         name: 'ASelect',
-                        props: ['modelValue', 'options'],
+                        props: ['value', 'options'],
                         emits: ['update:value'],
                         template: '<div />',
                     },
+                    'i-select': asElementField({
+                        name: 'ASelect',
+                        props: ['value', 'options'],
+                        emits: ['update:value'],
+                        template: '<div />',
+                    }, 'a-select'),
                 },
                 directives: { loading: {} },
             },
         })
-        const select = wrapper.findComponent({ name: 'ASelect' })
+        const select = componentsOf(wrapper, 'Select')[0]
 
         expect(select.props('options')).toEqual([
             { label: 'Dev Test <dev@example.com>', value: 'dev@example.com' },

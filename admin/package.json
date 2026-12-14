@@ -4,7 +4,9 @@
     "version": "2026.03.0",
     "private": true,
     "scripts": {
-        "lint": "eslint --ext .js,.vue --ignore-path .gitignore --fix src",
+        "lint": "pnpm antd:check && eslint --ext .js,.vue --ignore-path .gitignore --fix src",
+        "antd:check": "node scripts/antd-usage.mjs --check",
+        "antd:update": "node scripts/antd-usage.mjs --update",
         "tw": "npx tailwindcss -i ./src/css/app.css -o ./src/css/app.min.css --watch",
         "dev": "vite --port=8081 --host admin.local",
         "build": "vite build --emptyOutDir",
@@ -19,11 +21,12 @@
     },
     "dependencies": {
         "@ant-design/icons-vue": "^7.0.1",
+        "@ispa-tech/element-tokens": "2026.12.0",
+        "@ispa-tech/element-vue": "2026.12.0",
         "@vue-flow/core": "^1.48.2",
         "@vueuse/integrations": "^14.3.0",
         "acorn": "^8.16.0",
         "html-to-image": "1.11.13",
-        "ispa-element": "^0.7.2",
         "temml": "^0.14.0",
         "vue": "3.5.46"
     },

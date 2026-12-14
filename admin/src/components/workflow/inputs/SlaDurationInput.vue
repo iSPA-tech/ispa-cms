@@ -1,25 +1,25 @@
 <template>
     <div class="space-y-1" data-testid="sla-input">
         <div class="flex flex-wrap items-center gap-2">
-            <a-input-number
+            <i-input-number
                 class="w-36"
-                :value="parts.amount"
+                :modelValue="parts.amount"
                 :min="1"
                 :precision="0"
                 :disabled="readOnly"
                 :placeholder="emptyLabel || t('text.workflow.field.sla_none')"
                 :aria-label="label || t('text.workflow.field.sla')"
                 data-testid="sla-amount"
-                @update:value="setAmount"
+                @update:modelValue="setAmount"
             />
-            <a-select
+            <i-select
                 class="w-28"
-                :value="unit"
+                :modelValue="unit"
                 :options="unitOptions"
                 :disabled="readOnly"
                 :aria-label="t('text.workflow.field.sla_unit')"
                 data-testid="sla-unit"
-                @update:value="setUnit"
+                @update:modelValue="setUnit"
             />
         </div>
         <p v-if="outOfRange" class="mb-0 break-words text-xs text-red-600" role="alert" data-testid="sla-out-of-range">

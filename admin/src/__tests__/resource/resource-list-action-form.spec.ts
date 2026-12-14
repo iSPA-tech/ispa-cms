@@ -11,11 +11,12 @@ vi.mock('vue-router', () => ({
     }),
 }))
 import { registerActionHook, unregisterActionHook } from '@/utils/resource/action-hooks'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/resource/resource-form.vue', () => ({
     default: {
@@ -29,9 +30,13 @@ vi.mock('@/components/resource/resource-form.vue', () => ({
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-popconfirm': { props: ['title'], emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
+    'i-popconfirm': { props: ['title'], emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
     'a-drawer': { props: ['open', 'title'], template: '<div v-if="open" class="drawer" :data-title="title"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<div v-if="open" class="drawer" :data-title="title"><slot /></div>' }, 'a-drawer', 'open'),
     'a-table': {
         props: ['dataSource', 'columns', 'rowSelection'],
         // Declared so the list's change listener does not land on the root element and catch the checkbox events.

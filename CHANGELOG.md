@@ -2,6 +2,24 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.07
+
+- **Ships Core module 2026.12.11, Content 2026.12.06 and Widget 2026.12.04.**
+- **Admin on iSPA Element**: every admin page of Core and the bundled modules now uses iSPA Element 2026.12.0, the
+  first stable release (tables, forms, selects, date and time pickers, trees, cascaders, uploads, dialogs). The admin
+  bundle is smaller and follows one visual language in light and dark mode. Ant Design Vue stays in the admin only as
+  a compatibility layer for module versions installed from the hub before this release; it will be removed in a later
+  release once those modules are updated.
+- **Site themes**: the iPanel gets a theme settings group for the main, second, highlight, background and text colors,
+  fonts and corner radius. Sites get `site-primary` and `site-ink` palettes, shared widget designs use them, and
+  widget bundles that need them require `style:site-tokens`. The site layout editor greys out the zones the active
+  theme does not show, themes can declare extended zones, and a theme preset command fills a theme's zones as drafts.
+- **Blade components**: public pages can use every iSPA Element component as a Blade tag (`<x-ispa::...>`) through
+  `ispa-tech/element-blade` 2026.12.0, with the Alpine plugin and tokens at the same version.
+- **Module packages**: module packages no longer record `@ispa-tech/element-vue` as a shared admin package; the Core
+  version a module requires covers it.
+- **Module template**: new modules start with admin pages built on iSPA Element.
+
 ## 2026.12.06
 
 - **Ships Core module 2026.12.09, Content 2026.12.05 and Widget 2026.12.03.**

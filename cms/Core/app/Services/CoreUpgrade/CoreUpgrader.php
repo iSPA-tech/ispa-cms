@@ -285,7 +285,7 @@ class CoreUpgrader
             $this->clearState($state);
             $this->cleanStaging($staging);
             $seconds = (int) round(microtime(true) - $started);
-            $this->audit('core.upgraded', ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => count($warnings)], $userId);
+            $this->audit('core.upgraded', ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => count($warnings)], $userId, $task);
             $this->succeed($task, ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => $warnings]);
         } catch (Throwable $e) {
             $error = $e instanceof CoreUpgradeException ? $e : $this->wrap($e, $backupUuid);
@@ -297,7 +297,7 @@ class CoreUpgrader
                 }
             }
             $this->cleanStaging($staging);
-            $this->audit('core.upgrade_failed', ['from' => $installed->version, 'to' => $targetVersion, 'code' => $error->errorCode, 'backup_uuid' => $backupUuid], $userId);
+            $this->audit('core.upgrade_failed', ['from' => $installed->version, 'to' => $targetVersion, 'code' => $error->errorCode, 'backup_uuid' => $backupUuid], $userId, $task);
             $this->fail($task, $error);
 
             throw $error;
@@ -1232,12 +1232,15 @@ class CoreUpgrader
     }
 
     /**
+     * The audit row names the background task of the update as its target (a record); an update run without a task
+     * (the CLI) names no row of it. The target type is always a model class: the admin activity list loads it.
+     *
      * @param array<string, mixed> $changed
      */
-    private function audit(string $action, array $changed, ?int $userId): void
+    private function audit(string $action, array $changed, ?int $userId, ?BackgroundTask $task = null): void
     {
         try {
-            event(new AuditLogEvent($action, $changed, self::class, 0, null, null, (int) ($userId ?? 0)));
+            event(new AuditLogEvent($action, $changed, BackgroundTask::class, (int) ($task?->id ?? 0), null, null, (int) ($userId ?? 0)));
         } catch (Throwable) {
             // Best effort: an audit failure never changes the upgrade result.
         }

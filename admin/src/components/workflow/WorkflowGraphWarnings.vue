@@ -1,10 +1,10 @@
 <template>
     <div v-if="errorRows.length || warningRows.length || checkRows.length" class="space-y-2" data-testid="graph-warnings">
-        <a-alert v-if="errorRows.length" type="error" show-icon data-testid="graph-save-errors">
-            <template #message>
+        <i-alert v-if="errorRows.length" variant="error" show-icon data-testid="graph-save-errors">
+            <template #title>
                 <span class="break-words text-sm font-semibold">{{ t('text.workflow.issue.title') }}</span>
             </template>
-            <template #description>
+            <template #default>
                 <ul class="m-0 list-none space-y-2 p-0">
                     <li v-for="row in errorRows" :key="`${row.step_code}:${row.code}:${row.message}`" class="break-words text-xs">
                         <span class="font-semibold">{{ row.name }}</span>
@@ -13,34 +13,34 @@
                     </li>
                 </ul>
             </template>
-        </a-alert>
+        </i-alert>
 
-        <a-alert v-if="warningRows.length" type="warning" show-icon data-testid="graph-taint-warnings">
-            <template #message>
+        <i-alert v-if="warningRows.length" variant="warning" show-icon data-testid="graph-taint-warnings">
+            <template #title>
                 <span class="break-words text-sm font-semibold">{{ t('text.workflow.warning.title') }}</span>
             </template>
-            <template #description>
+            <template #default>
                 <ul class="m-0 list-none space-y-2 p-0">
                     <li v-for="row in warningRows" :key="row.step_code" class="break-words text-xs">
                         {{ t('text.workflow.warning.taint', { step: row.name, source: row.originName }) }}
                     </li>
                 </ul>
             </template>
-        </a-alert>
+        </i-alert>
 
         <!-- A check before an action that holds a step it may not hold, guards no screen or can never refuse. -->
-        <a-alert v-if="checkRows.length" type="warning" show-icon data-testid="graph-pre-action-warnings">
-            <template #message>
+        <i-alert v-if="checkRows.length" variant="warning" show-icon data-testid="graph-pre-action-warnings">
+            <template #title>
                 <span class="break-words text-sm font-semibold">{{ t('text.workflow.pre_action.warning_title') }}</span>
             </template>
-            <template #description>
+            <template #default>
                 <ul class="m-0 list-none space-y-2 p-0">
                     <li v-for="row in checkRows" :key="row.code" class="break-words text-xs" :data-problem="row.code">
                         {{ t(`text.workflow.pre_action.warning_${row.code}`, { steps: row.names }) }}
                     </li>
                 </ul>
             </template>
-        </a-alert>
+        </i-alert>
     </div>
 </template>
 

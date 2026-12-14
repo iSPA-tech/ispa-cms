@@ -25,10 +25,11 @@ vi.mock('@/mixins', () => ({
 vi.mock('@/mixins/types', () => ({
     contentWidgetObjectDefault: () => ({ widget_id: 0, template_id: 0, value: {}, inputs: [] }),
 }))
-vi.mock('ant-design-vue', () => ({ Modal: { confirm: vi.fn(({ onOk }: any) => onOk()) } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Modal: { confirm: vi.fn(({ onOk }: any) => onOk()) } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 
 import IContentWidgetV2 from '@/components/i-content-widget-v2.vue'
+import { asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 const EditorStub = defineComponent({
     name: 'WidgetPreviewEditor',
@@ -48,11 +49,16 @@ const FieldsStub = defineComponent({
 const SegmentedStub = defineComponent({
     name: 'a-segmented',
     props: ['value', 'options'],
-    emits: ['update:value'],
+    // Both models: `value` for the Ant Design tag, `modelValue` for the element tag.
+    emits: ['update:value', 'update:modelValue'],
     setup(props, { emit }) {
+        const pick = (value: unknown) => {
+            emit('update:value', value)
+            emit('update:modelValue', value)
+        }
         return () =>
             h('div', { class: 'seg' }, props.options.map((o: any) =>
-                h('button', { class: `seg-${o.value}`, onClick: () => emit('update:value', o.value) }, o.label)))
+                h('button', { class: `seg-${o.value}`, onClick: () => pick(o.value) }, o.label)))
     },
 })
 const pass = (name: string) => defineComponent({ name, setup: (_p, { slots }) => () => h('div', slots.default?.()) })
@@ -67,11 +73,15 @@ const mountIt = () =>
                 WidgetInputFields: FieldsStub,
                 SelectInputWidget: true,
                 'a-segmented': SegmentedStub,
+                'i-segmented': SegmentedStub,
                 'a-form': pass('a-form'),
                 'a-form-item': pass('a-form-item'),
                 'a-select': defineComponent({ name: 'ASelect', emits: ['change'], setup: () => () => h('div') }),
+                'i-select': asElementField(defineComponent({ name: 'ASelect', emits: ['change'], setup: () => () => h('div') }), 'a-select'),
                 'a-modal': true,
+                'i-modal': asElementField(true, 'a-modal', 'open'),
                 'a-spin': true,
+                'i-spin': true,
             },
         },
     })
@@ -118,7 +128,7 @@ describe('i-content-widget-v2 edit on preview', () => {
             const w = mountIt()
             await flushPromises()
             const before = order.mounts
-            w.findComponent({ name: 'ASelect' }).vm.$emit('change', 3)
+            componentsOf(w, 'Select')[0].vm.$emit('change', 3)
             await flushPromises()
             // A fresh editor instance: its first fetch carries the new template_id.
             expect(order.mounts).toBe(before + 1)
@@ -131,7 +141,7 @@ describe('i-content-widget-v2 edit on preview', () => {
             w.findComponent(EditorStub).vm.$emit('fields-ready', { onPreview: [], offPreview: ['a', 'b'] })
             await flushPromises()
             expect(w.find('.editor-stub').exists()).toBe(false)
-            w.findComponent({ name: 'ASelect' }).vm.$emit('change', 3)
+            componentsOf(w, 'Select')[0].vm.$emit('change', 3)
             await flushPromises()
             expect(w.find('.editor-stub').exists()).toBe(true)
             w.findComponent(EditorStub).vm.$emit('fields-ready', { onPreview: [], offPreview: ['a', 'b'] })
@@ -218,8 +228,10 @@ describe('i-content-widget-v2 edit on preview', () => {
                     mocks: { $t: (k: string) => k },
                     stubs: {
                         WidgetPreviewEditor: EditorStub, WidgetInputFields: FieldsStub, SelectInputWidget: true,
-                        'a-segmented': SegmentedStub, 'a-form': pass('a-form'), 'a-form-item': pass('a-form-item'),
-                        'a-select': true, 'a-modal': true, 'a-spin': true,
+                        'a-segmented': SegmentedStub,
+                        'i-segmented': SegmentedStub, 'a-form': pass('a-form'), 'a-form-item': pass('a-form-item'),
+                        'a-select': true,
+                        'i-select': asElementField(true, 'a-select'), 'a-modal': true, 'i-modal': asElementField(true, 'a-modal', 'open'), 'a-spin': true, 'i-spin': true,
                     },
                 },
             })
@@ -250,11 +262,15 @@ describe('i-content-widget-v2 edit on preview', () => {
                         WidgetInputFields: FieldsStub,
                         SelectInputWidget: defineComponent({ name: 'SelectInputWidget', emits: ['change'], setup: () => () => h('div') }),
                         'a-segmented': SegmentedStub,
+                        'i-segmented': SegmentedStub,
                         'a-form': pass('a-form'),
                         'a-form-item': pass('a-form-item'),
                         'a-select': true,
+                        'i-select': asElementField(true, 'a-select'),
                         'a-modal': true,
+                        'i-modal': asElementField(true, 'a-modal', 'open'),
                         'a-spin': true,
+                        'i-spin': true,
                     },
                 },
             })
@@ -280,11 +296,15 @@ describe('i-content-widget-v2 edit on preview', () => {
                         WidgetInputFields: FieldsStub,
                         SelectInputWidget: true,
                         'a-segmented': SegmentedStub,
+                        'i-segmented': SegmentedStub,
                         'a-form': pass('a-form'),
                         'a-form-item': pass('a-form-item'),
                         'a-select': true,
+                        'i-select': asElementField(true, 'a-select'),
                         'a-modal': true,
+                        'i-modal': asElementField(true, 'a-modal', 'open'),
                         'a-spin': true,
+                        'i-spin': true,
                     },
                 },
             })
@@ -305,11 +325,15 @@ describe('i-content-widget-v2 edit on preview', () => {
                         WidgetInputFields: FieldsStub,
                         SelectInputWidget: true,
                         'a-segmented': SegmentedStub,
+                        'i-segmented': SegmentedStub,
                         'a-form': pass('a-form'),
                         'a-form-item': pass('a-form-item'),
                         'a-select': true,
+                        'i-select': asElementField(true, 'a-select'),
                         'a-modal': true,
+                        'i-modal': asElementField(true, 'a-modal', 'open'),
                         'a-spin': true,
+                        'i-spin': true,
                     },
                 },
             })

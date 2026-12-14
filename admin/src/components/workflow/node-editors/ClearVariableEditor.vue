@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.clear_variable.targets') }}</p>
             <div class="flex items-center gap-2">
-                <a-tag
+                <i-tag
                     v-for="chip in quickAdds"
                     :key="chip"
                     color="blue"
@@ -11,30 +11,30 @@
                     @click="addTarget(chip)"
                 >
                     {{ chip }}
-                </a-tag>
-                <a-button size="small" @click="addTarget()">{{ t('nav.b.add') }}</a-button>
+                </i-tag>
+                <i-button size="xs" @click="addTarget()">{{ t('nav.b.add') }}</i-button>
             </div>
         </div>
         <p class="text-xs text-gray-500 mb-2">{{ t('text.workflow.editor.clear_variable.only_vars') }}</p>
 
         <div class="space-y-2">
             <div v-for="(target, idx) in targets" :key="idx" class="flex items-center gap-2">
-                <a-input
-                    v-model:value="targets[idx]"
+                <i-input
+                    v-model="targets[idx]"
                     :status="isInvalid(target) ? 'error' : ''"
                     placeholder="vars.customer"
                     :disabled="readOnly"
                     @change="emitChange"
                 />
-                <a-button
-                    size="small"
+                <i-button
+                    size="xs"
                     danger
-                    type="text"
+                    variant="text"
                     :disabled="readOnly"
                     @click="removeTarget(idx)"
                 >
                     {{ t('text.workflow.editor.remove') }}
-                </a-button>
+                </i-button>
             </div>
             <div v-if="!targets.length" class="text-xs text-gray-500">
                 {{ t('text.workflow.editor.clear_variable.no_targets') }}

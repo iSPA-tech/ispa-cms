@@ -21,8 +21,8 @@
                                 : 'hover:bg-gray-100',
                         ]"
                     >
-                        <a-checkbox
-                            :checked="selectedIds.includes(file.id)"
+                        <i-checkbox
+                            :modelValue="selectedIds.includes(file.id)"
                             :disabled="isSelectDisabled(file.id)"
                             :value="file.id"
                             class=""
@@ -53,12 +53,12 @@
                 </div>
                 <div class="absolute right-2 bottom-4 z-20">
                     <div class="flex items-start space-x-2 text-xs">
-                        <a-tooltip :title="$t('text.linked-target')">
+                        <i-tooltip :title="$t('text.linked-target')">
                             <span class="text-cyan-500">
                                 <i-icon icon="link-box" class="size-4" />
                                 {{ file?.pivots_count || 0 }}
                             </span>
-                        </a-tooltip>
+                        </i-tooltip>
                     </div>
                 </div>
                 <p

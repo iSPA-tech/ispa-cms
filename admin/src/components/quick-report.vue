@@ -9,8 +9,7 @@
     <div class="flex items-center">
         <div class="flex-1"></div>
         <div>
-            <a-select
-                v-model="requestChart.type"
+            <i-select v-model="requestChart.type"
                 @change="getCounter"
                 :options="dateTimeType.map((item) => ({ label: $t(item.text), value: item.value }))"
                 class="w-32 text-sm"

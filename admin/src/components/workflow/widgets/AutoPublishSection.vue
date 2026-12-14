@@ -9,7 +9,7 @@
     >
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="m-0 min-w-0 break-words text-sm font-semibold text-gray-900">{{ t('text.workflow.auto_publish.title') }}</h3>
-            <a-tag :color="tagColor" class="m-0 whitespace-normal break-words" data-testid="auto-publish-status">{{ statusText }}</a-tag>
+            <i-tag :color="tagColor" class="m-0 whitespace-normal break-words" data-testid="auto-publish-status">{{ statusText }}</i-tag>
         </div>
 
         <!-- 1. Learning: a person decides everything while JEV is compared with them -->
@@ -41,7 +41,7 @@
                 <li v-if="edited">{{ t('text.workflow.auto_publish.edited', { count: edited }) }}</li>
                 <li v-if="excluded">{{ t('text.workflow.auto_publish.excluded', { count: excluded }) }}</li>
             </ul>
-            <a-button block disabled data-testid="auto-publish-turn-on">{{ t('text.workflow.auto_publish.turn_on') }}</a-button>
+            <i-button size="base" block disabled data-testid="auto-publish-turn-on">{{ t('text.workflow.auto_publish.turn_on') }}</i-button>
             <p class="mb-0 break-words text-xs text-gray-700" data-testid="auto-publish-why-not">{{ whyNot }}</p>
         </template>
 
@@ -58,32 +58,32 @@
             <div class="flex flex-col gap-1">
                 <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.auto_publish.level') }}</p>
                 <div class="flex flex-wrap gap-1" role="group" :aria-label="t('text.workflow.auto_publish.level')" data-testid="auto-publish-levels">
-                    <a-button
+                    <i-button
                         v-for="row in AUTO_LEVELS"
                         :key="row.key"
-                        size="small"
-                        :type="level === row.key ? 'primary' : 'default'"
+                        size="xs"
+                        :variant="level === row.key ? 'primary' : 'default'"
                         :aria-pressed="level === row.key ? 'true' : 'false'"
                         :disabled="locked"
                         :data-level="row.key"
                         @click="chooseLevel(row.value)"
                     >
                         {{ t(`text.workflow.pick.strictness_${row.key}`) }} · {{ levelText(row.value, lang) }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p v-if="estimateLine" class="mb-0 break-words text-xs text-gray-700" data-testid="auto-publish-estimate">{{ estimateLine }}</p>
             </div>
-            <a-button block type="primary" :disabled="locked" data-testid="auto-publish-turn-on" @click="turnOn">{{ t('text.workflow.auto_publish.turn_on') }}</a-button>
+            <i-button size="base" block variant="primary" :disabled="locked" data-testid="auto-publish-turn-on" @click="turnOn">{{ t('text.workflow.auto_publish.turn_on') }}</i-button>
             <p class="mb-0 break-words text-xs text-gray-700">{{ t('text.workflow.auto_publish.change_control') }}</p>
         </template>
 
         <!-- 3. On (or paused): the last 30 days, the level, how to take a story back -->
         <template v-else>
-            <a-alert v-if="state === 'paused'" type="warning" show-icon data-testid="auto-publish-paused">
-                <template #message>
+            <i-alert v-if="state === 'paused'" variant="warning" show-icon data-testid="auto-publish-paused">
+                <template #title>
                     <span class="break-words text-sm">{{ t('text.workflow.auto_publish.paused_body', { percent: minimum }) }}</span>
                 </template>
-            </a-alert>
+            </i-alert>
             <p v-if="pending" class="mb-0 break-words rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900" data-testid="auto-publish-pending">
                 {{ t('text.workflow.auto_publish.pending_publish') }}
             </p>
@@ -99,18 +99,18 @@
             <div class="flex flex-col gap-1">
                 <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.auto_publish.level') }}</p>
                 <div class="flex flex-wrap gap-1" role="group" :aria-label="t('text.workflow.auto_publish.level')" data-testid="auto-publish-levels">
-                    <a-button
+                    <i-button
                         v-for="row in AUTO_LEVELS"
                         :key="row.key"
-                        size="small"
-                        :type="level === row.key ? 'primary' : 'default'"
+                        size="xs"
+                        :variant="level === row.key ? 'primary' : 'default'"
                         :aria-pressed="level === row.key ? 'true' : 'false'"
                         :disabled="locked"
                         :data-level="row.key"
                         @click="chooseLevel(row.value)"
                     >
                         {{ t(`text.workflow.pick.strictness_${row.key}`) }} · {{ levelText(row.value, lang) }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p v-if="estimateLine" class="mb-0 break-words text-xs text-gray-700" data-testid="auto-publish-estimate">{{ estimateLine }}</p>
                 <p class="mb-0 break-words text-xs text-gray-700">{{ t('text.workflow.auto_publish.level_change_note') }}</p>
@@ -119,7 +119,7 @@
             <p v-if="state === 'on'" class="mb-0 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="auto-publish-pause-rule">
                 {{ t('text.workflow.auto_publish.pause_rule', { count: required, percent: minimum }) }}
             </p>
-            <a-button block :disabled="locked" data-testid="auto-publish-turn-off" @click="turnOff">{{ t('text.workflow.auto_publish.turn_off') }}</a-button>
+            <i-button size="base" block :disabled="locked" data-testid="auto-publish-turn-off" @click="turnOff">{{ t('text.workflow.auto_publish.turn_off') }}</i-button>
         </template>
     </section>
 </template>

@@ -9,15 +9,23 @@ vi.mock('vue-i18n', () => ({
 }))
 
 import WorkflowList from '@core-admin/pages/setting/workflows-manage/components/workflow-list.vue'
+import { asElementButton, asElementEmpty, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'a-tooltip': { template: '<span><slot /></span>' },
+    'i-tooltip': { template: '<span><slot /></span>' },
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-switch': true,
+    'i-switch': asElementSwitch(true),
     'a-popconfirm': { template: '<span><slot /></span>' },
+    'i-popconfirm': { template: '<span><slot /></span>' },
     'a-empty': true,
+    'i-empty': asElementEmpty(true),
     'a-spin': { template: '<div><slot /></div>' },
+    'i-spin': { template: '<div><slot /></div>' },
     'a-button': { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>' }),
 }
 
 const workflow = { id: 5, name: 'Báo cáo tuần', slug: 'weekly-report', is_active: true, system_managed: false, description: '' }

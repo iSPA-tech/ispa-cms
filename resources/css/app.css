@@ -7,6 +7,7 @@
 
 @import "tailwindcss" important;
 @import "./data-chart.css";
+@import "./site-tokens.css";
 
 @source '../views/**/*.{html,vue,js,tsx,ts,php}';
 @source '../js/**/*.{html,vue,js,tsx,ts}';

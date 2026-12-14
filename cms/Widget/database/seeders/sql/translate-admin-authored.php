@@ -107,6 +107,14 @@ $labels = [
     ['widget_site_layout', 'widget_site_layout.area.page_search', 'Type a page name to find it', 'Gõ tên trang để tìm'],
     ['widget_site_layout', 'widget_site_layout.area.read_only', 'You can view the shared areas but not change them. Ask an administrator for the edit permission if you need it.', 'Bạn chỉ xem được khu vực chung, chưa có quyền chỉnh sửa. Nếu cần sửa, hãy nhờ quản trị viên cấp quyền.'],
     ['widget_site_layout', 'widget_site_layout.area.no_preview', 'You do not have permission to preview the site here. The list of areas still shows what each area holds.', 'Bạn chưa có quyền xem trước website ở đây. Danh sách các khu vực vẫn cho biết mỗi khu vực đang có gì.'],
+    ['widget_site_layout', 'widget_site_layout.slot.home_hero', 'Homepage hero', 'Ảnh lớn trang chủ'],
+    ['widget_site_layout', 'widget_site_layout.slot.home_sections', 'Homepage sections', 'Các khối trang chủ'],
+    ['widget_site_layout', 'widget_site_layout.slot.sidebar_primary', 'Sidebar', 'Cột bên'],
+    ['widget_site_layout', 'widget_site_layout.template_context.page_home', 'Homepage', 'Trang chủ'],
+    ['widget_site_layout', 'widget_site_layout.template_context.page_sidebar', 'Pages with a sidebar', 'Trang có cột bên'],
+    ['widget_site_layout', 'widget_site_layout.region.home', 'Homepage', 'Trang chủ'],
+    ['widget_site_layout', 'widget_site_layout.region.sidebar', 'Sidebar', 'Cột bên'],
+    ['widget_site_layout', 'widget_site_layout.area.theme_hidden', 'The current theme does not show this area', 'Giao diện hiện tại không hiển thị vùng này'],
 ];
 
 return array_map(static fn (array $label): array => [

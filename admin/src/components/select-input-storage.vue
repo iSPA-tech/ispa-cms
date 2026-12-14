@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,10 +22,9 @@
                 : undefined
         "
     >
-        <a-cascader
-            v-model:value="innerValue"
+        <i-cascader
+            v-model="innerValue"
             :disabled="placeId < 1 || !rule('place.create')"
-            :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="
                 (storages || []).map((e) => {
@@ -38,11 +37,11 @@
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
-            show-search
+            :show-search="{ filter: () => true }"
             @search="fetchStorageDebounce"
             :size="size"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script>
@@ -79,7 +78,7 @@ export default defineComponent({
         },
         size: {
             type: String,
-            default: 'default',
+            default: 'base',
         },
     },
     methods: { isEmpty, iAlert, rule },

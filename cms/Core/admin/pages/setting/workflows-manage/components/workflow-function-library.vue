@@ -6,21 +6,21 @@
 -->
 
 <template>
-    <a-card size="small" class="mt-4">
+    <i-card size="small" class="mt-4">
         <template #title>
             <div class="flex items-center justify-between gap-2">
                 <span>{{ $t('text.workflow.sidebar.blueprint_library') }}</span>
-                <a-tag color="blue">{{ functionLibrary.length }}</a-tag>
+                <i-tag color="blue">{{ functionLibrary.length }}</i-tag>
             </div>
         </template>
-        <a-spin :spinning="loading">
-            <a-empty
+        <i-spin :spinning="loading">
+            <i-empty
                 v-if="!functionLibrary.length"
-                :description="$t('text.no-data')"
+                :title="$t('text.no-data')"
                 class="py-8"
             />
-            <a-collapse v-else ghost>
-                <a-collapse-panel
+            <i-collapse v-else ghost>
+                <i-collapse-panel
                     v-for="group in groupedFunctions"
                     :key="group.category"
                     :header="`${group.label} (${group.items.length})`"
@@ -40,7 +40,7 @@
                                         {{ item.description || item.class }}
                                     </p>
                                 </div>
-                                <a-tag>{{ item.category }}</a-tag>
+                                <i-tag>{{ item.category }}</i-tag>
                             </div>
                             <div class="mt-3">
                                 <p class="text-xs uppercase text-gray-400 tracking-wide">
@@ -66,10 +66,10 @@
                             </div>
                         </div>
                     </div>
-                </a-collapse-panel>
-            </a-collapse>
-        </a-spin>
-    </a-card>
+                </i-collapse-panel>
+            </i-collapse>
+        </i-spin>
+    </i-card>
 </template>
 
 <script setup>

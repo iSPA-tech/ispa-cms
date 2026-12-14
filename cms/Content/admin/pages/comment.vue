@@ -30,15 +30,15 @@
     <div class="i-box space-y-3">
         <template v-if="rule('comment.viewAny')">
             <!-- Quick status views: the moderation queue is one click away. -->
-            <a-tabs
-                :active-key="activeStatus"
-                class="[&_.ant-tabs-nav]:mb-0!"
+            <i-tabs
+                :model-value="activeStatus"
+                class="[&_[data-part=tablist]]:mb-0!"
                 data-testid="comment-status-tabs"
-                size="small"
+                size="xs"
                 @change="changeStatus"
             >
-                <a-tab-pane v-for="tab in statusTabs" :key="tab.key" :tab="$t(tab.label)" />
-            </a-tabs>
+                <i-tab-panel v-for="tab in statusTabs" :key="tab.key" :tab="$t(tab.label)" />
+            </i-tabs>
 
             <!-- `status` stays an allowed query key (so a search keeps the open tab) but its select is hidden. -->
             <i-filter
@@ -58,7 +58,7 @@
                 @success="handleBulkSuccess"
             />
 
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="dataRef?.data?.data || []"
                 :loading="isFetching"
@@ -91,17 +91,17 @@
                                     {{ row.name || '—' }}
                                 </span>
                                 <span>{{ formatDate(row.created_at) }}</span>
-                                <a-tag :color="statusMeta(row).color" class="m-0!">
+                                <i-tag :color="statusMeta(row).color" class="m-0!">
                                     {{ statusMeta(row).label }}
-                                </a-tag>
-                                <a-tag
+                                </i-tag>
+                                <i-tag
                                     v-if="bannedWordsOf(row).length"
                                     class="m-0!"
                                     color="volcano"
                                     data-testid="comment-banned-flag"
                                 >
                                     {{ $t('text.comment.banned_flag') }}
-                                </a-tag>
+                                </i-tag>
                             </div>
                             <button
                                 class="block w-full cursor-pointer text-left"
@@ -159,17 +159,17 @@
                     </template>
                     <template v-else-if="col.key === 'status'">
                         <div class="flex flex-wrap items-center gap-1">
-                            <a-tag :color="statusMeta(row).color" class="m-0!">
+                            <i-tag :color="statusMeta(row).color" class="m-0!">
                                 {{ statusMeta(row).label }}
-                            </a-tag>
-                            <a-tag
+                            </i-tag>
+                            <i-tag
                                 v-if="bannedWordsOf(row).length"
                                 class="m-0!"
                                 color="volcano"
                                 data-testid="comment-banned-flag"
                             >
                                 {{ $t('text.comment.banned_flag') }}
-                            </a-tag>
+                            </i-tag>
                         </div>
                     </template>
                     <template v-else-if="col.key === 'action'">
@@ -187,18 +187,18 @@
                         />
                     </template>
                 </template>
-            </a-table>
+            </i-table>
 
-            <a-drawer
-                v-model:open="currentCommentState"
+            <i-drawer
+                v-model="currentCommentState"
                 :title="currentComment.name || $t('nav.a.comments')"
                 :width="$isMobile() ? '100%' : '50%'"
             >
                 <div class="space-y-4" data-testid="comment-detail">
                     <div class="flex flex-wrap items-center gap-2">
-                        <a-tag :color="statusMeta(currentComment).color" class="m-0!">
+                        <i-tag :color="statusMeta(currentComment).color" class="m-0!">
                             {{ statusMeta(currentComment).label }}
-                        </a-tag>
+                        </i-tag>
                         <span class="text-xs text-ink-faint">
                             {{ formatDate(currentComment.created_at) }}
                         </span>
@@ -230,8 +230,8 @@
                     </div>
 
                     <div v-if="editing" class="space-y-2">
-                        <a-textarea
-                            v-model:value="editContent"
+                        <i-textarea
+                            v-model="editContent"
                             :auto-size="{ minRows: 4, maxRows: 14 }"
                             :disabled="savingEdit"
                             data-testid="comment-edit-input"
@@ -320,10 +320,10 @@
                         @restore="resComment"
                     />
                 </template>
-            </a-drawer>
+            </i-drawer>
 
-            <a-drawer
-                v-model:open="settingsOpen"
+            <i-drawer
+                v-model="settingsOpen"
                 :title="$t('text.comment.settings_title')"
                 :width="$isMobile() ? '100%' : 480"
             >
@@ -334,7 +334,7 @@
                     <p class="m-0 text-xs text-ink-muted">
                         {{ $t('text.comment.banned_words_help') }}
                     </p>
-                    <a-skeleton v-if="settingsLoading" :paragraph="{ rows: 4 }" :title="false" active />
+                    <i-skeleton v-if="settingsLoading" :paragraph="{ rows: 4 }" :title="false" active />
                     <div
                         v-else-if="settingsError"
                         class="flex flex-wrap items-center gap-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-ink"
@@ -344,9 +344,9 @@
                         <span class="min-w-0 flex-1">{{ $t('text.comment.settings_load_failed') }}</span>
                         <i-button size="xs" @click="loadSettings">{{ $t('nav.b.retry') }}</i-button>
                     </div>
-                    <a-textarea
+                    <i-textarea
                         v-else
-                        v-model:value="bannedText"
+                        v-model="bannedText"
                         :aria-label="$t('text.comment.banned_words')"
                         :auto-size="{ minRows: 8, maxRows: 20 }"
                         :disabled="!canUpdate || settingsSaving"
@@ -370,7 +370,7 @@
                         </i-button>
                     </div>
                 </template>
-            </a-drawer>
+            </i-drawer>
         </template>
         <no-permission-error v-else></no-permission-error>
     </div>
@@ -380,7 +380,7 @@
 import { computed, defineComponent, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import { getRouteType, iAlert, initFilter, rule } from '@/mixins'
 import { commentItemFilter, commentPlaceFilter } from '@/config'

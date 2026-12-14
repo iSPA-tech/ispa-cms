@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2025 iSPA Team - team@ispa.io.
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * This file is part of iSPA CMS, free software under the GNU Affero General Public License v3.0 only.
+ * See the LICENSE file in the project root. This program comes with ABSOLUTELY NO WARRANTY.
+ */
+
+/*
+ * Site palettes for shared widgets: `site-primary-*` (accents) and `site-ink-*` (text, borders, tints).
+ *
+ * Each shade falls back to the Tailwind v4 cyan or slate value it replaces, so a widget using these classes looks
+ * exactly as before on a site with no color setting. When the <html> style attribute (`$siteTokens`) sets
+ * `--site-color-primary` or `--site-color-text`, 700 (primary) and 900 (ink) take that color and the other shades
+ * are mixed from it with white or black, at the lightness of the matching cyan or slate shade.
+ *
+ * Plain CSS on purpose: Tailwind utilities cannot derive a palette from a color chosen at runtime. Hub bundles whose
+ * designs use these classes require the resolver `style:site-tokens` (WidgetResolverInventory), so a site whose Core
+ * does not compile them refuses the update.
+ */
+
+@theme inline {
+    --color-site-primary-50: var(--site-color-primary-50, oklch(98.4% 0.019 200.873));
+    --color-site-primary-100: var(--site-color-primary-100, oklch(95.6% 0.045 203.388));
+    --color-site-primary-200: var(--site-color-primary-200, oklch(91.7% 0.08 205.041));
+    --color-site-primary-300: var(--site-color-primary-300, oklch(86.5% 0.127 207.078));
+    --color-site-primary-400: var(--site-color-primary-400, oklch(78.9% 0.154 211.53));
+    --color-site-primary-500: var(--site-color-primary-500, oklch(71.5% 0.143 215.221));
+    --color-site-primary-600: var(--site-color-primary-600, oklch(60.9% 0.126 221.723));
+    --color-site-primary-700: var(--site-color-primary, oklch(52% 0.105 223.128));
+    --color-site-primary-800: var(--site-color-primary-800, oklch(45% 0.085 224.283));
+    --color-site-primary-900: var(--site-color-primary-900, oklch(39.8% 0.07 227.392));
+    --color-site-primary-950: var(--site-color-primary-950, oklch(30.2% 0.056 229.695));
+
+    --color-site-ink-50: var(--site-color-text-50, oklch(98.4% 0.003 247.858));
+    --color-site-ink-100: var(--site-color-text-100, oklch(96.8% 0.007 247.896));
+    --color-site-ink-200: var(--site-color-text-200, oklch(92.9% 0.013 255.508));
+    --color-site-ink-300: var(--site-color-text-300, oklch(86.9% 0.022 252.894));
+    --color-site-ink-400: var(--site-color-text-400, oklch(70.4% 0.04 256.788));
+    --color-site-ink-500: var(--site-color-text-500, oklch(55.4% 0.046 257.417));
+    --color-site-ink-600: var(--site-color-text-600, oklch(44.6% 0.043 257.281));
+    --color-site-ink-700: var(--site-color-text-700, oklch(37.2% 0.044 257.287));
+    --color-site-ink-800: var(--site-color-text-800, oklch(27.9% 0.041 260.031));
+    --color-site-ink-900: var(--site-color-text, oklch(20.8% 0.042 265.755));
+    --color-site-ink-950: var(--site-color-text-950, oklch(12.9% 0.042 264.695));
+}
+
+@supports (color: color-mix(in oklab, red, white)) {
+    html[style*="--site-color-primary:"] {
+        --site-color-primary-50: color-mix(in oklab, var(--site-color-primary) 3%, white);
+        --site-color-primary-100: color-mix(in oklab, var(--site-color-primary) 9%, white);
+        --site-color-primary-200: color-mix(in oklab, var(--site-color-primary) 17%, white);
+        --site-color-primary-300: color-mix(in oklab, var(--site-color-primary) 28%, white);
+        --site-color-primary-400: color-mix(in oklab, var(--site-color-primary) 44%, white);
+        --site-color-primary-500: color-mix(in oklab, var(--site-color-primary) 59%, white);
+        --site-color-primary-600: color-mix(in oklab, var(--site-color-primary) 81%, white);
+        --site-color-primary-800: color-mix(in oklab, var(--site-color-primary) 87%, black);
+        --site-color-primary-900: color-mix(in oklab, var(--site-color-primary) 77%, black);
+        --site-color-primary-950: color-mix(in oklab, var(--site-color-primary) 58%, black);
+    }
+
+    html[style*="--site-color-text:"] {
+        --site-color-text-50: color-mix(in oklab, var(--site-color-text) 2%, white);
+        --site-color-text-100: color-mix(in oklab, var(--site-color-text) 4%, white);
+        --site-color-text-200: color-mix(in oklab, var(--site-color-text) 9%, white);
+        --site-color-text-300: color-mix(in oklab, var(--site-color-text) 17%, white);
+        --site-color-text-400: color-mix(in oklab, var(--site-color-text) 37%, white);
+        --site-color-text-500: color-mix(in oklab, var(--site-color-text) 56%, white);
+        --site-color-text-600: color-mix(in oklab, var(--site-color-text) 70%, white);
+        --site-color-text-700: color-mix(in oklab, var(--site-color-text) 79%, white);
+        --site-color-text-800: color-mix(in oklab, var(--site-color-text) 91%, white);
+        --site-color-text-950: color-mix(in oklab, var(--site-color-text) 62%, black);
+    }
+}

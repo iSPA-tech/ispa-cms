@@ -194,34 +194,34 @@ const onSaveArticle = (values) => {
             ]"
         />
 
-        <a-form ref="formRef" :model="form" layout="vertical" @finish="onFinishTranslate">
+        <i-form ref="formRef" :model="form" layout="vertical" @finish="onFinishTranslate">
             <div class="max-w-lg mx-auto">
-                <a-form-item name="url" required>
-                    <a-input
-                        v-model:value="form.url"
+                <i-form-item name="url" required>
+                    <i-input
+                        v-model="form.url"
                         :placeholder="$t('text.crawl.url_placeholder')"
                         type="url"
                     />
-                </a-form-item>
-                <a-form-item :label="$t('text.crawl.tool_label')" name="type" required>
-                    <a-select v-model:value="form.type" :options="translateTypes" />
-                </a-form-item>
-                <a-form-item name="translate">
+                </i-form-item>
+                <i-form-item :label="$t('text.crawl.tool_label')" name="type" required>
+                    <i-select v-model="form.type" :options="translateTypes" />
+                </i-form-item>
+                <i-form-item name="translate">
                     <div class="flex items-center">
-                        <a-checkbox
-                            v-model:checked="form.translate"
+                        <i-checkbox
+                            v-model="form.translate"
                             class="flex-1"
                             name="translate"
                         >
                             {{ $t('text.crawl.translate_vi') }}
-                        </a-checkbox>
-                        <a-button :disabled="stateLoading < 3" class="mr-2" @click="resetForm">
+                        </i-checkbox>
+                        <i-button size="base" :disabled="stateLoading < 3" class="mr-2" @click="resetForm">
                             {{ $t('nav.b.clear') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button size="base"
                             :disabled="!form.url || stateLoading > 0"
                             :loading="stateLoading > 0 && stateLoading < 3"
-                            html-type="submit"
+                            native-type="submit"
                         >
                             {{
                                 stateLoading === 1
@@ -234,13 +234,13 @@ const onSaveArticle = (values) => {
                                           ? $t('text.crawl.state_translated')
                                           : $t('text.crawl.fetch')
                             }}
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form-item>
+                </i-form-item>
             </div>
-        </a-form>
+        </i-form>
 
-        <a-form v-if="stateLoading >= 3" :model="form" layout="vertical" @finish="onSaveArticle">
+        <i-form v-if="stateLoading >= 3" :model="form" layout="vertical" @finish="onSaveArticle">
             <div class="mb-4">
                 <label for="">{{ $t('text.image.default') }}</label>
                 <img :src="form.thumbnail" alt="" class="max-w-[150px] not-prose" />
@@ -249,17 +249,17 @@ const onSaveArticle = (values) => {
                 </a>
             </div>
 
-            <a-form-item :label="$t('validation.attributes.title')" name="title">
-                <a-input v-model:value="form.title" />
+            <i-form-item :label="$t('validation.attributes.title')" name="title">
+                <i-input v-model="form.title" />
                 <p class="bg-gray-50 p-2 text-xs m-0">{{ form.original.title }}</p>
-            </a-form-item>
-            <a-form-item :label="$t('validation.attributes.description')" name="description">
-                <a-textarea
-                    v-model:value="form.description"
+            </i-form-item>
+            <i-form-item :label="$t('validation.attributes.description')" name="description">
+                <i-textarea
+                    v-model="form.description"
                     :default-value="form.translated.description"
                 />
                 <p class="bg-gray-50 p-2 text-xs m-0">{{ form.original.description }}</p>
-            </a-form-item>
+            </i-form-item>
             <div class="prose max-w-none!">
                 <IContentsView
                     v-model:value="form.content"
@@ -269,16 +269,16 @@ const onSaveArticle = (values) => {
                 />
             </div>
             <div v-if="canSave" class="flex items-center border-t pt-3 mt-3">
-                <a-button
+                <i-button variant="primary" danger size="base"
                     :disabled="saveLoading"
                     :loading="saveLoading"
-                    class="ml-auto btn-danger"
-                    html-type="submit"
+                    class="ml-auto"
+                    native-type="submit"
                 >
                     <i-icon icon="content-save" class="size-4" />
                     {{ $t('nav.b.save') }}
-                </a-button>
+                </i-button>
             </div>
-        </a-form>
+        </i-form>
     </div>
 </template>

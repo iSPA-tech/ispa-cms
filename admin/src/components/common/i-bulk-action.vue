@@ -33,7 +33,7 @@
         </div>
     </div>
 
-    <a-modal v-model:open="confirmOpen" :title="confirmTitle" @cancel="closeConfirmModal">
+    <i-modal v-model="confirmOpen" :title="confirmTitle" @cancel="closeConfirmModal">
         <component :is="confirmModalContent" v-if="confirmModalContent" />
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end gap-2">
@@ -72,37 +72,35 @@
                 </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 
-    <a-modal v-model:open="changeModalOpen" :title="changeModalTitle">
+    <i-modal v-model="changeModalOpen" :title="changeModalTitle">
         <div class="space-y-3">
             <p v-if="showSelectedLabel" class="text-xs text-gray-600">
                 {{ selectedLabel }}
             </p>
-            <a-form class="space-y-3" layout="vertical">
-                <a-form-item
+            <i-form class="space-y-3" layout="vertical">
+                <i-form-item
                     v-for="field in changeModalFields"
                     :key="field.key"
                     :label="field.label"
                     :required="field.required"
                 >
-                    <a-select
+                    <i-select
                         v-if="field.type === 'select'"
-                        v-model:value="changeForm[field.key]"
+                        v-model="changeForm[field.key]"
                         :allow-clear="field.allowClear !== false"
                         :mode="field.mode === 'multiple' ? 'multiple' : undefined"
                         :options="resolveFieldOptions(field)"
-                        :placeholder="field.placeholder"
-                        v-bind="resolveFieldProps(field)"
+                        :placeholder="field.placeholder" v-bind="resolveFieldProps(field)"
                     />
-                    <a-input
+                    <i-input
                         v-else
-                        v-model:value="changeForm[field.key]"
-                        :placeholder="field.placeholder"
-                        v-bind="resolveFieldProps(field)"
+                        v-model="changeForm[field.key]"
+                        :placeholder="field.placeholder" v-bind="resolveFieldProps(field)"
                     />
-                </a-form-item>
-            </a-form>
+                </i-form-item>
+            </i-form>
         </div>
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end gap-2">
@@ -119,14 +117,13 @@
                 </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
 import { computed, defineComponent, h, ref, unref, watch } from 'vue'
-import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
-import IButton from '@/components/i-button.vue'
+import { IButton, message } from '@ispa-tech/element-vue'
 import { iAlert } from '@/mixins'
 import { isDryRunUnsupportedError, runBulkActionWithPreview, useBulkApi } from '@/hooks'
 

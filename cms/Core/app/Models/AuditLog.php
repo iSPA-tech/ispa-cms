@@ -10,6 +10,8 @@ namespace Cms\Core\Models;
 
 
 use App\Models\User;
+use Cms\Core\Models\Relations\AuditLogTarget;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -81,6 +83,44 @@ class AuditLog extends Model
     public function target(): MorphTo
     {
         return $this->morphTo('target');
+    }
+
+    /**
+     * The target relation tolerates a stored type that is no record class (see {@see AuditLogTarget}).
+     *
+     * @param Builder $query
+     * @param Model $parent
+     * @param string $foreignKey
+     * @param string|null $ownerKey
+     * @param string $type
+     * @param string $relation
+     *
+     * @return MorphTo
+     */
+    protected function newMorphTo(Builder $query, Model $parent, $foreignKey, $ownerKey, $type, $relation)
+    {
+        return new AuditLogTarget($query, $parent, $foreignKey, $ownerKey, $type, $relation);
+    }
+
+    /**
+     * The target of one loaded row. A stored type that is no record class has nothing to load: the relation then asks
+     * a query that matches no row and answers null.
+     *
+     * @param string $target
+     * @param string $name
+     * @param string $type
+     * @param string $id
+     * @param string|null $ownerKey
+     *
+     * @return MorphTo
+     */
+    protected function morphInstanceTo($target, $name, $type, $id, $ownerKey)
+    {
+        if (!AuditLogTarget::isRecord($target)) {
+            return $this->newMorphTo($this->newQuery()->whereRaw('0 = 1'), $this, $id, $this->getKeyName(), $type, $name);
+        }
+
+        return parent::morphInstanceTo($target, $name, $type, $id, $ownerKey);
     }
 
     /**

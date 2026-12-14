@@ -1,9 +1,8 @@
 <template>
     <div class="space-y-3" data-testid="schema-form-editor">
-        <a-empty
+        <i-empty
             v-if="!fields.length"
-            :description="t('text.workflow.schema_form.no_settings')"
-            :image-style="{ height: '32px' }"
+            :title="t('text.workflow.schema_form.no_settings')"
         />
         <!-- A review step that reads a JEV verdict: who decides is chosen here, not in the plain "mode" setting -->
         <AutoPublishSection v-if="canAutoPublish" :read-only="readOnly" @available="(value) => (autoPublishShown = value)" />
@@ -22,8 +21,8 @@
             @update:model-value="(value) => updateField(field.name, value)"
         />
         <template v-if="moreFields.length">
-            <a-button
-                type="link"
+            <i-button size="base"
+                variant="link"
                 class="!h-auto !px-0"
                 :aria-expanded="showMore ? 'true' : 'false'"
                 data-testid="schema-form-more"
@@ -31,7 +30,7 @@
             >
                 <i-icon :icon="showMore ? 'chevron-down' : 'chevron-right'" class="mr-1 inline-block h-4 w-4 align-text-bottom" />
                 {{ showMore ? t('text.workflow.schema_form.less_options') : t('text.workflow.schema_form.more_options') }}
-            </a-button>
+            </i-button>
             <div v-show="showMore" class="space-y-3" data-testid="schema-form-more-fields">
                 <SchemaField
                     v-for="field in moreFields"

@@ -47,14 +47,14 @@
             <div v-if="!touch" class="min-w-0 flex-1 text-xs text-[#5b6470]">
                 {{ mode === 'rich' ? hint : '' }}
             </div>
-            <a-button
-                type="primary"
+            <i-button size="base"
+                variant="primary"
                 class="border-[#0f7f91]! bg-[#0f7f91]! font-semibold! shadow-none! focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-[#0b6f7f]!"
                 :class="touch ? 'h-12! w-full justify-center! rounded-lg! text-base!' : 'h-8! rounded-md! px-[18px]!'"
                 @click="emit('close')"
             >
                 {{ t('text.widget.edit_on_preview.done') }}
-            </a-button>
+            </i-button>
         </div>
     </div>
 </template>

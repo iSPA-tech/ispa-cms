@@ -67,45 +67,43 @@
                     </div>
                 </template>
                 <template v-else-if="item.type === 'select'">
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-select
-                            :value="modelValue[item.name]"
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-select
+                            :modelValue="modelValue[item.name]"
                             :options="item.options || []"
-                            size="small"
+                            size="xs"
                             @change="(value) => setValue(item.name, value)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'checkbox'">
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-checkbox-group
-                            :value="modelValue[item.name]"
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-checkbox-group
+                            :modelValue="modelValue[item.name]"
                             :options="item.options || []"
-                            multiple
-                            size="small"
                             @change="(value) => setValue(item.name, value)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'radio'">
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-radio-group
-                            :value="modelValue[item.name]"
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-radio-group
+                            :modelValue="modelValue[item.name]"
                             :options="item.options || []"
-                            size="small"
+                            size="xs"
                             @change="(value) => setValue(item.name, value)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'query'">
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-input
-                            :value="modelValue[item.name]"
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-input
+                            :modelValue="modelValue[item.name]"
                             :placeholder="$t('text.form.input-placeholder', { a: item.name })"
                             type="number"
                             @change="(e) => setValue(item.name, e.target.value)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'textarea'">
                     <i-content-textarea-editor
@@ -115,9 +113,9 @@
                     />
                 </template>
                 <template v-else-if="item.type === 'iSeo'">
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-input :value="modelValue[item.name]" :placeholder="$t('text.widget.from_site_settings')" disabled />
-                    </a-form-item>
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-input :modelValue="modelValue[item.name]" :placeholder="$t('text.widget.from_site_settings')" disabled />
+                    </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'repeater'">
                     <span class="mb-2 block text-sm font-medium text-gray-700">{{ inputLabel(item) }}</span>
@@ -136,21 +134,21 @@
                             </span>
                         </span>
                         <div class="flex-row gap-3 space-y-1.5">
-                            <a-form-item
+                            <i-form-item
                                 v-for="entry in listInputEntries[item.name] || []"
                                 :key="entry.key"
                                 :name="['value', item.name, entry.index]"
                                 no-style
                             >
                                 <div class="flex items-center gap-1.5" :data-index="entry.index">
-                                    <a-input
-                                        :value="entry.value"
+                                    <i-input
+                                        :modelValue="entry.value"
                                         @input="(e) => updateListValue(item.name, entry.index, e.target.value)"
                                         :placeholder="entry.placeholder"
-                                        size="small"
+                                        size="xs"
                                     />
-                                    <a-button
-                                        size="small"
+                                    <i-button
+                                        size="xs"
                                         danger
                                         :aria-label="`${$t('nav.b.delete')} ${entry.index + 1}`"
                                         :data-test="`list-remove-${item.name}-${entry.index}`"
@@ -159,35 +157,35 @@
                                         <span class="!size-3 inline-flex items-center">
                                             <i-icon class="size-4" icon="delete" />
                                         </span>
-                                    </a-button>
+                                    </i-button>
                                 </div>
-                            </a-form-item>
+                            </i-form-item>
                             <p
                                 v-if="!(listInputEntries[item.name] || []).length"
                                 class="py-1 text-xs italic text-gray-500"
                             >
                                 {{ $t('text.widget.list_empty') }}
                             </p>
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :data-test="`list-add-${item.name}`"
                                 class="text-xs btn-success-outline hover:!text-white"
                                 @click="addValueOption(item.name)"
                             >
                                 <span><i-icon class="size-4" icon="plus-thick" /></span>
                                 <span>{{ $t('nav.b.add') }} {{ $t('nav.a.contents') }}</span>
-                            </a-button>
+                            </i-button>
                         </div>
                     </div>
                 </template>
                 <template v-else>
-                    <a-form-item :name="['value', item.name]" :label="inputLabel(item)" size="small">
-                        <a-input
-                            :value="modelValue[item.name]"
+                    <i-form-item :name="['value', item.name]" :label="inputLabel(item)">
+                        <i-input
+                            :modelValue="modelValue[item.name]"
                             :placeholder="$t('text.form.input-placeholder', { a: item.name })"
                             @change="(e) => setValue(item.name, e.target.value)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
             </template>
         </div>

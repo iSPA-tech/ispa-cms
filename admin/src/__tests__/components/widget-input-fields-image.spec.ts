@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref, watch } from 'vue'
 import { mount } from '@vue/test-utils'
 import WidgetInputFields from '@/components/widget-input-fields.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (k: string) => k, te: () => false }),
@@ -37,6 +38,7 @@ const mountFields = (inputs: any[], modelValue: Record<string, any>) =>
                 'media-selection': MediaSelection,
                 'a-form-item': AFormItem,
                 'a-input': AInput,
+                'i-input': asElementField(AInput, 'a-input'),
                 'i-icon': true,
                 'i-content-textarea-editor': true,
                 'widget-repeater-field': true,
@@ -122,6 +124,14 @@ const mountBlock = (inputs: any[], initial: Record<string, any>) => {
                             h('input', { 'data-test': 'text-input', value: props.value, onInput: (e: any) => emit('change', e) })
                     },
                 }),
+                'i-input': asElementField(defineComponent({
+                    props: ['value'],
+                    emits: ['change'],
+                    setup(props, { emit }) {
+                        return () =>
+                            h('input', { 'data-test': 'text-input', value: props.value, onInput: (e: any) => emit('change', e) })
+                    },
+                }), 'a-input'),
                 'i-icon': true,
             },
         },

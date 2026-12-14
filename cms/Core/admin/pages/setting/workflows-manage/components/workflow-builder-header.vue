@@ -13,7 +13,7 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pr-8 font-normal" data-testid="builder-header">
         <h1 class="m-0 min-w-0 break-words text-[17px] font-semibold leading-snug text-gray-900">{{ name }}</h1>
 
-        <a-tooltip :title="isReadOnly ? '' : t('text.workflow.guard.draft.publish_note')">
+        <i-tooltip :title="isReadOnly ? '' : t('text.workflow.guard.draft.publish_note')">
             <span
                 class="inline-flex items-center gap-1.5 rounded-full border border-solid px-2.5 py-0.5 text-[13px] font-medium"
                 :class="chip.className"
@@ -23,10 +23,10 @@
                 <span aria-hidden="true" class="h-[7px] w-[7px] rounded-full" :class="chip.dotClassName" />
                 {{ chip.label }}
             </span>
-        </a-tooltip>
-        <a-tag v-if="pendingCount > 0" color="orange" class="!m-0" data-testid="builder-pending">
+        </i-tooltip>
+        <i-tag v-if="pendingCount > 0" color="orange" class="!m-0" data-testid="builder-pending">
             {{ t('text.workflow.guard.pending.count_tag', { count: pendingCount }) }}
-        </a-tag>
+        </i-tag>
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <!-- Which version runs, when the chip is not already saying it. -->
@@ -38,40 +38,40 @@
                     {{ t('text.workflow.guard.draft.running_version', { number: draftStatus.published_number }) }}
                 </span>
             </template>
-            <a-button :icon="h(HistoryOutlined)" data-testid="builder-history" @click="$emit('history')">
+            <i-button size="base" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="builder-history" @click="$emit('history')">
                 {{ t('text.workflow.guard.history.open') }}
-            </a-button>
-            <a-badge :count="issueCount" :offset="[-4, 2]" size="small">
-                <a-button data-testid="builder-review" @click="$emit('review')">
+            </i-button>
+            <i-badge-count :count="issueCount" :offset="[-4, 2]">
+                <i-button size="base" data-testid="builder-review" @click="$emit('review')">
                     {{ t('text.workflow.builder.review_graph') }}
-                </a-button>
-            </a-badge>
-            <a-button
+                </i-button>
+            </i-badge-count>
+            <i-button size="base"
                 v-if="canEdit"
                 :disabled="isReadOnly || saving || loading"
                 :loading="saving && !publishing"
-                :type="canPublish ? 'default' : 'primary'"
+                :variant="canPublish ? 'default' : 'primary'"
                 data-testid="builder-save"
                 @click="$emit('save')"
             >
                 {{ t('text.workflow.builder.save_design') }}
-            </a-button>
-            <a-button
+            </i-button>
+            <i-button size="base"
                 v-if="canPublish"
                 :disabled="saving || loading || !hasSteps"
                 :loading="publishing"
                 data-testid="builder-publish"
-                type="primary"
+                variant="primary"
                 @click="$emit('publish')"
             >
                 {{ t('text.workflow.guard.publish.action') }}
-            </a-button>
+            </i-button>
         </div>
     </div>
 </template>
 
 <script setup>
-import { HistoryOutlined } from '@ant-design/icons-vue'
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 

@@ -241,7 +241,7 @@ beforeEach(function () {
     mkdir($this->dir, 0755, true);
     $this->release = cdoRelease($this->dir);
     $this->pkg = cdoPackage($this->dir.'/package');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($this->pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($this->pkg[2])]]);
 });
 
 afterEach(function () {
@@ -336,7 +336,7 @@ test('a deploy site gets the package admin source in its admin workspace, keepin
         'admin/VERSION' => "2026.11.55\n",
         'admin/node_modules/left/index.js' => 'never-copied',
     ]);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);
@@ -442,7 +442,7 @@ test('a module the site runs from its own update keeps its place: a deploy relea
     \App\Support\Modules\RuntimePrecedence::forget();
     expect(\App\Support\Modules\RuntimePrecedence::decide($this->release, 'Acme')['runtime'])->toBeTrue();
     $pkg = cdoPackage($this->dir.'/package-list', ['runtime_modules.json' => '["Content", "Widget"]']);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);
@@ -455,7 +455,7 @@ test('a module the site runs from its own update keeps its place: a deploy relea
 
 test('a package with an older Core than the release is refused before anything changes', function () {
     $pkg = cdoPackage($this->dir.'/older', ['cms/Core/module.json' => '{"name":"Core","version":"2026.11.08"}']);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     $before = cdoSnapshot($this->release, 'app');
     [$up] = cdoUpgrader($this->release, $pkg);
 
@@ -466,7 +466,7 @@ test('a package with an older Core than the release is refused before anything c
 
 test('a package that needs PHP packages the release lacks asks for a deploy', function () {
     $pkg = cdoPackage($this->dir.'/deps', [], '{"packages":[{"name":"laravel/framework"},{"name":"vendor/new-thing"}]}');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up] = cdoUpgrader($this->release, $pkg);
 
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY'));
@@ -476,7 +476,7 @@ test('a package that needs PHP packages the release lacks asks for a deploy', fu
 test('a package refused for deploy packages costs no safety backup and keeps the version and lock hash for the admin', function () {
     // 2026-12-08/09, a production site: each press of Update to 2026.12.04 dumped a 1.1 GB database backup, then CORE_NEEDS_DEPLOY.
     $pkg = cdoPackage($this->dir.'/deps', [], '{"packages":[{"name":"laravel/framework"},{"name":"vendor/new-thing"}]}');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, , $gate] = cdoUpgrader($this->release, $pkg, null, ['--version']);
 
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
@@ -495,7 +495,7 @@ const CDO_ROOT_INSTALL = 'install --no-dev --no-interaction';
 test('a package that needs new PHP packages installs them with Composer and swaps vendor/ and composer.lock', function () {
     // the admin update installs the PHP packages a new Core needs itself, without a CI deploy.
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, $runner, $gate] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);
@@ -519,7 +519,7 @@ test('a package that needs new PHP packages installs them with Composer and swap
 
 test('a failing Composer install in staging refuses before the backup and changes nothing', function () {
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     $before = cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app');
     [$up, , $gate] = cdoUpgrader($this->release, $pkg, null, [CDO_STAGING_INSTALL]);
 
@@ -531,7 +531,7 @@ test('a failing Composer install in staging refuses before the backup and change
 
 test('a failing Composer install after the swap puts vendor/, composer.lock and the files back', function () {
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     $before = cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app');
     [$up] = cdoUpgrader($this->release, $pkg, null, [CDO_ROOT_INSTALL]);
 
@@ -569,7 +569,7 @@ test('a site whose vendor/ was installed with dev packages keeps them and boots 
     cdoPut($this->release, 'bootstrap/cache/services.php', '<?php return [];');
     cdoPut($this->release, 'bootstrap/cache/config.php', '<?php return [];');
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, $runner] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);
@@ -585,7 +585,7 @@ test('with dev packages installed, a dev package the package lock lacks is never
     cdoPut($this->release, 'vendor/composer/installed.json', '{"packages":[],"dev":true}');
     cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.4.0"},{"name":"acme/private","version":"1.0.0"}],"packages-dev":[{"name":"acme/dev-tool","version":"1.0.0"}]}');
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up] = cdoUpgrader($this->release, $pkg);
 
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
@@ -596,7 +596,7 @@ test('a package that only ships newer versions of the site packages updates them
     cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.4.0"},{"name":"acme/private","version":"1.0.0"}]}');
     $lock = '{"packages":[{"name":"laravel/framework","version":"v13.5.0"},{"name":"acme/private","version":"1.0.0"}]}';
     $pkg = cdoPackage($this->dir.'/bump', [], $lock);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, $runner] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);
@@ -687,7 +687,7 @@ test('the admin translation sidecar the deploy proved is written by the update b
     file_put_contents($this->release.'/'.CoreManifest::FILE, json_encode($data, JSON_UNESCAPED_SLASHES));
     $newSidecar = "<?php return ['public-sidecar-with-new-key'];\n";
     $pkg = cdoPackage($this->dir.'/sidecar', [$sidecar => $newSidecar, 'cms/Core/database/seeders/sql/translate.php' => "<?php return ['public-export'];\n"]);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, $runner] = cdoUpgrader($this->release, $pkg);
 
     $up->run('2026.11.55', false);

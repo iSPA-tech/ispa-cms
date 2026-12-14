@@ -37,10 +37,10 @@
                 </template>
             </breadcrumbs>
 
-            <a-tabs v-if="canHub" v-model:activeKey="tab" class="[&_.ant-tabs-nav]:mb-0">
-                <a-tab-pane key="site" :tab="$t('text.widget_library.tab_site')" />
-                <a-tab-pane key="hub" :tab="$t('text.widget_library.tab_hub')" />
-            </a-tabs>
+            <i-tabs v-if="canHub" v-model="tab" class="[&_.ant-tabs-nav]:mb-0">
+                <i-tab-panel key="site" :tab="$t('text.widget_library.tab_site')" />
+                <i-tab-panel key="hub" :tab="$t('text.widget_library.tab_hub')" />
+            </i-tabs>
 
             <template v-if="tab === 'hub'">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -109,9 +109,9 @@
                 />
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="sr-only" for="widget-library-search">{{ $t('text.widget_library.search') }}</label>
-                    <a-input
+                    <i-input
                         id="widget-library-search"
-                        v-model:value="search"
+                        v-model="search"
                         allow-clear
                         class="min-w-0 flex-1 basis-56 sm:max-w-xs"
                         data-test="library-search"
@@ -180,8 +180,8 @@
             </template>
         </div>
 
-        <a-modal
-            v-model:open="previewOpen"
+        <i-modal
+            v-model="previewOpen"
             :footer="null"
             :title="$t('text.widget_library.preview_title', { name: widgetLabel(active) })"
             width="min(1100px, calc(100vw - 32px))"
@@ -190,9 +190,9 @@
                 <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-preview-design">
                     {{ $t('text.widget_library.add_design') }}
                 </label>
-                <a-select
+                <i-select
                     id="widget-preview-design"
-                    v-model:value="previewThemeId"
+                    v-model="previewThemeId"
                     class="w-full sm:w-64"
                     :options="previewDesigns.map((design) => ({ value: design.id, label: designLabel(design) }))"
                 />
@@ -207,12 +207,12 @@
             >
                 {{ $t('text.widget_library.preview_empty') }}
             </p>
-            <a-alert
+            <i-alert
                 v-else-if="previewState !== 'ready'"
                 data-test="preview-message"
                 :message="$t(previewState === 'blocked' ? 'text.widget_library.blocked_preview' : 'text.widget_library.preview_failed')"
                 show-icon
-                :type="previewState === 'blocked' ? 'warning' : 'error'"
+                :variant="previewState === 'blocked' ? 'warning' : 'error'"
             />
             <iframe
                 v-else
@@ -223,7 +223,7 @@
                 :srcdoc="previewHtml"
                 :title="$t('text.widget_library.preview_title', { name: widgetLabel(active) })"
             />
-        </a-modal>
+        </i-modal>
 
         <update-dialog
             v-model:open="updateOpen"
@@ -244,7 +244,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { rule } from '@/mixins'
 import { isModuleLiveEnabled } from '@/hooks/useActiveModules'

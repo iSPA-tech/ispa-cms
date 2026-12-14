@@ -6,33 +6,25 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="$t(setting.input_setting.title)"
         :name="name"
         :no-style="noStyle"
         :required="required"
     >
-        <a-textarea
-            v-model:value="innerValue"
+        <i-textarea
+            v-model="innerValue"
             :placeholder="`${$t(
                 setting.input_setting?.description || setting.input_setting?.title || 'validation.attributes.content'
             )} ${setting?.language?.name || ''}`"
             :rows="rows"
         >
-            <template v-if="setting.language" #addonAfter>
-                <img
-                    :src="`${apiUrl}images/flags/4x3/${setting.language.flag}`"
-                    alt=""
-                    class="w-auto h-4 -ml-1.5 max-w-none"
-                />
-            </template>
-        </a-textarea>
-    </a-form-item>
+        </i-textarea>
+    </i-form-item>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
-import { apiUrl } from '@/config'
 
 const props = defineProps({
     modelValue: { type: [String, Number, Boolean, Object, Array], default: null },

@@ -6,7 +6,7 @@
  */
 
 import { computed } from 'vue'
-import { Modal, message } from 'ant-design-vue'
+import { message, Modal } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 
 export const BULK_SELECTION_LIMIT = 20

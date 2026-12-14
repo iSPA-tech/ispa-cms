@@ -1,22 +1,29 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ replace: vi.fn() }) }))
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" class="ibtn" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { template: '<div role="alert" />' },
+    'i-alert': asElementAlert({ template: '<div role="alert" />' }),
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-input-search': { template: '<input />' },
+    'i-input': asElementField({ template: '<input />' }, 'a-input-search'),
     'a-input': { template: '<input />' },
     'a-select': { template: '<select />' },
+    'i-select': asElementField({ template: '<select />' }, 'a-select'),
     'a-table': { template: '<table class="tbl" data-testid="resource-table" />' },
     'a-pagination': { props: ['current', 'total', 'pageSize'], emits: ['change'], template: '<nav :data-total="total" />' },
+    'i-pagination': asElementField({ props: ['current', 'total', 'pageSize'], emits: ['change'], template: '<nav :data-total="total" />' }, 'a-pagination', 'current'),
     'a-popconfirm': { emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
+    'i-popconfirm': { emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
 }
 const schema = {
     list: {

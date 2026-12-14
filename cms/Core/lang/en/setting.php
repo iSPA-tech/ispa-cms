@@ -415,4 +415,14 @@ return [
         'show_tax_in_invoice' => 'Show Tax in Invoice',
         'show_tax_in_invoice_desc' => 'Display tax details in invoices',
     ],
+    'theme' => [
+        'color_primary' => 'Main color',
+        'color_secondary' => 'Second color',
+        'color_accent' => 'Highlight color',
+        'color_surface' => 'Background color',
+        'color_text' => 'Text color',
+        'font_heading' => 'Heading font',
+        'font_body' => 'Body font',
+        'radius' => 'Corner roundness',
+    ],
 ];

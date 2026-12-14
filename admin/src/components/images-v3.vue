@@ -26,32 +26,31 @@
                                 ><i-icon class="size-3" icon="star" />
                                 {{ $t('text.image.default') }}</span
                             >
-                            <a-button
+                            <i-button variant="outline-cyan"
                                 v-else
                                 :loading="upLoading"
-                                class="btn-info plain"
-                                size="small"
+                                size="xs"
                                 @click="setMain(i.id)"
                             >
                                 <span><i-icon class="size-3" icon="star" /></span>
                                 <span>{{ $t('nav.b.default') }}</span>
-                            </a-button>
+                            </i-button>
                         </template>
-                        <a-popconfirm
+                        <i-popconfirm
                             :title="$t('text.del-confirm')"
                             @confirm="upDel(i.id, innerList, updateModel)"
                         >
-                            <a-button :loading="upLoading" class="btn-danger plain" size="small">
+                            <i-button danger :loading="upLoading"  size="xs">
                                 <span><i-icon class="size-4" icon="delete" /></span>
                                 <span>{{ $t('nav.b.delete') }}</span>
-                            </a-button>
-                        </a-popconfirm>
+                            </i-button>
+                        </i-popconfirm>
                     </div>
                 </div>
             </template>
         </div>
 
-        <i-upload
+        <file-pond-upload
             v-if="isUpload || innerList.length >= max"
             v-model="innerList"
             :accepted="accepted"
@@ -85,32 +84,31 @@
                                 ><i-icon class="size-3" icon="star" />
                                 {{ $t('text.image.default') }}</span
                             >
-                            <a-button
+                            <i-button variant="outline-cyan"
                                 v-else
                                 :loading="upLoading"
-                                class="btn-info plain"
-                                size="small"
+                                size="xs"
                                 @click="setMain(i.id)"
                             >
                                 <span><i-icon class="size-3" icon="star" /></span>
                                 <span>{{ $t('nav.b.default') }}</span>
-                            </a-button>
+                            </i-button>
                         </template>
-                        <a-popconfirm
+                        <i-popconfirm
                             :title="$t('text.del-confirm')"
                             @confirm="upDel(i.id, attachList, updateAttach)"
                         >
-                            <a-button :loading="upLoading" class="btn-danger plain" size="small">
+                            <i-button danger :loading="upLoading"  size="xs">
                                 <span><i-icon class="size-4" icon="delete" /></span>
                                 <span>{{ $t('nav.b.delete') }}</span>
-                            </a-button>
-                        </a-popconfirm>
+                            </i-button>
+                        </i-popconfirm>
                     </div>
                 </div>
             </template>
         </div>
 
-        <i-upload
+        <file-pond-upload
             v-if="attachList.length < 1"
             v-model="attachList"
             :target="target"

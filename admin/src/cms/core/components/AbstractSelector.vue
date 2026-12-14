@@ -26,6 +26,7 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    /** Ant Design size names from callers (small, middle, large); the select gets the element size for it. */
     size: {
         type: String,
         default: 'default',
@@ -119,7 +120,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -135,8 +136,8 @@ onMounted(() => {
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="options"
@@ -145,7 +146,7 @@ onMounted(() => {
             class="w-full md:min-w-[150px]"
             show-search
             @search="fetchListDebounce"
-            :size="size"
+            :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />
-    </a-form-item>
+    </i-form-item>
 </template>

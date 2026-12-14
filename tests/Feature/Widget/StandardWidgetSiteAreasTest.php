@@ -107,13 +107,13 @@ final class StandardWidgetSiteAreasTest extends TestCase
         PageWidgetTargetContextResolver::registerTargetContext($this->app);
     }
 
-    public function test_a_project_without_its_own_registration_gets_the_six_standard_areas_and_the_page_target(): void
+    public function test_a_project_without_its_own_registration_gets_the_standard_areas_the_theme_zones_and_the_page_target(): void
     {
         $this->runSharedRegistration();
         $this->runSharedRegistration(); // idempotent: a second call (another provider) never throws
 
         $slots = $this->app->make(WidgetSlotRegistry::class);
-        $this->assertSame(array_keys(StandardWidgetSiteAreas::SLOTS), $slots->keys());
+        $this->assertSame([...array_keys(StandardWidgetSiteAreas::SLOTS), ...StandardWidgetSiteAreas::EXTENDED_SLOTS], $slots->keys());
 
         $templates = $this->app->make(WidgetTemplateContextRegistry::class);
         $this->assertEqualsCanonicalizing(
@@ -121,6 +121,8 @@ final class StandardWidgetSiteAreasTest extends TestCase
             $templates->slotKeysFor('site.shell'),
         );
         $this->assertEqualsCanonicalizing(['page.before_content', 'page.after_content'], $templates->slotKeysFor('page.static'));
+        $this->assertEqualsCanonicalizing(['home.hero', 'home.sections'], $templates->slotKeysFor('page.home'));
+        $this->assertSame(['sidebar.primary'], $templates->slotKeysFor('page.sidebar'));
 
         $definition = $this->app->make(WidgetTargetContextRegistry::class)->definitionFor('page');
         $this->assertNotNull($definition);
@@ -132,9 +134,10 @@ final class StandardWidgetSiteAreasTest extends TestCase
     {
         $this->runSharedRegistration();
 
-        // The pilot project's release v2 stored these semantic fields before the set became shared.
+        // The pilot project's release v2 stored these semantic fields before the set became shared; the theme zones
+        // use the same ones.
         $slots = $this->app->make(WidgetSlotRegistry::class);
-        foreach (array_keys(StandardWidgetSiteAreas::SLOTS) as $key) {
+        foreach ([...array_keys(StandardWidgetSiteAreas::SLOTS), ...StandardWidgetSiteAreas::EXTENDED_SLOTS] as $key) {
             $this->assertSame([
                 'cardinality' => 'stack',
                 'supported_scope_types' => ['global', 'target', 'template'],
@@ -149,7 +152,7 @@ final class StandardWidgetSiteAreasTest extends TestCase
     {
         config(['content.widget_page_target' => false]);
         $this->runSharedRegistration();
-        $this->assertSame(6, count($this->app->make(WidgetSlotRegistry::class)->keys()));
+        $this->assertSame(9, count($this->app->make(WidgetSlotRegistry::class)->keys()));
         $this->assertFalse($this->app->make(WidgetTargetContextRegistry::class)->isRegistered('page'));
 
         $provider = new WidgetServiceProvider($this->app);

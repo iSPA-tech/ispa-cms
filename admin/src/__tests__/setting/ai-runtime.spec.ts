@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ajax from '@/ajax'
 import { captureKeys, restoreKeys } from '../../../../cms/Core/admin/pages/setting/ai-runtime/useDrawerGuard'
 import SettingAiRuntime from '../../../../cms/Core/admin/pages/setting/ai-runtime.vue'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 // Renders a key with its params so assertions see both: "text.ai_runtime.x(a=1, b=2)".
 const translate = vi.hoisted(
@@ -14,8 +15,8 @@ const k = (name: string, params?: Record<string, unknown>) => translate(`text.ai
 
 const confirmMock = vi.hoisted(() => vi.fn())
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('ant-design-vue', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('ant-design-vue')>()),
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     Modal: { confirm: confirmMock },
     message: messageMock,
 }))
@@ -92,11 +93,17 @@ const mockGet = (overview = overviewFixture(), usage = usageFixture()) =>
 
 const stubs = {
     'a-tabs': { template: '<div><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { template: '<div><slot /></div>' },
+    'i-tab-panel': { template: '<div><slot /></div>' },
     'a-switch': { props: ['checked'], emits: ['update:checked'], inheritAttrs: false, template: '<input v-bind="$attrs" type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" />' },
+    'i-switch': asElementSwitch({ props: ['checked'], emits: ['update:checked'], inheritAttrs: false, template: '<input v-bind="$attrs" type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" />' }),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-tooltip': { props: ['title'], template: '<span :title="title"><slot /></span>' },
+    'i-tooltip': { props: ['title'], template: '<span :title="title"><slot /></span>' },
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-auto-complete': {
         inheritAttrs: false,
         props: ['value', 'options'],
@@ -105,9 +112,19 @@ const stubs = {
             '<div><input v-bind="$attrs" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' +
             '<ul><li v-for="o in options" :key="o.value" class="model-option">{{ o.value }}</li></ul></div>',
     },
+    'i-auto-complete': asElementField({
+        inheritAttrs: false,
+        props: ['value', 'options'],
+        emits: ['update:value'],
+        template:
+            '<div><input v-bind="$attrs" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' +
+            '<ul><li v-for="o in options" :key="o.value" class="model-option">{{ o.value }}</li></ul></div>',
+    }, 'a-auto-complete'),
     'a-input-password': { props: ['value'], emits: ['update:value'], template: '<input type="password" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
     'a-input-number': { props: ['value'], emits: ['update:value'], template: '<input type="number" :value="value" @input="$emit(\'update:value\', Number($event.target.value))" />' },
+    'i-input-number': asElementField({ props: ['value'], emits: ['update:value'], template: '<input type="number" :value="value" @input="$emit(\'update:value\', Number($event.target.value))" />' }, 'a-input-number'),
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}</div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}</div>' }),
     'a-select': {
         props: ['value', 'options', 'mode'],
         emits: ['update:value', 'change'],
@@ -117,6 +134,15 @@ const stubs = {
             '<option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>' +
             '</select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options', 'mode'],
+        emits: ['update:value', 'change'],
+        template:
+            '<input v-if="mode === \'tags\'" data-tags :value="(value || []).join(\',\')" @input="$emit(\'update:value\', $event.target.value.split(\',\'))" />' +
+            '<select v-else :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)">' +
+            '<option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>' +
+            '</select>',
+    }, 'a-select'),
     'i-button': { props: ['disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled" type="button" @click="$emit(\'click\')"><slot /></button>' },
     'a-button': { props: ['disabled', 'loading', 'htmlType'], emits: ['click'], template: '<button :disabled="disabled" :type="htmlType || \'button\'" @click="$emit(\'click\')"><slot /></button>' },
     'a-drawer': {
@@ -125,6 +151,12 @@ const stubs = {
         template:
             '<div v-if="open" role="dialog"><h3>{{ title }}</h3><button data-testid="drawer-x" type="button" @click="$emit(\'close\')">x</button><slot /><slot name="footer" /></div>',
     },
+    'i-drawer': asElementField({
+        props: ['open', 'title'],
+        emits: ['close'],
+        template:
+            '<div v-if="open" role="dialog"><h3>{{ title }}</h3><button data-testid="drawer-x" type="button" @click="$emit(\'close\')">x</button><slot /><slot name="footer" /></div>',
+    }, 'a-drawer', 'open'),
     'a-table': {
         props: ['columns', 'dataSource'],
         template:

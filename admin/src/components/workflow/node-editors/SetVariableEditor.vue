@@ -3,8 +3,8 @@
         <div class="flex items-center justify-between">
             <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.set_variable.assignments') }}</p>
             <div class="flex items-center gap-2">
-                <a-button size="small" @click="validateAll" :loading="validating" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.validate_all') }}</a-button>
-                <a-button size="small" type="primary" @click="addRow" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.add_variable') }}</a-button>
+                <i-button size="xs" @click="validateAll" :loading="validating" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.validate_all') }}</i-button>
+                <i-button size="xs" variant="primary" @click="addRow" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.add_variable') }}</i-button>
             </div>
         </div>
 
@@ -15,15 +15,15 @@
                 class="rounded border border-gray-200 p-3 bg-white flex flex-col gap-2"
             >
                 <div class="flex items-center gap-2">
-                    <a-input
-                        v-model:value="row.key"
+                    <i-input
+                        v-model="row.key"
                         placeholder="vars.example"
                         class="flex-1"
                         :status="rowInvalid(row) ? 'error' : ''"
                         @change="emitRows"
                         :disabled="readOnly"
                     />
-                    <a-button size="small" danger @click="removeRow(index)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</a-button>
+                    <i-button size="xs" danger @click="removeRow(index)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</i-button>
                 </div>
                 <div class="flex flex-col gap-1">
                     <ExpressionEditor
@@ -39,7 +39,7 @@
                         <span v-else-if="row.status === 'error'" class="text-red-600">
                             {{ t('text.workflow.editor.set_variable.invalid_with_message', { message: row.errors?.[0]?.message || t('mgs.title.error') }) }}
                         </span>
-                        <a-button size="small" type="link" @click="promptInsert(index)" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.insert_var') }}</a-button>
+                        <i-button size="xs" variant="link" @click="promptInsert(index)" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.insert_var') }}</i-button>
                     </div>
                 </div>
                 <div class="flex items-center justify-between text-xs">

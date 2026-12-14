@@ -40,13 +40,13 @@ const pickerValue = computed(() => {
 </script>
 
 <template>
-    <a-date-picker
-        :value="pickerValue"
+    <i-date-picker
+        :modelValue="pickerValue"
         :disabled="disabled"
         :value-format="valueFormat"
         :show-time="true"
         format="DD/MM/YYYY HH:mm"
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event || null)"
+        @update:modelValue="emit('update:modelValue', $event || null)"
     />
 </template>

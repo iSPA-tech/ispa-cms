@@ -1,21 +1,21 @@
 <template>
     <span class="dialog-footer flex items-center justify-end space-x-3">
-        <a-button @click="$emit('cancel')">
+        <i-button size="base" @click="$emit('cancel')">
             <span><i-icon :icon="cancelIcon" class="size-4" /></span>
             <span>{{ $t(cancelTextKey) }}</span>
-        </a-button>
-        <a-button
+        </i-button>
+        <i-button size="base"
             key="submit"
             class="m-0"
             :loading="loading"
             :danger="dangerSubmit"
-            type="primary"
+            variant="primary"
             :form="form || undefined"
             @click="$emit('submit')"
         >
             <span><i-icon :icon="submitIcon" class="size-4" /></span>
             <span>{{ $t(submitTextKey) }}</span>
-        </a-button>
+        </i-button>
     </span>
 </template>
 

@@ -8,12 +8,12 @@
 <template>
     <div v-if="allowed" class="max-w-5xl mx-auto space-y-6" data-testid="backups-page">
         <!-- OAuth return message (?oauth=ok|failed) -->
-        <a-alert
+        <i-alert
             v-if="oauthNotice"
             :message="oauthNotice.text"
-            :type="oauthNotice.type"
+            :variant="oauthNotice.type"
             show-icon
-            closable
+            dismissible
             data-testid="backup-oauth-notice"
             @close="oauthNotice = null"
         />
@@ -40,16 +40,16 @@
         <section class="i-box space-y-3" data-testid="backup-status">
             <h3 class="m-0 text-sm font-semibold">{{ $t('text.backup.section.status') }}</h3>
             <div v-if="status.loading && !status.loaded" data-testid="backup-status-loading" aria-busy="true">
-                <a-skeleton active :paragraph="{ rows: 2 }" />
+                <i-skeleton active :paragraph="{ rows: 2 }" />
             </div>
             <div v-else-if="status.error" role="alert" class="space-y-2" data-testid="backup-status-error">
                 <p class="m-0 text-sm text-danger">{{ status.error }}</p>
                 <i-button size="sm" data-testid="backup-status-retry" @click="loadStatus">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <template v-else-if="status.data">
-                <a-alert
+                <i-alert
                     v-if="nightly.state === 'stale'"
-                    type="warning"
+                    variant="warning"
                     show-icon
                     :message="$t('text.backup.nightly.stale_warning')"
                     data-testid="backup-nightly-stale"
@@ -79,7 +79,7 @@
                     <li v-for="object in nightly.objects" :key="object.key">
                         {{ object.database }}:
                         {{ $t('text.backup.tables_dumped', { done: object.tables_dumped ?? 0, total: object.tables_expected ?? 0 }) }}
-                        <a-tag v-if="object.failed" color="error">{{ $t('text.backup.status.failed') }}</a-tag>
+                        <i-tag v-if="object.failed" color="error">{{ $t('text.backup.status.failed') }}</i-tag>
                     </li>
                 </ul>
             </template>
@@ -89,7 +89,7 @@
         <section class="i-box space-y-3" data-testid="backup-destinations">
             <h3 class="m-0 text-sm font-semibold">{{ $t('text.backup.section.destinations') }}</h3>
             <div v-if="destinations.loading && !destinations.loaded" data-testid="backup-destinations-loading" aria-busy="true">
-                <a-skeleton active :paragraph="{ rows: 3 }" />
+                <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="destinations.error" role="alert" class="space-y-2" data-testid="backup-destinations-error">
                 <p class="m-0 text-sm text-danger">{{ destinations.error }}</p>
@@ -120,8 +120,8 @@
                         >
                             <td class="py-2 pr-3">
                                 <div class="font-medium">{{ item.name }}</div>
-                                <a-tag v-if="!item.enabled" class="mt-1">{{ $t('text.backup.disabled') }}</a-tag>
-                                <a-tag v-if="item.use_for_safety" color="blue" class="mt-1">{{ $t('text.backup.safety_short') }}</a-tag>
+                                <i-tag v-if="!item.enabled" class="mt-1">{{ $t('text.backup.disabled') }}</i-tag>
+                                <i-tag v-if="item.use_for_safety" color="blue" class="mt-1">{{ $t('text.backup.safety_short') }}</i-tag>
                             </td>
                             <td class="py-2 pr-3">
                                 {{ driverLabel(item.driver) }}
@@ -136,12 +136,12 @@
                             <td class="py-2 pr-3">{{ scheduleText(item.schedule) }}</td>
                             <td class="py-2 pr-3" data-testid="backup-destination-result">
                                 <template v-if="lastFailed(item)">
-                                    <a-tag color="error">{{ $t('text.backup.status.failed') }}</a-tag>
+                                    <i-tag color="error">{{ $t('text.backup.status.failed') }}</i-tag>
                                     <div class="text-xs">{{ formatDate(item.last_failure_at) }}</div>
                                     <div v-if="item.last_error_code" class="text-xs text-danger">{{ errorLabel(item.last_error_code) }}</div>
                                 </template>
                                 <template v-else-if="item.last_success_at">
-                                    <a-tag color="success">{{ $t('text.backup.status.succeeded') }}</a-tag>
+                                    <i-tag color="success">{{ $t('text.backup.status.succeeded') }}</i-tag>
                                     <div class="text-xs">{{ formatDate(item.last_success_at) }}</div>
                                 </template>
                                 <span v-else class="text-xs text-ink-muted">{{ $t('text.backup.never') }}</span>
@@ -181,14 +181,14 @@
                                         {{ item.credentials_set && item.credentials_set.refresh_token ? $t('text.backup.reconnect') : $t('text.backup.connect') }}
                                     </i-button>
                                     <i-button size="sm" data-testid="backup-edit" @click="openEdit(item)">{{ $t('nav.b.update') }}</i-button>
-                                    <a-popconfirm
+                                    <i-popconfirm
                                         :title="$t('text.backup.delete_confirm', { name: item.name })"
                                         :ok-text="$t('nav.b.delete')"
                                         :cancel-text="$t('nav.b.cancel')"
                                         @confirm="removeDestination(item)"
                                     >
                                         <i-button size="sm" variant="danger" data-testid="backup-delete">{{ $t('nav.b.delete') }}</i-button>
-                                    </a-popconfirm>
+                                    </i-popconfirm>
                                 </div>
                             </td>
                         </tr>
@@ -201,7 +201,7 @@
         <section class="i-box space-y-3" data-testid="backup-history">
             <h3 class="m-0 text-sm font-semibold">{{ $t('text.backup.section.history') }}</h3>
             <div v-if="history.loading && !history.loaded" data-testid="backup-history-loading" aria-busy="true">
-                <a-skeleton active :paragraph="{ rows: 3 }" />
+                <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="history.error" role="alert" class="space-y-2" data-testid="backup-history-error">
                 <p class="m-0 text-sm text-danger">{{ history.error }}</p>
@@ -228,7 +228,7 @@
                                 <td class="py-2 pr-3">{{ formatDate(row.started_at || row.created_at) }}</td>
                                 <td class="py-2 pr-3">{{ $t('text.backup.reason.' + row.reason) }}</td>
                                 <td class="py-2 pr-3">
-                                    <a-tag :color="statusColor(row.status)">{{ $t('text.backup.status.' + row.status) }}</a-tag>
+                                    <i-tag :color="statusColor(row.status)">{{ $t('text.backup.status.' + row.status) }}</i-tag>
                                     <div v-if="row.error_code" class="text-xs text-danger">{{ errorLabel(row.error_code) }}</div>
                                 </td>
                                 <td class="py-2 pr-3">
@@ -239,7 +239,7 @@
                                     <ul class="m-0 list-none space-y-1 p-0">
                                         <li v-for="(copy, index) in row.copies" :key="index" class="text-xs">
                                             {{ copy.destination ? copy.destination.name : '-' }}
-                                            <a-tag :color="copyColor(copy.status)">{{ $t('text.backup.copy.' + copy.status) }}</a-tag>
+                                            <i-tag :color="copyColor(copy.status)">{{ $t('text.backup.copy.' + copy.status) }}</i-tag>
                                             <span v-if="copy.error_code" class="text-danger">{{ errorLabel(copy.error_code) }}</span>
                                         </li>
                                         <li v-if="!row.copies || !row.copies.length" class="text-xs text-ink-muted">-</li>
@@ -258,8 +258,8 @@
         </section>
 
         <!-- Add / edit drawer -->
-        <a-drawer
-            :open="drawer.open"
+        <i-drawer
+            :modelValue="drawer.open"
             width="min(480px, 100vw)"
             :title="drawer.editing ? $t('text.backup.edit_destination') : $t('text.backup.add_destination')"
             @close="closeDrawer"
@@ -267,8 +267,8 @@
             <form ref="formEl" class="space-y-4" data-testid="backup-form" novalidate @submit.prevent="saveDestination">
                 <!-- Sticky so a failed save is never scrolled out of sight. -->
                 <div v-if="drawer.error" class="sticky -top-6 z-10 -mt-2 bg-surface pb-2">
-                    <a-alert
-                        type="error"
+                    <i-alert
+                        variant="error"
                         show-icon
                         :message="drawer.error"
                         :description="drawer.errorDetails.join(' ')"
@@ -280,8 +280,8 @@
                     <span class="text-sm font-medium">
                         {{ $t('text.backup.field.name') }}<span class="text-danger" aria-hidden="true" data-testid="backup-required"> *</span>
                     </span>
-                    <a-input
-                        v-model:value="form.name"
+                    <i-input
+                        v-model="form.name"
                         :maxlength="120"
                         :status="hasError('name') ? 'error' : undefined"
                         data-testid="backup-field-name"
@@ -291,8 +291,8 @@
 
                 <label class="block space-y-1">
                     <span class="text-sm font-medium">{{ $t('text.backup.col.driver') }}</span>
-                    <a-select
-                        v-model:value="form.driver"
+                    <i-select
+                        v-model="form.driver"
                         class="w-full"
                         :disabled="drawer.editing"
                         :options="driverOptions"
@@ -304,7 +304,7 @@
                 <div v-if="showProviders" class="space-y-1">
                     <label class="block space-y-1">
                         <span class="text-sm font-medium">{{ $t('text.backup.form.provider') }}</span>
-                        <a-select v-model:value="provider" class="w-full" :options="providerOptions" data-testid="backup-field-provider" />
+                        <i-select v-model="provider" class="w-full" :options="providerOptions" data-testid="backup-field-provider" />
                     </label>
                     <p class="m-0 text-xs text-ink-muted" data-testid="backup-provider-help">{{ $t('text.backup.provider.' + provider + '_help') }}</p>
                 </div>
@@ -336,18 +336,18 @@
                                     data-testid="backup-required"
                                 > *</span>
                             </span>
-                            <a-switch v-if="entry.def.type === 'bool'" v-model:checked="form.config[entry.key]" />
-                            <a-input-number
+                            <i-switch v-if="entry.def.type === 'bool'" v-model="form.config[entry.key]" />
+                            <i-input-number
                                 v-else-if="entry.def.type === 'int'"
-                                v-model:value="form.config[entry.key]"
+                                v-model="form.config[entry.key]"
                                 :min="1"
                                 :max="65535"
                                 class="w-full"
                                 :status="hasError(entry.path) ? 'error' : undefined"
                             />
-                            <a-input
+                            <i-input
                                 v-else
-                                v-model:value="form.config[entry.key]"
+                                v-model="form.config[entry.key]"
                                 :status="hasError(entry.path) ? 'error' : undefined"
                                 :data-testid="'backup-field-' + entry.key"
                             />
@@ -368,8 +368,8 @@
                                         data-testid="backup-required"
                                     > *</span>
                                 </span>
-                                <a-input-password
-                                    v-model:value="form.credentials[entry.key]"
+                                <i-input type="password"
+                                    v-model="form.credentials[entry.key]"
                                     autocomplete="new-password"
                                     :status="hasError(entry.path) ? 'error' : undefined"
                                     :data-testid="'backup-secret-' + entry.key"
@@ -390,8 +390,8 @@
                         <span class="text-sm font-medium">
                             {{ $t('text.backup.field.retention_days') }}<span class="text-danger" aria-hidden="true" data-testid="backup-required"> *</span>
                         </span>
-                        <a-input-number
-                            v-model:value="form.retention_days"
+                        <i-input-number
+                            v-model="form.retention_days"
                             :min="1"
                             :max="3650"
                             class="w-full"
@@ -403,15 +403,15 @@
                     </label>
                     <label class="block space-y-1">
                         <span class="text-sm font-medium">{{ $t('text.backup.field.lock_days') }}</span>
-                        <a-input-number v-model:value="form.lock_days" :min="0" :max="3650" class="w-full" />
+                        <i-input-number v-model="form.lock_days" :min="0" :max="3650" class="w-full" />
                     </label>
                 </div>
                 <p class="m-0 text-xs text-ink-muted">{{ $t('text.backup.field.lock_help') }}</p>
 
                 <label class="block space-y-1">
                     <span class="text-sm font-medium">{{ $t('text.backup.field.schedule') }}</span>
-                    <a-time-picker
-                        v-model:value="form.time"
+                    <i-time-picker
+                        v-model="form.time"
                         format="HH:mm"
                         value-format="HH:mm"
                         :allow-clear="true"
@@ -422,11 +422,11 @@
                 </label>
 
                 <div class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.use_for_safety" />
+                    <i-switch v-model="form.use_for_safety" />
                     <span class="text-sm">{{ $t('text.backup.field.use_for_safety') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.enabled" />
+                    <i-switch v-model="form.enabled" />
                     <span class="text-sm">{{ $t('text.backup.field.enabled') }}</span>
                 </div>
 
@@ -444,7 +444,7 @@
                     </i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
@@ -452,7 +452,7 @@
 import { computed, defineComponent, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { iAlert } from '@/mixins'
+import { iAlert as notifyAlert } from '@/mixins'
 import { hasAccountData, isWebmaster } from '@/hooks/useCan'
 import {
     OAUTH_DRIVERS,
@@ -621,10 +621,10 @@ const runNow = async () => {
     running.value = true
     try {
         await runBackup()
-        iAlert({ message: t('text.backup.run_started'), type: 'success' })
+        notifyAlert({ message: t('text.backup.run_started'), type: 'success' })
         loadHistory()
     } catch (error) {
-        iAlert({ message: errorText(error, 'text.backup.run_failed'), type: 'error' })
+        notifyAlert({ message: errorText(error, 'text.backup.run_failed'), type: 'error' })
     } finally {
         running.value = false
     }
@@ -652,7 +652,7 @@ const connect = async (item) => {
         if (!url) throw new Error('no-url')
         window.location.assign(url)
     } catch (error) {
-        iAlert({ message: errorText(error, 'text.backup.connect_failed'), type: 'error' })
+        notifyAlert({ message: errorText(error, 'text.backup.connect_failed'), type: 'error' })
         connecting.value = ''
     }
 }
@@ -669,13 +669,13 @@ const readOauthReturn = () => {
 const removeDestination = async (item) => {
     try {
         await deleteBackupDestination(item.uuid)
-        iAlert({ message: t('text.backup.deleted'), type: 'success' })
+        notifyAlert({ message: t('text.backup.deleted'), type: 'success' })
         await Promise.all([loadDestinations(), loadStatus()])
     } catch (error) {
         const code = backupErrorCodeOf(error)
         const message =
             code === 'BACKUP_DESTINATION_IN_USE' ? t('text.backup.delete_in_use') : errorText(error, 'text.backup.delete_failed')
-        iAlert({ message, type: 'error' })
+        notifyAlert({ message, type: 'error' })
     }
 }
 
@@ -958,7 +958,7 @@ const saveDestination = async () => {
     }
     drawer.saving = false
     drawer.open = false
-    iAlert({ message: t('text.backup.saved'), type: 'success' })
+    notifyAlert({ message: t('text.backup.saved'), type: 'success' })
     loadDestinations()
     loadStatus()
 }

@@ -21,7 +21,7 @@
                     @input="onSearch"
                 />
             </label>
-            <a-upload
+            <i-upload
                 :accept="accept"
                 :action="uploadAction"
                 :data="uploadData"
@@ -42,7 +42,7 @@
                     </svg>
                     {{ t('text.widget.edit_on_preview.image_upload') }}
                 </button>
-            </a-upload>
+            </i-upload>
         </div>
         <div class="max-h-[212px] overflow-y-auto p-0.5" :aria-busy="isFetching">
             <p v-if="!rows.length" class="m-0 py-6 text-center text-sm text-[#5b6470]" role="status">

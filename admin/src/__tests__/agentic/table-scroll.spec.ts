@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive } from 'vue'
 import AgenticRunsSection from '../../../../cms/Core/admin/pages/setting/agentic/components/AgenticRunsSection.vue'
 import AgenticSchedulesSection from '../../../../cms/Core/admin/pages/setting/agentic/components/AgenticSchedulesSection.vue'
+import { asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 // Stub all Ant Design Vue components used in templates
 const stubComponent = (name: string, extraProps: string[] = []) => defineComponent({
@@ -34,13 +35,21 @@ const ATableStub = defineComponent({
 const globalStubs = {
     'a-table': ATableStub,
     'a-input': stubComponent('a-input', ['value']),
+    'i-input': asElementField(stubComponent('a-input', ['value']), 'a-input'),
     'a-select': stubComponent('a-select', ['value']),
+    'i-select': asElementField(stubComponent('a-select', ['value']), 'a-select'),
     'a-button': stubComponent('a-button'),
+    'i-button': asElementButton(stubComponent('a-button')),
     'a-pagination': stubComponent('a-pagination'),
+    'i-pagination': asElementField(stubComponent('a-pagination'), 'a-pagination', 'current'),
     'a-switch': stubComponent('a-switch'),
+    'i-switch': asElementSwitch(stubComponent('a-switch')),
     'a-popconfirm': stubComponent('a-popconfirm'),
+    'i-popconfirm': stubComponent('a-popconfirm'),
     'a-tabs': stubComponent('a-tabs'),
+    'i-tabs': asElementField(stubComponent('a-tabs'), 'a-tabs', 'activeKey'),
     'a-tab-pane': stubComponent('a-tab-pane'),
+    'i-tab-panel': stubComponent('a-tab-pane'),
 }
 
 // Mock the useAgenticMeta composable

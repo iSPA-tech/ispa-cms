@@ -11,41 +11,41 @@
                 <span role="status" class="menu-dirty">{{
                     dirty ? t('text.menu_editor.unsaved-changes') : t('text.menu_editor.no-changes')
                 }}</span
-                ><a-button @click="showPreview = true"
-                    ><EyeOutlined /> {{ t('text.menu_editor.preview-structure') }}</a-button
-                ><a-button :disabled="saving" @click="cancel">{{ $t('nav.b.cancel') }}</a-button
-                ><a-button type="primary" :loading="saving" @click="submit"
-                    ><SaveOutlined /> {{ $t('nav.b.save') }}</a-button
+                ><i-button size="base" @click="showPreview = true"
+                    ><i-icon icon="eye-outline" class="size-4"/> {{ t('text.menu_editor.preview-structure') }}</i-button
+                ><i-button size="base" :disabled="saving" @click="cancel">{{ $t('nav.b.cancel') }}</i-button
+                ><i-button size="base" variant="primary" :loading="saving" @click="submit"
+                    ><i-icon icon="content-save-outline" class="size-4"/> {{ $t('nav.b.save') }}</i-button
                 >
             </div>
         </header>
-        <a-alert v-if="saveError" type="error" :message="saveError" show-icon class="menu-error" />
-        <a-form layout="vertical" class="menu-meta-form">
-            <a-form-item :label="$t('nav.a.menus')" required
-                ><a-input
-                    v-model:value="form.name"
+        <i-alert v-if="saveError" variant="error" :message="saveError" show-icon class="menu-error" />
+        <i-form layout="vertical" class="menu-meta-form">
+            <i-form-item :label="$t('nav.a.menus')" required
+                ><i-input
+                    v-model="form.name"
                     :disabled="saving"
                     :aria-label="t('text.menu_editor.menu-name')"
-            /></a-form-item>
-            <a-form-item :label="t('text.menu_editor.display-location')" required
-                ><a-select
-                    v-model:value="form.group_key"
+            /></i-form-item>
+            <i-form-item :label="t('text.menu_editor.display-location')" required
+                ><i-select
+                    v-model="form.group_key"
                     :disabled="saving"
                     :options="placementOptions"
                     :aria-label="t('text.menu_editor.display-location')"
-            /></a-form-item>
-            <a-form-item :label="$t('nav.a.languages')" required
-                ><a-select
-                    v-model:value="form.language_id"
+            /></i-form-item>
+            <i-form-item :label="$t('nav.a.languages')" required
+                ><i-select
+                    v-model="form.language_id"
                     :disabled="saving"
                     :options="
                         languages.map((language) => ({ value: language.id, label: language.name }))
                     "
                     :aria-label="$t('nav.a.languages')"
-            /></a-form-item>
-            <a-form-item :label="$t('validation.attributes.status')"
-                ><a-select
-                    v-model:value="form.status"
+            /></i-form-item>
+            <i-form-item :label="$t('validation.attributes.status')"
+                ><i-select
+                    v-model="form.status"
                     :disabled="saving"
                     :options="
                         statuses.map((status) => ({
@@ -56,8 +56,8 @@
                         }))
                     "
                     :aria-label="$t('validation.attributes.status')"
-            /></a-form-item>
-        </a-form>
+            /></i-form-item>
+        </i-form>
         <section
             v-if="itemIssues.length"
             ref="errorSummary"
@@ -91,15 +91,16 @@
         <div class="menu-editor-grid">
             <section class="menu-tree-panel">
                 <div class="menu-panel-heading">
-                    <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <i-icon icon="file-tree" class="size-5 text-primary-ink" aria-hidden="true" />
                         <h3>{{ t('text.menu_editor.menu-structure') }}</h3>
                         <small>{{ rows.length }} {{ t('text.menu_editor.authored-items') }}</small>
                     </div>
-                    <a-button size="small" :disabled="saving" @click="add(null)"
-                        ><PlusOutlined /> {{ t('text.menu_editor.add-item') }}</a-button
+                    <i-button size="base" :disabled="saving" @click="add(null)"
+                        ><i-icon icon="plus" class="size-4"/> {{ t('text.menu_editor.add-item') }}</i-button
                     >
                 </div>
-                <div class="menu-tree-toolbar">
+                <div v-if="rows.some((row) => row.depth > 0)" class="menu-tree-toolbar">
                     <button type="button" @click="expandAll">
                         {{ t('text.menu_editor.expand-all') }}</button
                     ><button type="button" @click="expanded = []">
@@ -107,7 +108,7 @@
                     </button>
                 </div>
                 <div class="menu-tree-body">
-                    <a-tree
+                    <i-tree
                         v-if="form.items.length"
                         v-model:expandedKeys="expanded"
                         :selected-keys="selected ? [selected._key] : []"
@@ -116,20 +117,21 @@
                         block-node
                         @select="select"
                     >
-                        <template #title="{ key, title }"
-                            ><div
+                        <template #title="{ key, title, linkType, selected: isSelected }">
+                            <div
                                 class="menu-tree-row"
                                 :data-menu-key="key"
                                 :draggable="!saving"
                                 @dragstart.stop="dragStart($event, key)"
                                 @dragend="dragEnd"
                             >
-                                <HolderOutlined aria-hidden="true" /><span>{{
-                                    title || t('text.menu_editor.unnamed')
-                                }}</span
-                                ><small>{{
-                                    typeLabel(locateMenu(form.items, key)?.node.type)
-                                }}</small>
+                                <i-icon icon="drag-vertical" aria-hidden="true" class="size-4 shrink-0 text-ink-faint" />
+                                <span class="menu-node-title">
+                                    {{ title || t('text.menu_editor.unnamed') }}
+                                </span>
+                                <small :class="{ 'sr-only': linkType === 'url' }">
+                                    {{ typeLabel(linkType) }}
+                                </small>
                                 <small
                                     v-if="issuesByKey.has(key)"
                                     class="menu-node-error"
@@ -137,16 +139,21 @@
                                         issuesByKey
                                             .get(key)
                                             .fields.map((field) =>
-                                                fieldError(
-                                                    field,
-                                                    locateMenu(form.items, key)?.node.type
-                                                )
+                                                fieldError(field, linkType)
                                             )
                                             .join(' ')
                                     "
                                     >{{ issuesByKey.get(key).fields.length }}
                                     {{ t('text.menu_editor.errors') }}</small
                                 >
+                                <i-icon v-if="isSelected" icon="check" aria-hidden="true" class="size-5 shrink-0" />
+                                <i-icon
+                                    v-else-if="linkType === 'url'"
+                                    icon="link-variant"
+                                    :title="typeLabel(linkType)"
+                                    aria-hidden="true"
+                                    class="size-4 shrink-0 text-ink-muted"
+                                />
                                 <div v-if="dragKey && dragKey !== key" class="menu-drop-zones">
                                     <span
                                         v-for="zone in zones"
@@ -159,9 +166,10 @@
                                         >{{ zone.label }}</span
                                     >
                                 </div>
-                            </div></template
-                        > </a-tree
-                    ><a-empty v-else :description="t('text.menu_editor.empty-menu')" />
+                            </div>
+                        </template>
+                    </i-tree>
+                    <i-empty v-else :title="t('text.menu_editor.empty-menu')" />
                     <div
                         v-if="dragKey"
                         class="menu-root-drop"
@@ -172,26 +180,28 @@
                     </div>
                 </div>
                 <div class="menu-tree-note">
-                    <InfoCircleOutlined />
+                    <i-icon icon="information-outline" class="size-4 shrink-0"/>
                     {{ t('text.menu_editor.children-help') }}
                 </div>
             </section>
             <section ref="detailsPanel" class="menu-details-panel">
-                <template v-if="selected"
-                    ><div class="menu-panel-heading">
-                        <div>
-                            <small>{{ t('text.menu_editor.selected-item') }}</small>
-                            <h3>{{ selected.name || t('text.menu_editor.new-item') }}</h3>
+                <template v-if="selected">
+                    <div class="menu-panel-heading">
+                        <i-icon icon="pencil-outline" class="size-5 shrink-0" aria-hidden="true" />
+                        <div class="min-w-0">
+                            <h3>
+                                <span class="sr-only">{{ t('text.menu_editor.selected-item') }} </span>
+                                {{ selected.name || t('text.menu_editor.new-item') }}
+                            </h3>
+                            <small>{{ typeLabel(selected.type) }}</small>
                         </div>
-                        <a-tag>{{ typeLabel(selected.type) }}</a-tag>
-                    </div>
-                    <div class="menu-item-path">
-                        {{ selectedRow?.path
-                        }}<button type="button" @click="openMove">
+                        <button type="button" :disabled="saving" @click="openMove">
+                            <i-icon icon="swap-horizontal" class="size-4" aria-hidden="true" />
                             {{ t('text.menu_editor.move-item') }}
                         </button>
                     </div>
-                    <a-form layout="vertical"
+                    <div v-if="selectedRow?.parentId" class="menu-item-path">{{ selectedRow.path }}</div>
+                    <i-form layout="vertical"
                         ><fieldset :disabled="saving">
                             <menu-item-details
                                 :key="selected._key"
@@ -201,55 +211,54 @@
                                 :categories-error="categoriesError"
                                 :errors="selectedErrors"
                             /></fieldset
-                    ></a-form>
+                    ></i-form>
                     <div class="menu-details-actions">
-                        <a-button :disabled="saving" @click="add(selected._key)"
-                            ><PlusOutlined /> {{ t('text.menu_editor.add-child') }}</a-button
-                        ><a-button :disabled="saving" @click="openMove"
-                            ><SwapOutlined /> {{ t('text.menu_editor.move-to') }}</a-button
-                        ><a-button :disabled="saving" @click="duplicate"
-                            ><CopyOutlined /> {{ $t('nav.b.duplicate') }}</a-button
-                        ><a-popconfirm
+                        <i-button size="base" :disabled="saving" @click="add(selected._key)"
+                            ><i-icon icon="plus" class="size-4"/> {{ t('text.menu_editor.add-child') }}</i-button
+                        ><i-button size="base" :disabled="saving" @click="duplicate"
+                            ><i-icon icon="content-copy" class="size-4"/> {{ $t('nav.b.duplicate') }}</i-button
+                        ><i-popconfirm
                             :title="t('text.menu_editor.remove-confirm')"
                             :ok-text="$t('nav.b.delete')"
                             :cancel-text="$t('nav.b.cancel')"
                             @confirm="remove"
-                            ><a-button danger type="text" :disabled="saving"
-                                ><DeleteOutlined /> {{ $t('nav.b.delete') }}</a-button
-                            ></a-popconfirm
+                            ><i-button size="base" class="ms-auto" danger variant="text" :disabled="saving"
+                                ><i-icon icon="delete-outline" class="size-4"/> {{ $t('nav.b.delete') }}</i-button
+                            ></i-popconfirm
                         >
-                    </div> </template
-                ><a-empty v-else :description="t('text.menu_editor.select-item')" />
+                    </div>
+                </template>
+                <i-empty v-else :title="t('text.menu_editor.select-item')" />
             </section>
         </div>
 
-        <a-modal
-            v-model:open="showMove"
+        <i-modal
+            v-model="showMove"
             :title="t('text.menu_editor.move-item')"
             :ok-text="t('text.menu_editor.move-item')"
             :cancel-text="$t('nav.b.cancel')"
             @ok="move"
             ><p>{{ selected?.name }}</p>
-            <a-form layout="vertical"
-                ><a-form-item :label="t('text.menu_editor.parent-item')"
-                    ><a-select
-                        v-model:value="moveParent"
+            <i-form layout="vertical"
+                ><i-form-item :label="t('text.menu_editor.parent-item')"
+                    ><i-select
+                        v-model="moveParent"
                         :options="moveOptions"
                         show-search
                         option-filter-prop="label"
-                        :aria-label="t('text.menu_editor.new-parent')" /></a-form-item
-                ><a-form-item :label="t('text.menu_editor.move-position')"
-                    ><a-radio-group v-model:value="movePosition"
-                        ><a-radio value="first">{{ t('text.menu_editor.first') }}</a-radio
-                        ><a-radio value="last">{{
+                        :aria-label="t('text.menu_editor.new-parent')" /></i-form-item
+                ><i-form-item :label="t('text.menu_editor.move-position')"
+                    ><i-radio-group v-model="movePosition"
+                        ><i-radio value="first">{{ t('text.menu_editor.first') }}</i-radio
+                        ><i-radio value="last">{{
                             t('text.menu_editor.last')
-                        }}</a-radio></a-radio-group
-                    ></a-form-item
-                ></a-form
-            ></a-modal
+                        }}</i-radio></i-radio-group
+                    ></i-form-item
+                ></i-form
+            ></i-modal
         >
-        <a-drawer
-            v-model:open="showPreview"
+        <i-drawer
+            v-model="showPreview"
             :title="t('text.menu_editor.configured-structure')"
             width="min(590px, 100vw)"
             ><p>
@@ -262,11 +271,11 @@
                 :style="{ marginLeft: `${Math.min(row.depth, 8) * 16}px` }"
             >
                 <strong>{{ row.node.name }}</strong
-                ><a-tag v-if="row.node.automatic" color="green">{{
+                ><i-tag v-if="row.node.automatic" color="green">{{
                     t('text.menu_editor.automatic')
-                }}</a-tag
+                }}</i-tag
                 ><code>{{ row.node.url }}</code>
-            </div></a-drawer
+            </div></i-drawer
         >
     </div>
 </template>
@@ -275,17 +284,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave } from 'vue-router'
-import { Modal, message } from 'ant-design-vue'
-import {
-    CopyOutlined,
-    DeleteOutlined,
-    EyeOutlined,
-    HolderOutlined,
-    InfoCircleOutlined,
-    PlusOutlined,
-    SaveOutlined,
-    SwapOutlined,
-} from '@ant-design/icons-vue'
+import { Modal, message } from '@ispa-tech/element-vue'
 import MenuItemDetails from '@/components/menu-item-details.vue'
 import { flattenMenu, locateMenu, menuNodeKey, moveMenuItem } from '@/components/menu-tree-state'
 import {
@@ -378,7 +377,12 @@ const selectedRow = computed(() =>
 )
 const expanded = ref(rows.value.map(({ node }) => node._key))
 const treeData = computed(() => {
-    const map = (node) => ({ key: node._key, title: node.name, children: node.items.map(map) })
+    const map = (node) => ({
+        key: node._key,
+        title: node.name,
+        linkType: node.type,
+        children: node.items.map(map),
+    })
     return props.form.items.map(map)
 })
 const placementOptions = computed(() => {

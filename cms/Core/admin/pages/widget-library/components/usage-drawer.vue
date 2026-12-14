@@ -10,8 +10,8 @@
     Loaded when the drawer opens; a failed read shows a retry, not a toast.
 -->
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         placement="right"
         :title="$t('text.widget_library.usage_title', { name: widgetLabel(widget) })"
         :width="drawerWidth"
@@ -74,7 +74,7 @@
                 </div>
             </section>
         </div>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

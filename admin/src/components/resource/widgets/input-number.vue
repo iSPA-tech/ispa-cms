@@ -13,13 +13,13 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <template>
-    <a-input-number
-        :value="modelValue"
+    <i-input-number
+        :modelValue="modelValue"
         :disabled="disabled"
         :min="field.rules?.min"
         :max="field.rules?.max"
         :step="field.rules?.step ?? 1"
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
 </template>

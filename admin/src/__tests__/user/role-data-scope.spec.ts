@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import RolesPage from '../../../../cms/Core/admin/pages/user/roles.vue'
 import RoleDataScopeDrawer from '@/components/data-scope/role-data-scope-drawer.vue'
+import { asElementButton, asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     getScopeDimensions: vi.fn(),
@@ -54,22 +55,39 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-drawer': { props: ['open', 'title'], template: '<div v-if="open"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<div v-if="open"><slot /></div>' }, 'a-drawer', 'open'),
     'a-select': {
         name: 'ASelect',
         props: ['value', 'options', 'disabled'],
         emits: ['update:value'],
         template: '<div class="a-select" />',
     },
+    'i-select': asElementField({
+        name: 'ASelect',
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template: '<div class="a-select" />',
+    }, 'a-select'),
     'a-radio-group': {
         name: 'ARadioGroup',
         props: ['value', 'options', 'disabled'],
         emits: ['update:value'],
         template: '<div class="a-radio" />',
     },
+    'i-radio-group': asElementField({
+        name: 'ARadioGroup',
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template: '<div class="a-radio" />',
+    }, 'a-radio-group'),
     'a-button': {
         props: ['htmlType', 'disabled', 'loading'],
         template: '<button :type="htmlType || \'button\'" :disabled="disabled"><slot /></button>',
     },
+    'i-button': asElementButton({
+        props: ['htmlType', 'disabled', 'loading'],
+        template: '<button :type="htmlType || \'button\'" :disabled="disabled"><slot /></button>',
+    }),
     'scope-node-picker': {
         name: 'ScopeNodePicker',
         props: ['dimension'],
@@ -164,7 +182,7 @@ describe('role data scope drawer', () => {
         const w = await mountDrawer()
         w.findComponent({ name: 'ScopeNodePicker' }).vm.$emit('select', { key: 'org-2', label: 'Huế', trail: ['Huế'] })
         await flushPromises()
-        const radios = w.findAllComponents({ name: 'ARadioGroup' })
+        const radios = componentsOf(w, 'RadioGroup')
         radios[0].vm.$emit('update:value', 'branch')
         await flushPromises()
         await w.find('form').trigger('submit')
@@ -244,7 +262,9 @@ describe('roles page data scope action', () => {
             template: '<div><div v-for="r in dataSource" :key="r.id"><slot name="bodyCell" :column="{ key: \'action\' }" :record="r" /></div></div>',
         },
         'a-modal': { template: '<div />' },
+        'i-modal': asElementField({ template: '<div />' }, 'a-modal', 'open'),
         'a-popconfirm': { template: '<div><slot /></div>' },
+        'i-popconfirm': { template: '<div><slot /></div>' },
         RoleDataScopeDrawer: { name: 'RoleDataScopeDrawer', props: ['visible', 'roleId', 'roleName'], template: '<div />' },
         AppIconAction: {
             props: ['label'],

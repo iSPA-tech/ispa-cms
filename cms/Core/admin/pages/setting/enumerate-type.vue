@@ -11,33 +11,33 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="col-span-1">
-                <a-form :model="form" layout="vertical" @finish="submit">
-                    <a-form-item :label="$t('validation.attributes.name')" required>
-                        <a-input v-model:value="form.name" :placeholder="$t('validation.attributes.name')" />
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.key_name')" required>
-                        <a-input v-model:value="form.key_name" :placeholder="$t('validation.attributes.key_name')" />
-                    </a-form-item>
+                <i-form :model="form" layout="vertical" @finish="submit">
+                    <i-form-item :label="$t('validation.attributes.name')" required>
+                        <i-input v-model="form.name" :placeholder="$t('validation.attributes.name')" />
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.key_name')" required>
+                        <i-input v-model="form.key_name" :placeholder="$t('validation.attributes.key_name')" />
+                    </i-form-item>
                     <div class="flex justify-end space-x-3">
-                        <a-button @click="resetForm">
+                        <i-button size="base" @click="resetForm">
                             <span><i-icon icon="close" class="size-4" /></span>
                             <span>{{ $t('nav.b.reset') }}</span>
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button size="base"
                             :loading="isLoading || isFetching"
                             :disabled="isLoading || isFetching"
                             danger
-                            type="primary"
-                            html-type="submit"
+                            variant="primary"
+                            native-type="submit"
                         >
                             <span><i-icon icon="content-save" /></span>
                             <span>{{ $t('nav.b.save') }}</span>
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form>
+                </i-form>
             </div>
             <div class="col-span-1 lg:col-span-2">
-                <a-table
+                <i-table
                     :data-source="data"
                     :columns="columns"
                     :pagination="false"
@@ -61,9 +61,8 @@
                                 <!-- View & Report -->
 
                                 <template v-if="rule('enumerate.update')">
-                                    <a-tooltip
-                                        :content="$t('nav.b.edit')"
-                                        effect="primary"
+                                    <i-tooltip
+                                        :title="$t('nav.b.edit')"
                                         placement="top"
                                     >
                                         <span
@@ -72,22 +71,22 @@
                                         >
                                             <i-icon icon="edit" class="size-4" />
                                         </span>
-                                    </a-tooltip>
+                                    </i-tooltip>
                                 </template>
                                 <template v-if="rule('enumerate.delete')">
-                                    <a-popconfirm
+                                    <i-popconfirm
                                         :title="$t('text.del-confirm')"
                                         @confirm="() => deleteType(row.id)"
                                     >
                                         <span class="cursor-pointer text-rose-500">
                                             <i-icon class="size-4" icon="delete" />
                                         </span>
-                                    </a-popconfirm>
+                                    </i-popconfirm>
                                 </template>
                             </span>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </div>
     </div>

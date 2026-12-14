@@ -6,14 +6,14 @@
 -->
 
 <template>
-    <a-modal
+    <i-modal
         :cancel-text="t('nav.b.cancel')"
         :confirm-loading="busy"
         :keyboard="false"
         :mask-closable="false"
         :ok-button-props="{ disabled: !tags.length, 'data-testid': 'apply-ok' }"
         :ok-text="tt('text.user-tag.attach')"
-        :open="open"
+        :modelValue="open"
         :title="tt('text.user-tag.title_attach', { count })"
         @cancel="emit('update:open', false)"
         @ok="run"
@@ -25,12 +25,12 @@
             data-testid="apply-tags"
         />
         <p v-if="filter" class="mt-3 text-sm" data-testid="confirm-all">{{ tt('text.user-tag.confirm_all', { total: count }) }}</p>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import SelectInputUserTag from '@/components/select-input-user-tag.vue'
 import { makeTagText } from '@/components/user-tag-text'

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementAlert } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ getRecordHistory: vi.fn() }))
 vi.mock('@/libs/records', () => api)
@@ -41,7 +42,7 @@ const mountWidget = async (props = { type: 'helpdesk.organization', uuid: 'a' })
     const Widget = (await import('@/components/records/record-history.vue')).default
     const w = mount(Widget, {
         props,
-        global: { stubs: { 'a-skeleton': { template: '<div data-testid="skeleton" />' }, 'a-alert': AlertStub, 'i-button': IButton } },
+        global: { stubs: { 'a-skeleton': { template: '<div data-testid="skeleton" />' }, 'i-skeleton': { template: '<div data-testid="skeleton" />' }, 'a-alert': AlertStub, 'i-alert': asElementAlert(AlertStub), 'i-button': IButton } },
     })
     await flushPromises()
     return w

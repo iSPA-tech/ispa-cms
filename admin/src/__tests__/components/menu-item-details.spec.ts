@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import MenuItemDetails from '@/components/menu-item-details.vue'
 import IconPicker from '@/components/icon-picker.vue'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 import {
     prepareMenuItems,
     serializeMenuItems,
@@ -47,13 +48,20 @@ describe('actual menu item details compatibility', () => {
                 mocks: { $t: (key: string) => key },
                 stubs: {
                     'a-select': true,
+                    'i-select': asElementField(true, 'a-select'),
                     'a-cascader': true,
+                    'i-cascader': true,
                     'a-spin': true,
+                    'i-spin': true,
                     'a-alert': true,
+                    'i-alert': asElementAlert(true),
                     'a-switch': true,
+                    'i-switch': asElementSwitch(true),
                     'a-input-number': true,
+                    'i-input-number': asElementField(true, 'a-input-number'),
                     'a-form-item': { template: '<div><slot /></div>' },
                     'a-input': { template: '<div><slot name="prefix" /></div>' },
+                    'i-input': asElementField({ template: '<div><slot name="prefix" /></div>' }, 'a-input'),
                 },
             },
         })

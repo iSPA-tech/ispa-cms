@@ -74,8 +74,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <a-select
-        :value="modelValue"
+    <i-select
+        :modelValue="modelValue"
         :options="options"
         :disabled="disabled"
         :loading="loading"
@@ -83,15 +83,15 @@ onBeforeUnmount(() => {
         show-search
         allow-clear
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event ?? null)"
+        @update:modelValue="emit('update:modelValue', $event ?? null)"
     >
         <template #notFoundContent>
-            <div v-if="loading" class="r-relation-state r-relation-loading"><a-spin size="small" /></div>
+            <div v-if="loading" class="r-relation-state r-relation-loading"><i-spin size="small" /></div>
             <div v-else-if="failed" class="r-relation-state r-relation-error">
                 <span>{{ t('text.resource.load_failed') }}</span>
                 <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </div>
             <div v-else class="r-relation-state r-relation-empty">{{ t('text.resource.empty') }}</div>
         </template>
-    </a-select>
+    </i-select>
 </template>

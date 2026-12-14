@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="$t('validation.attributes.address')"
         :rules="[
             {
@@ -35,7 +35,7 @@
                 {{ $t('text.map.pin') }}
             </button>
         </div>
-    </a-form-item>
+    </i-form-item>
 
     <div v-if="mapState" class="relative">
         <GMapMap

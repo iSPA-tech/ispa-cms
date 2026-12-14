@@ -6,17 +6,16 @@
 -->
 
 <template>
-    <a-button class="plain" size="small" type="ghost" @click="editContent">
+    <i-button class="plain" size="xs" variant="default" @click="editContent">
         <span class="text-xs"><i-icon class="size-4" icon="edit" /></span>
         <span>{{ $t('nav.b.edit') }}</span>
-    </a-button>
+    </i-button>
 
-    <a-modal
-        v-model:open="visible"
+    <i-modal fullscreen
+        v-model="visible"
         :maskClosable="false"
         class="modal-fullscreen"
         wrap-class-name="is-fullscreen"
-        @close="visible = false"
     >
         <template #title>
             <div class="flex items-start">
@@ -26,8 +25,8 @@
             </div>
         </template>
 
-        <a-spin :spinning="isLoading">
-            <a-form
+        <i-spin :spinning="isLoading">
+            <i-form
                 id="content-edit-form"
                 :model="form"
                 layout="vertical"
@@ -36,7 +35,7 @@
             >
                 <div class="grid grid-cols-1 md:grid-cols-2 md:gap-x-4">
                     <div>
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.title')"
                             :rules="[
                                 {
@@ -49,15 +48,15 @@
                             ]"
                             name="name"
                         >
-                            <a-input
-                                v-model:value="form.name"
+                            <i-input
+                                v-model="form.name"
                                 :maxlength="255"
                                 :placeholder="$t('validation.attributes.title')"
                                 show-count
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.video_url')"
                             :rules="[
                                 {
@@ -69,32 +68,32 @@
                             ]"
                             name="video_url"
                         >
-                            <a-input
-                                v-model:value="form.video_url"
+                            <i-input
+                                v-model="form.video_url"
                                 :maxlength="500"
                                 :placeholder="$t('validation.attributes.video_url')"
                                 show-count
                                 type="url"
                             >
                                 <template #suffix>
-                                    <a-tooltip :title="$t('text.video_url')">
+                                    <i-tooltip :title="$t('text.video_url')">
                                         <span class="relative">
                                             <i-icon class="size-4" icon="help-circle-outline" />
                                         </span>
-                                    </a-tooltip>
+                                    </i-tooltip>
                                 </template>
-                            </a-input>
-                        </a-form-item>
+                            </i-input>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.description')" name="description">
-                            <a-textarea
-                                v-model:value="form.description"
+                        <i-form-item :label="$t('validation.attributes.description')" name="description">
+                            <i-textarea
+                                v-model="form.description"
                                 :maxlength="500"
                                 :placeholder="$t('validation.attributes.description')"
                                 :rows="5"
                                 show-count
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
 
                     <div>
@@ -105,34 +104,27 @@
                             type="audio"
                         />
 
-                        <a-form-item :label="$t('validation.attributes.status')" class="mt-3!" name="status">
-                            <a-select
-                                v-model:value="form.status"
+                        <i-form-item :label="$t('validation.attributes.status')" class="mt-3!" name="status">
+                            <i-select
+                                v-model="form.status"
                                 :options="statusOptions"
                                 :placeholder="$t('text.select')"
                                 class="w-full"
                             >
-                            </a-select>
-                        </a-form-item>
+                            </i-select>
+                        </i-form-item>
 
                         <div v-if="rule('content.confirm')" class="is_confirmed">
-                            <a-form-item
-                                v-if="rule('content.confirm')"
-                                :label="
-                                    $t('validation.attributes.is_confirmed', {
-                                        a: $t('nav.a.contents'),
-                                    })
-                                "
-                                class="mt-3!"
-                                name="is_confirmed"
-                            >
-                                <a-switch
-                                    v-model:checked="form.is_confirmed"
-                                    :checked-children="$t('text.confirm.yes')"
-                                    :placeholder="$t('validation.attributes.latitude')"
-                                    :un-checked-children="$t('text.confirm.no')"
+                            <i-form-item v-if="rule('content.confirm')" class="mt-3!" name="is_confirmed">
+                                <template #label>
+                                    <span class="font-semibold text-rose-800">{{ $t('validation.attributes.is_confirmed', { a: $t('nav.a.contents') }) }}</span>
+                                </template>
+                                <i-switch
+                                    v-model="form.is_confirmed"
+                                    :text-on="$t('text.confirm.yes')"
+                                    :text-off="$t('text.confirm.no')"
                                 />
-                            </a-form-item>
+                            </i-form-item>
                         </div>
                     </div>
                 </div>
@@ -147,32 +139,33 @@
                         target="Content"
                     ></i-contents>
                 </div>
-            </a-form>
-        </a-spin>
+            </i-form>
+        </i-spin>
 
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end gap-2">
-                <a-button :icon="h(StopOutlined)" @click="visible = false">
+                <i-button size="base" :icon="h(IIcon, { icon: 'ban', class: 'size-4' })" @click="visible = false">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
+                </i-button>
 
-                <a-button
-                    :icon="h(SaveOutlined)"
+                <i-button size="base"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                     :loading="btnState || isLoading"
                     :disabled="btnState || isLoading"
                     danger
                     form="content-edit-form"
-                    html-type="submit"
-                    type="primary"
+                    native-type="submit"
+                    variant="primary"
                 >
                     {{ $t('nav.b.save') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import { isEmpty } from 'lodash-es'
 import { getContent, storeContent, updateContent } from '@/libs'
@@ -180,7 +173,6 @@ import { finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule } from '@/mix
 import { useEnumerates } from '@/hooks'
 import { personContentStatuses } from '@/utils/content-status'
 import { useI18n } from 'vue-i18n'
-import { SaveOutlined, StopOutlined } from '@ant-design/icons-vue'
 
 const { t } = useI18n()
 const props = defineProps({

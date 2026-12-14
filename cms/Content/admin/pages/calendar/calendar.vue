@@ -413,25 +413,25 @@
         </div>
     </div>
 
-    <a-drawer
-        v-model:open="modalState"
+    <i-drawer
+        v-model="modalState"
         :title="`${$t(form.id > 0 ? 'nav.b.update' : 'nav.b.create')} ${$t('nav.a.calendars')}`"
         :width="$isMobile() ? '100%' : '400px'"
     >
-        <a-form ref="formRef" :model="form" :rules="formRule" layout="vertical">
-            <a-form-item :label="$t('validation.attributes.event_name')" name="name">
-                <a-input
-                    v-model:value="form.name"
+        <i-form ref="formRef" :model="form" :rules="formRule" layout="vertical">
+            <i-form-item :label="$t('validation.attributes.event_name')" name="name">
+                <i-input
+                    v-model="form.name"
                     :placeholder="$t('validation.attributes.event_name')"
-                ></a-input>
-            </a-form-item>
+                ></i-input>
+            </i-form-item>
 
-            <a-form-item :label="$t('validation.attributes.event_url')" name="url">
-                <a-input
-                    v-model:value="form.url"
+            <i-form-item :label="$t('validation.attributes.event_url')" name="url">
+                <i-input
+                    v-model="form.url"
                     :placeholder="$t('validation.attributes.event_url')"
-                ></a-input>
-            </a-form-item>
+                ></i-input>
+            </i-form-item>
 
             <div class="pb-3">
                 <i-switch
@@ -443,13 +443,13 @@
                 />
             </div>
 
-            <a-form-item
+            <i-form-item
                 v-if="form.is_repeat"
                 :label="$t('validation.attributes.event_repeat_type')"
                 name="repeat_type"
             >
-                <a-select
-                    v-model:value="form.repeat_type"
+                <i-select
+                    v-model="form.repeat_type"
                     :placeholder="$t('text.select')"
                     class="w-full"
                     :options="[
@@ -457,7 +457,7 @@
                         { label: $t('text.event.repeat_monthly'), value: '1' },
                     ]"
                 />
-            </a-form-item>
+            </i-form-item>
 
             <div class="pb-3">
                 <i-switch
@@ -469,29 +469,29 @@
                 />
             </div>
 
-            <a-form-item :label="$t('validation.attributes.date_from')" name="date_from">
-                <a-date-picker
-                    v-model:value="form.date_from"
+            <i-form-item :label="$t('validation.attributes.date_from')" name="date_from">
+                <i-date-picker
+                    v-model="form.date_from"
                     :placeholder="$t('validation.attributes.date_from')"
                     class="w-full"
                     :format="form.is_all_day ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
                     :show-time="{ defaultValue: dayjs('00:00:00', 'HH:mm:ss') }"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item
+            <i-form-item
                 v-if="!form.is_all_day"
                 :label="$t('validation.attributes.date_to')"
                 name="date_to"
             >
-                <a-date-picker
-                    v-model:value="form.date_to"
+                <i-date-picker
+                    v-model="form.date_to"
                     :placeholder="$t('validation.attributes.date_to')"
                     :format="form.is_all_day ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss'"
                     :show-time="{ defaultValue: dayjs('00:00:00', 'HH:mm:ss') }"
                     class="w-full"
                 />
-            </a-form-item>
+            </i-form-item>
 
             <select-input-language
                 v-if="modalState"
@@ -501,41 +501,41 @@
                 required
             />
 
-            <a-form-item :label="$t('validation.attributes.status')" name="status">
-                <a-select
-                    v-model:value="form.status"
+            <i-form-item :label="$t('validation.attributes.status')" name="status">
+                <i-select
+                    v-model="form.status"
                     :placeholder="$t('text.select')"
                     :options="statusSelectOptions"
                     class="w-full"
                 />
-            </a-form-item>
-        </a-form>
+            </i-form-item>
+        </i-form>
 
         <template #footer>
             <div class="flex flex-nowrap items-center justify-between space-x-3">
                 <div class="flex-1 text-left">
-                    <a-button
+                    <i-button size="base"
                         v-if="form.id > 0"
                         :loading="isSubmitting"
                         danger
-                        type="primary"
+                        variant="primary"
                         @click="deleteCalendar(form.id)"
                     >
                         <span><i-icon class="size-4" icon="delete" /></span>
                         <span>{{ $t('nav.b.delete') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
-                <a-button @click="modalState = false">
+                <i-button size="base" @click="modalState = false">
                     <span><i-icon icon="close" /></span>
                     <span>{{ $t('nav.b.cancel') }}</span>
-                </a-button>
-                <a-button :loading="isSubmitting" danger type="primary" @click="formSubmit">
+                </i-button>
+                <i-button size="base" :loading="isSubmitting" danger variant="primary" @click="formSubmit">
                     <span><i-icon icon="content-save" class="size-4" /></span>
                     <span>{{ $t('nav.b.save') }}</span>
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 <script setup>
 import { computed, defineComponent, ref, onMounted } from 'vue'

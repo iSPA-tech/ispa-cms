@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import {
     useAgenticSyncTools,
     useAgenticSeedProfileTemplates,
@@ -88,7 +88,8 @@ export function useAgenticMutations() {
         activeIdRef.value = id
         actionModeRef.value = mode
         try {
-            await callback()
+            // The callback's result is passed on, so a caller can tell a request that went through from one that failed.
+            return await callback()
         } finally {
             activeIdRef.value = null
             actionModeRef.value = null

@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import Antd from 'ant-design-vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { AdminElement } from '@/__tests__/helpers/element-plugin'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // One-tap "Kết nối iSPA Hub": the drawer starts an attempt and sends the
 // browser to ispa.tech; the callback screen finishes it with what ispa.tech sent back. The manual site address + secret
@@ -81,7 +82,7 @@ const mountDrawer = async (props: Record<string, unknown> = {}) => {
     const oneTap = await import('../../../../cms/Core/admin/pages/setting/modules/hub-one-tap.js')
     vi.spyOn(oneTap.browser, 'go').mockImplementation((url: string) => void went.push(url))
     const HubConnectDrawer = (await import('../../../../cms/Core/admin/pages/setting/modules/hub-connect-drawer.vue')).default
-    const wrapper = mount(HubConnectDrawer, { props: { open: true, ...props }, global: { plugins: [Antd, i18n()], stubs: { 'a-drawer': Drawer } } })
+    const wrapper = mount(HubConnectDrawer, { props: { open: true, ...props }, global: { plugins: [AdminElement, i18n()], stubs: { 'a-drawer': Drawer, 'i-drawer': asElementField(Drawer, 'a-drawer', 'open') } } })
     await flushPromises()
 
     return wrapper
@@ -92,7 +93,7 @@ const mountCallback = async (query: Record<string, string>) => {
     const oneTap = await import('../../../../cms/Core/admin/pages/setting/modules/hub-one-tap.js')
     vi.spyOn(oneTap.browser, 'go').mockImplementation((url: string) => void went.push(url))
     const Callback = (await import('../../../../cms/Core/admin/pages/setting/hub-connect-callback.vue')).default
-    const wrapper = mount(Callback, { global: { plugins: [Antd, i18n()] } })
+    const wrapper = mount(Callback, { global: { plugins: [AdminElement, i18n()] } })
     await flushPromises()
 
     return wrapper

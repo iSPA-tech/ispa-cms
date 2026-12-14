@@ -14,27 +14,27 @@
                     <p class="m-0 mt-1 text-sm text-ink-muted">{{ t('text.workflow.library.subtitle') }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <a-button :loading="stage === 'loading' && refreshing" :disabled="stage === 'loading'" data-testid="library-refresh" @click="load(true)">
+                    <i-button size="base" :loading="stage === 'loading' && refreshing" :disabled="stage === 'loading'" data-testid="library-refresh" @click="load(true)">
                         {{ t('text.workflow.library.refresh') }}
-                    </a-button>
-                    <a-button v-if="canInstall" data-testid="library-import-file" @click="router.push({ name: 'workflows-import' })">
+                    </i-button>
+                    <i-button size="base" v-if="canInstall" data-testid="library-import-file" @click="router.push({ name: 'workflows-import' })">
                         {{ t('text.workflow.library.import_file') }}
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         v-if="batchAllowed && workflowUpdates > 0"
-                        type="primary"
+                        variant="primary"
                         :disabled="batchOpen"
                         data-testid="library-update-all"
                         @click="batchDialogOpen = true"
                     >
                         {{ t('text.update_batch.start_kind', { count: workflowUpdates }) }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
             <div v-if="stage === 'ready' && items.length" class="flex flex-wrap items-center gap-2">
-                <a-input
-                    v-model:value="filters.search"
+                <i-input
+                    v-model="filters.search"
                     allow-clear
                     class="min-w-0 flex-1 basis-56"
                     :placeholder="t('text.workflow.library.search')"
@@ -56,9 +56,9 @@
                         {{ chip.label }}
                     </button>
                 </div>
-                <a-checkbox v-model:checked="filters.onlyAvailable" data-testid="library-only-available">
+                <i-checkbox v-model="filters.onlyAvailable" data-testid="library-only-available">
                     {{ t('text.workflow.library.only_available') }}
-                </a-checkbox>
+                </i-checkbox>
             </div>
         </section>
 
@@ -72,13 +72,13 @@
             @started="onBatchStarted"
         />
         <div v-if="stage === 'loading'" class="i-box flex items-center gap-3" role="status" data-testid="library-loading">
-            <a-spin />
+            <i-spin />
             <p class="m-0 text-sm">{{ t('text.workflow.library.loading') }}</p>
         </div>
 
-        <a-alert
+        <i-alert
             v-else-if="stage === 'error'"
-            type="error"
+            variant="error"
             show-icon
             :message="t(`text.workflow.library.error.${listError.kind}`)"
             :description="t(`text.workflow.library.error_hint.${listError.kind}`)"
@@ -86,9 +86,9 @@
             :data-kind="listError.kind"
         >
             <template v-if="listError.retry" #action>
-                <a-button size="small" data-testid="library-retry" @click="load(true)">{{ t('text.workflow.package.retry') }}</a-button>
+                <i-button size="xs" data-testid="library-retry" @click="load(true)">{{ t('text.workflow.package.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
 
         <section v-else-if="!items.length" class="i-box flex flex-col gap-1" data-testid="library-empty">
             <h2 class="m-0 text-base font-semibold">{{ t('text.workflow.library.empty_title') }}</h2>
@@ -99,7 +99,7 @@
             <section v-if="!visible.length" class="i-box flex flex-col items-start gap-2" data-testid="library-no-match">
                 <p class="m-0 text-sm">{{ t('text.workflow.library.no_match') }}</p>
                 <p v-if="hiddenCount" class="m-0 text-sm text-ink-muted">{{ t('text.workflow.library.hidden_unavailable', { count: hiddenCount }) }}</p>
-                <a-button data-testid="library-show-all" @click="showAll">{{ t('text.workflow.library.show_all') }}</a-button>
+                <i-button size="base" data-testid="library-show-all" @click="showAll">{{ t('text.workflow.library.show_all') }}</i-button>
             </section>
 
             <ul class="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" data-testid="library-cards">
@@ -119,12 +119,12 @@
                     >
                         <span class="flex w-full items-start justify-between gap-2">
                             <span class="min-w-0 break-words text-[15px] font-semibold" :class="item.available ? 'text-gray-900' : 'text-gray-600'">{{ item.name }}</span>
-                            <a-tag v-if="item.installed" color="green" class="!m-0 shrink-0" data-testid="library-card-installed">{{ t('text.workflow.library.installed') }}</a-tag>
+                            <i-tag v-if="item.installed" color="green" class="!m-0 shrink-0" data-testid="library-card-installed">{{ t('text.workflow.library.installed') }}</i-tag>
                         </span>
                         <span v-if="item.description" class="break-words text-sm text-gray-600">{{ item.description }}</span>
                         <template v-if="item.available">
                             <span v-if="item.tags.length" class="flex flex-wrap gap-1.5">
-                                <a-tag v-for="tag in item.tags" :key="tag.key" :color="tagColor(tag.key)" class="!m-0" data-testid="library-card-tag" :data-tag="tag.key">{{ tag.label }}</a-tag>
+                                <i-tag v-for="tag in item.tags" :key="tag.key" :color="tagColor(tag.key)" class="!m-0" data-testid="library-card-tag" :data-tag="tag.key">{{ tag.label }}</i-tag>
                             </span>
                             <span class="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-600">
                                 <span v-if="item.modules.length" class="break-words" data-testid="library-card-needs">
@@ -142,8 +142,8 @@
             </ul>
         </template>
 
-        <a-drawer
-            :open="drawer.open"
+        <i-drawer
+            :modelValue="drawer.open"
             :width="drawerWidth"
             :title="selected?.name || ''"
             destroy-on-close
@@ -155,13 +155,13 @@
                 <p class="m-0 text-xs text-gray-600" data-testid="library-detail-versions">{{ versionLine }}</p>
 
                 <div v-if="drawer.stage === 'loading'" class="flex items-center gap-3" role="status" data-testid="library-detail-loading">
-                    <a-spin />
+                    <i-spin />
                     <p class="m-0 text-sm">{{ t('text.workflow.library.detail_loading') }}</p>
                 </div>
 
-                <a-alert
+                <i-alert
                     v-else-if="drawer.stage === 'error'"
-                    type="error"
+                    variant="error"
                     show-icon
                     :message="t(`text.workflow.library.error.${drawer.error.kind}`)"
                     :description="t(`text.workflow.library.error_hint.${drawer.error.kind}`)"
@@ -169,9 +169,9 @@
                     :data-kind="drawer.error.kind"
                 >
                     <template v-if="drawer.error.retry" #action>
-                        <a-button size="small" data-testid="library-detail-retry" @click="loadDetail">{{ t('text.workflow.package.retry') }}</a-button>
+                        <i-button size="xs" data-testid="library-detail-retry" @click="loadDetail">{{ t('text.workflow.package.retry') }}</i-button>
                     </template>
-                </a-alert>
+                </i-alert>
 
                 <template v-else-if="detail">
                     <section v-if="detail.does.length" class="flex flex-col gap-1.5">
@@ -211,24 +211,24 @@
                         {{ t(detail.installed.is_active ? 'text.workflow.library.installed_on' : 'text.workflow.library.installed_off', { name: detail.installed.name }) }}
                     </p>
 
-                    <a-alert
+                    <i-alert
                         v-if="action === 'unavailable'"
-                        type="warning"
+                        variant="warning"
                         show-icon
                         :message="t('text.workflow.library.needs_modules_first', { modules: moduleNames(detail.missing_modules) })"
                         :description="t('text.workflow.library.needs_modules_hint')"
                         data-testid="library-detail-unavailable"
                     />
 
-                    <a-alert
+                    <i-alert
                         v-if="installError"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="t(`text.workflow.library.error.${installError.kind}`)"
                         data-testid="library-install-error"
                         :data-kind="installError.kind"
                     >
-                        <template #description>
+                        <template #default>
                             <p class="m-0 break-words text-sm">
                                 {{
                                     installError.kind === 'not_available' && installError.missingModules.length
@@ -242,14 +242,14 @@
                                 </li>
                             </ul>
                         </template>
-                    </a-alert>
+                    </i-alert>
 
                     <div v-if="action === 'install' || action === 'install_copy' || action === 'update'" class="flex flex-col gap-2">
                         <template v-if="canInstall">
                             <div class="flex flex-wrap gap-2">
-                                <a-button
-                                    type="primary"
-                                    size="large"
+                                <i-button
+                                    variant="primary"
+                                    size="lg"
                                     :loading="installing"
                                     :disabled="installing || installBlocked"
                                     data-testid="library-install"
@@ -257,10 +257,10 @@
                                     @click="install"
                                 >
                                     {{ t(INSTALL_LABELS[action]) }}
-                                </a-button>
-                                <a-button v-if="action !== 'install'" size="large" :disabled="installing" data-testid="library-open-current" @click="openDesigner">
+                                </i-button>
+                                <i-button v-if="action !== 'install'" size="lg" :disabled="installing" data-testid="library-open-current" @click="openDesigner">
                                     {{ t('text.workflow.library.open_current') }}
-                                </a-button>
+                                </i-button>
                             </div>
                             <p class="m-0 text-xs text-gray-600" data-testid="library-install-footnote">
                                 {{ t(action === 'update' ? 'text.workflow.library.update_footnote' : 'text.workflow.library.install_footnote') }}
@@ -270,12 +270,12 @@
                     </div>
 
                     <div v-if="action === 'open'" class="flex flex-wrap gap-2">
-                        <a-button type="primary" size="large" data-testid="library-open-setup" @click="openSetup">{{ t('text.workflow.library.open_setup') }}</a-button>
-                        <a-button size="large" data-testid="library-open-designer" @click="openDesigner">{{ t('text.workflow.library.open_designer') }}</a-button>
+                        <i-button variant="primary" size="lg" data-testid="library-open-setup" @click="openSetup">{{ t('text.workflow.library.open_setup') }}</i-button>
+                        <i-button size="lg" data-testid="library-open-designer" @click="openDesigner">{{ t('text.workflow.library.open_designer') }}</i-button>
                     </div>
                 </template>
             </div>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 

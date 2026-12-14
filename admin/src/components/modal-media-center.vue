@@ -8,15 +8,14 @@
 <template>
     <slot v-if="$slots.children" name="children">{{ $slots.children }}</slot>
 
-    <a-modal
+    <i-modal fullscreen
         :id="`modal-${id}`"
-        v-model:open="isShowState"
+        v-model="isShowState"
         :closable="false"
         :keyboard="false"
         :maskClosable="false"
         class="modal-fullscreen"
         wrap-class-name="is-fullscreen"
-        @close="closeModal"
     >
         <template #title>
             <span class="text-rose-500 pr-2">
@@ -58,21 +57,20 @@
 
         <template #footer>
             <div class="flex flex-nowrap items-center space-x-4">
-                <a-button class="ml-auto" @click="closeModal">
+                <i-button size="base" class="ml-auto" @click="closeModal">
                     <span><i-icon icon="close" /></span>
                     <span>{{ $t('nav.b.close') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     :disabled="innerModelValue.length < 1"
                     danger
-                    type="primary"
+                    variant="primary"
                     @click="diselect"
                 >
                     {{ $t('nav.b.diselect') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button variant="solid-cyan" size="base"
                     :disabled="innerModelValue.length < 1"
-                    class="btn-info"
                     @click="selectFile"
                 >
                     <span><i-icon class="size-3" icon="check-circle" /></span>
@@ -80,10 +78,10 @@
                         {{ $t('text.select') }}
                         ({{ innerModelValue.length }}{{ limit > 0 ? '/' + limit : '' }})
                     </span>
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

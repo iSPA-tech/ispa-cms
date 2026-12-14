@@ -5,11 +5,11 @@
                 <p class="vb-title">{{ $t('text.workflow.builder.variables') }}</p>
                 <p class="vb-sub">{{ $t('text.workflow.var_browser.hint') }}</p>
             </div>
-            <a-button size="small" type="link" @click="$emit('insert', 'root')">{{ $t('text.workflow.var_browser.copy_root') }}</a-button>
+            <i-button size="xs" variant="link" @click="$emit('insert', 'root')">{{ $t('text.workflow.var_browser.copy_root') }}</i-button>
         </div>
 
-        <a-collapse v-model:activeKey="activeKeys" :bordered="false">
-            <a-collapse-panel key="root" :header="rootHeader">
+        <i-collapse v-model="activeKeys" :bordered="false">
+            <i-collapse-panel key="root" :header="rootHeader">
                 <div class="vb-section">
                     <div class="vb-loader" v-if="rootLoading">{{ $t('text.loading') }}</div>
                     <template v-else-if="rootSchema">
@@ -54,40 +54,40 @@
                     </template>
                     <div class="vb-empty" v-else>{{ $t('text.workflow.var_browser.no_model') }}</div>
                 </div>
-            </a-collapse-panel>
+            </i-collapse-panel>
 
-            <a-collapse-panel key="vars" header="vars">
+            <i-collapse-panel key="vars" header="vars">
                 <div class="vb-section">
                     <div class="flex items-center gap-2">
-                        <a-input v-model:value="varKey" size="small" placeholder="variable_name" />
-                        <a-button size="small" @click="onInsertVar">{{ $t('text.workflow.var_browser.insert') }}</a-button>
+                        <i-input v-model="varKey" size="xs" placeholder="variable_name" />
+                        <i-button size="xs" @click="onInsertVar">{{ $t('text.workflow.var_browser.insert') }}</i-button>
                     </div>
                     <p class="vb-hint">{{ $t('text.workflow.var_browser.vars_hint') }}</p>
                 </div>
-            </a-collapse-panel>
+            </i-collapse-panel>
 
-            <a-collapse-panel key="steps" header="steps">
+            <i-collapse-panel key="steps" header="steps">
                 <div class="vb-section">
                     <ul class="vb-list">
                         <li v-for="code in stepCodes" :key="code">
                             <div class="vb-step">
                                 <span class="font-semibold">{{ code }}</span>
                                 <div class="vb-step-actions">
-                                    <a-button size="small" type="link" @click="onInsert(`steps.${code}.result`)">
+                                    <i-button size="xs" variant="link" @click="onInsert(`steps.${code}.result`)">
                                         result
-                                    </a-button>
-                                    <a-button size="small" type="link" @click="onInsert(`steps.${code}.status`)">
+                                    </i-button>
+                                    <i-button size="xs" variant="link" @click="onInsert(`steps.${code}.status`)">
                                         status
-                                    </a-button>
+                                    </i-button>
                                 </div>
                             </div>
                         </li>
                     </ul>
                     <div class="vb-hint" v-if="!stepCodes.length">{{ $t('text.workflow.var_browser.no_steps') }}</div>
                 </div>
-            </a-collapse-panel>
+            </i-collapse-panel>
 
-            <a-collapse-panel key="trigger" header="trigger">
+            <i-collapse-panel key="trigger" header="trigger">
                 <div class="vb-section">
                     <ul class="vb-list">
                         <li>
@@ -107,8 +107,8 @@
                         </li>
                     </ul>
                 </div>
-            </a-collapse-panel>
-        </a-collapse>
+            </i-collapse-panel>
+        </i-collapse>
     </div>
 </template>
 

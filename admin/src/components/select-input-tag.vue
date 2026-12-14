@@ -7,7 +7,7 @@
 
 <template>
     <div>
-        <a-form-item
+        <i-form-item
             :name="name"
             :rules="[
                 {
@@ -26,8 +26,8 @@
                 </div>
             </template>
 
-            <a-cascader
-                v-model:value="innerForm"
+            <i-cascader
+                v-model="innerForm"
                 :field-names="{ label: 'name', value: 'id' }"
                 :options="tag?.data || []"
                 :placeholder="$t('text.select')"
@@ -35,7 +35,7 @@
                 class="w-full"
                 multiple
             />
-        </a-form-item>
+        </i-form-item>
     </div>
 </template>
 

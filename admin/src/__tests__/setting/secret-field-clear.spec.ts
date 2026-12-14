@@ -3,7 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SettingItem from '@/pages/setting/setting-item.vue'
 import ajax from '@/ajax'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ canUpdate: true }))
 
@@ -23,9 +24,7 @@ vi.mock('@/ajax', () => ({
     default: { put: vi.fn(() => Promise.resolve({ data: {} })) },
 }))
 
-vi.mock('ant-design-vue', () => ({
-    message: { success: vi.fn(), error: vi.fn() },
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 
 const PLACEHOLDER_KEY = 'text.setting.secret_value_set_placeholder'
 const CLEAR = '[data-testid="setting-secret-clear"]'
@@ -73,8 +72,11 @@ const mountItem = (item: Record<string, unknown>, props: Record<string, unknown>
         global: {
             stubs: {
                 AInputPassword: inputStub,
+                IInput: asElementField(inputStub, 'a-input-password'),
                 APopconfirm: popconfirmStub,
+                IPopconfirm: popconfirmStub,
                 AButton: buttonStub,
+                IButton: asElementButton(buttonStub),
                 FieldInput: { template: '<input data-testid="field-input" />' },
                 FieldSelect: { template: '<div data-testid="field-select" />' },
                 FieldText: true,

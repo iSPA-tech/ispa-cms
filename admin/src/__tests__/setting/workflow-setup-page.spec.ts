@@ -38,20 +38,31 @@ vi.mock('@core-admin/pages/setting/workflows-manage/components/workflow-publish-
 import SetupPage from '@core-admin/pages/setting/workflow-setup.vue'
 import { fetchPermissionOptions } from '@/services/workflowApi'
 import { changedAnswers, initialAnswer, isAnswered, openQuestionCount, setupProgress, wireAnswers } from '@core-admin/workflow-setup-api'
+import { asElementAlert, asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'no-permission-error': { template: '<div data-testid="no-permission" />' },
     'router-link': { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value'],
         template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value'],
+        template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-radio-group': {
         props: ['value', 'disabled'],
         emits: ['update:value'],
@@ -60,7 +71,16 @@ const stubs = {
         },
         template: '<div role="radiogroup" :data-value="value"><slot /></div>',
     },
+    'i-radio-group': asElementField({
+        props: ['value', 'disabled'],
+        emits: ['update:value'],
+        provide() {
+            return { pick: (value: string) => (this as any).$emit('update:value', value) }
+        },
+        template: '<div role="radiogroup" :data-value="value"><slot /></div>',
+    }, 'a-radio-group'),
     'a-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
+    'i-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
 }
 
 const workflow = { id: 7, uuid: 'wf-7', slug: 'church-story', name: 'Bài về nhà thờ', is_active: false }

@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form :model="innerObject" layout="vertical">
+    <i-form :model="innerObject" layout="vertical">
         {{ innerObject }}
         <div v-show="!isFrameExpand" class="grid grid-cols-3 gap-y-4 md:gap-y-0 md:gap-x-4">
             <div class="col-span-3 md:col-span-1">
@@ -18,9 +18,9 @@
                 />
             </div>
             <div class="col-span-3 md:col-span-1">
-                <a-form-item name="template_id" :label="$t('validation.attributes.widget_template')">
-                    <a-select
-                        v-model:value="innerObject.template_id"
+                <i-form-item name="template_id" :label="$t('validation.attributes.widget_template')">
+                    <i-select
+                        v-model="innerObject.template_id"
                         :options="
                             (innerWidgetData.template || []).map((item) => ({
                                 label: designLabel(item),
@@ -29,7 +29,7 @@
                         "
                         @change="(value) => resetInputsByTemplate(value, true)"
                     />
-                </a-form-item>
+                </i-form-item>
             </div>
         </div>
         <div
@@ -79,76 +79,71 @@
                                 type="all"
                             />
                         </div>
-                        <a-form-item v-else :name="['inputs', ind, 'value']" no-style size="small">
-                            <a-input
-                                v-model:value="item.value"
+                        <i-form-item v-else :name="['inputs', ind, 'value']" no-style>
+                            <i-input
+                                v-model="item.value"
                                 :addon-before="item.name"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                     <template v-else-if="item.type === 'select'">
-                        <a-form-item
+                        <i-form-item
                             :name="['inputs', ind, 'value']"
                             :label="`{${item.name.toUpperCase()}}`"
-                            size="small"
                         >
-                            <a-select
-                                v-model:value="item.value"
+                            <i-select
+                                v-model="item.value"
                                 :options="item.options || []"
-                                size="small"
+                                size="xs"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                     <template v-else-if="item.type === 'checkbox'">
-                        <a-form-item
+                        <i-form-item
                             :name="['inputs', ind, 'value']"
                             :label="`{${item.name.toUpperCase()}}`"
-                            size="small"
                         >
-                            <a-checkbox-group
-                                v-model:value="item.value"
+                            <i-checkbox-group
+                                v-model="item.value"
                                 :options="item.options || []"
-                                multiple
-                                size="small"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                     <template v-else-if="item.type === 'radio'">
-                        <a-form-item
+                        <i-form-item
                             :name="['inputs', ind, 'value']"
                             :label="`{${item.name.toUpperCase()}}`"
-                            size="small"
                         >
-                            <a-radio-group
-                                v-model:value="item.value"
+                            <i-radio-group
+                                v-model="item.value"
                                 :options="item.options || []"
-                                size="small"
+                                size="xs"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                     <template v-else-if="item.type === 'query'">
-                        <a-form-item :name="['inputs', ind, 'value']" no-style size="small">
-                            <a-input
-                                v-model:value="item.value"
+                        <i-form-item :name="['inputs', ind, 'value']" no-style>
+                            <i-input
+                                v-model="item.value"
                                 :addon-before="`{${item.name.toUpperCase()}}`"
                                 type="number"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                     <template v-else-if="item.type === 'textarea'">
                         <i-content-textarea-editor
@@ -158,15 +153,15 @@
                         />
                     </template>
                     <template v-else>
-                        <a-form-item :name="['inputs', ind, 'value']" no-style size="small">
-                            <a-input
-                                v-model:value="item.value"
+                        <i-form-item :name="['inputs', ind, 'value']" no-style>
+                            <i-input
+                                v-model="item.value"
                                 :addon-before="`{${item.name.toUpperCase()}}`"
                                 @change="
                                     (value) => updateFieldDebounce(value.target.value, item.name)
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </template>
                 </div>
             </div>
@@ -182,13 +177,13 @@
             >
                 {{ isFrameExpand ? $t('nav.b.update') : $t('nav.b.preview') }}
             </span>
-            <a-spin :spinning="innerLoading">
+            <i-spin :spinning="innerLoading">
                 <div class="bg-gray-100 p-4 rounded shadow-sm border border-gray-300">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-sm text-gray-700">
                             {{ t('text.widget.responsive_test_size') }}
                         </span>
-                        <a-select v-model:value="frameSize" :options="previewSizeOptions" />
+                        <i-select v-model="frameSize" :options="previewSizeOptions" />
                     </div>
 
                     <div class="w-full overflow-scroll">
@@ -219,9 +214,9 @@
                         {{ isExpand ? $t('web.a.collapse') : $t('text.product.more') }}
                     </span>
                 </div>
-            </a-spin>
+            </i-spin>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>

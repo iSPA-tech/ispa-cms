@@ -11,20 +11,20 @@
                 </i-button>
             </div>
 
-            <a-alert v-if="notice" type="success" show-icon closable :message="notice" @close="notice = ''" />
-            <a-alert v-if="actionError" type="error" show-icon closable :message="actionError" @close="actionError = ''" />
+            <i-alert v-if="notice" variant="success" show-icon dismissible :message="notice" @close="notice = ''" />
+            <i-alert v-if="actionError" variant="error" show-icon dismissible :message="actionError" @close="actionError = ''" />
 
-            <a-skeleton v-if="loading && !items.length" active :paragraph="{ rows: 2 }" />
-            <a-alert v-else-if="loadError" type="error" show-icon :message="t('text.workflow_credential.load_failed')">
+            <i-skeleton v-if="loading && !items.length" active :paragraph="{ rows: 2 }" />
+            <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow_credential.load_failed')">
                 <template #action>
                     <i-button size="sm" variant="default" @click="load">{{ t('text.workflow_credential.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <p v-else-if="!items.length" class="m-0 rounded-md bg-surface-sunken px-4 py-6 text-center text-sm text-ink-muted" data-testid="wc-empty">
                 {{ t('text.workflow_credential.empty') }}
             </p>
             <div v-else class="overflow-x-auto">
-                <a-table :columns="columns" :data-source="items" :pagination="false" row-key="uuid" size="small" data-testid="wc-table">
+                <i-table :columns="columns" :data-source="items" :pagination="false" row-key="uuid" size="small" data-testid="wc-table">
                     <template #bodyCell="{ column, record }">
                         <template v-if="column.key === 'name'">
                             <div class="font-medium">{{ record.name }}</div>
@@ -36,26 +36,26 @@
                             {{ record.last_used_at ? formatDate(record.last_used_at) : t('text.workflow_credential.never_used') }}
                         </template>
                         <template v-else-if="column.key === 'test'">
-                            <a-tag v-if="record.last_test_ok === true" color="green">{{ t('text.workflow_credential.test_ok') }}</a-tag>
-                            <a-tag v-else-if="record.last_test_ok === false" color="red">{{ t('text.workflow_credential.test_failed') }}</a-tag>
+                            <i-tag v-if="record.last_test_ok === true" color="green">{{ t('text.workflow_credential.test_ok') }}</i-tag>
+                            <i-tag v-else-if="record.last_test_ok === false" color="red">{{ t('text.workflow_credential.test_failed') }}</i-tag>
                             <span v-else class="text-xs text-ink-muted">{{ t('text.workflow_credential.not_tested') }}</span>
                         </template>
                         <template v-else-if="column.key === 'actions'">
                             <div class="flex flex-wrap gap-2">
                                 <i-button size="sm" variant="default" :disabled="busy" @click="runTest(record)">{{ t('text.workflow_credential.test') }}</i-button>
                                 <i-button size="sm" variant="default" :disabled="busy" @click="openEdit(record)">{{ t('text.workflow_credential.edit') }}</i-button>
-                                <a-popconfirm :title="t('text.workflow_credential.delete_confirm')" @confirm="remove(record)">
+                                <i-popconfirm :title="t('text.workflow_credential.delete_confirm')" @confirm="remove(record)">
                                     <i-button size="sm" variant="tone-danger" :disabled="busy">{{ t('text.workflow_credential.delete') }}</i-button>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </div>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </section>
 
-        <a-drawer
-            :open="formOpen"
+        <i-drawer
+            :modelValue="formOpen"
             :title="editing ? t('text.workflow_credential.edit_title') : t('text.workflow_credential.add_title')"
             :width="drawerWidth"
             destroy-on-close
@@ -64,35 +64,35 @@
             <form class="space-y-3" data-testid="wc-form" @submit.prevent="save">
                 <div class="space-y-1">
                     <label for="wc-name" class="block text-sm font-medium">{{ t('text.workflow_credential.name') }}</label>
-                    <a-input id="wc-name" v-model:value="form.name" maxlength="64" />
+                    <i-input id="wc-name" v-model="form.name" maxlength="64" />
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.workflow_credential.name_help') }}</p>
                     <p v-if="errors.name" class="m-0 text-xs text-danger-ink">{{ errors.name }}</p>
                 </div>
                 <div class="space-y-1">
                     <label for="wc-type" class="block text-sm font-medium">{{ t('text.workflow_credential.type') }}</label>
-                    <a-select id="wc-type" v-model:value="form.type" class="w-full" :options="typeOptions" :disabled="!!editing" />
+                    <i-select id="wc-type" v-model="form.type" class="w-full" :options="typeOptions" :disabled="!!editing" />
                     <p v-if="errors.type" class="m-0 text-xs text-danger-ink">{{ errors.type }}</p>
                 </div>
                 <div class="space-y-1">
                     <label for="wc-description" class="block text-sm font-medium">{{ t('text.workflow_credential.description') }}</label>
-                    <a-input id="wc-description" v-model:value="form.description" maxlength="255" />
+                    <i-input id="wc-description" v-model="form.description" maxlength="255" />
                 </div>
                 <p v-if="editing" class="m-0 rounded-md bg-surface-sunken px-3 py-2 text-xs text-ink-muted">
                     {{ t('text.workflow_credential.keep_hint') }}
                 </p>
                 <div v-for="field in currentFields" :key="field" class="space-y-1">
                     <label :for="`wc-f-${field}`" class="block text-sm font-medium">{{ t(`text.workflow_credential.field.${field}`) }}</label>
-                    <a-input-password
+                    <i-input type="password"
                         v-if="SECRET_FIELDS.includes(field)"
                         :id="`wc-f-${field}`"
-                        v-model:value="form.payload[field]"
+                        v-model="form.payload[field]"
                         autocomplete="new-password"
                         :placeholder="editing && editing.fields_set?.[field] ? t('text.workflow_credential.saved_placeholder') : ''"
                     />
-                    <a-input
+                    <i-input
                         v-else
                         :id="`wc-f-${field}`"
-                        v-model:value="form.payload[field]"
+                        v-model="form.payload[field]"
                         autocomplete="off"
                         :placeholder="fieldPlaceholder(field)"
                     />
@@ -106,7 +106,7 @@
                     <i-button variant="primary" native-type="submit" :disabled="saving" :loading="saving">{{ t('text.workflow_credential.save') }}</i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
 
         <http-hosts-card v-if="webmaster" />
 

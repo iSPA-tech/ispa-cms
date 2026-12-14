@@ -10,19 +10,18 @@
         <div class="flex items-center">
             <h2 class="text-xl font-bold mb-4 md:mb-6 flex-1">{{ $t('nav.a.meta_values') }}</h2>
             <div>
-                <a-button class="btn-success plain" @click="openDialog">
+                <i-button variant="outline-green" size="base"  @click="openDialog">
                     <span><i-icon class="size-4" icon="plus-thick" /></span>
                     <span>{{ $t('nav.b.create') }} {{ $t('nav.a.meta_values') }}</span>
-                </a-button>
+                </i-button>
             </div>
         </div>
 
-        <a-tabs v-model:activeKey="activeTab" @tab-change="tabChange">
-            <a-tab-pane
+        <i-tabs v-model="activeTab">
+            <i-tab-panel
                 v-for="(tab, ind) in valueType"
                 :key="ind"
                 :tab="$t(tab.label)"
-                :name="tab.value"
             >
                 <div class="inline-block min-w-full py-2 align-middle">
                     <div class="shadow-xs ring-1 ring-black/5">
@@ -62,27 +61,25 @@
                         </table>
                     </div>
                 </div>
-            </a-tab-pane>
-        </a-tabs>
+            </i-tab-panel>
+        </i-tabs>
 
-        <a-drawer
-            v-model:open="dialogState"
+        <i-drawer
+            v-model="dialogState"
             :title="`${$t(form.id > 0 ? 'nav.b.update' : 'nav.b.create')} ${$t('nav.a.meta_values')}`"
             :width="$isMobile() ? '100%' : '50%'"
             @close="closeDialog"
         >
-            <a-form
+            <i-form
                 ref="formRef"
                 :model="form"
                 :rules="formRule"
                 @finish="submitForm"
-                label-position="top"
             >
-                <a-form-item :label="$t('validation.attributes.type')" class="w-full" name="type">
-                    <a-select
-                        v-model:value="form.type"
+                <i-form-item :label="$t('validation.attributes.type')" class="w-full" name="type">
+                    <i-select
+                        v-model="form.type"
                         :placeholder="$t('text.select')"
-                        default-first-option
                         :options="
                             valueType.map((tab) => ({
                                 label: $t(tab.label),
@@ -90,11 +87,11 @@
                             }))
                         "
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('nav.a.meta_values')" name="value">
-                    <a-input v-model:value="form.value" :placeholder="$t('nav.a.meta_values')" />
-                </a-form-item>
+                <i-form-item :label="$t('nav.a.meta_values')" name="value">
+                    <i-input v-model="form.value" :placeholder="$t('nav.a.meta_values')" />
+                </i-form-item>
 
                 <select-input-translate
                     v-model:value="form.label"
@@ -102,29 +99,29 @@
                     :label="$t('nav.a.meta_attributes')"
                     name="label"
                 />
-            </a-form>
+            </i-form>
 
             <div class="flex items-center pt-4 md:pt-8">
                 <div class="flex-1">
-                    <a-button
+                    <i-button size="base"
                         :disabled="!rule(['meta_class.create', 'meta_class.update'])"
                         @click="closeDialog"
                     >
                         <span><i-icon icon="close" /></span>
                         <span>{{ $t('nav.b.close') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
-                <a-button
+                <i-button size="base"
                     :disabled="!rule(['meta_class.create', 'meta_class.update'])"
                     danger
-                    type="primary"
+                    variant="primary"
                     @click="submitForm"
                 >
                     <span><i-icon icon="content-save" /></span>
                     <span>{{ $t('nav.b.save') }}</span>
-                </a-button>
+                </i-button>
             </div>
-        </a-drawer>
+        </i-drawer>
     </div>
     <no-permission-error v-else></no-permission-error>
 </template>

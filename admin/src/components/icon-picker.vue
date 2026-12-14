@@ -5,16 +5,15 @@
   See the LICENSE file in the project root. This program comes with ABSOLUTELY NO WARRANTY.
 -->
 <template>
-    <a-popover
-        v-model:open="open"
+    <i-popover
+        v-model="open"
         trigger="click"
         placement="bottomLeft"
-        :overlay-inner-style="{ padding: '12px' }"
     >
         <template #content>
             <div class="w-96">
-                <a-input
-                    v-model:value="search"
+                <i-input
+                    v-model="search"
                     :placeholder="resolvedSearchPlaceholder"
                     :aria-label="resolvedSearchPlaceholder"
                     allow-clear
@@ -45,25 +44,25 @@
                 </div>
             </div>
         </template>
-        <a-input
-            :value="modelValue"
+        <i-input
+            :modelValue="modelValue"
             :placeholder="resolvedPlaceholder"
             allow-clear
-            @update:value="emit('update:modelValue', $event || '')"
+            @update:modelValue="emit('update:modelValue', $event || '')"
         >
             <template #prefix>
                 <i-icon v-if="modelValue" :icon="modelValue" class="size-4 text-slate-500" />
                 <i-icon v-else icon="magnify" class="size-4 text-slate-300" />
             </template>
-        </a-input>
-    </a-popover>
+        </i-input>
+    </i-popover>
 </template>
 
 <script setup>
 import { computed, defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { iconAliases, iconNames } from '@/config/icon-maps'
-import IIcon from '@/components/i-icon.vue'
+import { IIcon } from '@ispa-tech/element-vue'
 
 defineComponent({ name: 'IconPicker' })
 

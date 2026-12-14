@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 
@@ -23,7 +24,7 @@ const mountTimeline = async (props: Record<string, unknown> = {}) => {
     const Widget = (await import('@/components/records/record-timeline.vue')).default
     return mount(Widget, {
         props: { type: 'helpdesk.organization', uuid: 'a', ...props },
-        global: { stubs: { 'a-tabs': Tabs, 'a-tab-pane': true, 'record-notes': Notes, 'record-history': History } },
+        global: { stubs: { 'a-tabs': Tabs, 'i-tabs': asElementField(Tabs, 'a-tabs', 'activeKey'), 'a-tab-pane': true, 'i-tab-panel': true, 'record-notes': Notes, 'record-history': History } },
     })
 }
 

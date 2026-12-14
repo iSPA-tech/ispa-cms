@@ -16,6 +16,7 @@ vi.mock('@/hooks', () => ({
 vi.mock('@/runtime', () => ({ useAppRuntime: () => ({ locale: ref('en') }) }))
 
 import SelectInputStatus from '@/components/select-input-status.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ASelectStub = {
     props: ['options', 'value'],
@@ -27,7 +28,7 @@ const mountSelect = (props: Record<string, unknown> = {}) =>
         props: { type: 'order', showEnumKey: false, ...props },
         global: {
             mocks: { $t: (k: string) => k },
-            stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-select': ASelectStub },
+            stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-select': ASelectStub, 'i-select': asElementField(ASelectStub, 'a-select') },
         },
     })
 

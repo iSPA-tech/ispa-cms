@@ -10,12 +10,17 @@ vi.mock('vue-i18n', () => ({
 }))
 
 import UpdateBatchDialog from '@core-admin/components/update-batch/update-batch-dialog.vue'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'a-drawer': { props: ['open', 'title'], emits: ['close'], template: '<aside v-if="open" role="dialog"><h2>{{ title }}</h2><slot /><slot name="footer" /></aside>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], emits: ['close'], template: '<aside v-if="open" role="dialog"><h2>{{ title }}</h2><slot /><slot name="footer" /></aside>' }, 'a-drawer', 'open'),
     'a-skeleton': { template: '<div data-testid="skeleton" />' },
+    'i-skeleton': { template: '<div data-testid="skeleton" />' },
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' }),
     'a-switch': { props: ['checked'], emits: ['update:checked'], template: '<input type="checkbox" data-testid="switch" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" />' },
+    'i-switch': asElementSwitch({ props: ['checked'], emits: ['update:checked'], template: '<input type="checkbox" data-testid="switch" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" />' }),
     'i-button': { props: ['disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled || loading" @click="$emit(\'click\')"><slot /></button>' },
 }
 

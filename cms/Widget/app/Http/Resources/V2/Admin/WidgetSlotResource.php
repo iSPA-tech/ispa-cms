@@ -39,6 +39,9 @@ final class WidgetSlotResource extends JsonResource
             'fallback',
             'trust_lane',
             'availability',
+            // Whether new widgets may go here on this host (site theme zones, ThemeZones::isAvailable()). Separate
+            // from the frozen registry `availability` metadata, which published contracts compare.
+            'available',
         ];
     }
 

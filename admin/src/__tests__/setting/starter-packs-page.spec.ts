@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import StarterPacks from '@core-admin/pages/setting/starter-packs.vue'
 import { fetchStarterPack, fetchStarterPacks, hasNothingToDo, irreversibleModules, matchMessage, packUrl } from '@/libs/starter-packs'
+import { asElementAlert, asElementButton, asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
@@ -15,10 +16,15 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="action" /></div>' }),
     'a-button': { emits: ['click'], template: '<button @click="$emit(\'click\', $event)"><slot /></button>' },
+    'i-button': asElementButton({ emits: ['click'], template: '<button @click="$emit(\'click\', $event)"><slot /></button>' }),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
 }
 
 const list = [

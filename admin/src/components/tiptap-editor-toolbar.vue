@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="flex flex-wrap gap-x-1 gap-y-0.5">
-        <a-popover v-if="!compact" class="max-w-xs">
+        <i-popover v-if="!compact" class="max-w-xs">
             <template #title>{{ t('text.form.accepted-markdown') }}</template>
             <template #content>
                 <div v-html="t('text.form.markdown-content')"></div>
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
             >
                 <i-icon icon="information" class="size-4" />
             </button>
-        </a-popover>
+        </i-popover>
         <tip-tap-editor-toolbar-buttons
             v-if="!isActive('table')"
             :currentEditorActive="currentEditorActive"

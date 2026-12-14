@@ -12,58 +12,58 @@
             <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.export_sections_hint') }}</p>
 
             <div v-if="loadingSections" class="py-4 text-center" data-testid="export-loading">
-                <a-spin />
+                <i-spin />
                 <p class="m-0 mt-2 text-sm text-ink-muted">{{ t('text.config_package.export_loading') }}</p>
             </div>
-            <a-alert
+            <i-alert
                 v-else-if="loadError"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t('text.config_package.export_load_error')"
                 :description="t('text.config_package.export_load_error_hint')"
                 data-testid="export-load-error"
             >
                 <template #action>
-                    <a-button size="small" data-testid="export-retry" @click="loadSections">
+                    <i-button size="xs" data-testid="export-retry" @click="loadSections">
                         {{ t('text.config_package.export_retry') }}
-                    </a-button>
+                    </i-button>
                 </template>
-            </a-alert>
-            <a-empty v-else-if="!sections.length" :description="t('text.config_package.export_no_sections')" />
+            </i-alert>
+            <i-empty v-else-if="!sections.length" :title="t('text.config_package.export_no_sections')" />
             <ul v-else class="m-0 list-none space-y-2 p-0" data-testid="export-sections">
                 <li v-for="section in sections" :key="section.key" class="min-w-0">
-                    <a-checkbox
-                        :checked="selected.includes(section.key)"
+                    <i-checkbox
+                        :modelValue="selected.includes(section.key)"
                         :disabled="loading"
-                        @update:checked="(on) => toggle(section.key, on)"
+                        @update:modelValue="(on) => toggle(section.key, on)"
                     >
                         <span class="break-words">{{ sectionLabel(section.key) }}</span>
                         <span class="text-ink-muted"> · {{ t('text.config_package.export_count', { count: section.count ?? 0 }, section.count ?? 0) }}</span>
-                    </a-checkbox>
+                    </i-checkbox>
                 </li>
             </ul>
 
             <div v-if="selected.includes('translations') && scopes.length" class="space-y-1">
                 <label class="block text-sm font-medium">{{ t('text.config_package.export_scope_label') }}</label>
-                <a-select v-model:value="scope" class="w-full max-w-xs" :disabled="loading">
-                    <a-select-option v-for="item in scopes" :key="item" :value="item">
+                <i-select v-model="scope" class="w-full max-w-xs" :disabled="loading">
+                    <i-select-option v-for="item in scopes" :key="item" :value="item">
                         {{ scopeLabel(item) }}
-                    </a-select-option>
-                </a-select>
+                    </i-select-option>
+                </i-select>
             </div>
 
             <p v-if="!loadingSections && !loadError && sections.length && !selected.length" class="m-0 text-sm text-ink-muted" data-testid="export-empty">
                 {{ t('text.config_package.export_select_none') }}
             </p>
 
-            <a-button type="primary" :disabled="!canStart" :loading="loading && !run" data-testid="export-start" @click="start">
+            <i-button size="base" variant="primary" :disabled="!canStart" :loading="loading && !run" data-testid="export-start" @click="start">
                 {{ t('text.config_package.export_start') }}
-            </a-button>
+            </i-button>
         </section>
 
-        <a-alert
+        <i-alert
             v-if="error"
-            type="error"
+            variant="error"
             show-icon
             :message="t(error.title)"
             :description="t(error.hint)"
@@ -73,16 +73,16 @@
         <section v-if="run" class="i-box flex flex-wrap items-center justify-between gap-3" data-testid="export-run">
             <div class="min-w-0 space-y-1">
                 <p class="m-0 text-sm font-semibold">{{ t('text.config_package.export_run_title') }}</p>
-                <a-tag class="m-0">{{ t(`text.config_package.status_${run.status}`) }}</a-tag>
+                <i-tag class="m-0">{{ t(`text.config_package.status_${run.status}`) }}</i-tag>
                 <p v-if="active" class="m-0 text-sm text-ink-muted">{{ t('text.config_package.export_run_wait') }}</p>
             </div>
-            <a-button v-if="run.status === 'succeeded'" :loading="downloading" :disabled="downloading" data-testid="export-download" @click="download">
+            <i-button size="base" v-if="run.status === 'succeeded'" :loading="downloading" :disabled="downloading" data-testid="export-download" @click="download">
                 {{ t('text.config_package.export_download') }}
-            </a-button>
+            </i-button>
         </section>
 
-        <a-alert
-            type="info"
+        <i-alert
+            variant="info"
             show-icon
             :message="t('text.config_package.left_out_title')"
             :description="t('text.config_package.left_out_text')"

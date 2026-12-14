@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import SettingModules from '@core-admin/pages/setting/modules.vue'
 import IntegrityNote from '@core-admin/pages/setting/modules/integrity-note.vue'
+import { asElementAlert, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 /*
  * the installed modules list shows "files changed" per module with the list, "unknown" only for runtime
@@ -38,9 +39,11 @@ const iButton = defineComponent({
     setup: (p, { slots, attrs, emit }) => () => h('button', { 'data-testid': attrs['data-testid'], 'data-loading': String(!!p.loading), onClick: () => emit('click') }, slots.default?.()),
 })
 const stubs = {
-    'a-button': passthrough('button'), 'a-spin': passthrough(), 'a-empty': true, 'a-row': passthrough(), 'a-col': passthrough(), 'a-card': passthrough(),
-    'a-tag': passthrough('span'), 'a-tooltip': passthrough('span'), 'a-switch': true, 'a-input': true, 'a-skeleton': true, 'a-alert': alertStub,
-    'a-tab-pane': true, 'a-tabs': true, 'a-drawer': true, 'i-icon': true, 'i-button': iButton,
+    'a-button': passthrough('button'), 'a-spin': passthrough(), 'i-spin': passthrough(), 'a-empty': true, 'i-empty': asElementEmpty(true), 'a-row': passthrough(), 'a-col': passthrough(), 'a-card': passthrough(), 'i-card': passthrough(),
+    'a-tag': passthrough('span'),
+    'i-tag': passthrough('span'), 'a-tooltip': passthrough('span'), 'i-tooltip': passthrough('span'), 'a-switch': true, 'i-switch': asElementSwitch(true), 'a-input': true, 'i-input': asElementField(true, 'a-input'), 'a-skeleton': true, 'i-skeleton': true, 'a-alert': alertStub, 'i-alert': asElementAlert(alertStub),
+    'a-tab-pane': true,
+    'i-tab-panel': true, 'a-tabs': true, 'i-tabs': asElementField(true, 'a-tabs', 'activeKey'), 'a-drawer': true, 'i-drawer': asElementField(true, 'a-drawer', 'open'), 'i-icon': true, 'i-button': iButton,
 }
 
 const mountPage = async () => {

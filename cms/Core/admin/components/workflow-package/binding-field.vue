@@ -14,18 +14,18 @@
                     {{ t('text.workflow.package.binding.used_by', { steps: row.steps.join(', ') }) }}
                 </p>
             </div>
-            <a-tag class="m-0" :color="row.state === 'ok' ? 'green' : row.state === 'invalid' ? 'red' : 'orange'" data-testid="binding-state">
+            <i-tag class="m-0" :color="row.state === 'ok' ? 'green' : row.state === 'invalid' ? 'red' : 'orange'" data-testid="binding-state">
                 {{ t(`text.workflow.package.binding.state_${row.state}`) }}
-            </a-tag>
+            </i-tag>
         </div>
 
         <!-- Credential: only credentials of a type the step accepts. -->
         <template v-if="row.kind === 'credential'">
             <p class="m-0 break-words text-xs text-ink-muted">{{ t('text.workflow.package.binding.credential_hint', { name: row.name }) }}</p>
-            <a-select
+            <i-select
                 v-if="credentialChoices.length"
                 class="w-full"
-                :value="row.value || undefined"
+                :modelValue="row.value || undefined"
                 :options="credentialChoices"
                 :loading="lists.credentials.loading"
                 :disabled="disabled"
@@ -34,9 +34,9 @@
                 show-search
                 option-filter-prop="label"
                 data-testid="binding-select"
-                @update:value="(value) => emit('update:value', value || '')"
+                @update:modelValue="(value) => emit('update:value', value || '')"
             />
-            <a-spin v-else-if="lists.credentials.loading" size="small" />
+            <i-spin v-else-if="lists.credentials.loading" size="small" />
             <div v-else class="space-y-1" data-testid="binding-credential-none">
                 <p v-if="row.state === 'ok'" class="m-0 break-words text-sm" role="status" data-testid="binding-credential-same-name">
                     {{ t('text.workflow.package.binding.credential_same_name', { name: row.name }) }}
@@ -58,19 +58,19 @@
                     >
                         {{ t('text.workflow.package.binding.credential_add') }}
                     </router-link>
-                    <a-button size="small" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', 'credentials')">
+                    <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', 'credentials')">
                         {{ t('text.workflow.package.binding.reload') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </template>
 
         <!-- Agent profile or another workflow of this site, picked by name. -->
         <template v-else-if="row.kind === 'agent_profile' || row.kind === 'workflow'">
-            <a-select
+            <i-select
                 v-if="namedChoices.length || namedList.loading"
                 class="w-full"
-                :value="row.value || undefined"
+                :modelValue="row.value || undefined"
                 :options="namedChoices"
                 :loading="namedList.loading"
                 :disabled="disabled"
@@ -79,15 +79,15 @@
                 show-search
                 option-filter-prop="label"
                 data-testid="binding-select"
-                @update:value="(value) => emit('update:value', value || '')"
+                @update:modelValue="(value) => emit('update:value', value || '')"
             />
             <div v-else class="flex flex-wrap items-center gap-3" data-testid="binding-list-none">
                 <p class="m-0 break-words text-sm text-amber-700" role="status">
                     {{ namedList.failed ? t('text.workflow.package.binding.list_failed') : t(`text.workflow.package.binding.${row.kind}_none`) }}
                 </p>
-                <a-button size="small" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', listKey)">
+                <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', listKey)">
                     {{ t('text.workflow.package.binding.reload') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
 
@@ -104,15 +104,15 @@
         <!-- A fixed record of the source site: no list can exist for it, so its code is pasted. -->
         <template v-else>
             <p class="m-0 break-words text-xs text-ink-muted">{{ t('text.workflow.package.binding.record_hint') }}</p>
-            <a-input
-                :value="row.value"
+            <i-input
+                :modelValue="row.value"
                 :disabled="disabled"
                 :placeholder="t('text.workflow.package.binding.record_placeholder')"
                 :aria-labelledby="labelId"
                 :status="row.state === 'invalid' ? 'error' : undefined"
                 allow-clear
                 data-testid="binding-record"
-                @update:value="(value) => emit('update:value', String(value || '').trim())"
+                @update:modelValue="(value) => emit('update:value', String(value || '').trim())"
             />
             <p v-if="row.state === 'invalid'" class="m-0 break-words text-xs text-red-600" role="alert">
                 {{ t('text.workflow.package.binding.record_invalid') }}

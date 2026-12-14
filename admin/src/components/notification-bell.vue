@@ -1,5 +1,5 @@
 <template>
-    <a-dropdown v-model:open="open" :trigger="['click']" placement="bottomRight">
+    <i-dropdown v-model="open" :trigger="['click']" placement="bottomRight">
         <button
             type="button"
             class="relative mr-3 inline-flex size-6 items-center justify-center rounded-full text-gray-700 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:text-gray-400 dark:hover:text-gray-200"
@@ -76,7 +76,7 @@
                 </div>
             </div>
         </template>
-    </a-dropdown>
+    </i-dropdown>
 </template>
 
 <script setup>

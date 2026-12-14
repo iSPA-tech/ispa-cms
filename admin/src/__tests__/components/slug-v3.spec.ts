@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import SlugV3 from '@/components/slug-v3.vue'
 import { renderWithApp } from '@/test-utils/renderWithApp'
@@ -12,8 +12,8 @@ vi.mock('@/ajax', () => ({
     },
 }))
 
-vi.mock('ant-design-vue', async () => {
-    const actual = await vi.importActual<typeof import('ant-design-vue')>('ant-design-vue')
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => {
+    const actual = await importOriginal<Record<string, any>>()
 
     return {
         ...actual,

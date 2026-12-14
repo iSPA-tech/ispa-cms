@@ -17,14 +17,14 @@
         </div>
         <div class="flex-1">
             <div v-for="(item, ind) in innerForm" :key="ind" :class="{ 'mt-1': ind > 0 }">
-                <a-form-item
+                <i-form-item
                     v-if="props.languageId === null || props.languageId === item.language_id"
                     :name="['seos', ind, field]"
                     class="mb-0!"
                 >
-                    <a-input
+                    <i-input
                         v-if="field !== 'description'"
-                        v-model:value="innerForm[ind][field]"
+                        v-model="innerForm[ind][field]"
                         :maxlength="field === 'title' ? 60 : 500"
                         :placeholder="`${$t('validation.attributes.seo-' + field)} ${item.lang_name}`"
                         show-count
@@ -36,15 +36,15 @@
                                 class="w-auto h-4 -ml-1.5 max-w-none"
                             />
                         </template>
-                    </a-input>
-                    <a-textarea
+                    </i-input>
+                    <i-textarea
                         v-else
-                        v-model:value="innerForm[ind][field]"
+                        v-model="innerForm[ind][field]"
                         :maxlength="160"
                         :placeholder="`${$t('validation.attributes.seo-' + field)} ${item.lang_name}`"
                         show-count
                     />
-                </a-form-item>
+                </i-form-item>
             </div>
 
             <p class="text-xs text-gray-500 m-0">{{ $t('text.e.seo-' + field) }}</p>

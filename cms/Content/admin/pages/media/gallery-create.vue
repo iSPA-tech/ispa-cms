@@ -46,12 +46,12 @@
 
     <div class="">
         <div v-if="rule('gallery.create')">
-            <a-form
+            <i-form
                 id="gallery-form"
                 ref="formRef"
                 :model="form"
                 :rules="formRule"
-                class="cms-form"
+                class="cms-form" label-spacing="tight"
                 layout="vertical"
                 @finish="submitForm"
                 @finish-failed="finishFailed"
@@ -90,9 +90,9 @@
                             required
                         />
 
-                        <a-form-item :label="$t('validation.attributes.status')" name="status">
-                            <a-select
-                                v-model:value="form.status"
+                        <i-form-item :label="$t('validation.attributes.status')" name="status">
+                            <i-select
+                                v-model="form.status"
                                 :options="
                                     (status || [])
                                         .filter((s) => s.type === 'status')
@@ -104,19 +104,19 @@
                                 :placeholder="$t('text.select')"
                                 class="w-full"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
 
                     <div v-show="basicState" class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
                         <i-seo module="gallery"></i-seo>
 
-                        <a-form-item :label="$t('validation.attributes.published_at')" name="published_at">
-                            <a-date-picker
-                                v-model:value="form.published_at"
+                        <i-form-item :label="$t('validation.attributes.published_at')" name="published_at">
+                            <i-date-picker
+                                v-model="form.published_at"
                                 :placeholder="$t('text.select')"
                                 :show-time="true"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                     <a
                         class="text-cyan-600 text-sm"
@@ -144,15 +144,15 @@
                     </p>
 
                     <div class="pt-4">
-                        <a-form-item :label="$t('validation.attributes.description')" name="description">
-                            <a-textarea
-                                v-model:value="form.description"
+                        <i-form-item :label="$t('validation.attributes.description')" name="description">
+                            <i-textarea
+                                v-model="form.description"
                                 :maxlength="1000"
                                 :placeholder="$t('validation.attributes.description')"
                                 :rows="5"
                                 show-count
                             />
-                        </a-form-item>
+                        </i-form-item>
                         <i-contents
                             v-model="form.content"
                             :plugins="['text', 'image', 'video']"
@@ -176,7 +176,7 @@
                         <i-form-config v-model="form.config" type="gallery"></i-form-config>
                     </div>
                 </i-box>
-            </a-form>
+            </i-form>
         </div>
         <no-permission-error v-else></no-permission-error>
     </div>

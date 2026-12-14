@@ -8,6 +8,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => mocks.i18n[k] ?
 
 import WidgetPreviewEditor from '@/components/widget-preview-editor.vue'
 import { __resetPreviewQueue } from '@/components/widget-preview-queue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const HTML =
     '<body><h1>x</h1><script type="application/json" id="ispa-edit-fields">' +
@@ -68,10 +69,15 @@ function mountEditor(extra: Record<string, any> = {}) {
                 TipTapEditor: TipTapStub,
                 WidgetPreviewImagePicker: PickerStub,
                 'a-popover': slotStub('a-popover', ['default', 'content']),
+                'i-popover': asElementField(slotStub('a-popover', ['default', 'content']), 'a-popover', 'open'),
                 'a-drawer': slotStub('a-drawer'),
+                'i-drawer': asElementField(slotStub('a-drawer'), 'a-drawer', 'open'),
                 'a-collapse': slotStub('a-collapse'),
+                'i-collapse': asElementField(slotStub('a-collapse'), 'a-collapse', 'activeKey'),
                 'a-collapse-panel': slotStub('a-collapse-panel'),
+                'i-collapse-panel': slotStub('a-collapse-panel'),
                 'a-button': defineComponent({ emits: ['click'], setup(_p, { slots, emit }) { return () => h('button', { class: 'btn', onClick: () => emit('click') }, slots.default?.()) } }),
+                'i-button': asElementButton(defineComponent({ emits: ['click'], setup(_p, { slots, emit }) { return () => h('button', { class: 'btn', onClick: () => emit('click') }, slots.default?.()) } })),
             },
         },
     })

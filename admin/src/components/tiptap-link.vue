@@ -6,15 +6,15 @@
 -->
 
 <template>
-    <a-popover
-        v-model:open="popoverState"
+    <i-popover
+        v-model="popoverState"
         placement="bottom"
         :title="t('text.editor.link.set_link')"
         trigger="click"
     >
         <template #content>
-            <a-form :model="innerValue" class="max-w-sm" layout="horizontal" @finish="submitForm">
-                <a-form-item
+            <i-form :model="innerValue" class="max-w-sm" layout="horizontal" @finish="submitForm">
+                <i-form-item
                     :label="t('text.menu-url')"
                     :rules="[
                         {
@@ -26,43 +26,43 @@
                     class="mb-2!"
                     name="href"
                 >
-                    <a-input
-                        v-model:value="innerValue.href"
+                    <i-input
+                        v-model="innerValue.href"
                         :placeholder="t('text.menu-url')"
                         type="text"
                     />
-                </a-form-item>
-                <a-form-item class="mb-2!" name="target">
-                    <a-radio-group v-model:value="innerValue.target">
-                        <a-radio value="_blank">{{ t('enum.click_blank') }}</a-radio>
-                        <a-radio value="_self">{{ t('enum.click_self') }}</a-radio>
-                    </a-radio-group>
-                </a-form-item>
-                <a-form-item class="mb-2!" :label="t('text.editor.link.rel_label')" name="rel">
-                    <a-input
-                        v-model:value="innerValue.rel"
+                </i-form-item>
+                <i-form-item class="mb-2!" name="target">
+                    <i-radio-group v-model="innerValue.target">
+                        <i-radio value="_blank">{{ t('enum.click_blank') }}</i-radio>
+                        <i-radio value="_self">{{ t('enum.click_self') }}</i-radio>
+                    </i-radio-group>
+                </i-form-item>
+                <i-form-item class="mb-2!" :label="t('text.editor.link.rel_label')" name="rel">
+                    <i-input
+                        v-model="innerValue.rel"
                         :placeholder="t('text.editor.link.rel_placeholder')"
                         type="text"
                     />
-                </a-form-item>
-                <a-form-item class="mb-0!">
+                </i-form-item>
+                <i-form-item class="mb-0!">
                     <div class="flex items-center">
                         <div class="flex-1">
-                            <a-button type="default" @click="() => clearLink()">
+                            <i-button size="base" variant="default" @click="() => clearLink()">
                                 {{ t('nav.b.delete') }}
-                            </a-button>
+                            </i-button>
                         </div>
-                        <a-button
+                        <i-button size="base"
                             :disabled="linkSubmitting"
                             :loading="linkSubmitting"
-                            html-type="submit"
-                            type="primary"
+                            native-type="submit"
+                            variant="primary"
                         >
                             {{ t('nav.b.save') }}
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form-item>
-            </a-form>
+                </i-form-item>
+            </i-form>
         </template>
 
         <button
@@ -77,7 +77,7 @@
         >
             <i-icon icon="link" class="size-4" />
         </button>
-    </a-popover>
+    </i-popover>
 </template>
 
 <script setup>

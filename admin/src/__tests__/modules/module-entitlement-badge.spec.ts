@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import SettingModules from '@core-admin/pages/setting/modules.vue'
+import { asElementAlert, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], catalog: [] as Record<string, unknown>[] }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
@@ -28,19 +29,31 @@ const passthrough = (tag = 'div') => defineComponent({ setup: (_p, { slots, attr
 const stubs = {
     'a-button': passthrough('button'),
     'a-spin': passthrough(),
+    'i-spin': passthrough(),
     'a-empty': true,
+    'i-empty': asElementEmpty(true),
     'a-row': passthrough(),
     'a-col': passthrough(),
     'a-card': passthrough(),
+    'i-card': passthrough(),
     'a-tag': passthrough('span'),
+    'i-tag': passthrough('span'),
     'a-tooltip': defineComponent({ props: ['title'], setup: (p, { slots }) => () => h('span', { 'data-title': p.title }, slots.default?.()) }),
+    'i-tooltip': defineComponent({ props: ['title'], setup: (p, { slots }) => () => h('span', { 'data-title': p.title }, slots.default?.()) }),
     'a-switch': true,
+    'i-switch': asElementSwitch(true),
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-alert': defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [p.message, ' ', p.description]) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [p.message, ' ', p.description]) })),
     'a-tab-pane': true,
+    'i-tab-panel': true,
     'a-tabs': true,
+    'i-tabs': asElementField(true, 'a-tabs', 'activeKey'),
     'a-drawer': true,
+    'i-drawer': asElementField(true, 'a-drawer', 'open'),
     'i-icon': true,
     'i-button': defineComponent({ setup: (_p, { slots, attrs }) => () => h('button', { 'data-testid': attrs['data-testid'] }, slots.default?.()) }),
 }

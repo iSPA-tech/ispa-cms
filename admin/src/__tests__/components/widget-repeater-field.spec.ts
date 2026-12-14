@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import WidgetRepeaterField from '@/components/widget-repeater-field.vue'
 import WidgetInputFields from '@/components/widget-input-fields.vue'
+import { asElementButton } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
@@ -57,7 +58,7 @@ const items = [
 const mountField = (modelValue: any[] = items, inp = input) =>
     mount(WidgetRepeaterField, {
         props: { input: inp, modelValue },
-        global: { stubs: { draggable: DraggableStub, WidgetInputFields: FieldsStub, 'a-button': AButton, 'i-icon': true } },
+        global: { stubs: { draggable: DraggableStub, WidgetInputFields: FieldsStub, 'a-button': AButton, 'i-button': asElementButton(AButton), 'i-icon': true } },
     })
 const last = (w: any) => w.emitted('update:modelValue').at(-1)[0]
 

@@ -32,10 +32,10 @@
             >
                 {{ placeholder }}
             </span>
-            <a-button
+            <i-button
                 v-if="!disabled"
-                type="link"
-                size="small"
+                variant="link"
+                size="xs"
                 class="!ml-auto !block !h-auto !px-0 !py-0.5"
                 :aria-expanded="pickerOpen ? 'true' : 'false'"
                 data-testid="data-token-insert"
@@ -43,7 +43,7 @@
                 @click="pickerOpen = !pickerOpen"
             >
                 + {{ t('text.workflow.data.insert') }}
-            </a-button>
+            </i-button>
         </div>
         <div
             v-if="mentionOpen && !disabled && mentions.length"
@@ -53,9 +53,9 @@
             data-testid="data-token-mentions"
         >
             <span class="text-xs text-gray-600">{{ t('text.workflow.pick.mention_title') }}</span>
-            <a-button v-for="name in mentions" :key="name" size="small" role="option" :data-mention="name" @mousedown.prevent @click="insertMention(name)">
+            <i-button v-for="name in mentions" :key="name" size="xs" role="option" :data-mention="name" @mousedown.prevent @click="insertMention(name)">
                 {{ name }}
-            </a-button>
+            </i-button>
         </div>
         <DataPicker
             v-if="pickerOpen && !disabled"

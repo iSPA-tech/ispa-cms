@@ -10,6 +10,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k, te: () => fa
 import WidgetPreviewEditor from '@/components/widget-preview-editor.vue'
 import { __resetPreviewQueue } from '@/components/widget-preview-queue'
 import { FRAME_STYLE } from '@/components/widget-preview-frame-script'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const HTML =
     '<body><h1>x</h1><script type="application/json" id="ispa-edit-fields">' +
@@ -38,10 +39,15 @@ function mountEditor() {
                 WidgetInputFields: passthrough('fields'),
                 WidgetPreviewItemSheet: passthrough('sheet'),
                 'a-skeleton': SkeletonStub,
+                'i-skeleton': SkeletonStub,
                 'a-popover': passthrough('a-popover'),
+                'i-popover': asElementField(passthrough('a-popover'), 'a-popover', 'open'),
                 'a-drawer': passthrough('a-drawer'),
+                'i-drawer': asElementField(passthrough('a-drawer'), 'a-drawer', 'open'),
                 'a-collapse': passthrough('a-collapse'),
+                'i-collapse': asElementField(passthrough('a-collapse'), 'a-collapse', 'activeKey'),
                 'a-collapse-panel': passthrough('a-collapse-panel'),
+                'i-collapse-panel': passthrough('a-collapse-panel'),
             },
         },
     })

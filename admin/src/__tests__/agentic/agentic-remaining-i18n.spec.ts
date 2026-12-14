@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import AgenticApprovalDetailDrawer from '../../../../cms/Core/admin/pages/setting/agentic/components/AgenticApprovalDetailDrawer.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ADrawerStub = defineComponent({
     name: 'ADrawerStub',
@@ -60,7 +61,9 @@ describe('components:AgenticApprovalDetailDrawer i18n', () => {
             global: {
                 stubs: {
                     'a-drawer': ADrawerStub,
+                    'i-drawer': asElementField(ADrawerStub, 'a-drawer', 'open'),
                     'a-skeleton': ASkeletonStub,
+                    'i-skeleton': ASkeletonStub,
                     AgenticArtifactDiff: AgenticArtifactDiffStub,
                 },
                 mocks: {

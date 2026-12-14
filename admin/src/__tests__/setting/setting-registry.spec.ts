@@ -52,7 +52,7 @@ describe('settings registry', () => {
     it('orders the groups: website, email, display, module groups, other modules, account, automation, technical', () => {
         expect(keys(settingGroups)).toEqual(['site', 'email', 'display', 'selling', 'modules', 'account', 'automation', 'technical'])
         expect(group(settingGroups, 'technical').folded).toBe(true)
-        expect(names(group(settingGroups, 'site'))).toEqual(['setting-basic', 'setting-contact', 'setting-social', 'setting-homepage'])
+        expect(names(group(settingGroups, 'site'))).toEqual(['setting-basic', 'setting-contact', 'setting-social', 'setting-homepage', 'setting-theme'])
         expect(names(group(settingGroups, 'display'))).toEqual(['setting-menu', 'setting-ads', 'setting-sitemap', 'setting-upload'])
         expect(names(group(settingGroups, 'account'))).toEqual(['setting-security-tokens', 'setting-sign-in-security', 'setting-backups'])
         expect(names(group(settingGroups, 'technical'))).toEqual([
@@ -82,6 +82,7 @@ describe('settings registry', () => {
             'setting-contact': 'setting.viewAny',
             'setting-social': 'setting.viewAny',
             'setting-homepage': 'setting.viewAny',
+            'setting-theme': 'setting.viewAny',
             'setting-email': 'setting.viewAny',
             'setting-email-templates': 'email_template.viewAny',
             'setting-menu': 'menu.viewAny',
@@ -112,7 +113,7 @@ describe('settings registry', () => {
 
     it('gives every Core page a title, a one-line purpose and search words', () => {
         const core = settingGroups.flatMap((item: any) => item.entries).filter((entry: any) => !entry.module)
-        expect(core.length).toBe(29)
+        expect(core.length).toBe(30)
         for (const entry of core) {
             expect(entry.text, entry.name).toBeTruthy()
             expect(entry.desc, entry.name).toBeTruthy()

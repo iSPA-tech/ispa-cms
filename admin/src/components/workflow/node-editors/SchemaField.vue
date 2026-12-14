@@ -64,29 +64,29 @@
         />
 
         <template v-else-if="kind === 'binding'">
-            <a-input
-                :value="bindName"
+            <i-input
+                :modelValue="bindName"
                 :disabled="readOnly"
                 :placeholder="t('text.workflow.schema_form.binding_placeholder')"
-                @update:value="(value) => update(toBinding(value))"
+                @update:modelValue="(value) => update(toBinding(value))"
             >
                 <template #prefix>
                     <i-icon icon="lock-outline" class="h-4 w-4 text-gray-400" />
                 </template>
-            </a-input>
+            </i-input>
             <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.schema_form.binding_help') }}</p>
         </template>
 
         <template v-else-if="kind === 'model'">
-            <a-select
+            <i-select
                 class="w-full"
-                :value="modelValue ?? ''"
+                :modelValue="modelValue ?? ''"
                 :disabled="readOnly"
                 :loading="modelsLoading"
                 :options="modelOptions"
                 :aria-label="label"
                 data-testid="schema-field-model"
-                @update:value="(value) => update(value || '')"
+                @update:modelValue="(value) => update(value || '')"
             />
             <p v-if="modelsFailed" class="mb-0 break-words text-xs text-amber-600" data-testid="schema-field-model-failed">
                 {{ t('text.workflow.field.model_choice_load_failed') }}
@@ -125,41 +125,41 @@
             @update:model-value="(value) => update(value)"
         />
 
-        <a-select
+        <i-select
             v-else-if="kind === 'enum'"
             class="w-full"
-            :value="modelValue ?? undefined"
+            :modelValue="modelValue ?? undefined"
             :disabled="readOnly"
             :options="enumOptions"
             :allow-clear="!required"
-            @update:value="(value) => update(value ?? null)"
+            @update:modelValue="(value) => update(value ?? null)"
         />
 
         <label v-else-if="kind === 'boolean'" class="flex items-center gap-2 text-sm font-semibold text-gray-700">
-            <a-switch :checked="modelValue === true" :disabled="readOnly" size="small" @update:checked="update" />
+            <i-switch :modelValue="modelValue === true" :disabled="readOnly" size="small" @change="(_, checked) => update(checked)" />
             <span class="break-words">{{ label }}</span>
         </label>
 
-        <a-input-number
+        <i-input-number
             v-else-if="kind === 'number'"
             class="w-full"
-            :value="modelValue ?? null"
+            :modelValue="modelValue ?? null"
             :disabled="readOnly"
             :min="schema.minimum"
             :max="schema.maximum"
             :precision="isInteger ? 0 : undefined"
-            @update:value="(value) => update(value ?? null)"
+            @update:modelValue="(value) => update(value ?? null)"
         />
 
         <template v-else-if="kind === 'string'">
-            <a-textarea
+            <i-textarea
                 v-if="schema['x-widget'] === 'textarea'"
-                :value="modelValue ?? ''"
+                :modelValue="modelValue ?? ''"
                 :disabled="readOnly"
                 :auto-size="{ minRows: 3, maxRows: 10 }"
-                @update:value="update"
+                @update:modelValue="update"
             />
-            <a-input v-else :value="modelValue ?? ''" :disabled="readOnly" :maxlength="schema.maxLength" @update:value="update" />
+            <i-input v-else :modelValue="modelValue ?? ''" :disabled="readOnly" :maxlength="schema.maxLength" @update:modelValue="update" />
         </template>
 
         <div v-else-if="kind === 'object'" class="space-y-3 border-0 border-l-2 border-solid border-slate-200 pl-3">
@@ -196,26 +196,26 @@
                     hide-label
                     @update:model-value="(value) => updateItem(index, value)"
                 />
-                <a-button
+                <i-button
                     v-if="!readOnly"
-                    size="small"
-                    type="text"
+                    size="xs"
+                    variant="text"
                     danger
                     :aria-label="t('text.workflow.schema_form.remove_row')"
                     :title="t('text.workflow.schema_form.remove_row')"
                     @click="removeItem(index)"
                 >
                     <i-icon icon="trash-can-outline" class="h-4 w-4" />
-                </a-button>
+                </i-button>
             </div>
-            <a-button v-if="!readOnly && !rowsFull" size="small" type="dashed" block @click="addItem">
+            <i-button v-if="!readOnly && !rowsFull" size="xs" variant="dashed" block @click="addItem">
                 {{ t('text.workflow.schema_form.add_row') }}
-            </a-button>
+            </i-button>
         </div>
 
         <template v-else>
-            <a-textarea
-                v-model:value="jsonText"
+            <i-textarea
+                v-model="jsonText"
                 :disabled="readOnly"
                 :auto-size="{ minRows: 2, maxRows: 10 }"
                 class="font-mono"

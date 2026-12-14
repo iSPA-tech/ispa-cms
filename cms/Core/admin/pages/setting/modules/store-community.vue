@@ -10,7 +10,7 @@
         <h4 class="m-0 text-sm font-semibold">{{ $t('text.modules.store.community.title') }}</h4>
 
         <div v-if="loading && !loaded" data-testid="community-loading">
-            <a-skeleton active :paragraph="{ rows: 3 }" />
+            <i-skeleton active :paragraph="{ rows: 3 }" />
         </div>
         <div v-else-if="loadError" role="alert" class="flex flex-col items-start gap-2" data-testid="community-error">
             <p class="m-0 text-sm text-danger">{{ loadError }}</p>
@@ -20,7 +20,7 @@
             <!-- Average stars -->
             <div class="flex flex-wrap items-center gap-2" data-testid="community-average">
                 <template v-if="ratings.count > 0">
-                    <a-rate :value="ratings.average" disabled allow-half class="text-base" />
+                    <i-rate :modelValue="ratings.average" disabled allow-half class="text-base" />
                     <span class="text-sm text-ink-muted">
                         {{ $t('text.modules.store.community.summary', { average: formatAverage(ratings.average), count: ratings.count }, ratings.count) }}
                     </span>
@@ -32,17 +32,17 @@
             <div class="flex flex-col items-start gap-2 rounded-lg border border-border p-3">
                 <div v-if="mine.rating" class="flex flex-col gap-1" data-testid="community-mine">
                     <p class="m-0 text-xs font-medium text-ink-muted">{{ $t('text.modules.store.community.your_rating') }}</p>
-                    <a-rate :value="mine.rating.stars" disabled class="text-sm" />
+                    <i-rate :modelValue="mine.rating.stars" disabled class="text-sm" />
                     <p v-if="mine.rating.body" class="m-0 whitespace-pre-line break-words text-sm">{{ mine.rating.body }}</p>
                     <p v-if="mine.rating.hidden" class="m-0 text-xs text-danger" data-testid="community-mine-hidden">{{ $t('text.modules.store.community.mine_hidden') }}</p>
                 </div>
                 <p v-if="!mine.installed" class="m-0 text-sm text-ink-muted" data-testid="community-not-installed">
                     {{ $t('text.modules.store.community.not_installed') }}
                 </p>
-                <a-alert
+                <i-alert
                     v-else-if="!mine.can_rate && mine.reason === REASON_INSTALL_REQUIRED"
                     class="self-stretch"
-                    type="info"
+                    variant="info"
                     show-icon
                     :message="$t('text.modules.store.community.reason.install_required')"
                     data-testid="community-rate-reason"
@@ -52,14 +52,14 @@
                 </i-button>
 
                 <form v-if="form === 'rate'" class="flex flex-col gap-3 self-stretch" data-testid="community-rate-form" novalidate @submit.prevent="sendRating">
-                    <a-alert v-if="formError" type="error" show-icon :message="formError" data-testid="community-form-error" />
+                    <i-alert v-if="formError" variant="error" show-icon :message="formError" data-testid="community-form-error" />
                     <div class="flex flex-col gap-1">
                         <span id="community-stars-label" class="block text-sm font-medium">{{ $t('text.modules.store.community.stars_label') }}</span>
-                        <a-rate v-model:value="draft.stars" :allow-clear="false" aria-labelledby="community-stars-label" data-testid="community-rate-stars" />
+                        <i-rate v-model="draft.stars" :allow-clear="false" aria-labelledby="community-stars-label" data-testid="community-rate-stars" />
                     </div>
                     <label class="flex flex-col gap-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.store.community.rating_text_label') }}</span>
-                        <a-textarea v-model:value="draft.body" :rows="3" :maxlength="2000" :placeholder="$t('text.modules.store.community.rating_text_placeholder')" data-testid="community-rate-text" />
+                        <i-textarea v-model="draft.body" :rows="3" :maxlength="2000" :placeholder="$t('text.modules.store.community.rating_text_placeholder')" data-testid="community-rate-text" />
                     </label>
                     <name-field />
                     <div class="flex flex-wrap justify-end gap-2">
@@ -75,7 +75,7 @@
             <ul v-if="ratings.items.length" class="m-0 flex list-none flex-col gap-3 p-0">
                 <li v-for="(item, index) in ratings.items" :key="index" class="flex min-w-0 flex-col gap-1" data-testid="community-rating">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                        <a-rate :value="item.stars" disabled class="text-xs" />
+                        <i-rate :modelValue="item.stars" disabled class="text-xs" />
                         <span class="font-medium text-ink">{{ item.author_name }}</span>
                         <span v-if="item.version">{{ $t('text.modules.version') }} {{ item.version }}</span>
                         <span>{{ formatDate(item.updated_at) }}</span>
@@ -96,11 +96,11 @@
                     </i-button>
                 </div>
                 <form v-if="form === 'ask'" class="flex flex-col gap-3 rounded-lg border border-border p-3" data-testid="community-ask-form" novalidate @submit.prevent="sendQuestion">
-                    <a-alert v-if="formError" type="error" show-icon :message="formError" data-testid="community-form-error" />
+                    <i-alert v-if="formError" variant="error" show-icon :message="formError" data-testid="community-form-error" />
                     <p class="m-0 text-xs text-ink-muted">{{ $t('text.modules.store.community.ask_help') }}</p>
                     <label class="flex flex-col gap-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.store.community.question_label') }}</span>
-                        <a-textarea v-model:value="draft.body" :rows="3" :maxlength="2000" data-testid="community-ask-text" />
+                        <i-textarea v-model="draft.body" :rows="3" :maxlength="2000" data-testid="community-ask-text" />
                     </label>
                     <name-field />
                     <div class="flex flex-wrap justify-end gap-2">
@@ -119,9 +119,9 @@
                         <ul v-if="item.answers.length" class="m-0 flex list-none flex-col gap-2 border-0 border-l-2 border-solid border-border p-0 pl-3">
                             <li v-for="(answer, aIndex) in item.answers" :key="aIndex" class="flex min-w-0 flex-col gap-1" data-testid="community-answer">
                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                                    <a-tag v-if="answer.author_kind !== 'site'" :color="answer.author_kind === 'ispa' ? 'processing' : 'default'">
+                                    <i-tag v-if="answer.author_kind !== 'site'" :color="answer.author_kind === 'ispa' ? 'processing' : 'default'">
                                         {{ $t('text.modules.store.community.badge.' + answer.author_kind) }}
-                                    </a-tag>
+                                    </i-tag>
                                     <span v-else class="font-medium text-ink">{{ answer.author_name }}</span>
                                     <span>{{ formatDate(answer.created_at) }}</span>
                                 </div>
@@ -143,15 +143,15 @@
                     {{ $t('text.modules.store.community.feedback') }}
                 </i-button>
                 <form v-else class="flex flex-col gap-3 self-stretch rounded-lg border border-border p-3" data-testid="community-feedback-form" novalidate @submit.prevent="sendFeedback">
-                    <a-alert v-if="formError" type="error" show-icon :message="formError" data-testid="community-form-error" />
+                    <i-alert v-if="formError" variant="error" show-icon :message="formError" data-testid="community-form-error" />
                     <p class="m-0 text-xs text-ink-muted">{{ $t('text.modules.store.community.feedback_help') }}</p>
                     <label class="flex flex-col gap-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.store.community.feedback_kind_label') }}</span>
-                        <a-select v-model:value="draft.kind" :options="kindOptions" class="w-full" data-testid="community-feedback-kind" />
+                        <i-select v-model="draft.kind" :options="kindOptions" class="w-full" data-testid="community-feedback-kind" />
                     </label>
                     <label class="flex flex-col gap-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.store.community.feedback_label') }}</span>
-                        <a-textarea v-model:value="draft.body" :rows="4" :maxlength="4000" data-testid="community-feedback-text" />
+                        <i-textarea v-model="draft.body" :rows="4" :maxlength="4000" data-testid="community-feedback-text" />
                     </label>
                     <name-field />
                     <div class="flex flex-wrap justify-end gap-2">
@@ -169,7 +169,7 @@
 <script setup>
 import { computed, defineComponent, h, reactive, ref, resolveComponent, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 
 /**

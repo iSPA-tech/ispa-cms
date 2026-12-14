@@ -8,8 +8,8 @@
   line and no confirm button (the server's refusal stays as the backstop for a problem that appears in between).
 -->
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         :title="t('text.workflow.guard.publish.title', { name: workflow?.name || '' })"
         :mask-closable="false"
         :footer="null"
@@ -19,39 +19,39 @@
         @cancel="close"
     >
         <div v-if="stage === 'loading'" class="py-2" role="status" data-testid="publish-loading">
-            <a-skeleton active :paragraph="{ rows: 3 }" />
+            <i-skeleton active :paragraph="{ rows: 3 }" />
         </div>
 
         <div v-else-if="stage === 'error'" class="space-y-3" data-testid="publish-load-error">
-            <a-alert type="error" show-icon :message="t(loadErrorKey)" />
+            <i-alert variant="error" show-icon :message="t(loadErrorKey)" />
             <div class="flex flex-wrap justify-end gap-2">
-                <a-button @click="close">{{ t('text.workflow.guard.close') }}</a-button>
-                <a-button type="primary" data-testid="publish-retry" @click="load">{{ t('text.workflow.guard.retry') }}</a-button>
+                <i-button size="base" @click="close">{{ t('text.workflow.guard.close') }}</i-button>
+                <i-button size="base" variant="primary" data-testid="publish-retry" @click="load">{{ t('text.workflow.guard.retry') }}</i-button>
             </div>
         </div>
 
         <!-- The publish has ended: say what happened. -->
         <div v-else-if="stage === 'done'" class="space-y-3" data-testid="publish-done">
-            <a-alert :type="result.tone" show-icon :message="result.text" :data-path="result.path" data-testid="publish-result" />
+            <i-alert :variant="result.tone" show-icon :message="result.text" :data-path="result.path" data-testid="publish-result" />
             <p v-if="result.path === 'pending_review' || result.path === 'cooling_off'" class="m-0 text-sm text-gray-600">
                 {{ t('text.workflow.guard.publish.still_running_old') }}
             </p>
             <div class="flex justify-end">
-                <a-button type="primary" data-testid="publish-close" @click="close">{{ t('text.workflow.guard.close') }}</a-button>
+                <i-button size="base" variant="primary" data-testid="publish-close" @click="close">{{ t('text.workflow.guard.close') }}</i-button>
             </div>
         </div>
 
         <div v-else class="space-y-4" data-testid="publish-ready">
-            <a-alert
+            <i-alert
                 v-if="outcome.path === 'unchanged'"
-                type="info"
+                variant="info"
                 show-icon
                 :message="outcome.text"
                 data-testid="publish-unchanged"
             />
             <!-- It cannot be published as it is: say that first, and nothing about going live. -->
             <section v-else-if="problems.length" class="space-y-2" data-testid="publish-problems">
-                <a-alert type="error" show-icon :message="t('text.workflow.guard.publish.refused_title')" />
+                <i-alert variant="error" show-icon :message="t('text.workflow.guard.publish.refused_title')" />
                 <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-ink">
                     <li v-for="(row, index) in problems" :key="index" class="break-words" data-testid="publish-problem">
                         {{ row.text }}
@@ -75,11 +75,11 @@
 
                 <section class="space-y-2">
                     <h4 class="m-0 text-sm font-semibold text-gray-800">{{ t('text.workflow.guard.publish.what_happens') }}</h4>
-                    <a-alert :type="outcome.tone" show-icon :message="outcome.text" :data-path="outcome.path" data-testid="publish-outcome" />
+                    <i-alert :variant="outcome.tone" show-icon :message="outcome.text" :data-path="outcome.path" data-testid="publish-outcome" />
                     <div v-if="outcome.path === 'cooling_off'" class="space-y-1" data-testid="publish-release-now">
-                        <a-checkbox v-model:checked="releaseNow" :disabled="busy">
+                        <i-checkbox v-model="releaseNow" :disabled="busy">
                             {{ t('text.workflow.guard.publish.release_now', { minutes: waitMinutes }) }}
-                        </a-checkbox>
+                        </i-checkbox>
                         <p class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.publish.release_now_hint') }}</p>
                     </div>
                     <p v-if="preview.step_up_required" class="m-0 text-sm text-gray-600" data-testid="publish-stepup-note">
@@ -87,12 +87,12 @@
                     </p>
                 </section>
 
-                <a-alert v-if="actionErrorKey" type="error" show-icon :message="t(actionErrorKey)" data-testid="publish-error" />
+                <i-alert v-if="actionErrorKey" variant="error" show-icon :message="t(actionErrorKey)" data-testid="publish-error" />
 
                 <label class="block space-y-1">
                     <span class="text-sm font-medium text-gray-700">{{ t('text.workflow.guard.publish.note_label') }}</span>
-                    <a-textarea
-                        v-model:value="note"
+                    <i-textarea
+                        v-model="note"
                         :auto-size="{ minRows: 2, maxRows: 4 }"
                         :disabled="busy"
                         :maxlength="200"
@@ -103,19 +103,19 @@
             </template>
 
             <div class="flex flex-wrap justify-end gap-2">
-                <a-button :disabled="busy" data-testid="publish-cancel" @click="close">
+                <i-button size="base" :disabled="busy" data-testid="publish-cancel" @click="close">
                     {{ outcome.path === 'unchanged' || problems.length ? t('text.workflow.guard.close') : $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     v-if="outcome.path !== 'unchanged' && !problems.length"
-                    type="primary"
+                    variant="primary"
                     :loading="busy"
                     :disabled="busy || stepUp.open.value"
                     data-testid="publish-confirm"
                     @click="confirm"
                 >
                     {{ t(publishButtonKey(skipsWait ? 'published' : outcome.path)) }}
-                </a-button>
+                </i-button>
             </div>
         </div>
 
@@ -126,7 +126,7 @@
             @confirmed="stepUp.confirmed"
             @cancel="stepUp.cancelled"
         />
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

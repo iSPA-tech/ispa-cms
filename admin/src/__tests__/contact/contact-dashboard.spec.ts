@@ -3,6 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerUiExtension, resetUiExtensions } from '@/runtime/uiExtensions'
 import ContactDashboard from '../../../../cms/Content/admin/pages/contact/dashboard.vue'
+import { asElementAlert, asElementEmpty, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 const mockedHooks = vi.hoisted(() => ({
     useActiveModules: vi.fn(),
@@ -54,9 +55,13 @@ const mountDashboard = () =>
                 'i-box': passthrough('div'),
                 'i-icon': true,
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-empty': { template: '<div data-test="empty" />' },
+                'i-empty': asElementEmpty({ template: '<div data-test="empty" />' }),
                 'a-tag': passthrough('span'),
+                'i-tag': passthrough('span'),
                 'router-link': passthrough('a'),
             },
         },

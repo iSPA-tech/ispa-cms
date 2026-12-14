@@ -50,7 +50,7 @@ describe('scope summary compare', () => {
     const withCompare = (now: string[], start: string[] | null) =>
         mount(ScopeSummary, {
             props: { summary: { level: 'nodes', dimensions: [dim(now)] }, ...(start ? { compareTo: { level: 'nodes', dimensions: [dim(start)] } } : {}) },
-            global: { stubs: { 'a-tag': { props: ['color'], template: '<b :data-color="color"><slot /></b>' } } },
+            global: { stubs: { 'a-tag': { props: ['color'], template: '<b :data-color="color"><slot /></b>' }, 'i-tag': { props: ['color'], template: '<b :data-color="color"><slot /></b>' } } },
         })
 
     it('marks added and removed nodes with words and colours', () => {
@@ -67,7 +67,7 @@ describe('scope summary compare', () => {
     it('lists removed nodes of a dimension that is gone entirely', () => {
         const w = mount(ScopeSummary, {
             props: { summary: { level: 'nodes', dimensions: [] }, compareTo: { level: 'nodes', dimensions: [dim(['x'])] } },
-            global: { stubs: { 'a-tag': true } },
+            global: { stubs: { 'a-tag': true, 'i-tag': true } },
         })
         expect(w.get('[data-testid="scope-removed"]').text()).toContain('Đơn vị x')
     })

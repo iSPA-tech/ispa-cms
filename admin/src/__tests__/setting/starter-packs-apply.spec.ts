@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import StarterPacks from '@core-admin/pages/setting/starter-packs.vue'
 import { applyErrorKind, hasConfiguration, matchStepMessage, modulesNeedingConfirmation } from '@/libs/starter-packs'
+import { asElementAlert, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const session = vi.hoisted(() => ({ webmaster: true }))
@@ -18,12 +19,17 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="description" /><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="description" /><slot name="action" /></div>' }),
     'a-button': { emits: ['click'], template: '<button @click="$emit(\'click\', $event)"><slot /></button>' },
     'i-button': { props: ['disabled', 'loading', 'nativeType'], emits: ['click'], template: '<button :type="nativeType || \'button\'" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-drawer': { props: ['open'], template: '<div v-if="open" data-testid="drawer"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open'], template: '<div v-if="open" data-testid="drawer"><slot /></div>' }, 'a-drawer', 'open'),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-empty': true,
+    'i-empty': asElementEmpty(true),
 }
 
 const list = [{ key: 'help-center', name: 'Help center', description: 'Docs', version: '1.0.0', modules: ['Helpdesk'], applied: false }]

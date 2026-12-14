@@ -13,9 +13,9 @@
         </div>
 
         <div class="space-y-1">
-            <a-checkbox v-model:checked="config.force" @change="emitConfig" :disabled="readOnly">
+            <i-checkbox v-model="config.force" @change="emitConfig" :disabled="readOnly">
                 {{ t('text.workflow.editor.delete_object.force_delete') }}
-            </a-checkbox>
+            </i-checkbox>
             <p class="text-xs text-amber-600">
                 {{ t('text.workflow.editor.delete_object.force_delete_warning') }}
             </p>

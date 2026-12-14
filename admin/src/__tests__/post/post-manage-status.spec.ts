@@ -2,17 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import ajax from '@/ajax'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { renderWithApp } from '@/test-utils/renderWithApp'
 import PostManage from '../../../../cms/Content/admin/pages/manage.vue'
 
-vi.mock('ant-design-vue', () => ({
-    message: {
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: {
         error: vi.fn(),
         success: vi.fn(),
         warning: vi.fn(),
-    },
-}))
+    } }))
 
 vi.mock('@/config', () => ({
     CATEGORY_TYPE: { article: 0 },
@@ -69,6 +67,7 @@ const renderPostManage = async () => {
             'image-v3': { template: '<img />' },
             'no-permission-error': { template: '<div />' },
             'a-skeleton': { template: '<div />' },
+            'i-skeleton': { template: '<div />' },
             'a-table': {
                 props: ['columns', 'dataSource'],
                 template: `<table>

@@ -23,8 +23,8 @@
                 </span>
             </div>
 
-            <a-textarea
-                v-model:value="body"
+            <i-textarea
+                v-model="body"
                 data-testid="note-input"
                 :placeholder="t('text.notes.placeholder')"
                 :maxlength="MAX_BODY"
@@ -35,9 +35,9 @@
             <p v-if="formError" class="m-0 text-sm text-red-700" role="alert" data-testid="note-error">{{ formError }}</p>
 
             <div v-if="pickerOpen" class="rounded-md border border-line p-2" data-testid="mention-picker">
-                <a-input
+                <i-input
                     ref="searchInput"
-                    v-model:value="query"
+                    v-model="query"
                     data-testid="mention-search"
                     role="combobox"
                     aria-autocomplete="list"
@@ -73,7 +73,7 @@
                 </p>
             </div>
 
-            <a-alert v-if="ignored > 0" type="warning" show-icon data-testid="notes-ignored" :message="t('text.notes.ignored_mentions', { count: ignored })" />
+            <i-alert v-if="ignored > 0" variant="warning" show-icon data-testid="notes-ignored" :message="t('text.notes.ignored_mentions', { count: ignored })" />
 
             <div class="flex flex-wrap items-center gap-2">
                 <i-button variant="primary" :loading="loading" :disabled="loading" data-testid="note-submit" @click="submit">
@@ -85,15 +85,15 @@
             </div>
         </div>
 
-        <a-alert v-if="error" type="error" show-icon :message="t('text.notes.load_failed')">
+        <i-alert v-if="error" variant="error" show-icon :message="t('text.notes.load_failed')">
             <template #action>
                 <i-button variant="default" size="sm" data-testid="notes-retry" @click="retry">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>
-        </a-alert>
+        </i-alert>
 
-        <a-skeleton v-if="listLoading && !rows.length" active :paragraph="{ rows: 3 }" />
+        <i-skeleton v-if="listLoading && !rows.length" active :paragraph="{ rows: 3 }" />
 
         <p
             v-else-if="!error && !rows.length"
@@ -113,8 +113,8 @@
                 </div>
 
                 <template v-if="editing === row.uuid">
-                    <a-textarea
-                        v-model:value="editBody"
+                    <i-textarea
+                        v-model="editBody"
                         class="mt-1"
                         data-testid="note-edit-input"
                         :maxlength="MAX_BODY"
@@ -138,9 +138,9 @@
                     <i-button v-if="row.canEdit" variant="default" data-testid="note-edit" @click="startEdit(row)">
                         {{ t('text.notes.edit') }}
                     </i-button>
-                    <a-popconfirm v-if="row.canDelete" :title="t('text.notes.delete_confirm')" @confirm="remove(row)">
+                    <i-popconfirm v-if="row.canDelete" :title="t('text.notes.delete_confirm')" @confirm="remove(row)">
                         <i-button variant="default" data-testid="note-delete">{{ t('nav.b.delete') }}</i-button>
-                    </a-popconfirm>
+                    </i-popconfirm>
                 </div>
             </li>
         </ul>
@@ -157,7 +157,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'

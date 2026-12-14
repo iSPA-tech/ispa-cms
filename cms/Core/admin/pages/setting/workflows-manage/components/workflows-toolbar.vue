@@ -17,19 +17,19 @@
                 </p>
             </div>
             <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <a-input-search
-                    v-model:value="searchModel"
+                <i-input type="search"
+                    v-model="searchModel"
                     :placeholder="$t('text.f.search')"
                     allow-clear
                     class="w-full sm:w-64"
                 />
-                <a-select
-                    v-model:value="statusModel"
+                <i-select
+                    v-model="statusModel"
                     :options="statusOptions"
                     class="w-full sm:w-44"
                 />
-                <a-select
-                    v-model:value="tagsModel"
+                <i-select
+                    v-model="tagsModel"
                     :options="tagOptions"
                     :placeholder="$t('nav.b.filter')"
                     allow-clear
@@ -37,47 +37,47 @@
                     mode="multiple"
                 />
                 <label class="flex items-center gap-2 text-xs text-gray-600">
-                    <a-switch v-model:checked="showInfrastructureModel" size="small" />
+                    <i-switch v-model="showInfrastructureModel" size="small" />
                     <span>{{ t('text.workflow.catalog.show_infra') }}</span>
                 </label>
                 <div class="flex flex-wrap gap-2 sm:ml-auto">
-                    <a-badge v-if="showPending" :count="pendingCount" :offset="[-4, 2]">
-                        <a-button :icon="h(AuditOutlined)" data-testid="workflow-pending-open" @click="$emit('pending')">
+                    <i-badge-count v-if="showPending" :count="pendingCount" :offset="[-4, 2]">
+                        <i-button size="base" :icon="h(IIcon, { icon: 'clipboard-check-outline', class: 'size-4' })" data-testid="workflow-pending-open" @click="$emit('pending')">
                             {{ t('text.workflow.guard.pending.title') }}
-                        </a-button>
-                    </a-badge>
+                        </i-button>
+                    </i-badge-count>
                     <!-- Sample workflows from iSPA; bringing in a file is offered on that page. -->
-                    <a-button :icon="h(AppstoreOutlined)" data-testid="workflow-library" @click="$emit('library')">
+                    <i-button size="base" :icon="h(IIcon, { icon: 'view-grid-outline', class: 'size-4' })" data-testid="workflow-library" @click="$emit('library')">
                         {{ t('text.workflow.library.open_action') }}
-                    </a-button>
-                    <a-button v-if="canCreate" :icon="h(PlusOutlined)" type="primary" @click="$emit('create')">
+                    </i-button>
+                    <i-button size="base" v-if="canCreate" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })" variant="primary" @click="$emit('create')">
                         {{ $t('nav.b.create') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </div>
         <div class="grid gap-3 sm:grid-cols-3">
-            <a-card :body-style="{ padding: '12px' }" size="small">
+            <i-card size="small">
                 <div class="text-xs uppercase text-gray-400">{{ t('text.workflow.catalog.stat_workflows') }}</div>
                 <div class="text-lg font-semibold text-gray-800">{{ stats.total }}</div>
                 <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_visible') }}</div>
-            </a-card>
-            <a-card :body-style="{ padding: '12px' }" size="small">
+            </i-card>
+            <i-card size="small">
                 <div class="text-xs uppercase text-green-500">{{ t('text.workflow.catalog.stat_active') }}</div>
                 <div class="text-lg font-semibold text-gray-800">{{ stats.active }}</div>
                 <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_active_desc') }}</div>
-            </a-card>
-            <a-card :body-style="{ padding: '12px' }" size="small">
+            </i-card>
+            <i-card size="small">
                 <div class="text-xs uppercase text-amber-500">{{ t('text.workflow.catalog.stat_inactive') }}</div>
                 <div class="text-lg font-semibold text-gray-800">{{ stats.inactive }}</div>
                 <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_inactive_desc') }}</div>
-            </a-card>
+            </i-card>
         </div>
     </div>
 </template>
 
 <script setup>
-import { AppstoreOutlined, AuditOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 

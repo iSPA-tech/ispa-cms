@@ -12,7 +12,7 @@
         <h1 class="text-xl sm:text-2xl font-bold text-ink">{{ t('text.site_connect.title') }}</h1>
 
         <div v-if="view === 'working'" class="flex items-center gap-3 text-sm text-ink-soft" data-testid="hub-callback-working" role="status">
-            <a-spin size="small" />
+            <i-spin size="small" />
             <span>{{ t('text.hub_connect.finishing') }}</span>
         </div>
 
@@ -34,12 +34,12 @@
         <div v-else-if="view === 'replace'" class="rounded-md bg-warning-soft p-4" data-testid="hub-callback-replace" role="alert">
             <p class="m-0 text-sm text-warning-ink">{{ t('text.hub_connect.replace_text') }}</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <a-button :loading="loading" data-testid="hub-callback-replace-confirm" type="primary" @click="confirmReplace">
+                <i-button size="base" :loading="loading" data-testid="hub-callback-replace-confirm" variant="primary" @click="confirmReplace">
                     {{ t('text.hub_connect.replace_confirm') }}
-                </a-button>
-                <a-button :disabled="loading" data-testid="hub-callback-replace-cancel" @click="openModules()">
+                </i-button>
+                <i-button size="base" :disabled="loading" data-testid="hub-callback-replace-cancel" @click="openModules()">
                     {{ t('text.hub_connect.cancel') }}
-                </a-button>
+                </i-button>
             </div>
             <p v-if="waiting" class="mt-3 mb-0 text-sm text-warning-ink" data-testid="hub-callback-waiting" role="status">
                 {{ t('text.hub_connect.waiting') }}
@@ -51,21 +51,21 @@
                 {{ errorText }}
             </div>
             <template v-if="canRetry">
-                <a-button :loading="loading" block class="justify-center" data-testid="hub-callback-restart" size="large" type="primary" @click="restart(false)">
+                <i-button :loading="loading" block class="justify-center" data-testid="hub-callback-restart" size="lg" variant="primary" @click="restart(false)">
                     {{ t('text.hub_connect.start') }}
-                </a-button>
+                </i-button>
                 <p v-if="waiting" class="text-sm text-ink-soft" data-testid="hub-callback-waiting" role="status">
                     {{ t('text.hub_connect.waiting') }}
                 </p>
-                <a-button class="px-0" data-testid="hub-callback-manual" type="link" @click="openModules(true)">
+                <i-button size="base" class="px-0" data-testid="hub-callback-manual" variant="link" @click="openModules(true)">
                     {{ t('text.hub_connect.manual_link') }}
-                </a-button>
+                </i-button>
             </template>
         </template>
 
-        <a-button v-if="view === 'done' || view === 'pending'" data-testid="hub-callback-modules" type="primary" @click="openModules()">
+        <i-button size="base" v-if="view === 'done' || view === 'pending'" data-testid="hub-callback-modules" variant="primary" @click="openModules()">
             {{ t('text.hub_connect.open_modules') }}
-        </a-button>
+        </i-button>
     </div>
 </template>
 

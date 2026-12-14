@@ -8,6 +8,7 @@ import VersionDrawer from '@core-admin/pages/setting/workflows-manage/components
 import DetailCard from '@core-admin/pages/setting/workflows-manage/components/workflow-detail-card.vue'
 import WorkflowList from '@core-admin/pages/setting/workflows-manage/components/workflow-list.vue'
 import BuilderHeader from '@core-admin/pages/setting/workflows-manage/components/workflow-builder-header.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
 const access = vi.hoisted(() => ({ rules: new Set<string>() }))
@@ -15,7 +16,7 @@ const confirm = vi.hoisted(() => ({ last: null as null | { onOk: () => unknown }
 
 vi.mock('@/ajax', () => ({ default: ajax }))
 vi.mock('@/mixins', () => ({ rule: (key: string) => access.rules.has(key), iAlert: vi.fn() }))
-vi.mock('ant-design-vue', () => ({ Modal: { confirm: (options: { onOk: () => unknown }) => (confirm.last = options) }, message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Modal: { confirm: (options: { onOk: () => unknown }) => (confirm.last = options) }, message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
         t: (key: string, params?: Record<string, unknown>) => (params && Object.values(params).some((v) => v !== undefined && v !== '') ? `${key}${JSON.stringify(params)}` : key),
@@ -40,33 +41,61 @@ const GRANT = 'g'.repeat(40)
 const slot = (name: string) => ({ template: `<div data-stub="${name}"><slot /></div>` })
 const stubs = {
     'a-modal': { props: ['open', 'title'], template: '<div v-if="open" data-stub="modal"><h3>{{ title }}</h3><slot /><slot name="footer" /></div>' },
+    'i-modal': asElementField({ props: ['open', 'title'], template: '<div v-if="open" data-stub="modal"><h3>{{ title }}</h3><slot /><slot name="footer" /></div>' }, 'a-modal', 'open'),
     'a-drawer': { props: ['open', 'title'], template: '<div v-if="open" data-stub="drawer"><h3>{{ title }}</h3><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<div v-if="open" data-stub="drawer"><h3>{{ title }}</h3><slot /></div>' }, 'a-drawer', 'open'),
     'a-card': { template: '<div data-stub="card"><slot name="title" /><slot /></div>' },
+    'i-card': { template: '<div data-stub="card"><slot name="title" /><slot /></div>' },
     'a-alert': {
         props: ['message', 'type'],
         template: '<div role="alert" :data-type="type"><b>{{ message }}</b><slot name="description" /><slot name="action" /></div>',
     },
+    'i-alert': asElementAlert({
+        props: ['message', 'type'],
+        template: '<div role="alert" :data-type="type"><b>{{ message }}</b><slot name="description" /><slot name="action" /></div>',
+    }),
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-textarea': { props: ['value'], emits: ['update:value'], template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-textarea': asElementField({ props: ['value'], emits: ['update:value'], template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-textarea'),
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value', 'change'],
         template:
             '<select :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value', 'change'],
+        template:
+            '<select :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-spin': slot('spin'),
+    'i-spin': slot('spin'),
     'a-empty': { props: ['description'], template: '<div data-stub="empty">{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div data-stub="empty">{{ description }}</div>' }),
     'a-switch': { props: ['checked', 'disabled'], template: '<input type="checkbox" data-stub="switch" :checked="checked" :disabled="disabled" />' },
+    'i-switch': asElementSwitch({ props: ['checked', 'disabled'], template: '<input type="checkbox" data-stub="switch" :checked="checked" :disabled="disabled" />' }),
     'a-checkbox': {
         props: ['checked', 'disabled'],
         emits: ['update:checked'],
         template: '<label><input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
     },
+    'i-checkbox': asElementField({
+        props: ['checked', 'disabled'],
+        emits: ['update:checked'],
+        template: '<label><input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+    }, 'a-checkbox'),
     'a-tooltip': slot('tooltip'),
+    'i-tooltip': slot('tooltip'),
     'a-popconfirm': slot('popconfirm'),
+    'i-popconfirm': slot('popconfirm'),
     'a-badge': slot('badge'),
+    'i-badge-count': slot('badge'),
 }
 
 const find = (wrapper: ReturnType<typeof mount>, id: string) => wrapper.find(`[data-testid="${id}"]`)

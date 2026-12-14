@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0fc0b2442528b50670b54732f9dd0158",
+    "content-hash": "b1c11478eaa4f1910c9fd1c612c97a1f",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -2022,6 +2022,63 @@
                 }
             ],
             "time": "2026-05-01T08:20:10+00:00"
+        },
+        {
+            "name": "ispa-tech/element-blade",
+            "version": "v2026.12.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/iSPA-tech/element-blade.git",
+                "reference": "d008abee0ebaa08e5b63aa74518b53fb56d55ab5"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/iSPA-tech/element-blade/zipball/d008abee0ebaa08e5b63aa74518b53fb56d55ab5",
+                "reference": "d008abee0ebaa08e5b63aa74518b53fb56d55ab5",
+                "shasum": ""
+            },
+            "require": {
+                "ext-intl": "*",
+                "illuminate/support": "^12.0|^13.0",
+                "illuminate/view": "^12.0|^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^10.0|^11.0",
+                "phpunit/phpunit": "^11.5|^12.0",
+                "symfony/yaml": "^7.0|^8.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "IspaTech\\Element\\Blade\\ElementServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "IspaTech\\Element\\Blade\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "iSPA Element for Laravel Blade: the element components as anonymous Blade components, with Alpine.js behavior.",
+            "homepage": "https://github.com/iSPA-tech/ispa-element",
+            "keywords": [
+                "alpinejs",
+                "blade",
+                "components",
+                "laravel",
+                "tailwindcss"
+            ],
+            "support": {
+                "source": "https://github.com/iSPA-tech/element-blade/tree/v2026.12.0"
+            },
+            "time": "2026-12-14T16:34:24+00:00",
+            "published-time": "2026-12-14T16:57:28+00:00"
         },
         {
             "name": "jaybizzle/crawler-detect",

@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('@/libs/dashboard', () => ({ getContactsUnread: api.get, importContactsUnread: api.post }))
-vi.mock('ant-design-vue', () => ({ message: toast }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: toast }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k, locale: { value: 'vi' } }) }))
 
 import DashboardContactsUnread from '@/components/dashboard/dashboard-contacts-unread.vue'

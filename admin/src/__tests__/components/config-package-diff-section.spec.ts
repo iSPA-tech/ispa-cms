@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DiffSection from '@core-admin/components/config-package/diff-section.vue'
 import ImportTab from '@core-admin/components/config-package/import-tab.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ uploadPackage: vi.fn(), fetchRun: vi.fn() }))
 const tasks = vi.hoisted(() => ({ getBackgroundTasks: vi.fn() }))
@@ -23,11 +24,21 @@ const stubs = {
         emits: ['update:checked'],
         template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
     },
+    'i-checkbox': asElementField({
+        props: ['checked'],
+        emits: ['update:checked'],
+        template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+    }, 'a-checkbox'),
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' }),
     'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'router-link': { props: ['to'], template: '<a data-testid="env-link"><slot /></a>' },
 }
 

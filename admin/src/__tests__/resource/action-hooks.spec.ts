@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const modal = vi.hoisted(() => ({ warning: vi.fn() }))
-vi.mock('ant-design-vue', () => ({ message: msg, Modal: modal }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg, Modal: modal }))
 
 import { registerActionHook, reportActionFailure, ruleRefusal, runActionHook, serverMessage, unregisterActionHook } from '@/utils/resource/action-hooks'
 

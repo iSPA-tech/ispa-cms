@@ -60,8 +60,8 @@
         </div>
 
         <!-- Launch modal -->
-        <a-modal
-            v-model:open="launchModalVisible"
+        <i-modal
+            v-model="launchModalVisible"
             :confirm-loading="isLaunchTaskPending"
             :mask-closable="!isLaunchTaskPending"
             :title="launchModalTitle"
@@ -93,8 +93,8 @@
                     <label class="mb-1 block text-sm font-medium text-ink">
                         {{ t('text.agentic.task.target_product_label') }}
                     </label>
-                    <a-select
-                        v-model:value="targetId"
+                    <i-select
+                        v-model="targetId"
                         :filter-option="false"
                         :not-found-content="productLoading ? undefined : null"
                         :options="productOptions"
@@ -111,29 +111,28 @@
                     <label class="mb-1 block text-sm font-medium text-ink">
                         {{ t('text.agentic.task.note_label') }}
                     </label>
-                    <a-textarea
-                        v-model:value="targetNote"
+                    <i-textarea
+                        v-model="targetNote"
                         :placeholder="t('text.agentic.task.note_placeholder')"
                         :rows="3"
-                        allow-clear
                     />
                 </div>
             </div>
 
             <template #footer>
-                <a-button :disabled="isLaunchTaskPending" @click="closeLaunchModal">
+                <i-button size="base" :disabled="isLaunchTaskPending" @click="closeLaunchModal">
                     {{ t('nav.b.cancel') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     :disabled="isLaunchTaskPending"
                     :loading="isLaunchTaskPending"
-                    type="primary"
+                    variant="primary"
                     @click="submitLaunchTask"
                 >
                     {{ t('text.agentic.task.run_task') }}
-                </a-button>
+                </i-button>
             </template>
-        </a-modal>
+        </i-modal>
     </div>
 </template>
 
@@ -151,7 +150,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from 'lodash-es'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import { useAgenticProfiles, useAgenticToolDefinitions } from '@/hooks'
 import { useAgenticMeta } from '../composables/useAgenticMeta.js'

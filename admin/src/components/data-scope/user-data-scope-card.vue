@@ -17,7 +17,7 @@
 
         <div v-else-if="loadFailed" class="space-y-2 py-4 text-center" data-testid="scope-load-error">
             <div class="text-red-600">{{ t('text.data_scope.load_failed') }}</div>
-            <a-button data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</a-button>
+            <i-button size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
         </div>
 
         <template v-else>
@@ -50,18 +50,18 @@
                                             {{ row.node.trail.join(' › ') }}
                                         </div>
                                     </div>
-                                    <a-button
+                                    <i-button
                                         :disabled="loading"
-                                        size="small"
-                                        type="link"
+                                        size="xs"
+                                        variant="link"
                                         data-testid="node-remove"
                                         @click="removeNode(row.uid)"
                                     >
                                         {{ t('text.data_scope.remove_node') }}
-                                    </a-button>
+                                    </i-button>
                                 </div>
-                                <a-radio-group
-                                    v-model:value="row.expansion"
+                                <i-radio-group
+                                    v-model="row.expansion"
                                     :disabled="loading"
                                     :options="expansionOptions"
                                     data-testid="node-expansion"
@@ -80,8 +80,8 @@
                 </section>
 
                 <section v-if="dimensions.length" class="space-y-2" data-testid="scope-add">
-                    <a-select
-                        v-model:value="addDimension"
+                    <i-select
+                        v-model="addDimension"
                         :aria-label="t('text.data_scope.choose_dimension')"
                         :disabled="loading"
                         :options="dimensionOptions"
@@ -93,9 +93,9 @@
                 </section>
 
                 <div class="flex justify-end">
-                    <a-button :disabled="loading" :loading="loading" html-type="submit" type="primary" data-testid="scope-save">
+                    <i-button size="base" :disabled="loading" :loading="loading" native-type="submit" variant="primary" data-testid="scope-save">
                         {{ t('text.data_scope.save_scope') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </form>
 

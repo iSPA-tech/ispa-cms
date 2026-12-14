@@ -27,15 +27,15 @@
         </div>
     </div>
 
-    <a-modal
-        v-model:open="modalState"
+    <i-modal
+        v-model="modalState"
         :title="t(form.id > 0 ? 'setting.form.update_title' : 'setting.form.create_title')"
         wrapClassName="setting-modal"
         @afterClose="resetForm"
         @cancel="closeModal"
     >
         <div class="max-h-full">
-            <a-form
+            <i-form
                 id="settingForm"
                 ref="formRef"
                 :model="form"
@@ -44,25 +44,25 @@
                 @finish-failed="finishFailed"
             >
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-0 md:gap-x-3 md:gap-y-0">
-                    <a-form-item :label="$t('validation.attributes.type')" name="type">
-                        <a-select v-model:value="form.type" :placeholder="$t('text.select')">
-                            <a-select-opt-group
+                    <i-form-item :label="$t('validation.attributes.type')" name="type">
+                        <i-select v-model="form.type" :placeholder="$t('text.select')">
+                            <i-select-opt-group
                                 v-for="group in typeOption"
                                 :key="group.text"
                                 :label="$t(group.text)"
                             >
-                                <a-select-option
+                                <i-select-option
                                     v-for="item in group.options"
                                     :key="item.value"
                                     :label="item.label"
                                     :value="item.value"
                                 />
-                            </a-select-opt-group>
-                        </a-select>
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.group_name')" name="group_name">
-                        <a-select v-model:value="form.group_name" :placeholder="$t('text.select')">
-                            <a-select-option
+                            </i-select-opt-group>
+                        </i-select>
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.group_name')" name="group_name">
+                        <i-select v-model="form.group_name" :placeholder="$t('text.select')">
+                            <i-select-option
                                 v-for="type in [
                                     'ads',
                                     'advanced',
@@ -84,9 +84,9 @@
                                 :label="type"
                                 :value="type"
                             />
-                        </a-select>
-                    </a-form-item>
-                    <a-form-item
+                        </i-select>
+                    </i-form-item>
+                    <i-form-item
                         :label="$t('text.setting_name')"
                         :rules="[
                             {
@@ -97,15 +97,15 @@
                         ]"
                         name="name"
                     >
-                        <a-input v-model:value="form.name" :placeholder="$t('text.setting_name')" />
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.value')" name="value">
-                        <a-input
-                            v-model:value="form.value"
+                        <i-input v-model="form.name" :placeholder="$t('text.setting_name')" />
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.value')" name="value">
+                        <i-input
+                            v-model="form.value"
                             :disabled="form.id > 0"
                             :placeholder="$t('validation.attributes.value')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
                     <select-input-translate
                         v-model="form.input_setting.title"
@@ -123,171 +123,164 @@
                         required
                     />
 
-                    <a-form-item :label="$t('setting.form.is_env_update')">
-                        <a-switch
-                            v-model:checked="form.input_setting.isEnv"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                    <i-form-item :label="$t('setting.form.is_env_update')">
+                        <i-switch
+                            v-model="form.input_setting.isEnv"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item :label="$t('setting.form.visibility')">
-                        <a-switch
-                            v-model:checked="form.input_setting.isPublic"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                    <i-form-item :label="$t('setting.form.visibility')">
+                        <i-switch
+                            v-model="form.input_setting.isPublic"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
                         {{
                             form.input_setting.isPublic
                                 ? $t('setting.form.public_status')
                                 : $t('setting.form.private_status')
                         }}
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item :label="$t('setting.form.required_field')">
-                        <a-switch v-model:checked="form.input_setting.required" />
-                    </a-form-item>
+                    <i-form-item :label="$t('setting.form.required_field')">
+                        <i-switch v-model="form.input_setting.required" />
+                    </i-form-item>
 
-                    <a-form-item :label="$t('setting.form.multi_language')">
-                        <a-switch
-                            v-model:checked="form.input_setting.language"
+                    <i-form-item :label="$t('setting.form.multi_language')">
+                        <i-switch
+                            v-model="form.input_setting.language"
                             :disabled="form.id > 0"
                         />
                         <p class="text-ink-faint text-xs block pt-1">
                             {{ $t('setting.form.multi_language_help') }}
                         </p>
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="form.type === 'textarea'"
                         :label="$t('text.textareaRows')"
                         :name="['input_setting', 'rows']"
                     >
-                        <a-input
-                            v-model:value="form.input_setting.rows"
+                        <i-input
+                            v-model="form.input_setting.rows"
                             :max="10"
                             :min="1"
                             type="number"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="form.type === 'editor'"
                         :label="$t('setting.form.editor_type')"
                     >
-                        <a-select
-                            v-model:value="form.input_setting.editor"
+                        <i-select
+                            v-model="form.input_setting.editor"
                             :placeholder="$t('text.select')"
-                            default-first-option
                         >
-                            <a-select-option
+                            <i-select-option
                                 :label="$t('setting.form.editor.markdown')"
                                 value="markdown"
-                            ></a-select-option>
-                            <a-select-option
+                            ></i-select-option>
+                            <i-select-option
                                 :label="$t('setting.form.editor.ckeditor')"
                                 value="ckeditor"
-                            ></a-select-option>
-                        </a-select>
-                    </a-form-item>
+                            ></i-select-option>
+                        </i-select>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         :label="$t('text.parent_group')"
                         :name="['input_setting', 'parent_group']"
                     >
-                        <a-input
-                            v-model:value="form.input_setting.parent_group"
+                        <i-input
+                            v-model="form.input_setting.parent_group"
                             :placeholder="$t('setting.form.parent_group_placeholder')"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <template v-if="['checkbox', 'select', 'radio'].includes(form.type)">
-                    <a-form-item v-if="form.type === 'select'" :label="$t('text.multiple')">
-                        <a-switch
-                            v-model:checked="form.input_setting.multiple"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                    <i-form-item v-if="form.type === 'select'" :label="$t('text.multiple')">
+                        <i-switch
+                            v-model="form.input_setting.multiple"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
-                    </a-form-item>
-                    <a-form-item :label="$t('text.options')">
+                    </i-form-item>
+                    <i-form-item :label="$t('text.options')">
                         <div class="flex flex-col w-full">
                             <div class="flex">
                                 <div class="flex-1"></div>
-                                <a-button
+                                <i-button
                                     class="btn-succes"
-                                    html-type="button"
-                                    size="small"
+                                    native-type="button"
+                                    size="xs"
                                     @click="addOption"
                                 >
                                     {{ $t('nav.b.add') }} {{ $t('text.option') }}
-                                </a-button>
+                                </i-button>
                             </div>
                             <div
                                 v-for="(e, ind) in form.input_setting.options"
                                 :key="e[OPTION_ROW_KEY] || ind"
                                 class="flex items-center space-x-1 pt-1 options-list"
                             >
-                                <a-input
-                                    v-model:value="e.value"
+                                <i-input
+                                    v-model="e.value"
                                     :placeholder="$t('validation.attributes.value')"
-                                    size="small"
+                                    size="xs"
                                 >
-                                    <template #prepend>
-                                        {{ $t('validation.attributes.value') }}
-                                    </template>
-                                </a-input>
-                                <a-input
-                                    v-model:value="e.label"
+                                </i-input>
+                                <i-input
+                                    v-model="e.label"
                                     :placeholder="$t('text.e.label')"
                                     class="m-0"
-                                    size="small"
+                                    size="xs"
                                 >
-                                    <template #prepend>
-                                        {{ $t('text.label') }}
-                                    </template>
-                                </a-input>
-                                <a-button
+                                </i-input>
+                                <i-button
                                     :disabled="form.input_setting.options.length < 3"
                                     danger
-                                    html-type="button"
-                                    size="small"
-                                    type="primary"
+                                    native-type="button"
+                                    size="xs"
+                                    variant="primary"
                                     @click="removeOption(ind)"
                                 >
                                     <i-icon class="size-4" icon="delete" />
-                                </a-button>
+                                </i-button>
                             </div>
                             <p
                                 class="text-xs text-ink-faint break-normal mt-1"
                                 v-html="$t('text.e.options')"
                             ></p>
                         </div>
-                    </a-form-item>
+                    </i-form-item>
                 </template>
-            </a-form>
+            </i-form>
         </div>
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end gap-2">
-                <a-button class="inline-flex space-x-1" @click="closeModal">
+                <i-button size="base" class="inline-flex space-x-1" @click="closeModal">
                     <i-icon class="size-4" icon="close" />
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     :loading="btnState"
                     :disabled="btnState"
                     class="inline-flex space-x-1"
                     danger
                     form="settingForm"
-                    html-type="submit"
-                    type="primary"
+                    native-type="submit"
+                    variant="primary"
                 >
                     <i-icon class="size-4" icon="content-save" />
                     {{ $t(form.id > 0 ? 'nav.b.save' : 'nav.b.create') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

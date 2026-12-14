@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> }, replaced: [] as any[] }))
 vi.mock('vue-router', () => ({
     useRoute: () => nav.route,
@@ -16,7 +17,8 @@ const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const ui = vi.hoisted(() => ({ message: { success: vi.fn(), error: vi.fn() }, Modal: { confirm: vi.fn() } }))
 const board = vi.hoisted(() => ({ props: null as any }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ui)
+// The page takes message and Modal from the element package.
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), ...ui }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key) }),
 }))
@@ -48,12 +50,19 @@ const selectStub = {
 const stubs = {
     'i-button': { props: ['variant'], emits: ['click'], template: '<button type="button" :data-variant="variant" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-popover': { template: '<div class="popover"><slot /><slot name="content" /></div>' },
+    'i-popover': asElementField({ template: '<div class="popover"><slot /><slot name="content" /></div>' }, 'a-popover', 'open'),
     'a-popconfirm': { template: '<span><slot /></span>' },
+    'i-popconfirm': { template: '<span><slot /></span>' },
     'a-drawer': { props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' }, 'a-drawer', 'open'),
     'a-input-search': { props: ['value'], template: '<input class="search" :value="value" />' },
+    'i-input': asElementField({ props: ['value'], template: '<input class="search" :value="value" />' }, 'a-input-search'),
     'a-select': selectStub,
+    'i-select': asElementField(selectStub, 'a-select'),
     'a-table': {
         props: ['dataSource', 'columns', 'rowSelection'],
         emits: ['change'],

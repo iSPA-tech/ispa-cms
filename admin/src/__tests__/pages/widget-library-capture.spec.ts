@@ -59,10 +59,7 @@ vi.mock('@/mixins', () => ({
 }))
 
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() }))
-vi.mock('ant-design-vue', async (importOriginal) => ({
-    ...(await importOriginal<Record<string, unknown>>()),
-    message: messageMock,
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 
 const routeState = vi.hoisted(() => ({ query: {} as Record<string, unknown> }))
 vi.mock('vue-router', async (importOriginal) => ({
@@ -73,6 +70,7 @@ vi.mock('vue-router', async (importOriginal) => ({
 
 import WidgetLibrarySources from '../../../../cms/Core/admin/pages/widget-library/sources.vue'
 import { captureDesignBlob } from '../../../../cms/Core/admin/widget-preview-capture'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const KB = 1024
 /** Blob of `size` bytes with the given type. */
@@ -105,13 +103,18 @@ const FormStub = defineComponent({
 const PassThrough = { template: '<div><slot /></div>' }
 const stubs = {
     'a-modal': OverlayStub,
+    'i-modal': asElementField(OverlayStub, 'a-modal', 'open'),
     'a-form': FormStub,
     'a-form-item': PassThrough,
     'a-alert': true,
+    'i-alert': asElementAlert(true),
     'a-table': true,
     'a-textarea': true,
+    'i-textarea': asElementField(true, 'a-textarea'),
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     'a-popconfirm': PassThrough,
+    'i-popconfirm': PassThrough,
     'a-button': { template: '<button><slot /></button>' },
     'i-button': { template: '<button><slot /></button>' },
     'i-icon': true,

@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FieldBoolean from '@/components/fields/field-boolean.vue'
+import { asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const SwitchStub = {
     props: ['checked'],
@@ -27,6 +28,7 @@ describe('FieldBoolean', () => {
                 stubs: {
                     'a-form-item': { template: '<div><slot /></div>' },
                     'a-switch': SwitchStub,
+                    'i-switch': asElementSwitch(SwitchStub),
                 },
             },
         })

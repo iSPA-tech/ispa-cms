@@ -56,6 +56,6 @@ const label = computed(() => {
 </script>
 
 <template>
-    <a-tag v-if="label">{{ label }}</a-tag>
+    <i-tag v-if="label">{{ label }}</i-tag>
     <span v-else>—</span>
 </template>

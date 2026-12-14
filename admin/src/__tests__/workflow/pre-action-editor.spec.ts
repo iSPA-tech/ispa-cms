@@ -37,6 +37,7 @@ import { applyNodeCatalog, buildPaletteGroups } from '@/components/workflows/nod
 import VueFlowSidebar from '@/components/workflows/sidebar.vue'
 import StepPicker from '@/components/workflows/step-picker.vue'
 import { antdStubs } from './antd-stubs'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // A select that takes several values; an `update:value` event stands for the operator's choice.
 const selectStub = defineComponent({
@@ -66,7 +67,7 @@ const checkboxStub = defineComponent({
             })
     },
 })
-const stubs = { ...antdStubs, 'a-select': selectStub, 'a-checkbox': checkboxStub }
+const stubs = { ...antdStubs, 'a-select': selectStub, 'i-select': asElementField(selectStub, 'a-select'), 'a-checkbox': checkboxStub, 'i-checkbox': asElementField(checkboxStub, 'a-checkbox') }
 
 const node = (type: string, group: string, extra: Record<string, unknown> = {}) => ({
     type,

@@ -36,13 +36,13 @@
 
         <div class="space-y-1">
             <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.field.maxItems') }}</p>
-            <a-input-number
-                :value="config.maxItems"
+            <i-input-number
+                :modelValue="config.maxItems"
                 :min="1"
                 class="w-40"
                 :aria-label="t('text.workflow.field.maxItems')"
                 :disabled="readOnly"
-                @update:value="(value) => set('maxItems', value)"
+                @update:modelValue="(value) => set('maxItems', value)"
             />
             <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.editor.loop_each.max_items_hint') }}</p>
         </div>

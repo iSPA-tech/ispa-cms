@@ -350,7 +350,8 @@ beforeEach(function () {
     mkdir($this->tree, 0755, true);
     cuSite($this->tree);
     $this->pkg = cuPackage($this->dir.'/package');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($this->pkg[2])]]);
+    // A random key id of digits only becomes an int array key, and the strict key-id check would refuse it (flaky CORE_PACKAGE_KEY).
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($this->pkg[2])]]);
 });
 
 afterEach(function () {
@@ -660,7 +661,7 @@ test('a release-zip update imports the new translations and writes the admin lan
 function cuFinishPackage(string $dir): array
 {
     $pkg = cuPackage($dir, [], ['cms/Core/app/Console/Commands/CoreUpgradeFinishCommand.php' => '<?php // finish']);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
 
     return $pkg;
 }
@@ -926,7 +927,7 @@ test('git checkout guard refuses a real swap unless allowed', function () {
 
 test('unsafe zip entry is refused and the site is untouched', function () {
     $pkg = cuPackage($this->dir.'/package', ['../evil.php' => 'evil']);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, , , $gate] = cuUpgrader($this->tree, $pkg);
 
     try {
@@ -951,7 +952,7 @@ test('preflight reports low disk space and an unsigned package stops the run', f
 });
 
 test('a core package signed with a countersign key is refused', function () {
-    config(['core.module_packages.countersign_key_ids' => [array_key_first($this->pkg[2])]]);
+    config(['core.module_packages.countersign_key_ids' => [(string) array_key_first($this->pkg[2])]]);
     [$up] = cuUpgrader($this->tree, $this->pkg);
 
     try {
@@ -1471,7 +1472,7 @@ test('an upgrade keeps a newer runtime Content and touches nothing under runtime
     $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2027.0.0', '2026.16.5', '2026.11.7', [
         'runtime-modules/from-package.txt' => 'package-owned?',
     ]);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     $before = file_get_contents($this->tree.'/runtime-modules/Content/module.json');
     [$up] = cuUpgrader($this->tree, $pkg);
 
@@ -1490,7 +1491,7 @@ test('an upgrade keeps a newer runtime Content and touches nothing under runtime
 
 test('CORE_MODULE_NEEDS_UPDATE when an updated module\'s core range rejects the new Core, before any file changes', function () {
     $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2026.17.0', '2026.17.0');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, $runner, $health, $gate, $source] = cuUpgrader($this->tree, $pkg);
 
     try {
@@ -1528,7 +1529,7 @@ test('CORE_MODULE_NEEDS_UPDATE when the shipped runtime_modules.json no longer l
     $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2027.0.0', '2026.16.5', '2026.11.7', [
         'runtime_modules.json' => '["Widget"]',
     ]);
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up, , , $gate] = cuUpgrader($this->tree, $pkg);
 
     try {
@@ -1550,7 +1551,7 @@ test('a newer Content in the core package does not take over: Content updates fr
     // The package still carries Content for a fresh install, but a Core update never writes cms/Content
     // (CoreFileSwapper::HUB_MODULE_PREFIXES), so the old range rejecting the new Core still stops the upgrade.
     $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2026.17.0', '2026.17.0', '2026.11.9');
-    config(['core.module_packages.core_package_key_ids' => [array_key_first($pkg[2])]]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     [$up] = cuUpgrader($this->tree, $pkg);
     $before = file_get_contents($this->tree.'/cms/Content/module.json');
 

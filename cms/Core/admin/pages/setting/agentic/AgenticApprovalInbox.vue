@@ -7,31 +7,31 @@
         <div class="space-y-4">
             <breadcrumbs :items="[{ text: t('nav.a.approvals'), icon: 'clipboard-check-outline' }]">
                 <template v-if="pendingCount > 0" #badge>
-                    <a-tag color="orange" class="m-0" data-testid="inbox-pending-count">{{ pendingCount }}</a-tag>
+                    <i-tag color="orange" class="m-0" data-testid="inbox-pending-count">{{ pendingCount }}</i-tag>
                 </template>
                 <template #description>{{ t('text.agentic.inbox.description') }}</template>
                 <router-link :to="{ name: 'approvals-sla' }" data-testid="inbox-open-sla">
-                    <a-button>{{ t('text.agentic.sla.summary_title') }}</a-button>
+                    <i-button size="base">{{ t('text.agentic.sla.summary_title') }}</i-button>
                 </router-link>
             </breadcrumbs>
 
             <!-- Filters: the status tabs scroll sideways on a phone instead of cutting their labels -->
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div class="max-w-full overflow-x-auto">
-                    <a-segmented v-model:value="statusFilter" :options="statusTabs" data-testid="inbox-status" />
+                    <i-segmented v-model="statusFilter" :options="statusTabs" data-testid="inbox-status" />
                 </div>
                 <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                     <!-- Only what is still waiting can be overdue -->
-                    <a-checkbox
+                    <i-checkbox
                         v-if="waitingTab"
-                        :checked="approvalFilters.overdue === true"
+                        :modelValue="approvalFilters.overdue === true"
                         data-testid="inbox-overdue-only"
-                        @update:checked="setOverdueOnly"
+                        @update:modelValue="setOverdueOnly"
                     >
                         {{ t('text.agentic.sla.overdue_only') }}
-                    </a-checkbox>
-                    <a-select
-                        v-model:value="approvalFilters.artifactType"
+                    </i-checkbox>
+                    <i-select
+                        v-model="approvalFilters.artifactType"
                         :options="moduleFilterOptions"
                         :placeholder="t('text.agentic.inbox.all_modules')"
                         :aria-label="t('text.agentic.inbox.all_modules')"
@@ -46,7 +46,7 @@
                 {{ t('text.agentic.inbox.batch_hint') }}
             </p>
 
-            <div v-if="isLoading" class="py-8 text-center"><a-spin /></div>
+            <div v-if="isLoading" class="py-8 text-center"><i-spin /></div>
 
             <div
                 v-else-if="approvals.length === 0"
@@ -78,22 +78,22 @@
                             <approval-record-line :record="approval.record" />
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-faint">
-                            <a-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="inbox-row-status">{{ rowStatus(approval) }}</a-tag>
-                            <a-tag v-if="rowRound(approval)" class="m-0" data-testid="inbox-row-round">{{ rowRound(approval) }}</a-tag>
-                            <a-tag v-if="rowBatch(approval)" color="blue" class="m-0" data-testid="inbox-row-batch">{{ rowBatch(approval) }}</a-tag>
-                            <a-tag v-if="rowType(approval)" class="m-0" data-testid="inbox-row-type">{{ rowType(approval) }}</a-tag>
+                            <i-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="inbox-row-status">{{ rowStatus(approval) }}</i-tag>
+                            <i-tag v-if="rowRound(approval)" class="m-0" data-testid="inbox-row-round">{{ rowRound(approval) }}</i-tag>
+                            <i-tag v-if="rowBatch(approval)" color="blue" class="m-0" data-testid="inbox-row-batch">{{ rowBatch(approval) }}</i-tag>
+                            <i-tag v-if="rowType(approval)" class="m-0" data-testid="inbox-row-type">{{ rowType(approval) }}</i-tag>
                             <!-- Workflow step: approval mode, and who decided when it was not a person -->
                             <!-- An AI proposal (`kind: proposal`) has no approval mode of its own, so it gets no mode tag -->
                             <template v-if="approval.diff_data?.workflow_node && approval.diff_data.workflow_node.kind !== 'proposal'">
-                                <a-tag class="m-0" data-testid="row-workflow-node">{{ workflowModeLabel(approval.diff_data.workflow_node, approval) }}</a-tag>
-                                <a-tag v-if="automaticDecision(approval.diff_data.workflow_node)" color="purple" class="m-0" data-testid="inbox-row-decided-by">
+                                <i-tag class="m-0" data-testid="row-workflow-node">{{ workflowModeLabel(approval.diff_data.workflow_node, approval) }}</i-tag>
+                                <i-tag v-if="automaticDecision(approval.diff_data.workflow_node)" color="purple" class="m-0" data-testid="inbox-row-decided-by">
                                     {{ decidedByJev(approval) && rowJev(approval) ? t('text.agentic.auto_publish.decided_by_jev') : decidedByLabel(approval.diff_data.workflow_node.decided_by) }}
-                                </a-tag>
+                                </i-tag>
                             </template>
                             <!-- What JEV concluded, and how sure it was -->
-                            <a-tag v-if="rowJev(approval)" :color="rowJev(approval).color" class="m-0" :data-verdict="rowJev(approval).verdict" data-testid="inbox-row-jev">
+                            <i-tag v-if="rowJev(approval)" :color="rowJev(approval).color" class="m-0" :data-verdict="rowJev(approval).verdict" data-testid="inbox-row-jev">
                                 {{ rowJevText(approval) }}
-                            </a-tag>
+                            </i-tag>
                             <span>{{ formatApprovalDate(approval.created_at) }}</span>
                         </div>
                         <!-- Why the item waits for a person instead of being published on its own -->
@@ -108,44 +108,44 @@
                         </div>
                         <!-- Who was asked to review, and the time left (the chip always says it in words) -->
                         <div v-if="approval.assignment" class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted" data-testid="inbox-row-assignment">
-                            <a-tag v-if="rowDue(approval)" :color="rowDue(approval).color" class="m-0" :data-tone="rowDue(approval).tone" data-testid="inbox-row-due">
+                            <i-tag v-if="rowDue(approval)" :color="rowDue(approval).color" class="m-0" :data-tone="rowDue(approval).tone" data-testid="inbox-row-due">
                                 {{ rowDue(approval).text }}
-                            </a-tag>
-                            <a-tag v-if="approval.assignment.assigned_to_me" color="blue" class="m-0" data-testid="inbox-row-mine">
+                            </i-tag>
+                            <i-tag v-if="approval.assignment.assigned_to_me" color="blue" class="m-0" data-testid="inbox-row-mine">
                                 {{ t('text.agentic.sla.assigned_to_you') }}
-                            </a-tag>
+                            </i-tag>
                             <span v-if="assigneeNames(approval)" class="min-w-0 break-words" data-testid="inbox-row-assignees">
                                 {{ t('text.agentic.sla.assigned_to') }}: {{ assigneeNames(approval) }}
                             </span>
                         </div>
                     </div>
                     <div class="flex shrink-0 flex-wrap items-center gap-2">
-                        <a-popconfirm
+                        <i-popconfirm
                             v-if="approval.status === 'pending' && canApproveAgentic && approval.diff_data?.workflow_node?.kind !== 'question'"
                             :title="t('text.agentic.inbox.approve_apply_confirm')"
                             :ok-text="t('text.agentic.inbox.approve_apply')"
                             :cancel-text="t('text.agentic.inbox.cancel')"
                             @confirm="approveApplyRow(approval)"
                         >
-                            <a-button
+                            <i-button size="base"
                                 data-testid="row-approve-apply"
                                 :loading="activeApprovalActionId === approval.id && approvalActionMode === 'approve_apply'"
                                 :disabled="Boolean(approvalActionMode)"
                             >
                                 {{ t('text.agentic.inbox.approve_apply') }}
-                            </a-button>
-                        </a-popconfirm>
+                            </i-button>
+                        </i-popconfirm>
                         <router-link :to="detailRoute(approval)" data-testid="inbox-row-open">
-                            <a-button :type="approval.status === 'pending' ? 'primary' : 'default'">
+                            <i-button size="base" :variant="approval.status === 'pending' ? 'primary' : 'default'">
                                 {{ approval.status === 'pending' && canApproveAgentic ? t('text.agentic.inbox.review') : t('text.agentic.inbox.view') }}
-                            </a-button>
+                            </i-button>
                         </router-link>
                     </div>
                 </li>
             </ul>
 
             <div v-if="meta.total > meta.per_page" class="flex justify-center">
-                <a-pagination v-model:current="approvalFilters.page" :total="meta.total" :page-size="meta.per_page" size="small" simple />
+                <i-pagination v-model="approvalFilters.page" :total="meta.total" :page-size="meta.per_page" size="xs" simple />
             </div>
         </div>
     </template>

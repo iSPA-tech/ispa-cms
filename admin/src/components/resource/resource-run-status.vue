@@ -38,7 +38,7 @@ const approvalRoute = computed(() => approvalRouteOf(props.run, router))
             {{ t('text.resource.workflow_open_approval') }}
         </router-link>
     </div>
-    <a-popover v-else trigger="click" placement="bottomRight">
+    <i-popover v-else trigger="click" placement="bottomRight">
         <template #content>
             <div class="max-w-64 space-y-1 text-xs text-ink-muted" data-test="workflow-open-detail">
                 <p v-if="name" class="break-words font-medium text-ink">{{ name }}</p>
@@ -57,5 +57,5 @@ const approvalRoute = computed(() => approvalRouteOf(props.run, router))
         >
             <span class="break-words">{{ words.status }}</span>
         </button>
-    </a-popover>
+    </i-popover>
 </template>

@@ -2200,6 +2200,7 @@ return [
     ],
     'setting_name' => 'Setting key\'s name',
     'setting' => [
+        'invalid_value' => 'The value of :name is not valid.',
         'app-id-facebook' => 'Facebook App ID',
         'form' => [
             'create_title' => 'Create Setting',

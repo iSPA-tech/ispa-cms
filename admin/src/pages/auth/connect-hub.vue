@@ -94,8 +94,8 @@
                 {{ errorText }}
             </div>
 
-            <a-form layout="vertical" :model="form" @finish="submitForm">
-                <a-form-item
+            <i-form layout="vertical" :model="form" @finish="submitForm">
+                <i-form-item
                     :extra="signedIn ? undefined : t('text.site_connect.site_id_help')"
                     :help="fieldErrors.siteId || undefined"
                     :label="siteIdLabel"
@@ -103,15 +103,15 @@
                     :validate-status="fieldErrors.siteId ? 'error' : undefined"
                     name="siteId"
                 >
-                    <a-input
-                        v-model:value="form.siteId"
+                    <i-input
+                        v-model="form.siteId"
                         :disabled="locked"
                         autocomplete="off"
                         data-testid="connect-hub-site-id"
                         inputmode="url"
                     />
-                </a-form-item>
-                <a-form-item
+                </i-form-item>
+                <i-form-item
                     :extra="signedIn ? undefined : t('text.site_connect.site_secret_help')"
                     :help="fieldErrors.siteSecret || undefined"
                     :label="secretLabel"
@@ -119,28 +119,28 @@
                     :validate-status="fieldErrors.siteSecret ? 'error' : undefined"
                     name="siteSecret"
                 >
-                    <a-input
-                        v-model:value="form.siteSecret"
+                    <i-input
+                        v-model="form.siteSecret"
                         :disabled="locked"
                         autocomplete="off"
                         data-testid="connect-hub-site-secret"
                         type="password"
                     />
-                </a-form-item>
-                <a-form-item
+                </i-form-item>
+                <i-form-item
                     v-if="!signedIn"
                     :extra="t('text.site_connect.setup_code_help')"
                     :label="t('text.site_connect.setup_code')"
                     :rules="[{ required: true, trigger: 'blur', message: t('text.site_connect.required', { field: t('text.site_connect.setup_code') }) }]"
                     name="setupCode"
                 >
-                    <a-input
-                        v-model:value="form.setupCode"
+                    <i-input
+                        v-model="form.setupCode"
                         :disabled="loading"
                         autocomplete="off"
                         data-testid="connect-hub-setup-code"
                     />
-                </a-form-item>
+                </i-form-item>
                 <!-- The site already holds a hub connection: ask before the old details are replaced. -->
                 <div v-if="confirmReplace" class="rounded-md bg-warning-soft p-4" data-testid="connect-hub-replace" role="alert">
                     <p class="m-0 text-sm text-warning-ink">{{ t('text.hub_connect.replace_text') }}</p>
@@ -174,7 +174,7 @@
                 >
                     {{ loading ? t('text.site_connect.submitting') : isPending ? t('text.site_connect.submit_again') : t('text.site_connect.submit') }}
                 </button>
-            </a-form>
+            </i-form>
 
             <div v-if="!signedIn" class="border-t border-border pt-4 text-sm text-ink-soft">
                 <p class="m-0">{{ t('text.site_connect.portal_hint') }}</p>

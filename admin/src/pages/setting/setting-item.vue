@@ -36,9 +36,9 @@
                 <i-icon class="absolute inset-0 m-auto size-6 animate-spin" icon="loading" />
             </span>
 
-            <a-input-password
+            <i-input type="password"
                 v-if="isMaskedSecret && !isSelectItem"
-                v-model:value="innerValue"
+                v-model="innerValue"
                 :name="item.name"
                 :placeholder="hasStoredSecret ? t('text.setting.secret_value_set_placeholder') : undefined"
                 autocomplete="new-password"
@@ -83,6 +83,44 @@
                 no-style
                 @change="immediateSync"
             />
+            <div v-else-if="item.type === 'color'" class="space-y-1" data-testid="setting-color">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input
+                        :aria-label="$t(item.input_setting.title)"
+                        :class="isColorSet ? '' : 'opacity-40'"
+                        :value="swatchValue"
+                        class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
+                        data-testid="setting-color-swatch"
+                        type="color"
+                        @input="onSwatchInput"
+                        @change="immediateSync"
+                    />
+                    <i-input
+                        v-model="innerValue"
+                        :maxlength="7"
+                        :name="item.name"
+                        :placeholder="t('text.setting.color_placeholder')"
+                        class="!w-36 min-w-0"
+                        data-testid="setting-color-text"
+                        @change="immediateSync"
+                    />
+                    <i-button
+                        v-if="isColorSet"
+                        class="!px-1"
+                        data-testid="setting-color-clear"
+                        native-type="button"
+                        size="xs"
+                        variant="link"
+                        @click="clearColor"
+                    >
+                        {{ t('text.setting.color_clear') }}
+                    </i-button>
+                    <span v-else class="text-xs text-ink-muted">{{ t('text.setting.color_empty') }}</span>
+                </div>
+                <p v-if="isColorInvalid" class="text-xs text-danger" data-testid="setting-color-invalid">
+                    {{ t('text.setting.color_invalid') }}
+                </p>
+            </div>
             <field-select
                 v-else-if="isSelectItem"
                 v-model="innerValue"
@@ -116,27 +154,26 @@
                 {{ t('text.setting.secret_value_set_placeholder') }}
             </p>
             <div v-if="canClearSecret">
-                <a-popconfirm
+                <i-popconfirm
                     :cancel-text="$t('nav.b.cancel')"
                     :disabled="isClearing"
                     :ok-text="t('text.setting.secret_clear')"
-                    :overlay-style="{ maxWidth: 'min(320px, calc(100vw - 32px))' }"
                     :title="t('text.setting.secret_clear_confirm')"
                     ok-type="danger"
                     @confirm="clearSecret"
                 >
-                    <a-button
+                    <i-button
                         :disabled="isClearing"
                         class="!px-0"
                         danger
                         data-testid="setting-secret-clear"
-                        html-type="button"
-                        size="small"
-                        type="link"
+                        native-type="button"
+                        size="xs"
+                        variant="link"
                     >
                         {{ t('text.setting.secret_clear') }}
-                    </a-button>
-                </a-popconfirm>
+                    </i-button>
+                </i-popconfirm>
             </div>
             <p class="m-0 break-words text-xs text-ink-muted" v-html="$t(item.input_setting.description)" />
         </div>
@@ -149,7 +186,7 @@ import { useI18n } from 'vue-i18n'
 import { debounce } from 'lodash-es'
 import { useSettings } from '@/hooks'
 import ajax from '@/ajax'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 
 /** Value the settings API returns for a secret that is stored (the real value is never sent). */
 const MASKED_SECRET_VALUE = '********'
@@ -174,6 +211,21 @@ const isMaskedSecret = computed(() => item?.value === MASKED_SECRET_VALUE)
 const isSelectItem = computed(
     () => (item?.input_setting?.options?.length ?? 0) > 0 || item?.name === 'VITE_TEMPLATE_FOLDER'
 )
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
+const isColorSet = computed(() => HEX_COLOR.test(String(innerValue.value ?? '')))
+// A native color input cannot be empty: it shows white (dimmed) until a color is set.
+const swatchValue = computed(() => (isColorSet.value ? String(innerValue.value).toLowerCase() : '#ffffff'))
+const isColorInvalid = computed(() => {
+    const v = String(innerValue.value ?? '')
+    return v !== '' && !HEX_COLOR.test(v)
+})
+const onSwatchInput = (event) => {
+    innerValue.value = event.target.value
+}
+const clearColor = () => {
+    innerValue.value = ''
+    immediateSync()
+}
 // Set once the stored secret was cleared here: the row then reads as empty until the list is loaded again.
 const isCleared = ref(false)
 const hasStoredSecret = computed(() => isMaskedSecret.value && !isCleared.value)
@@ -197,6 +249,8 @@ const formatValueByInputType = ($value, $type) => {
             return Boolean($value)
         case 'number':
             return Number($value)
+        case 'color':
+            return String($value || '')
         case 'text':
         case 'email':
         case 'password':

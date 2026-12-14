@@ -16,14 +16,14 @@
             <div class="font-semibold text-slate-800 flex-1">{{ title }}</div>
             <div v-if="additionButton && additionButton.rule && rule(additionButton.rule)">
                 <router-link :to="{ name: additionButton.name }">
-                    <a-button type="primary" size="small" class="btn-help text-xs">
+                    <i-button variant="solid-indigo" size="xs" class="text-xs">
                         <i-icon class="size-3" icon="plus-thick" />
                         {{
                             getLastItem(additionButton.text)
                                 .map((t) => $t(t))
                                 .join(' ')
                         }}
-                    </a-button>
+                    </i-button>
                 </router-link>
             </div>
         </div>
@@ -72,12 +72,12 @@
                             <div class="pl-4 mb-1">
                                 <ul class="pl-2 py-0.5 border-l space-y-0.5">
                                     <li v-for="(child, cInd) in nav.children" :key="cInd">
-                                        <a-tooltip v-if="rule(child.rule) && navDisabled(child)" placement="right" :title="$t(navDisabled(child))">
+                                        <i-tooltip v-if="rule(child.rule) && navDisabled(child)" placement="right" :title="$t(navDisabled(child))">
                                             <span class="rounded-sm flex items-center px-2 py-1.5 text-sm space-x-3 text-slate-600 opacity-50 cursor-not-allowed" aria-disabled="true" :data-nav-disabled="child.name">
                                                 <span v-if="child.icon"><i-icon class="size-4" :icon="child.icon" /></span>
                                                 <span>{{ getLastItem(child.text).map((t) => $t(t)).join(' ') }}</span>
                                             </span>
-                                        </a-tooltip>
+                                        </i-tooltip>
                                         <router-link
                                             v-else-if="rule(child.rule)"
                                             :class="

@@ -18,38 +18,38 @@
             <router-link :to="{ name: 'workflows' }" class="text-sm" data-testid="setup-back">{{ t('text.workflow.package.back') }}</router-link>
 
             <div v-if="stage === 'loading'" class="flex items-center gap-3" role="status" data-testid="setup-loading">
-                <a-spin />
+                <i-spin />
                 <p class="m-0 text-sm">{{ t('text.workflow.setup.loading') }}</p>
             </div>
-            <a-alert
+            <i-alert
                 v-else-if="stage === 'error' || stage === 'missing'"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t(stage === 'missing' ? 'text.workflow.setup.missing_title' : 'text.workflow.setup.load_failed_title')"
                 :description="t(stage === 'missing' ? 'text.workflow.setup.missing_hint' : 'text.workflow.setup.load_failed_hint')"
                 data-testid="setup-load-error"
             >
                 <template v-if="stage === 'error'" #action>
-                    <a-button size="small" data-testid="setup-retry" @click="load">{{ t('text.workflow.package.retry') }}</a-button>
+                    <i-button size="xs" data-testid="setup-retry" @click="load">{{ t('text.workflow.package.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <template v-else>
                 <p class="m-0 text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ t('text.workflow.setup.eyebrow') }}</p>
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <h1 class="m-0 min-w-0 break-words text-lg font-semibold" data-testid="setup-title">
                         {{ t(progress.total && progress.done < progress.total ? 'text.workflow.setup.title' : 'text.workflow.setup.title_done', { name: workflow.name }) }}
                     </h1>
-                    <a-tag v-if="progress.total" :color="progress.done === progress.total ? 'green' : 'gold'" class="!m-0" data-testid="setup-progress">
+                    <i-tag v-if="progress.total" :color="progress.done === progress.total ? 'green' : 'gold'" class="!m-0" data-testid="setup-progress">
                         {{ t('text.workflow.setup.progress', progress) }}
-                    </a-tag>
+                    </i-tag>
                 </div>
                 <p class="m-0 text-sm text-ink-muted" data-testid="setup-intro">
                     {{ progress.total ? t('text.workflow.setup.intro', { count: progress.total }) : t('text.workflow.setup.intro_none') }}
                 </p>
-                <a-alert v-if="!canUpdate" type="info" show-icon :message="t('text.workflow.setup.read_only')" data-testid="setup-read-only" />
-                <a-alert
+                <i-alert v-if="!canUpdate" variant="info" show-icon :message="t('text.workflow.setup.read_only')" data-testid="setup-read-only" />
+                <i-alert
                     v-if="updatedNotice"
-                    :type="updatedNotice.type"
+                    :variant="updatedNotice.type"
                     show-icon
                     :message="t(updatedNotice.title, { name: workflow.name })"
                     :description="t(updatedNotice.hint)"
@@ -68,8 +68,8 @@
                 </h2>
                 <p class="m-0 text-sm">{{ t(`text.workflow.setup.outcome_${outcome}_hint`) }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <a-button type="primary" data-testid="setup-to-list" @click="router.push({ name: 'workflows' })">{{ t('text.workflow.setup.to_list') }}</a-button>
-                    <a-button data-testid="setup-to-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</a-button>
+                    <i-button size="base" variant="primary" data-testid="setup-to-list" @click="router.push({ name: 'workflows' })">{{ t('text.workflow.setup.to_list') }}</i-button>
+                    <i-button size="base" data-testid="setup-to-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
                 </div>
             </section>
 
@@ -95,17 +95,17 @@
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="m-0 min-w-0 break-words text-base font-semibold">{{ question.label }}</h2>
-                            <a-tag v-if="answered(question)" color="green" class="!m-0">{{ t('text.workflow.setup.chosen') }}</a-tag>
-                            <a-tag v-else-if="question.required" color="gold" class="!m-0">{{ t('text.workflow.setup.step_badge') }}</a-tag>
+                            <i-tag v-if="answered(question)" color="green" class="!m-0">{{ t('text.workflow.setup.chosen') }}</i-tag>
+                            <i-tag v-else-if="question.required" color="gold" class="!m-0">{{ t('text.workflow.setup.step_badge') }}</i-tag>
                         </div>
                         <p v-if="openKey !== question.key && answered(question)" class="m-0 break-words text-sm text-ink-muted" data-testid="setup-answer-summary">
                             {{ summaryOf(question) }}
                         </p>
                         <p v-else-if="question.help" class="m-0 break-words text-sm text-ink-muted">{{ question.help }}</p>
                     </div>
-                    <a-button v-if="openKey !== question.key && canUpdate && !outcome" size="small" data-testid="setup-question-open" @click="openKey = question.key">
+                    <i-button v-if="openKey !== question.key && canUpdate && !outcome" size="xs" data-testid="setup-question-open" @click="openKey = question.key">
                         {{ t(answered(question) ? 'text.workflow.setup.change' : 'text.workflow.setup.choose') }}
-                    </a-button>
+                    </i-button>
                 </div>
 
                 <div v-if="openKey === question.key" class="space-y-3 sm:pl-10" data-testid="setup-question-body">
@@ -155,9 +155,9 @@
                                     {{ t('text.workflow.setup.notify_suggest_people') }}
                                     <span class="font-medium">{{ noticeSuggestion[question.key].people.map(personName).join(', ') }}</span>
                                 </p>
-                                <a-button size="small" type="primary" data-testid="setup-notice-use-suggestion" @click="useNoticeSuggestion(question)">
+                                <i-button size="xs" variant="primary" data-testid="setup-notice-use-suggestion" @click="useNoticeSuggestion(question)">
                                     {{ t('text.workflow.setup.notify_use_suggestion') }}
-                                </a-button>
+                                </i-button>
                             </div>
                             <!-- Everyone holding a permission (it follows role changes): for those who know the permission list. -->
                             <div v-if="noticeAdvanced[question.key] || answers[question.key].permission" class="space-y-1" data-testid="setup-notice-group">
@@ -169,27 +169,27 @@
                                     @update:model-value="(value) => (answers[question.key].permission = value || '')"
                                 />
                             </div>
-                            <a-button
+                            <i-button
                                 v-else-if="canUpdate"
-                                type="link"
-                                size="small"
+                                variant="link"
+                                size="xs"
                                 class="!h-auto !p-0 !text-xs"
                                 data-testid="setup-notice-advanced"
                                 @click="noticeAdvanced[question.key] = true"
                             >
                                 {{ t('text.workflow.setup.notify_advanced') }}
-                            </a-button>
+                            </i-button>
                             <p class="m-0 break-words text-sm" role="status" data-testid="setup-notice-preview">{{ noticePreviewText(question) }}</p>
                             <p class="m-0 text-xs text-ink-muted">{{ t('text.workflow.setup.notify_in_app') }}</p>
                         </template>
-                        <a-input v-else v-model:value="answers[question.key]" :disabled="!canUpdate" :aria-label="question.label" data-testid="setup-text-answer" />
+                        <i-input v-else v-model="answers[question.key]" :disabled="!canUpdate" :aria-label="question.label" data-testid="setup-text-answer" />
                     </template>
 
                     <!-- Connected account -->
                     <template v-else-if="question.kind === 'credential'">
-                        <a-select
+                        <i-select
                             class="w-full"
-                            :value="answers[question.key] || undefined"
+                            :modelValue="answers[question.key] || undefined"
                             :options="credentialOptions(question)"
                             :loading="credentials.loading"
                             :disabled="!canUpdate"
@@ -197,7 +197,7 @@
                             :aria-label="question.label"
                             :not-found-content="t('text.workflow.setup.credential_none')"
                             data-testid="setup-credential"
-                            @update:value="(value) => (answers[question.key] = value || '')"
+                            @update:modelValue="(value) => (answers[question.key] = value || '')"
                         />
                         <p class="m-0 text-xs text-ink-muted">
                             {{ t(credentials.failed ? 'text.workflow.setup.credential_failed' : 'text.workflow.setup.credential_hint') }}
@@ -209,70 +209,70 @@
 
                     <!-- When it runs -->
                     <template v-else-if="question.kind === 'schedule'">
-                        <a-radio-group
-                            :value="scheduleChoice(question)"
+                        <i-radio-group
+                            :modelValue="scheduleChoice(question)"
                             :disabled="!canUpdate"
                             class="!flex flex-col gap-2 sm:flex-row sm:flex-wrap"
                             data-testid="setup-schedule"
-                            @update:value="(key) => chooseSchedule(question, key)"
+                            @update:modelValue="(key) => chooseSchedule(question, key)"
                         >
-                            <a-radio v-for="choice in scheduleChoices" :key="choice.key" :value="choice.key" :data-choice="choice.key">
+                            <i-radio v-for="choice in scheduleChoices" :key="choice.key" :value="choice.key" :data-choice="choice.key">
                                 {{ t(`text.workflow.setup.schedule_${choice.key}`) }}
-                            </a-radio>
-                        </a-radio-group>
+                            </i-radio>
+                        </i-radio-group>
                         <div v-if="scheduleChoice(question) === 'other'" class="flex flex-wrap items-center gap-2" data-testid="setup-schedule-other">
-                            <a-select class="w-40" :value="otherSchedule.mode" :options="otherModes" :disabled="!canUpdate" :aria-label="t('text.workflow.setup.schedule_repeat')" @update:value="(mode) => setOther(question, { mode })" />
-                            <a-select
+                            <i-select class="w-40" :modelValue="otherSchedule.mode" :options="otherModes" :disabled="!canUpdate" :aria-label="t('text.workflow.setup.schedule_repeat')" @update:modelValue="(mode) => setOther(question, { mode })" />
+                            <i-select
                                 v-if="otherSchedule.mode === 'weekly'"
                                 class="w-36"
-                                :value="otherSchedule.day"
+                                :modelValue="otherSchedule.day"
                                 :options="weekdays"
                                 :disabled="!canUpdate"
                                 :aria-label="t('text.workflow.setup.schedule_day')"
-                                @update:value="(day) => setOther(question, { day })"
+                                @update:modelValue="(day) => setOther(question, { day })"
                             />
-                            <a-input
+                            <i-input
                                 v-if="otherSchedule.mode !== 'hourly'"
                                 type="time"
                                 class="w-32"
-                                :value="otherSchedule.time"
+                                :modelValue="otherSchedule.time"
                                 :disabled="!canUpdate"
                                 :aria-label="t('text.workflow.setup.schedule_time')"
                                 data-testid="setup-schedule-time"
-                                @update:value="(time) => setOther(question, { time })"
+                                @update:modelValue="(time) => setOther(question, { time })"
                             />
                         </div>
                     </template>
 
                     <!-- A yes/no the site picks (an optional branch of the sample) -->
                     <template v-else-if="question.kind === 'choice'">
-                        <a-radio-group v-model:value="answers[question.key]" :disabled="!canUpdate" :aria-label="question.label" data-testid="setup-choice-answer">
-                            <a-radio :value="true">{{ t('text.workflow.setup.choice_on') }}</a-radio>
-                            <a-radio :value="false">{{ t('text.workflow.setup.choice_off') }}</a-radio>
-                        </a-radio-group>
+                        <i-radio-group v-model="answers[question.key]" :disabled="!canUpdate" :aria-label="question.label" data-testid="setup-choice-answer">
+                            <i-radio :value="true">{{ t('text.workflow.setup.choice_on') }}</i-radio>
+                            <i-radio :value="false">{{ t('text.workflow.setup.choice_off') }}</i-radio>
+                        </i-radio-group>
                     </template>
 
                     <!-- Any other required setting -->
                     <template v-else>
-                        <a-input
+                        <i-input
                             v-if="typeof answers[question.key] === 'string'"
-                            v-model:value="answers[question.key]"
+                            v-model="answers[question.key]"
                             :disabled="!canUpdate"
                             :aria-label="question.label"
                             data-testid="setup-text-answer"
                         />
                         <p v-else class="m-0 text-sm" data-testid="setup-in-designer">
                             {{ t('text.workflow.setup.in_designer') }}
-                            <a-button type="link" class="!h-auto !p-0" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</a-button>
+                            <i-button size="base" variant="link" class="!h-auto !p-0" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
                         </p>
                     </template>
 
                     <p v-if="problems[question.key]" class="m-0 break-words text-sm text-red-600" role="alert" data-testid="setup-question-problem">
                         {{ t('text.workflow.setup.answer_refused') }}
                     </p>
-                    <a-button v-if="canUpdate" type="primary" ghost :disabled="!answered(question)" data-testid="setup-question-next" @click="next(question)">
+                    <i-button size="base" v-if="canUpdate" variant="primary" ghost :disabled="!answered(question)" data-testid="setup-question-next" @click="next(question)">
                         {{ t('text.workflow.setup.continue') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </section>
 
@@ -280,7 +280,7 @@
             <section v-if="setup.preset.length" class="i-box space-y-2" data-testid="setup-preset">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="m-0 text-sm font-semibold">{{ t('text.workflow.setup.preset_title') }}</h2>
-                    <a-button type="link" size="small" class="!h-auto !p-0" data-testid="setup-view-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</a-button>
+                    <i-button variant="link" size="xs" class="!h-auto !p-0" data-testid="setup-view-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
                 </div>
                 <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-ink-muted">
                     <li v-for="(row, index) in setup.preset" :key="index" class="break-words">{{ row.label }}</li>
@@ -291,7 +291,7 @@
             <section v-if="run.state !== 'idle'" class="i-box space-y-2" data-testid="setup-run" :data-state="run.state">
                 <h2 class="m-0 text-sm font-semibold">{{ t('text.workflow.package.dry_run_title') }}</h2>
                 <div v-if="run.state === 'running'" class="flex items-center gap-3" role="status">
-                    <a-spin />
+                    <i-spin />
                     <p class="m-0 text-sm">{{ t('text.workflow.setup.run_running') }}</p>
                 </div>
                 <p v-else-if="run.state === 'failed'" class="m-0 text-sm text-red-600" role="alert">{{ t('text.workflow.setup.run_failed') }}</p>
@@ -321,12 +321,12 @@
 
             <!-- The two actions. -->
             <section v-if="!outcome" class="i-box space-y-2" data-testid="setup-actions">
-                <a-alert v-if="saveError" type="error" show-icon :message="t(saveError)" data-testid="setup-save-error" />
+                <i-alert v-if="saveError" variant="error" show-icon :message="t(saveError)" data-testid="setup-save-error" />
                 <div class="flex flex-wrap gap-2">
-                    <a-button :loading="run.state === 'running'" :disabled="saving" data-testid="setup-test-run" @click="testRun">{{ t('text.workflow.package.dry_run_title') }}</a-button>
-                    <a-button v-if="canUpdate" type="primary" :loading="saving" :disabled="!ready || run.state === 'running'" data-testid="setup-save-enable" @click="saveAndEnable">
+                    <i-button size="base" :loading="run.state === 'running'" :disabled="saving" data-testid="setup-test-run" @click="testRun">{{ t('text.workflow.package.dry_run_title') }}</i-button>
+                    <i-button size="base" v-if="canUpdate" variant="primary" :loading="saving" :disabled="!ready || run.state === 'running'" data-testid="setup-save-enable" @click="saveAndEnable">
                         {{ t('text.workflow.setup.save_enable') }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p class="m-0 text-xs text-ink-muted" data-testid="setup-actions-note">
                     {{ ready ? t('text.workflow.setup.actions_ready') : t('text.workflow.setup.actions_wait', { count: progress.total - progress.done }) }}

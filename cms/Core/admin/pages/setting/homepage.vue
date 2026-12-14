@@ -6,17 +6,17 @@
 -->
 
 <template>
-    <a-form :model="form" layout="horizontal" @finish="onFinish">
+    <i-form :model="form" layout="horizontal" @finish="onFinish">
         <div
             class="mb-6 border border-rose-500/20 p-4 rounded-sm bg-rose-50 text-rose-900 shadow-xs"
         >
             {{ $t('mgs.advanced_setting') }}
         </div>
 
-        <a-form-item :label="$t('text.s.homepage_display')" name="homepage">
-            <a-radio-group
+        <i-form-item :label="$t('text.s.homepage_display')" name="homepage">
+            <i-radio-group
                 class=""
-                v-model:value="form.homepage"
+                v-model="form.homepage"
                 :options="[
                     {
                         label: $t('text.s.homepage_default'),
@@ -36,26 +36,25 @@
                     },
                 ]"
             />
-        </a-form-item>
-        <a-form-item name="static_id" :label="$t('text.s.select_static_page')">
+        </i-form-item>
+        <i-form-item name="static_id" :label="$t('text.s.select_static_page')">
             <select-input-post
                 v-model="form.static_id"
                 :disabled="form.homepage !== 'static-page'"
                 type="page"
             />
-        </a-form-item>
+        </i-form-item>
         <div class="flex justify-end items-center">
-            <a-button
+            <i-button variant="primary" danger size="base"
                 :disabled="btnState"
                 :loading="btnState"
-                class="btn-danger"
-                html-type="submit"
+                native-type="submit"
             >
                 <i-icon icon="content-save" class="size-4" />
                 {{ $t('nav.b.save') }}
-            </a-button>
+            </i-button>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>

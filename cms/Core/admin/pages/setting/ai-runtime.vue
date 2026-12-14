@@ -2,11 +2,11 @@
     <div class="space-y-4">
         <AiRuntimeHeader />
 
-        <a-alert
+        <i-alert
             v-if="rt.paused.value"
             :message="$t('text.ai_runtime.paused_banner')"
             show-icon
-            type="error"
+            variant="error"
         />
         <div
             v-if="rt.overviewError.value"
@@ -14,23 +14,23 @@
             role="alert"
         >
             <span>{{ rt.overviewError.value }}</span>
-            <a-button size="small" @click="rt.loadOverview">{{ $t('text.ai_runtime.common.retry') }}</a-button>
+            <i-button size="xs" @click="rt.loadOverview">{{ $t('text.ai_runtime.common.retry') }}</i-button>
         </div>
 
-        <a-tabs v-model:activeKey="rt.activeTab.value">
-            <a-tab-pane key="overview" :tab="$t('text.ai_runtime.tab.overview')">
+        <i-tabs v-model="rt.activeTab.value">
+            <i-tab-panel key="overview" :tab="$t('text.ai_runtime.tab.overview')">
                 <AiRuntimeOverviewTab />
-            </a-tab-pane>
-            <a-tab-pane key="spend" :tab="$t('text.ai_runtime.tab.spend')">
+            </i-tab-panel>
+            <i-tab-panel key="spend" :tab="$t('text.ai_runtime.tab.spend')">
                 <AiRuntimeSpendTab />
-            </a-tab-pane>
-            <a-tab-pane key="tasks" :tab="$t('text.ai_runtime.tab.tasks')">
+            </i-tab-panel>
+            <i-tab-panel key="tasks" :tab="$t('text.ai_runtime.tab.tasks')">
                 <AiRuntimeTasksTab />
-            </a-tab-pane>
-            <a-tab-pane key="providers" :tab="$t('text.ai_runtime.tab.providers')">
+            </i-tab-panel>
+            <i-tab-panel key="providers" :tab="$t('text.ai_runtime.tab.providers')">
                 <AiRuntimeProvidersTab />
-            </a-tab-pane>
-        </a-tabs>
+            </i-tab-panel>
+        </i-tabs>
     </div>
 </template>
 

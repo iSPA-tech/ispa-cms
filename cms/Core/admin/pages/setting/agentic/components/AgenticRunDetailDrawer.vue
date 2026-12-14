@@ -3,13 +3,13 @@
   --------------------------------------------------------------------------------------------------------------------->
 
 <template>
-    <a-drawer
-        v-model:open="drawerOpen"
+    <i-drawer
+        v-model="drawerOpen"
         :title="t('text.agentic.run.detail_title')"
         :width="$isMobile() ? '100%' : 720"
         destroy-on-close
     >
-        <a-skeleton v-if="isFetching && !record" :rows="8" active />
+        <i-skeleton v-if="isFetching && !record" :rows="8" active />
         <template v-else-if="record">
             <div class="space-y-4">
                 <div class="agentic-panel">
@@ -230,7 +230,7 @@
                 </div>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

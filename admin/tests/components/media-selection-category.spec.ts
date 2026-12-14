@@ -12,6 +12,7 @@ vi.mock('vue-i18n', () => ({
 
 import MediaSelection from '@/components/media-selection.vue'
 import ModalMediaCenter from '@/components/modal-media-center.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ModalMediaCenterStub = defineComponent({
     name: 'ModalMediaCenter',
@@ -90,7 +91,9 @@ describe('media selection category and limit forwarding', () => {
                 },
                 stubs: {
                     'a-modal': AModalStub,
+                    'i-modal': asElementField(AModalStub, 'a-modal', 'open'),
                     'a-button': { template: '<button><slot /></button>' },
+                    'i-button': asElementButton({ template: '<button><slot /></button>' }),
                     'i-icon': { template: '<span />' },
                 },
             },

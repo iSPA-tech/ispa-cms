@@ -14,7 +14,7 @@
                     {{ t('text.workflow.builder.save_blocked') }}
                 </p>
             </div>
-            <a-tag :color="tone" class="!m-0">{{ summary || t('text.workflow.validation.state_not_designed') }}</a-tag>
+            <i-tag :color="tone" class="!m-0">{{ summary || t('text.workflow.validation.state_not_designed') }}</i-tag>
         </div>
         <div class="space-y-2">
             <button
@@ -39,9 +39,9 @@
                             {{ check.message }}
                         </div>
                     </div>
-                    <a-tag :color="check.ok ? 'green' : 'orange'" class="!m-0">
+                    <i-tag :color="check.ok ? 'green' : 'orange'" class="!m-0">
                         {{ check.ok ? t('text.workflow.builder.check_ok') : t('text.workflow.builder.check_fix') }}
-                    </a-tag>
+                    </i-tag>
                 </div>
             </button>
         </div>

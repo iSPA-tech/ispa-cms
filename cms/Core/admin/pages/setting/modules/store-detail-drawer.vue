@@ -6,15 +6,15 @@
 -->
 
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         width="min(560px, 100vw)"
         :title="titleText"
         data-testid="store-drawer"
         @close="emit('close')"
     >
         <div v-if="loading" aria-busy="true" data-testid="store-loading">
-            <a-skeleton active :paragraph="{ rows: 6 }" />
+            <i-skeleton active :paragraph="{ rows: 6 }" />
         </div>
         <div v-else-if="error" role="alert" class="space-y-2" data-testid="store-error">
             <p class="m-0 text-sm text-danger">{{ error }}</p>
@@ -33,10 +33,10 @@
                 <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <publisher-badge :publisher="listing?.publisher || null" />
-                        <a-tag v-if="entry?.latest">{{ $t('text.modules.version') }} {{ entry.latest.version }}</a-tag>
-                        <a-tag v-if="entry && entry.installed !== 'none'" color="success">
+                        <i-tag v-if="entry?.latest">{{ $t('text.modules.version') }} {{ entry.latest.version }}</i-tag>
+                        <i-tag v-if="entry && entry.installed !== 'none'" color="success">
                             {{ $t('text.modules.install.catalog.installed', { version: entry.installed_version || '-' }) }}
-                        </a-tag>
+                        </i-tag>
                     </div>
                     <p v-if="summary" class="m-0 text-sm text-ink-muted">{{ summary }}</p>
                     <p v-if="data.installs !== null && data.installs !== undefined" class="m-0 text-xs text-ink-muted" data-testid="store-installs">
@@ -106,7 +106,7 @@
             <section class="space-y-2" data-testid="store-database">
                 <h4 class="m-0 text-sm font-semibold">{{ $t('text.modules.store.section.database') }}</h4>
                 <template v-if="database.changes">
-                    <a-alert type="warning" show-icon :message="$t('text.modules.install.drawer.db_warning.title')" />
+                    <i-alert variant="warning" show-icon :message="$t('text.modules.install.drawer.db_warning.title')" />
                     <ul class="m-0 list-disc space-y-1 pl-5 text-xs">
                         <li v-for="fact in database.facts" :key="fact" class="break-words">{{ fact }}</li>
                     </ul>
@@ -165,7 +165,7 @@
                 </i-button>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

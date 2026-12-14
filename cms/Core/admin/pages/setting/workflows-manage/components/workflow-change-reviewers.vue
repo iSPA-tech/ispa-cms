@@ -14,9 +14,9 @@
                 <span class="font-medium">{{ t('text.workflow.guard.reviewers.title') }}:</span>
                 <span class="ml-1 break-words text-gray-600" data-testid="change-reviewers-summary">{{ summary }}</span>
             </div>
-            <a-button v-if="!editing" size="small" data-testid="change-reviewers-edit" @click="startEdit">
+            <i-button v-if="!editing" size="xs" data-testid="change-reviewers-edit" @click="startEdit">
                 {{ t('text.workflow.guard.reviewers.change') }}
-            </a-button>
+            </i-button>
         </div>
         <template v-if="editing">
             <ReviewerPicker
@@ -29,10 +29,10 @@
             <p class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.reviewers.hint') }}</p>
             <p v-if="errorKey" class="m-0 text-xs text-red-600" role="alert">{{ t(errorKey) }}</p>
             <div class="flex flex-wrap gap-2">
-                <a-button type="primary" size="small" :loading="busy" data-testid="change-reviewers-save" @click="save">
+                <i-button variant="primary" size="xs" :loading="busy" data-testid="change-reviewers-save" @click="save">
                     {{ t('text.workflow.guard.reviewers.save') }}
-                </a-button>
-                <a-button size="small" :disabled="busy" @click="editing = false">{{ $t('nav.b.cancel') }}</a-button>
+                </i-button>
+                <i-button size="xs" :disabled="busy" @click="editing = false">{{ $t('nav.b.cancel') }}</i-button>
             </div>
         </template>
     </div>

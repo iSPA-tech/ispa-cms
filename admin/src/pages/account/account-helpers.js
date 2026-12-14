@@ -186,6 +186,8 @@ export const resolvePasswordStrength = (items = [], t = null) => {
         return {
             label: translateKey(t, 'text.acc.strength.strong'),
             color: 'var(--color-success)',
+            // Token name of the same colour, for components that take a tone (i-progress).
+            tone: 'success',
             percent,
         }
     }
@@ -194,6 +196,8 @@ export const resolvePasswordStrength = (items = [], t = null) => {
         return {
             label: translateKey(t, 'text.acc.strength.good'),
             color: 'var(--color-info)',
+            // Token name of the same colour, for components that take a tone (i-progress).
+            tone: 'info',
             percent,
         }
     }
@@ -202,6 +206,8 @@ export const resolvePasswordStrength = (items = [], t = null) => {
         return {
             label: translateKey(t, 'text.acc.strength.fair'),
             color: 'var(--color-warning)',
+            // Token name of the same colour, for components that take a tone (i-progress).
+            tone: 'warning',
             percent,
         }
     }
@@ -209,6 +215,8 @@ export const resolvePasswordStrength = (items = [], t = null) => {
     return {
         label: translateKey(t, 'text.acc.strength.weak'),
         color: 'var(--color-danger)',
+        // Token name of the same colour, for components that take a tone (i-progress).
+        tone: 'danger',
         percent,
     }
 }

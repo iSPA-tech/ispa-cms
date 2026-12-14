@@ -1,5 +1,5 @@
 <template>
-    <a-tooltip :title="label">
+    <i-tooltip :title="label">
         <i-button
             :aria-label="label"
             :disabled="disabled"
@@ -12,12 +12,12 @@
                 <i-icon :icon="icon" class="size-4" />
             </template>
         </i-button>
-    </a-tooltip>
+    </i-tooltip>
 </template>
 
 <script setup>
 import { defineComponent } from 'vue'
-import IButton from '@/components/i-button.vue'
+import { IButton } from '@ispa-tech/element-vue'
 
 defineComponent({
     name: 'AppIconAction',

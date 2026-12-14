@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Widget\SiteLayout\Drafts;
 
+use App\Support\Themes\ThemeZones;
 use App\Contracts\Widget\DTO\AuthorizedProjectContext;
 use App\Contracts\Widget\DTO\WidgetSlotDefinition;
 use Cms\Widget\Models\WidgetInstance;
@@ -129,6 +130,13 @@ final class WidgetLayoutDraftService
         $validation = $this->validateAndResolvePlacements($context, $projectName, $placements);
         if ($validation->failure !== null) {
             return $validation->failure;
+        }
+
+        $unavailableZone = $this->unavailableZoneViolation($layout, $validation->rows);
+        if ($unavailableZone !== null) {
+            return WidgetLayoutDraftSaveResult::zoneUnavailable(
+                "Slot '{$unavailableZone}' is not shown by the current site theme: its placements can only be kept or removed."
+            );
         }
 
         $cardinalityViolation = $this->cardinalityViolation($validation->rows);
@@ -331,6 +339,54 @@ final class WidgetLayoutDraftService
         return WidgetLayoutDraftValidationOutcome::ok($resolved);
     }
 
+    /**
+     * A zone the host does not offer (a site theme zone its theme does not list, or one its site.json turns off) keeps
+     * the placements it already has, and may lose some, but gains none: per such slot, the submitted placements must
+     * be a sub-multiset of the current draft's, compared by scope identity and pinned instance version. That rejects
+     * adding, duplicating and moving a placement in, and leaves available zones alone. The draft read here is the one
+     * save() checks for staleness under the lock, so a draft that changes in between is refused as stale.
+     *
+     * @param list<array<string, mixed>> $rows resolved rows from validateAndResolvePlacements()
+     * @return string|null the first slot key that breaks the rule
+     */
+    private function unavailableZoneViolation(WidgetLayout $layout, array $rows): ?string
+    {
+        $submitted = [];
+        foreach ($rows as $row) {
+            $slotKey = (string) $row['slot_key'];
+            if (ThemeZones::isAvailable($slotKey)) {
+                continue;
+            }
+            $identity = $row['scope_identity'] . "\x1F" . $row['widget_instance_version_id'];
+            $submitted[$slotKey][$identity] = ($submitted[$slotKey][$identity] ?? 0) + 1;
+        }
+        if ($submitted === []) {
+            return null;
+        }
+
+        $current = [];
+        if ($layout->current_draft_version_id !== null) {
+            $existing = WidgetPlacement::query()
+                ->where('layout_version_id', $layout->current_draft_version_id)
+                ->whereIn('slot_key', array_keys($submitted))
+                ->get(['slot_key', 'scope_identity', 'widget_instance_version_id']);
+            foreach ($existing as $placement) {
+                $identity = $placement->scope_identity . "\x1F" . $placement->widget_instance_version_id;
+                $current[$placement->slot_key][$identity] = ($current[$placement->slot_key][$identity] ?? 0) + 1;
+            }
+        }
+
+        foreach ($submitted as $slotKey => $counts) {
+            foreach ($counts as $identity => $count) {
+                if ($count > ($current[$slotKey][$identity] ?? 0)) {
+                    return $slotKey;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function resolveInstanceVersion(string $projectName, string $instanceUuid, int $version): ?WidgetInstanceVersion
     {
         $instance = WidgetInstance::query()
@@ -514,6 +570,8 @@ final readonly class WidgetLayoutDraftSaveResult
 
     public const STATUS_TARGET_NOT_FOUND = 'target_not_found';
 
+    public const STATUS_ZONE_UNAVAILABLE = 'zone_unavailable';
+
     private function __construct(
         public string $status,
         public ?WidgetLayoutVersion $draft = null,
@@ -549,5 +607,10 @@ final readonly class WidgetLayoutDraftSaveResult
     public static function targetNotFound(string $message): self
     {
         return new self(self::STATUS_TARGET_NOT_FOUND, message: $message);
+    }
+
+    public static function zoneUnavailable(string $message): self
+    {
+        return new self(self::STATUS_ZONE_UNAVAILABLE, message: $message);
     }
 }

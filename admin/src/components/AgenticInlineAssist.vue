@@ -8,21 +8,21 @@
 <template>
     <div v-if="isVisible" class="agentic-inline-assist">
         <!-- Idle state: show button -->
-        <a-tooltip v-if="state === 'idle'" :title="t('text.agentic.inline.tooltip')">
-            <a-button
-                size="small"
-                type="dashed"
+        <i-tooltip v-if="state === 'idle'" :title="t('text.agentic.inline.tooltip')">
+            <i-button
+                size="xs"
+                variant="dashed"
                 :loading="false"
                 @click="handleLaunch"
             >
                 <template #icon><span>✨</span></template>
                 {{ t('text.agentic.inline.suggest') }}
-            </a-button>
-        </a-tooltip>
+            </i-button>
+        </i-tooltip>
 
         <!-- Running state -->
         <div v-else-if="state === 'running'" class="agentic-inline-assist__running">
-            <a-spin size="small" />
+            <i-spin size="small" />
             <span class="ml-2 text-xs text-slate-500">{{ t('text.agentic.inline.running') }}</span>
         </div>
 
@@ -52,19 +52,19 @@
                 <div class="flex flex-wrap gap-2">
                     <!-- Read-only: just close -->
                     <template v-if="resultType === 'read_only'">
-                        <a-button size="small" @click="dismiss">
+                        <i-button size="xs" @click="dismiss">
                             {{ t('text.agentic.inline.close') }}
-                        </a-button>
+                        </i-button>
                     </template>
 
                     <!-- Draft: accept (paste into field) + dismiss -->
                     <template v-else-if="resultType === 'draft'">
-                        <a-button size="small" type="primary" @click="handleAccept">
+                        <i-button size="xs" variant="primary" @click="handleAccept">
                             {{ t('text.agentic.inline.accept') }}
-                        </a-button>
-                        <a-button size="small" @click="dismiss">
+                        </i-button>
+                        <i-button size="xs" @click="dismiss">
                             {{ t('text.agentic.inline.dismiss') }}
-                        </a-button>
+                        </i-button>
                     </template>
 
                     <!-- Staged mutation: link to approval inbox -->
@@ -73,13 +73,13 @@
                             v-if="approvalId"
                             :to="{ name: 'setting-agentic-approval-detail', params: { id: approvalId } }"
                         >
-                            <a-button size="small" type="primary">
+                            <i-button size="xs" variant="primary">
                                 {{ t('text.agentic.inline.view_in_inbox') }}
-                            </a-button>
+                            </i-button>
                         </router-link>
-                        <a-button size="small" @click="dismiss">
+                        <i-button size="xs" @click="dismiss">
                             {{ t('text.agentic.inline.dismiss') }}
-                        </a-button>
+                        </i-button>
                     </template>
                 </div>
             </div>
@@ -88,9 +88,9 @@
         <!-- Error state -->
         <div v-else-if="state === 'error'" class="agentic-inline-assist__error">
             <span class="text-xs text-red-500">{{ errorMessage }}</span>
-            <a-button size="small" class="ml-2" @click="dismiss">
+            <i-button size="xs" class="ml-2" @click="dismiss">
                 {{ t('text.agentic.inline.retry') }}
-            </a-button>
+            </i-button>
         </div>
     </div>
 </template>

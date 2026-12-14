@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ResourceForm from '@/components/resource/resource-form.vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { DRAFT_TTL_MS, pruneDrafts } from '@/utils/resource/form-drafts'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ request: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const stubs = {
@@ -20,7 +21,13 @@ const stubs = {
         emits: ['update:value'],
         template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
     },
+    'i-input': asElementField({
+        props: ['value'],
+        emits: ['update:value'],
+        template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+    }, 'a-input'),
     'a-alert': { props: ['message'], template: '<div role="status">{{ message }}<slot name="message" /><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="status">{{ message }}<slot name="message" /><slot name="action" /></div>' }),
 }
 
 const fields = [
@@ -172,7 +179,7 @@ describe('ResourceForm seeded values and extra payload', () => {
         const select = { props: ['value', 'options'], template: '<div class="picker" :data-value="value">{{ (options || []).map((o) => o.label).join(\'|\') }}</div>' }
         const wrapper = mount<any>(ResourceForm, {
             props: { fields: [relation], endpoint, initialValues: { product_variant_uuid: 'v-1' }, sourceRecord: { variant_name: 'Tea 100g' } },
-            global: { stubs: { ...stubs, 'a-select': select } },
+            global: { stubs: { ...stubs, 'a-select': select, 'i-select': asElementField(select, 'a-select') } },
         })
         await flushPromises()
 

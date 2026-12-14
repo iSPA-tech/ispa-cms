@@ -36,6 +36,7 @@ describe('components:WorkflowGraphHealthPanel', () => {
             global: {
                 stubs: {
                     'a-tag': ATagStub,
+                    'i-tag': ATagStub,
                 },
             },
         })

@@ -1,6 +1,6 @@
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         placement="right"
         :title="t('text.security_tokens.mcp.activity_title', { label: token?.label || '' })"
         :width="drawerWidth"
@@ -8,13 +8,13 @@
         @close="$emit('update:open', false)"
     >
         <div v-if="loading" role="status" data-testid="mcp-activity-loading">
-            <a-skeleton active :paragraph="{ rows: 4 }" />
+            <i-skeleton active :paragraph="{ rows: 4 }" />
         </div>
-        <a-alert v-else-if="failed" type="error" show-icon :message="t('text.security_tokens.mcp.activity_error')" data-testid="mcp-activity-error">
+        <i-alert v-else-if="failed" variant="error" show-icon :message="t('text.security_tokens.mcp.activity_error')" data-testid="mcp-activity-error">
             <template #action>
                 <i-button size="sm" data-testid="mcp-activity-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <p v-else-if="!recent.length && !data.calls_7d" class="m-0 py-6 text-center text-sm text-ink-muted" data-testid="mcp-activity-empty">
             {{ t('text.security_tokens.mcp.activity_empty') }}
         </p>
@@ -32,7 +32,7 @@
             <p v-if="data.last" class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="mcp-activity-last">
                 <span class="text-ink-muted">{{ t('text.security_tokens.mcp.activity_last') }}</span>
                 <span>{{ formatTime(data.last.at) }}</span>
-                <a-tag :color="isOk(data.last) ? 'green' : 'red'" class="m-0">{{ outcomeText(data.last) }}</a-tag>
+                <i-tag :color="isOk(data.last) ? 'green' : 'red'" class="m-0">{{ outcomeText(data.last) }}</i-tag>
             </p>
             <section v-if="recent.length" class="flex flex-col gap-2">
                 <h4 class="m-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.activity_recent') }}</h4>
@@ -40,7 +40,7 @@
                     <li v-for="(row, index) in recent" :key="index" class="flex flex-col gap-1 py-2 text-sm" data-testid="mcp-activity-row">
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                             <span class="min-w-0 break-all font-medium">{{ row.tool || '-' }}</span>
-                            <a-tag :color="isOk(row) ? 'green' : 'red'" class="m-0">{{ outcomeText(row) }}</a-tag>
+                            <i-tag :color="isOk(row) ? 'green' : 'red'" class="m-0">{{ outcomeText(row) }}</i-tag>
                         </div>
                         <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
                             <span>{{ formatTime(row.at) }}</span>
@@ -51,7 +51,7 @@
                 <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.activity_recent_hint') }}</p>
             </section>
         </div>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

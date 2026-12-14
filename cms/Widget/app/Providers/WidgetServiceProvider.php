@@ -4,6 +4,7 @@ namespace Cms\Widget\Providers;
 
 use App\Contracts\Modules\ModuleDeploymentPreflight;
 use App\Contracts\Widget\WidgetAreaUsageCounter;
+use App\Contracts\Widget\WidgetSlotUsageCounter;
 use App\Contracts\Widget\WidgetMutationGuard;
 use App\Contracts\Widget\WidgetRenderer;
 use App\Contracts\Widget\WidgetSlotRegistrar;
@@ -15,6 +16,7 @@ use App\Providers\Abstracts\ModuleServiceProvider;
 use App\Support\Modules\ModuleDeploymentPreflightRegistry;
 use App\Support\Modules\ModuleDisableGuardRegistry;
 use App\Support\Widget\LegacyWidgetMutationGuard;
+use Cms\Widget\Console\Commands\ApplyThemePresetCommand;
 use Cms\Widget\Console\Commands\WidgetLegacyManifestReconciliationCommand;
 use Cms\Widget\Console\Commands\WidgetModuleDisableCheckCommand;
 use Cms\Widget\Console\Commands\WidgetRegistryPreflightCommand;
@@ -144,7 +146,9 @@ final class WidgetServiceProvider extends ModuleServiceProvider
         $this->app->singleton(WidgetRenderer::class, WidgetRenderService::class);
 
         // Widget library area counts (unified widget catalog part 2, Task 4); root default answers 0.
-        $this->app->singleton(WidgetAreaUsageCounter::class, WidgetPlacementUsageCounter::class);
+        $this->app->singleton(WidgetPlacementUsageCounter::class);
+        $this->app->singleton(WidgetAreaUsageCounter::class, fn ($app) => $app->make(WidgetPlacementUsageCounter::class));
+        $this->app->singleton(WidgetSlotUsageCounter::class, fn ($app) => $app->make(WidgetPlacementUsageCounter::class));
 
         // Task 16: rebind the root WidgetMutationGuard to
         // CompositeWidgetMutationGuard, with RetainedWidgetReferenceMutationGuard
@@ -294,7 +298,7 @@ final class WidgetServiceProvider extends ModuleServiceProvider
      * first entry; WidgetLegacyManifestReconciliationCommand (Task 15a) is
      * the second; WidgetModuleDisableCheckCommand (Task 22) is the third;
      * WidgetSiteLayoutE2EFixtureCommand (Task 24b, `cms:widget-site-layout-fixture`)
-     * is the fourth and, for now, final entry.
+     * is the fourth; ApplyThemePresetCommand (site themes Task 8, `cms:theme-preset`) is the fifth.
      */
     protected function registerCommands(): void
     {
@@ -303,6 +307,7 @@ final class WidgetServiceProvider extends ModuleServiceProvider
             WidgetLegacyManifestReconciliationCommand::class,
             WidgetModuleDisableCheckCommand::class,
             WidgetSiteLayoutE2EFixtureCommand::class,
+            ApplyThemePresetCommand::class,
         ]);
     }
 }

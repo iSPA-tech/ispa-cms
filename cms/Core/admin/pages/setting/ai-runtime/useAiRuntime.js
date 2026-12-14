@@ -1,4 +1,4 @@
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { computed, inject, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ajax from '@/ajax'

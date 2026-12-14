@@ -5,24 +5,23 @@
             <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow_http_hosts.intro') }}</p>
         </div>
 
-        <a-alert v-if="notice" type="success" show-icon closable :message="notice" @close="notice = ''" />
-        <a-alert v-if="actionError" type="error" show-icon closable :message="actionError" @close="actionError = ''" />
+        <i-alert v-if="notice" variant="success" show-icon dismissible :message="notice" @close="notice = ''" />
+        <i-alert v-if="actionError" variant="error" show-icon dismissible :message="actionError" @close="actionError = ''" />
 
-        <a-skeleton v-if="loading && !loaded" active :paragraph="{ rows: 1 }" />
-        <a-alert v-else-if="loadError" type="error" show-icon :message="t('text.workflow_http_hosts.load_failed')">
+        <i-skeleton v-if="loading && !loaded" active :paragraph="{ rows: 1 }" />
+        <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow_http_hosts.load_failed')">
             <template #action>
                 <i-button size="sm" variant="default" @click="load">{{ t('text.workflow_http_hosts.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <form v-else class="space-y-2" @submit.prevent="save">
             <label for="wf-http-hosts" class="block text-sm font-medium">{{ t('text.workflow_http_hosts.label') }}</label>
-            <a-select
+            <i-select
                 id="wf-http-hosts"
-                v-model:value="hosts"
+                v-model="hosts"
                 mode="tags"
                 class="w-full"
                 :token-separators="[',', ' ']"
-                :open="false"
                 :placeholder="t('text.workflow_http_hosts.placeholder')"
                 data-testid="wf-http-hosts-input"
             />
@@ -34,7 +33,7 @@
             <div v-if="serverHosts.length" class="space-y-1">
                 <p class="m-0 text-xs text-ink-muted">{{ t('text.workflow_http_hosts.server_list') }}</p>
                 <div class="flex flex-wrap gap-1">
-                    <a-tag v-for="host in serverHosts" :key="host">{{ host }}</a-tag>
+                    <i-tag v-for="host in serverHosts" :key="host">{{ host }}</i-tag>
                 </div>
             </div>
             <div class="flex justify-end">

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import StoreCommunity from '../../../../cms/Core/admin/pages/setting/modules/store-community.vue'
 import StoreTab from '../../../../cms/Core/admin/pages/setting/modules/store-tab.vue'
+import { asElementAlert, asElementField, withElement } from '@/__tests__/helpers/element-stubs'
 
 /*
  * ratings, questions and private feedback in the module store drawer, and average stars on the cards.
@@ -12,7 +13,7 @@ const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), 
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
-vi.mock('ant-design-vue', () => ({ message: messageMock }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
         t: (k: string, p?: Record<string, unknown>, n?: number) => (p ? `${k}|${JSON.stringify(p)}${n === undefined ? '' : '#' + n}` : k),
@@ -31,17 +32,23 @@ const field = (tag: string) =>
     })
 const stubs = {
     'a-tag': passthrough('span'),
+    'i-tag': passthrough('span'),
     'a-skeleton': passthrough(),
+    'i-skeleton': passthrough(),
     'a-alert': defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, [p.message, ' ', p.description]) }),
-    'a-rate': defineComponent({
+    'i-alert': asElementAlert(defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, [p.message, ' ', p.description]) })),
+    ...withElement('a-rate', defineComponent({
         props: ['value', 'disabled', 'allowHalf'],
         emits: ['update:value'],
         setup: (p, { emit, attrs }) => () =>
             h('input', { type: 'number', value: p.value, disabled: p.disabled, 'data-testid': attrs['data-testid'], onInput: (e: Event) => emit('update:value', Number((e.target as HTMLInputElement).value)) }),
-    }),
+    })),
     'a-textarea': field('textarea'),
+    'i-textarea': asElementField(field('textarea'), 'a-textarea'),
     'a-input': field('input'),
+    'i-input': asElementField(field('input'), 'a-input'),
     'a-select': field('input'),
+    'i-select': asElementField(field('input'), 'a-select'),
     'i-icon': true,
     'i-button': defineComponent({
         props: ['disabled', 'loading', 'nativeType'],

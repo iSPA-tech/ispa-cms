@@ -16,7 +16,7 @@
             </div>
 
             <div v-if="thread.loading" aria-busy="true" data-testid="support-thread-loading">
-                <a-skeleton active :paragraph="{ rows: 4 }" />
+                <i-skeleton active :paragraph="{ rows: 4 }" />
             </div>
             <div v-else-if="thread.error" role="alert" class="space-y-2" data-testid="support-thread-error">
                 <p class="m-0 text-sm text-danger">{{ thread.error }}</p>
@@ -30,9 +30,9 @@
                         <h3 class="m-0 break-words text-base font-semibold">{{ thread.ticket.subject || '-' }}</h3>
                         <p class="m-0 text-xs text-ink-muted">{{ moduleName(thread.ticket.module) }}</p>
                     </div>
-                    <a-tag :color="statusColor(thread.ticket.status)" class="m-0" data-testid="support-thread-status">
+                    <i-tag :color="statusColor(thread.ticket.status)" class="m-0" data-testid="support-thread-status">
                         {{ statusText(thread.ticket.status) }}
-                    </a-tag>
+                    </i-tag>
                 </div>
 
                 <ul class="m-0 flex list-none flex-col gap-3 p-0">
@@ -58,8 +58,8 @@
                 <form v-else class="flex flex-col gap-2" data-testid="support-reply-form" @submit.prevent="sendReply">
                     <label class="flex flex-col gap-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.support.requests.reply_label') }}</span>
-                        <a-textarea
-                            v-model:value="reply"
+                        <i-textarea
+                            v-model="reply"
                             :rows="4"
                             :maxlength="5000"
                             :disabled="sending"
@@ -67,7 +67,7 @@
                             data-testid="support-reply-body"
                         />
                     </label>
-                    <a-alert v-if="replyError" type="error" show-icon :message="replyError" data-testid="support-reply-error" />
+                    <i-alert v-if="replyError" variant="error" show-icon :message="replyError" data-testid="support-reply-error" />
                     <div class="flex justify-end">
                         <i-button variant="primary" :loading="sending" :disabled="!canReply" data-testid="support-reply-send" @click="sendReply">
                             {{ $t('text.modules.support.requests.reply_send') }}
@@ -80,7 +80,7 @@
         <!-- List -->
         <template v-else>
             <div v-if="requests.loading && !requests.loaded" aria-busy="true" data-testid="support-requests-loading">
-                <a-skeleton active :paragraph="{ rows: 3 }" />
+                <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="requests.error" role="alert" class="space-y-2" data-testid="support-requests-error">
                 <p class="m-0 text-sm text-danger">{{ requests.error }}</p>
@@ -88,7 +88,7 @@
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
             </div>
-            <a-empty v-else-if="!requests.items.length" :description="$t('text.modules.support.requests.empty')" data-testid="support-requests-empty" />
+            <i-empty v-else-if="!requests.items.length" :title="$t('text.modules.support.requests.empty')" data-testid="support-requests-empty" />
             <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
                 <li
                     v-for="row in requests.items"
@@ -103,7 +103,7 @@
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
-                        <a-tag :color="statusColor(row.status)" class="m-0">{{ statusText(row.status) }}</a-tag>
+                        <i-tag :color="statusColor(row.status)" class="m-0">{{ statusText(row.status) }}</i-tag>
                         <i-button size="sm" data-testid="support-request-open" @click="openThread(row.uuid)">
                             {{ $t('text.modules.support.requests.open') }}
                         </i-button>
@@ -117,7 +117,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 
 /**

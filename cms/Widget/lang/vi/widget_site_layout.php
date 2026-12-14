@@ -166,7 +166,9 @@ return [
         'content' => 'Nội dung trang',
         'footer' => 'Chân trang',
         'header' => 'Đầu trang',
+        'home' => 'Trang chủ',
         'other' => 'Khu vực khác',
+        'sidebar' => 'Cột bên',
     ],
     'scope' => [
         'global' => 'Toàn website',
@@ -195,8 +197,11 @@ return [
         'usage_changed' => 'Widget đã thay đổi ở nơi khác. Tải lại rồi thử lại.',
     ],
     'slot' => [
+        'home_hero' => 'Ảnh lớn trang chủ',
+        'home_sections' => 'Các khối trang chủ',
         'page_after_content' => 'Sau nội dung trang',
         'page_before_content' => 'Trước nội dung trang',
+        'sidebar_primary' => 'Cột bên',
         'site_footer_after' => 'Sau chân trang',
         'site_footer_before' => 'Trước chân trang',
         'site_header_after' => 'Sau tiêu đề đầu trang',
@@ -207,6 +212,8 @@ return [
     ],
     'template_context' => [
         'article_detail' => 'Chi tiết bài viết (dự kiến)',
+        'page_home' => 'Trang chủ',
+        'page_sidebar' => 'Trang có cột bên',
         'page_static' => 'Trang tĩnh',
         'site_shell' => 'Khung giao diện site',
     ],

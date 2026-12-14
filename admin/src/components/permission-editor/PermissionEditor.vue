@@ -6,8 +6,8 @@
 -->
 
 <template>
-    <a-drawer
-        :open="visible"
+    <i-drawer
+        :modelValue="visible"
         :title="t('text.permission.editor.title', { role: roleName })"
         placement="right"
         width="90%"
@@ -23,8 +23,8 @@
         <div class="flex h-full gap-4">
             <!-- Left: Module List -->
             <div class="w-56 shrink-0 border-r pr-4 overflow-y-auto">
-                <a-input
-                    v-model:value="moduleSearch"
+                <i-input
+                    v-model="moduleSearch"
                     allow-clear
                     class="mb-3"
                     :placeholder="t('text.permission.editor.filter_modules')"
@@ -32,7 +32,7 @@
                     <template #prefix>
                         <i-icon class="size-4 text-gray-400" icon="magnify" />
                     </template>
-                </a-input>
+                </i-input>
 
                 <div class="space-y-1">
                     <div
@@ -47,7 +47,7 @@
                         @click="selectModule(mod.module)"
                     >
                         <span class="font-medium truncate">{{ moduleLabel(mod.module) }}</span>
-                        <a-badge
+                        <i-badge-count
                             :count="mod.count"
                             :number-style="{
                                 backgroundColor:
@@ -66,8 +66,8 @@
             <div class="flex-1 flex flex-col overflow-hidden">
                 <!-- Top Bar -->
                 <div class="flex items-center gap-3 mb-3 flex-wrap">
-                    <a-input
-                        v-model:value="permissionSearch"
+                    <i-input
+                        v-model="permissionSearch"
                         allow-clear
                         class="w-48"
                         :placeholder="t('text.permission.editor.search_permissions')"
@@ -76,10 +76,10 @@
                         <template #prefix>
                             <i-icon class="size-4 text-gray-400" icon="magnify" />
                         </template>
-                    </a-input>
+                    </i-input>
 
-                    <a-input
-                        v-model:value="resourceFilter"
+                    <i-input
+                        v-model="resourceFilter"
                         allow-clear
                         class="w-40"
                         :placeholder="t('text.permission.editor.filter_resources')"
@@ -88,20 +88,20 @@
                         <template #prefix>
                             <i-icon class="size-4 text-gray-400" icon="filter-variant" />
                         </template>
-                    </a-input>
+                    </i-input>
 
                     <!-- Module-level check all -->
-                    <a-checkbox
-                        :checked="isModuleAllChecked"
+                    <i-checkbox
+                        :modelValue="isModuleAllChecked"
                         :indeterminate="isModuleIndeterminate"
                         @change="toggleModuleAll"
                     >
                         {{ t('text.permission.editor.all_count', { count: modulePerms.length }) }}
-                    </a-checkbox>
+                    </i-checkbox>
 
-                    <a-button size="small" @click="clearModuleAll">
+                    <i-button size="xs" @click="clearModuleAll">
                         {{ t('text.permission.overview.clear') }}
-                    </a-button>
+                    </i-button>
 
                     <span class="text-sm text-gray-500 ml-auto">
                         {{
@@ -115,7 +115,7 @@
 
                 <!-- Loading state -->
                 <div v-if="isLoadingPerms" class="flex-1 flex items-center justify-center">
-                    <a-spin size="large" />
+                    <i-spin size="large" />
                 </div>
 
                 <!-- Empty state -->
@@ -147,7 +147,7 @@
                         <div class="cell-all sticky-col-all font-semibold text-center">
                             {{ t('text.permission.editor.all') }}
                         </div>
-                        <a-tooltip
+                        <i-tooltip
                             v-for="action in actionColumns"
                             :key="action"
                             :title="ACTION_HELP_KEY[action] ? `${action}: ${t(ACTION_HELP_KEY[action])}` : action"
@@ -155,7 +155,7 @@
                             <div class="cell-action font-semibold text-center text-xs cursor-help">
                                 {{ getActionShortLabel(action) }}
                             </div>
-                        </a-tooltip>
+                        </i-tooltip>
                     </div>
 
                     <!-- Resource rows -->
@@ -167,9 +167,9 @@
                         <!-- Resource name with presets -->
                         <div class="cell-resource sticky-col-resource">
                             <div class="flex-1 min-w-0">
-                                <a-tooltip :title="resourceKey">
+                                <i-tooltip :title="resourceKey">
                                     <span class="font-medium text-sm truncate block">{{ resourceLabel(resourceKey) }}</span>
-                                </a-tooltip>
+                                </i-tooltip>
                                 <span class="text-xs text-gray-400">
                                     {{ getResourceSelectedCount(resourceKey) }}/{{
                                         groupedResources[resourceKey]?.perms.length || 0
@@ -177,37 +177,37 @@
                                 </span>
                             </div>
                             <div class="preset-buttons">
-                                <a-tooltip :title="t('text.permission.editor.select_crud_actions')">
+                                <i-tooltip :title="t('text.permission.editor.select_crud_actions')">
                                     <button
                                         class="preset-btn"
                                         @click.stop="applyResourcePreset(resourceKey, 'crud')"
                                     >
                                         C
                                     </button>
-                                </a-tooltip>
-                                <a-tooltip :title="t('text.permission.editor.select_read_only_actions')">
+                                </i-tooltip>
+                                <i-tooltip :title="t('text.permission.editor.select_read_only_actions')">
                                     <button
                                         class="preset-btn"
                                         @click.stop="applyResourcePreset(resourceKey, 'read')"
                                     >
                                         R
                                     </button>
-                                </a-tooltip>
-                                <a-tooltip :title="t('text.permission.editor.clear_all_permissions')">
+                                </i-tooltip>
+                                <i-tooltip :title="t('text.permission.editor.clear_all_permissions')">
                                     <button
                                         class="preset-btn preset-btn-danger"
                                         @click.stop="applyResourcePreset(resourceKey, 'none')"
                                     >
                                         ×
                                     </button>
-                                </a-tooltip>
+                                </i-tooltip>
                             </div>
                         </div>
 
                         <!-- Row-level check all -->
                         <div class="cell-all sticky-col-all text-center">
-                            <a-checkbox
-                                :checked="isResourceAllChecked(resourceKey)"
+                            <i-checkbox
+                                :modelValue="isResourceAllChecked(resourceKey)"
                                 :indeterminate="isResourceIndeterminate(resourceKey)"
                                 @change="toggleResourceAll(resourceKey)"
                             />
@@ -220,8 +220,8 @@
                             class="cell-action text-center"
                         >
                             <template v-if="getPermissionId(resourceKey, action)">
-                                <a-checkbox
-                                    :checked="
+                                <i-checkbox
+                                    :modelValue="
                                         selectedPermissionIds.has(
                                             getPermissionId(resourceKey, action)
                                         )
@@ -235,7 +235,7 @@
                 </div>
             </div>
         </div>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

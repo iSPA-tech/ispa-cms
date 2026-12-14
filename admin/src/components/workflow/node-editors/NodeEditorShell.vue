@@ -9,8 +9,8 @@
             <NodeSafetyBadges :node="definition" />
         </div>
 
-        <a-alert v-if="nodeErrors.length" type="error" show-icon data-testid="node-save-errors">
-            <template #message>
+        <i-alert v-if="nodeErrors.length" variant="error" show-icon data-testid="node-save-errors">
+            <template #title>
                 <ul class="m-0 list-none space-y-1 p-0">
                     <li v-for="(row, index) in nodeErrors" :key="index" class="break-words text-xs">
                         {{ t(`text.workflow.issue.${row.code}`) }}
@@ -18,10 +18,10 @@
                     </li>
                 </ul>
             </template>
-        </a-alert>
-        <a-alert
+        </i-alert>
+        <i-alert
             v-if="nodeWarning"
-            type="warning"
+            variant="warning"
             show-icon
             data-testid="node-taint-warning"
             :message="t('text.workflow.warning.taint_node')"
@@ -37,9 +37,9 @@
             :read-only="readOnly"
             v-model:model-value="localConfig"
         />
-        <a-alert
+        <i-alert
             v-else
-            type="info"
+            variant="info"
             show-icon
             data-testid="node-editor-no-form"
             :message="t('text.workflow.editor.json_fallback.no_editor_notice')"
@@ -67,15 +67,15 @@
         <!-- Raw settings: Webmasters only, at the end of the form, behind a warning. -->
         <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-gray-200 pt-3" data-testid="node-editor-advanced">
             <div class="flex flex-wrap items-center gap-x-2">
-                <a-button
-                    type="link"
+                <i-button size="base"
+                    variant="link"
                     class="!h-auto !p-0"
                     :aria-expanded="showAdvanced ? 'true' : 'false'"
                     data-testid="node-editor-advanced-toggle"
                     @click="showAdvanced = !showAdvanced"
                 >
                     {{ showAdvanced ? t('text.workflow.advanced.hide') : t('text.workflow.advanced.title') }}
-                </a-button>
+                </i-button>
                 <span class="text-xs text-gray-600">{{ t('text.workflow.advanced.webmaster_only') }}</span>
             </div>
             <AdvancedConfig v-if="showAdvanced" :value="localConfig" :read-only="readOnly" @update:value="onAdvancedUpdate" />

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * error object to iAlert ("Request failed with status code 403" after the friendly demo message).
  */
 const notification = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
-vi.mock('ant-design-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), notification }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), notification }))
 
 const { iAlert } = await import('@/mixins/utils')
 

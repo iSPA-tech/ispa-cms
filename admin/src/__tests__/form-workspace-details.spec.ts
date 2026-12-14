@@ -2,6 +2,7 @@ import { defineComponent, ref } from 'vue'
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import FieldLogic from '@/components/field-logic.vue'
+import { asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/hooks', () => ({
     useTranslates: () => ({ data: ref([]) }),
@@ -79,16 +80,27 @@ const mountField = (items: any[], index: number, workspace = false) =>
             stubs: {
                 'a-form-item': FormItemStub,
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-select-opt-group': true,
+                'i-select-opt-group': true,
                 'a-select-option': true,
+                'i-select-option': true,
                 'a-input': true,
+                'i-input': asElementField(true, 'a-input'),
                 'a-input-number': true,
+                'i-input-number': asElementField(true, 'a-input-number'),
                 'a-textarea': true,
+                'i-textarea': asElementField(true, 'a-textarea'),
                 'a-switch': true,
+                'i-switch': asElementSwitch(true),
                 'a-radio-group': true,
+                'i-radio-group': asElementField(true, 'a-radio-group'),
                 'a-radio': true,
+                'i-radio': true,
                 'a-button': true,
+                'i-button': asElementButton(true),
                 'a-tooltip': true,
+                'i-tooltip': true,
                 'i-icon': true,
                 'select-input-translate': true,
                 'form-option-source': true,

@@ -30,7 +30,7 @@
                     ({{ innerElement.type }})
                 </em>
             </span>
-            <a-tooltip :title="$t('nav.b.duplicate')">
+            <i-tooltip :title="$t('nav.b.duplicate')">
                 <span
                     class="cursor-pointer text-blue-500 hover:text-blue-700 ml-3 flex items-center"
                     role="button"
@@ -38,7 +38,7 @@
                 >
                     <i-icon icon="content-copy" class="size-5" />
                 </span>
-            </a-tooltip>
+            </i-tooltip>
 
             <span
                 class="cursor-pointer text-green-500 hover:text-green-700 flex items-center space-x-1 flex-1"
@@ -68,7 +68,7 @@
                 v-if="innerElement && innerElement.isShow"
                 class="px-2 pt-2 border-b border-dashed bg-gray-100"
             >
-                <a-form-item
+                <i-form-item
                     :label="$t('text.menu-name')"
                     :name="[...innerName, 'name']"
                     :rules="[
@@ -81,14 +81,14 @@
                         },
                     ]"
                 >
-                    <a-input
-                        v-model:value="innerElement.name"
+                    <i-input
+                        v-model="innerElement.name"
                         :placeholder="$t('text.menu-name')"
                         @change="updateFieldValue($event, 'name')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('text.menu-title')"
                     :name="[...innerName, 'title']"
                     :rules="[
@@ -101,14 +101,14 @@
                         },
                     ]"
                 >
-                    <a-input
-                        v-model:value="innerElement.title"
+                    <i-input
+                        v-model="innerElement.title"
                         :placeholder="$t('text.menu-title')"
                         @change="updateFieldValue($event, 'title')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('text.menu-type')"
                     :name="[...innerName, 'type']"
                     :rules="[
@@ -121,8 +121,8 @@
                         },
                     ]"
                 >
-                    <a-select
-                        v-model:value="innerElement.type"
+                    <i-select
+                        v-model="innerElement.type"
                         :options="
                             urlType.map((t) => {
                                 return {
@@ -135,7 +135,7 @@
                         :placeholder="$t('text.select')"
                         @change="updateFieldValue($event, 'type')"
                     />
-                </a-form-item>
+                </i-form-item>
 
                 <template v-if="innerElement.type === 'category'">
                     <input-category
@@ -146,33 +146,33 @@
                         @change-last="onChangeCategory"
                     />
 
-                    <a-form-item
+                    <i-form-item
                         v-if="innerElement.type === 'category'"
                         :label="$t('text.menu-expand-child')"
                     >
-                        <a-switch
-                            v-model:checked="innerElement.custom.isExpandChild"
+                        <i-switch
+                            v-model="innerElement.custom.isExpandChild"
                             data-testid="menu-expand-child"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
-                            @change="updateFieldValue($event, 'custom', 'isExpandChild')"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
+                            @change="(_, checked) => updateFieldValue(checked, 'custom', 'isExpandChild')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="innerElement.custom.isExpandChild"
                         :label="$t('text.menu-expand-all-child')"
                     >
-                        <a-switch
+                        <i-switch
                             data-testid="menu-expand-all-child"
-                            :checked="isExpandAllChild"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
-                            @change="setExpandAllChild"
+                            :modelValue="isExpandAllChild"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
+                            @change="(_, checked) => setExpandAllChild(checked)"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="innerElement.custom.isExpandChild && !isExpandAllChild"
                         :label="$t('text.menu-expand-child-level')"
                         :name="[...innerName, 'custom', 'expandChildLevel']"
@@ -189,15 +189,15 @@
                             },
                         ]"
                     >
-                        <a-input-number
-                            v-model:value="innerElement.custom.expandChildLevel"
+                        <i-input-number
+                            v-model="innerElement.custom.expandChildLevel"
                             data-testid="menu-expand-child-level"
                             :min="1"
                             :precision="0"
                             :step="1"
                             @change="updateFieldValue($event, 'custom', 'expandChildLevel')"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </template>
                 <template v-if="innerElement.type === 'post'">
                     <select-input-post
@@ -210,62 +210,62 @@
                     />
                 </template>
 
-                <a-form-item :label="$t('text.menu-url')">
-                    <a-input
-                        v-model:value="innerElement.url"
+                <i-form-item :label="$t('text.menu-url')">
+                    <i-input
+                        v-model="innerElement.url"
                         :placeholder="$t('text.menu-url')"
                         type="text"
                         @change="updateFieldValue($event, 'url')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('text.ui.menu-item.url_prefix', { url: $t('text.menu-url') })">
-                    <a-input
-                        v-model:value="innerElement.custom.prefix"
+                <i-form-item :label="$t('text.ui.menu-item.url_prefix', { url: $t('text.menu-url') })">
+                    <i-input
+                        v-model="innerElement.custom.prefix"
                         :placeholder="$t('text.ui.menu-item.prefix_placeholder')"
                         type="text"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('text.menu-click-action')"
                     :name="[...innerName, 'custom', 'action']"
                 >
-                    <a-radio-group v-model:value="innerElement.custom.action">
-                        <a-radio value="_self">
+                    <i-radio-group v-model="innerElement.custom.action">
+                        <i-radio value="_self">
                             {{ $t('enum.click_self') }}
-                        </a-radio>
-                        <a-radio value="_blank">
+                        </i-radio>
+                        <i-radio value="_blank">
                             {{ $t('enum.click_blank') }}
-                        </a-radio>
-                    </a-radio-group>
-                </a-form-item>
+                        </i-radio>
+                    </i-radio-group>
+                </i-form-item>
 
                 <div class="grid gap-x-3 grid-cols-2 pick-color">
-                    <a-form-item
+                    <i-form-item
                         :label="$t('text.menu-icon')"
                         :name="[...innerName, 'custom', 'icon']"
                     >
-                        <a-input
-                            v-model:value="innerElement.custom.icon"
+                        <i-input
+                            v-model="innerElement.custom.icon"
                             :placeholder="$t('text.menu-icon')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         :label="`${$t('text.menu-color')} (HEX)`"
                         :name="[...innerName, 'custom', 'color']"
                         class="color-picker"
                     >
-                        <a-input
-                            v-model:value="innerElement.custom.color"
+                        <i-input
+                            v-model="innerElement.custom.color"
                             :placeholder="$t('text.menu-color')"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <div class="flex items-center text-sm space-x-3 pb-1.5 pt-2">
-                    <a-popconfirm
+                    <i-popconfirm
                         :cancel-text="$t('nav.b.cancel')"
                         :ok-text="$t('nav.b.delete')"
                         :title="$t('text.del-confirm')"
@@ -276,7 +276,7 @@
                             <i-icon class="size-4" icon="delete" />
                             {{ $t('nav.b.delete') }}
                         </span>
-                    </a-popconfirm>
+                    </i-popconfirm>
 
                     <span
                         class="text-gray-500 hover:text-gray-800 cursor-pointer flex items-center flex-1 justify-end"

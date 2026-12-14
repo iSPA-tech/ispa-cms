@@ -6,20 +6,20 @@
 -->
 
 <template>
-    <a-drawer
-        v-model:open="drawerOpen"
+    <i-drawer
+        v-model="drawerOpen"
         :title="$t('text.post.source.title')"
         :width="$isMobile() ? '100%' : '55%'"
         @close="close"
     >
         <template v-if="loading">
             <div class="flex justify-center py-12">
-                <a-spin size="large" />
+                <i-spin size="large" />
             </div>
         </template>
 
         <template v-else-if="error">
-            <a-alert :message="error" type="error" show-icon />
+            <i-alert :message="error" variant="error" show-icon />
         </template>
 
         <template v-else-if="article">
@@ -99,32 +99,32 @@
 
                 <!-- Re-parse Button -->
                 <div class="border-t pt-4 mt-4">
-                    <a-popconfirm
+                    <i-popconfirm
                         :title="$t('text.post.source.reparse_confirm')"
                         :ok-text="$t('text.yes')"
                         :cancel-text="$t('text.no')"
                         @confirm="reparse"
                     >
-                        <a-button
-                            type="primary"
+                        <i-button size="base"
+                            variant="primary"
                             :loading="reparsing"
                             danger
                         >
                             {{ $t('text.post.source.reparse_button') }}
-                        </a-button>
-                    </a-popconfirm>
+                        </i-button>
+                    </i-popconfirm>
                     <p class="text-xs text-gray-400 mt-2">
                         {{ $t('text.post.source.reparse_help') }}
                     </p>
                 </div>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import ajaxV4 from '@/ajax-v4'
 

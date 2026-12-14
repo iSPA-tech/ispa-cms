@@ -6,9 +6,9 @@
 -->
 
 <template>
-    <a-tag v-if="publisher" :color="color" data-testid="publisher-badge" :data-type="publisher.type">
+    <i-tag v-if="publisher" :color="color" data-testid="publisher-badge" :data-type="publisher.type">
         {{ $t('text.modules.store.publisher.' + publisher.type, { name: publisher.name }) }}
-    </a-tag>
+    </i-tag>
 </template>
 
 <script setup>

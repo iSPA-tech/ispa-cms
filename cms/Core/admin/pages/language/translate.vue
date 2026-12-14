@@ -9,27 +9,26 @@
     <div class="w-full">
         <div class="shrink-0 font-bold text-gray-700 flex items-center pb-4 gap-x-2">
             <div class="flex-1"></div>
-            <a-button :icon="h(SyncOutlined)" :loading="btnState" @click="syncFile">
+            <i-button size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="btnState" @click="syncFile">
                 {{ $t('nav.b.sync') }}
-            </a-button>
-            <a-button
-                :icon="h(PlusOutlined)"
+            </i-button>
+            <i-button variant="solid-green" size="base"
+                :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"
                 :loading="btnState"
-                class="btn-success"
                 @click="openForm"
             >
                 {{ $t('nav.b.add') }}
-            </a-button>
+            </i-button>
         </div>
 
         <router-view />
     </div>
 
-    <a-modal
-        v-model:open="modalState"
+    <i-modal
+        v-model="modalState"
         :title="`${form.id > 0 ? $t('nav.b.update') : $t('nav.b.create')} ${$t('nav.a.translates')}`"
     >
-        <a-form
+        <i-form
             id="translateForm"
             :model="form"
             :rules="formRule"
@@ -38,9 +37,9 @@
             @finish-failed="finishFailed"
         >
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-0 md:gap-x-4">
-                <a-form-item :label="$t('validation.attributes.group_name')" name="group_name">
-                    <a-select
-                        v-model:value="form.group_name"
+                <i-form-item :label="$t('validation.attributes.group_name')" name="group_name">
+                    <i-select
+                        v-model="form.group_name"
                         :options="
                             groupTrans.map((opt) => {
                                 return {
@@ -56,94 +55,82 @@
                         :placeholder="$t('validation.attributes.group_name')"
                         class="w-full"
                     />
-                </a-form-item>
-                <a-form-item :label="$t('validation.attributes.trans_name')" name="name">
-                    <a-input v-model:value="form.name" :placeholder="$t('validation.attributes.trans_name')" />
-                </a-form-item>
+                </i-form-item>
+                <i-form-item :label="$t('validation.attributes.trans_name')" name="name">
+                    <i-input v-model="form.name" :placeholder="$t('validation.attributes.trans_name')" />
+                </i-form-item>
             </div>
             <div class="grid grid-cols-1 gap-3 mb-4">
-                <a-form-item
+                <i-form-item
                     v-for="(l, ind) in langList"
                     :key="ind"
                     :label="l.name"
                     :name="['text', l.path]"
                     class="mb-0"
                 >
-                    <a-textarea
-                        v-model:value="form.text[l.path]"
+                    <i-textarea
+                        v-model="form.text[l.path]"
                         :placeholder="t('text.translate.form.text_description', { name: l.name })"
                         :rows="3"
                     >
-                        <template #prefix>
-                            <img
-                                :src="`${apiUrl}images/flags/4x3/${l.flag}`"
-                                alt=""
-                                class="w-auto h-4 -ml-1.5 max-w-none"
-                            />
-                        </template>
-                    </a-textarea>
-                </a-form-item>
+                    </i-textarea>
+                </i-form-item>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-x-0 md:gap-x-4">
-                <a-form-item :label="$t('validation.attributes.for_web')" name="for_web">
-                    <a-switch v-model:checked="form.for_web" />
-                </a-form-item>
-                <a-form-item :label="$t('validation.attributes.for_adm')" name="for_adm">
-                    <a-switch v-model:checked="form.for_adm" />
-                </a-form-item>
-                <a-form-item :label="$t('validation.attributes.for_app')" name="for_app">
-                    <a-switch v-model:checked="form.for_app" />
-                </a-form-item>
+                <i-form-item :label="$t('validation.attributes.for_web')" name="for_web">
+                    <i-switch v-model="form.for_web" />
+                </i-form-item>
+                <i-form-item :label="$t('validation.attributes.for_adm')" name="for_adm">
+                    <i-switch v-model="form.for_adm" />
+                </i-form-item>
+                <i-form-item :label="$t('validation.attributes.for_app')" name="for_app">
+                    <i-switch v-model="form.for_app" />
+                </i-form-item>
             </div>
             <div class="pb-6 flex flex-col space-y-2">
                 <label class="text-gray-700">
                     {{ $t('validation.attributes.modules') }}
                 </label>
-                <a-checkbox-group v-model:value="form.modules">
-                    <a-checkbox v-for="(mod, index) in moduleList" :key="index" :value="mod.name">
+                <i-checkbox-group v-model="form.modules">
+                    <i-checkbox v-for="(mod, index) in moduleList" :key="index" :value="mod.name">
                         {{ mod.name }}
-                    </a-checkbox>
-                </a-checkbox-group>
+                    </i-checkbox>
+                </i-checkbox-group>
             </div>
-        </a-form>
+        </i-form>
         <template #footer>
             <div class="flex flex-nowrap">
                 <div class="flex-1"></div>
-                <a-button :icon="h(CloseCircleOutlined)" @click="modalState = false">
+                <i-button size="base" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })" @click="modalState = false">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
-                    :icon="h(SaveOutlined)"
+                </i-button>
+                <i-button size="base"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                     :loading="btnState"
                     :disabled="btnState"
                     danger
                     form="translateForm"
-                    html-type="submit"
-                    type="primary"
+                    native-type="submit"
+                    variant="primary"
                 >
                     {{ $t('nav.b.submit') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, ref, watch, provide, h, reactive, inject, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { finishFailed, iAlert, initFilter, objectAssignOnlyByKeyHasValue } from '@/mixins'
-import {
-    CloseCircleOutlined,
-    PlusOutlined,
-    SaveOutlined,
-    SyncOutlined,
-} from '@ant-design/icons-vue'
 import ajax from '@/ajax'
 import { useI18n } from 'vue-i18n'
 import { CACHE_KEY_MESSAGES_LOCALE, translateFilter, apiUrl } from '@/config'
 import { useTranslates } from '@/hooks'
 import { getTranslate, storeTranslate, updateTranslate } from '@/libs'
-import { Form } from 'ant-design-vue'
+import { Form } from '@ispa-tech/element-vue'
 import { getModuleList } from '@/libs/utils'
 import { useAppRuntime } from '@/runtime'
 

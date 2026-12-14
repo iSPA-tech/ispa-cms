@@ -12,5 +12,5 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <template>
-    <a-switch :checked="modelValue" :disabled="disabled" @update:checked="emit('update:modelValue', $event)" />
+    <i-switch :modelValue="modelValue" :disabled="disabled" @change="(_, checked) => emit('update:modelValue', checked)" />
 </template>

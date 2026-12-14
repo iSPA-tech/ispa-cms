@@ -74,7 +74,7 @@
  */
 import { defineComponent, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { getContactsUnread, importContactsUnread } from '@/libs/dashboard'
 
 defineComponent({ name: 'DashboardContactsUnread' })

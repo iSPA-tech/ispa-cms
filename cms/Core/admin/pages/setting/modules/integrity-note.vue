@@ -8,8 +8,8 @@
 <template>
     <div v-if="visible" class="mt-2" data-testid="module-integrity" :data-state="entry.state">
         <template v-if="entry.state === 'changed'">
-            <a-alert
-                type="warning"
+            <i-alert
+                variant="warning"
                 show-icon
                 :message="$t('text.modules.integrity.changed', { count: entry.changed })"
                 :description="$t('text.modules.integrity.note')"
@@ -29,9 +29,9 @@
         <div v-if="entry.state === 'changed' && open" class="mt-2 min-w-0 rounded-lg border border-border p-2" data-testid="module-integrity-files">
             <ul class="m-0 flex max-h-48 list-none flex-col gap-1 overflow-auto p-0">
                 <li v-for="file in entry.files" :key="file.path" class="flex min-w-0 items-start gap-2 text-xs">
-                    <a-tag :color="file.status === 'missing' ? 'error' : 'warning'" class="m-0 min-w-[4.5rem] shrink-0 text-center">
+                    <i-tag :color="file.status === 'missing' ? 'error' : 'warning'" class="m-0 min-w-[4.5rem] shrink-0 text-center">
                         {{ $t('text.modules.integrity.file.' + file.status) }}
-                    </a-tag>
+                    </i-tag>
                     <span class="min-w-0 break-all">{{ file.path }}</span>
                 </li>
             </ul>

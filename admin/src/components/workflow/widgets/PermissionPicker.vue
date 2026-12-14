@@ -1,10 +1,10 @@
 <template>
     <div class="space-y-1" data-testid="permission-picker">
-        <a-select
+        <i-select
             class="w-full"
             show-search
             option-filter-prop="label"
-            :value="value || undefined"
+            :modelValue="value || undefined"
             :options="options"
             :loading="loading"
             :disabled="readOnly"
@@ -13,11 +13,11 @@
             :aria-label="label"
             :not-found-content="loading ? t('text.workflow.pick.loading') : t('text.workflow.pick.none_found')"
             data-testid="permission-picker-select"
-            @update:value="(next) => emit('update:modelValue', next ?? null)"
+            @update:modelValue="(next) => emit('update:modelValue', next ?? null)"
         />
         <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="permission-picker-failed">
             {{ t('text.workflow.pick.permission_failed') }}
-            <a-button type="link" size="small" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</a-button>
+            <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
         </p>
         <p v-else-if="sameAs" class="mb-0 break-words text-xs text-green-700" data-testid="permission-picker-reason">
             ✓ {{ t('text.workflow.pick.permission_same_as', { name: sameAs }) }}

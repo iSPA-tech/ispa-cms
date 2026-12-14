@@ -4,11 +4,10 @@ import ajax from '@/ajax'
 import { renderWithApp } from '@/test-utils/renderWithApp'
 // The admin page of the module template used by `php artisan cms:make-module` (stored with placeholder names).
 import ThingsPage from '../../../../cms/Core/resources/module-template/admin/pages/things.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
-vi.mock('ant-design-vue', () => ({
-    notification: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
-    message: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), notification: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+    message: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }))
 
 const mockedAjax = vi.mocked(ajax) as any
 
@@ -34,6 +33,11 @@ const render = (validate: () => Promise<unknown> = () => Promise.resolve()) =>
                 emits: ['update:value', 'search'],
                 template: '<input data-test="search" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keyup.enter="$emit(\'search\')" />',
             },
+            'i-input': asElementField({
+                props: ['value'],
+                emits: ['update:value', 'search'],
+                template: '<input data-test="search" :value="value" @input="$emit(\'update:value\', $event.target.value)" @keyup.enter="$emit(\'search\')" />',
+            }, 'a-input-search'),
             'a-table': {
                 props: ['columns', 'dataSource'],
                 template: `<table><tbody><tr v-for="row in dataSource" :key="row.uuid" :data-row="row.uuid">
@@ -45,7 +49,13 @@ const render = (validate: () => Promise<unknown> = () => Promise.resolve()) =>
                 emits: ['confirm'],
                 template: '<span><slot /><button class="popconfirm-ok" type="button" @click="$emit(\'confirm\')">{{ title }}</button></span>',
             },
+            'i-popconfirm': {
+                props: ['title'],
+                emits: ['confirm'],
+                template: '<span><slot /><button class="popconfirm-ok" type="button" @click="$emit(\'confirm\')">{{ title }}</button></span>',
+            },
             'a-modal': { props: ['open'], template: '<section v-if="open" class="modal"><slot /></section>' },
+            'i-modal': asElementField({ props: ['open'], template: '<section v-if="open" class="modal"><slot /></section>' }, 'a-modal', 'open'),
             'a-form': {
                 methods: { validate },
                 template: '<form><slot /></form>',
@@ -57,7 +67,9 @@ const render = (validate: () => Promise<unknown> = () => Promise.resolve()) =>
                 template: '<input :value="value" v-bind="$attrs" @input="$emit(\'update:value\', $event.target.value)" />',
             },
             'a-textarea': { props: ['value'], template: '<textarea :value="value" />' },
+            'i-textarea': asElementField({ props: ['value'], template: '<textarea :value="value" />' }, 'a-textarea'),
             'a-checkbox': { props: ['checked'], template: '<input type="checkbox" :checked="checked" />' },
+            'i-checkbox': asElementField({ props: ['checked'], template: '<input type="checkbox" :checked="checked" />' }, 'a-checkbox'),
             AppModalFooter: { emits: ['submit', 'cancel'], template: '<button class="modal-submit" type="button" @click="$emit(\'submit\')">save</button>' },
         },
     })

@@ -7,7 +7,7 @@
 
 <template>
     <div class="space-y-6">
-        <a-form
+        <i-form
             id="accountForm"
             :model="form"
             layout="vertical"
@@ -17,7 +17,7 @@
             <div class="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <i-box>
                     <div class="flex flex-col items-center text-center">
-                        <a-avatar
+                        <i-avatar
                             v-if="previewAvatarUrl"
                             :size="96"
                             :src="previewAvatarUrl"
@@ -62,7 +62,7 @@
                         </div>
 
                         <div class="mt-6 grid gap-4 md:grid-cols-2">
-                            <a-form-item
+                            <i-form-item
                                 :label="$t('validation.attributes.fullname')"
                                 :rules="[
                                     {
@@ -73,8 +73,8 @@
                                 ]"
                                 name="name"
                             >
-                                <a-input
-                                    v-model:value="form.name"
+                                <i-input
+                                    v-model="form.name"
                                     :placeholder="$t('validation.attributes.fullname')"
                                     type="text"
                                 >
@@ -83,10 +83,10 @@
                                             <i-icon icon="card-account-details" class="size-4" />
                                         </div>
                                     </template>
-                                </a-input>
-                            </a-form-item>
+                                </i-input>
+                            </i-form-item>
 
-                            <a-form-item
+                            <i-form-item
                                 :label="$t('validation.attributes.username')"
                                 :rules="[
                                     {
@@ -97,8 +97,8 @@
                                 ]"
                                 name="username"
                             >
-                                <a-input
-                                    v-model:value="form.username"
+                                <i-input
+                                    v-model="form.username"
                                     :disabled="!rule('user.username')"
                                     :placeholder="$t('validation.attributes.username')"
                                 >
@@ -107,10 +107,10 @@
                                             <i-icon icon="fingerprint" class="size-4" />
                                         </div>
                                     </template>
-                                </a-input>
-                            </a-form-item>
+                                </i-input>
+                            </i-form-item>
 
-                            <a-form-item
+                            <i-form-item
                                 :label="$t('validation.attributes.email')"
                                 :rules="[
                                     {
@@ -126,8 +126,8 @@
                                 ]"
                                 name="email"
                             >
-                                <a-input
-                                    v-model:value="form.email"
+                                <i-input
+                                    v-model="form.email"
                                     :disabled="!rule('user.email')"
                                     :placeholder="$t('validation.attributes.email')"
                                     type="email"
@@ -137,15 +137,15 @@
                                             <i-icon icon="email" class="size-4" />
                                         </div>
                                     </template>
-                                </a-input>
-                            </a-form-item>
+                                </i-input>
+                            </i-form-item>
 
-                            <a-form-item
+                            <i-form-item
                                 :label="$t('validation.attributes.mobile')"
                                 name="mobile"
                             >
-                                <a-input
-                                    v-model:value="form.mobile"
+                                <i-input
+                                    v-model="form.mobile"
                                     :disabled="!rule('user.mobile')"
                                     :placeholder="$t('validation.attributes.mobile')"
                                 >
@@ -154,8 +154,8 @@
                                             <i-icon icon="cellphone" class="size-4" />
                                         </div>
                                     </template>
-                                </a-input>
-                            </a-form-item>
+                                </i-input>
+                            </i-form-item>
                         </div>
                     </i-box>
 
@@ -197,7 +197,7 @@
                     </i-box>
                 </div>
             </div>
-        </a-form>
+        </i-form>
     </div>
 </template>
 

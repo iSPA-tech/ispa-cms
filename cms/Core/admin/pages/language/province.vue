@@ -12,8 +12,8 @@
         </breadcrumbs>
 
         <i-box v-if="rule('province.viewAny')">
-            <a-input-search
-                v-model:value="keywords"
+            <i-input type="search"
+                v-model="keywords"
                 :aria-label="$t('text.province-search')"
                 :placeholder="$t('text.province-search')"
                 allow-clear
@@ -24,10 +24,10 @@
 
             <!-- Search results: every level, with the parent so same-named wards are told apart. -->
             <template v-if="searchedFor">
-                <a-spin :spinning="searching">
-                    <a-empty
+                <i-spin :spinning="searching">
+                    <i-empty
                         v-if="!searching && !matches.length"
-                        :description="$t('text.province-no-match')"
+                        :title="$t('text.province-no-match')"
                         class="my-6"
                     />
                     <ul v-else class="m-0 list-none divide-y divide-gray-100 p-0 dark:divide-gray-800">
@@ -40,23 +40,23 @@
                                 <span class="font-medium">{{ item.name }}</span>
                                 <span v-if="item.parent" class="text-gray-500"> · {{ item.parent.name }}</span>
                             </span>
-                            <a-tag class="m-0">{{ levelLabel(item.type) }}</a-tag>
+                            <i-tag class="m-0">{{ levelLabel(item.type) }}</i-tag>
                             <province-actions :node="item" @deleted="removeMatch" />
                         </li>
                     </ul>
-                </a-spin>
+                </i-spin>
             </template>
 
             <!-- Tree: each level loads when it is opened. -->
             <template v-else>
-                <a-spin :spinning="!loaded">
-                    <a-empty
+                <i-spin :spinning="!loaded">
+                    <i-empty
                         v-if="loaded && !treeData.length"
-                        :description="$t('text.province_empty')"
+                        :title="$t('text.province_empty')"
                         class="my-6"
                         data-testid="province-empty"
                     />
-                    <a-tree
+                    <i-tree
                         v-else
                         :load-data="loadChildren"
                         :tree-data="treeData"
@@ -69,12 +69,12 @@
                                 <span v-if="node.children_count > 0" class="text-xs text-gray-500">
                                     {{ $t('text.province-children', { count: node.children_count }) }}
                                 </span>
-                                <a-tag class="m-0">{{ levelLabel(node.type) }}</a-tag>
+                                <i-tag class="m-0">{{ levelLabel(node.type) }}</i-tag>
                                 <province-actions :node="node" @deleted="reloadTree" />
                             </span>
                         </template>
-                    </a-tree>
-                </a-spin>
+                    </i-tree>
+                </i-spin>
             </template>
         </i-box>
         <no-permission-error v-else></no-permission-error>

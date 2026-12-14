@@ -59,6 +59,10 @@ export default defineConfig({
             'vue-i18n': nodeModulePath('vue-i18n'),
             'vue-router': nodeModulePath('vue-router'),
         },
+        // Module admin code outside base-admin imports message, notification and Modal from the element package: it
+        // resolves from here, as in vite.config.js. (Not an alias: an alias to the folder would bypass the package's
+        // `exports`.)
+        dedupe: ['@ispa-tech/element-vue'],
         extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
     },
     test: {
@@ -66,6 +70,9 @@ export default defineConfig({
         globals: true,
         setupFiles: ['./tests/setup/vitest.setup.ts', './src/__tests__/setup.ts', './src/mocks/setup.ts'],
         css: true,
+        // iSPA Element reaches @jamescoyle/vue-icon, which ships a .vue file: both go through Vite instead of being
+        // loaded by Node, and so share the one Vue copy the aliases above point at.
+        server: { deps: { inline: [/@ispa-tech\/element-/, '@jamescoyle/vue-icon'] } },
         exclude: ['tests/e2e/**'],
         include: [
             'tests/**/*.{test,spec}.{js,ts,jsx,tsx}',

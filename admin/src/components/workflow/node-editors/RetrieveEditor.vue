@@ -4,10 +4,10 @@
             <p class="text-sm font-semibold text-gray-700 mb-1">
                 {{ t('text.workflow.editor.retrieve.model') }}
             </p>
-            <a-segmented
-                v-model:value="config.sourceType"
+            <i-segmented
+                v-model="config.sourceType"
                 :options="sourceTypeOptions"
-                size="small"
+                size="sm"
                 @change="onSourceTypeChange"
             />
         </div>
@@ -15,8 +15,8 @@
             <div class="space-y-2 flex flex-col">
                 <div>
                     <template v-if="config.sourceType === 'model'">
-                        <a-select
-                            v-model:value="config.model"
+                        <i-select
+                            v-model="config.model"
                             :disabled="readOnly"
                             :options="combinedModelOptions"
                             allow-clear
@@ -26,10 +26,10 @@
                             @change="emitConfig"
                         />
                         <div class="flex items-center gap-2 text-xs">
-                            <a-button
+                            <i-button
                                 :disabled="readOnly || !currentModelClass"
-                                size="small"
-                                type="link"
+                                size="xs"
+                                variant="link"
                                 @click="useCurrentModel"
                             >
                                 {{
@@ -39,13 +39,13 @@
                                             t('text.workflow.editor.no_current_model'),
                                     })
                                 }}
-                            </a-button>
+                            </i-button>
                         </div>
                     </template>
 
                     <template v-else>
-                        <a-select
-                            v-model:value="config.relation"
+                        <i-select
+                            v-model="config.relation"
                             :disabled="readOnly || !relationOptions.length"
                             :options="relationOptions"
                             allow-clear
@@ -63,8 +63,8 @@
                 <p class="text-sm font-semibold text-gray-700 mb-1">
                     {{ t('text.workflow.editor.store_as') }}
                 </p>
-                <a-input
-                    v-model:value="config.storeAs"
+                <i-input
+                    v-model="config.storeAs"
                     :disabled="readOnly"
                     :placeholder="t('text.workflow.editor.retrieve.store_as_placeholder')"
                     @change="emitConfig"
@@ -80,9 +80,9 @@
                 <p class="text-sm font-semibold text-gray-700">
                     {{ t('text.workflow.editor.retrieve.where') }}
                 </p>
-                <a-button :disabled="readOnly" size="small" @click="addWhere">
+                <i-button :disabled="readOnly" size="xs" @click="addWhere">
                     {{ t('text.workflow.editor.retrieve.add_filter') }}
-                </a-button>
+                </i-button>
             </div>
             <div v-if="!config.where.length" class="text-xs text-gray-500">
                 {{ t('text.workflow.editor.retrieve.no_filters_yet') }}
@@ -93,9 +93,9 @@
                 class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center">
-                    <a-select
+                    <i-select
                         v-if="fieldOptions.length"
-                        v-model:value="w.field"
+                        v-model="w.field"
                         :disabled="readOnly"
                         :options="fieldOptions"
                         class="md:col-span-2"
@@ -103,16 +103,16 @@
                         show-search
                         @change="emitConfig"
                     />
-                    <a-input
+                    <i-input
                         v-else
-                        v-model:value="w.field"
+                        v-model="w.field"
                         :disabled="readOnly"
                         class="md:col-span-2"
                         :placeholder="t('text.workflow.editor.create_object.field_placeholder')"
                         @change="emitConfig"
                     />
-                    <a-select
-                        v-model:value="w.op"
+                    <i-select
+                        v-model="w.op"
                         :disabled="readOnly"
                         :options="opOptions"
                         class="md:col-span-1"
@@ -127,9 +127,9 @@
                     />
                 </div>
                 <div class="flex justify-end">
-                    <a-button :disabled="readOnly" danger size="small" @click="removeWhere(idx)">
+                    <i-button :disabled="readOnly" danger size="xs" @click="removeWhere(idx)">
                         {{ t('text.workflow.editor.remove') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </div>
@@ -139,9 +139,9 @@
                 <p class="text-sm font-semibold text-gray-700">
                     {{ t('text.workflow.editor.retrieve.order_by') }}
                 </p>
-                <a-button :disabled="readOnly" size="small" @click="addOrder">
+                <i-button :disabled="readOnly" size="xs" @click="addOrder">
                     {{ t('text.workflow.editor.retrieve.add_order') }}
-                </a-button>
+                </i-button>
             </div>
             <div v-if="!config.orderBy.length" class="text-xs text-gray-500">
                 {{ t('text.workflow.editor.retrieve.no_ordering') }}
@@ -151,9 +151,9 @@
                 :key="o.__id"
                 class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center"
             >
-                <a-select
+                <i-select
                     v-if="fieldOptions.length"
-                    v-model:value="o.field"
+                    v-model="o.field"
                     :disabled="readOnly"
                     :options="fieldOptions"
                     class="md:col-span-3"
@@ -161,52 +161,52 @@
                     show-search
                     @change="emitConfig"
                 />
-                <a-input
+                <i-input
                     v-else
-                    v-model:value="o.field"
+                    v-model="o.field"
                     :disabled="readOnly"
                     class="md:col-span-3"
                     :placeholder="t('text.workflow.editor.create_object.field_placeholder')"
                     @change="emitConfig"
                 />
-                <a-select
-                    v-model:value="o.dir"
+                <i-select
+                    v-model="o.dir"
                     :disabled="readOnly"
                     :options="dirOptions"
                     class="md:col-span-2"
                     @change="emitConfig"
                 />
                 <div class="md:col-span-6 flex justify-end">
-                    <a-button :disabled="readOnly" danger size="small" @click="removeOrder(idx)">
+                    <i-button :disabled="readOnly" danger size="xs" @click="removeOrder(idx)">
                         {{ t('text.workflow.editor.remove') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
             <div class="flex items-center gap-2">
-                <a-checkbox
-                    v-model:checked="config.first"
+                <i-checkbox
+                    v-model="config.first"
                     :disabled="readOnly"
                     @change="emitConfig"
                 >
                     {{ t('text.workflow.editor.retrieve.return_first') }}
-                </a-checkbox>
-                <a-checkbox
-                    v-model:checked="config.includeTrashed"
+                </i-checkbox>
+                <i-checkbox
+                    v-model="config.includeTrashed"
                     :disabled="readOnly"
                     @change="emitConfig"
                 >
                     {{ t('text.workflow.editor.retrieve.include_trashed') }}
-                </a-checkbox>
+                </i-checkbox>
             </div>
             <div v-if="!config.first" class="flex items-center gap-2">
                 <span class="text-sm text-gray-700">
                     {{ t('text.workflow.editor.retrieve.limit') }}
                 </span>
-                <a-input-number
-                    v-model:value="config.limit"
+                <i-input-number
+                    v-model="config.limit"
                     :disabled="readOnly"
                     :min="1"
                     style="width: 120px"

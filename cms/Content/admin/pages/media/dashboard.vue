@@ -39,7 +39,7 @@
     </breadcrumbs>
 
     <div class="space-y-4">
-        <a-alert v-if="errorMessage" type="warning" show-icon :message="errorMessage" />
+        <i-alert v-if="errorMessage" variant="warning" show-icon :message="errorMessage" />
 
         <i-attention-strip v-if="!isInitialLoading && attentionItems.length" :items="attentionItems" />
 
@@ -100,7 +100,7 @@
                             </li>
                         </ul>
                     </template>
-                    <a-empty v-else :description="noDataLabel" class="my-6" />
+                    <i-empty v-else :title="noDataLabel" class="my-6" />
                 </i-box>
 
                 <i-box v-if="unusedBlockVisible" data-testid="media-unused-box">
@@ -123,7 +123,7 @@
                             <span class="shrink-0 text-xs text-ink-faint">{{ item.displaySize }}</span>
                         </li>
                     </ul>
-                    <a-empty v-else :description="noDataLabel" class="my-6" />
+                    <i-empty v-else :title="noDataLabel" class="my-6" />
                 </i-box>
             </div>
 
@@ -165,7 +165,7 @@
                             </div>
                         </li>
                     </ul>
-                    <a-empty v-else :description="noDataLabel" class="my-6" />
+                    <i-empty v-else :title="noDataLabel" class="my-6" />
                 </i-box>
 
                 <i-box v-if="largestBlockVisible" data-testid="media-largest-box">
@@ -198,7 +198,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <a-empty v-else :description="noDataLabel" class="my-6" />
+                    <i-empty v-else :title="noDataLabel" class="my-6" />
                 </i-box>
             </div>
         </template>

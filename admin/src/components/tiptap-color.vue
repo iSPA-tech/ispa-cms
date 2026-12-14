@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-popover v-model:open="popoverState" placement="left" trigger="click">
+    <i-popover v-model="popoverState" placement="left" trigger="click">
         <template #content>
             <section class="v-table-grid p-0!">
                 <header>
@@ -21,7 +21,7 @@
 
                 <div v-for="(row, i) in colorSet" :key="`row-${i}`" class="v-row color-row">
                     <div v-for="(col, j) in row" :key="`col-${j}`" class="v-row color-column">
-                        <a-tooltip>
+                        <i-tooltip>
                             <template #title>{{ col.hex }} {{ col.rgb }}</template>
                             <div
                                 class="v-row justify-center items-center cell-container cursor-pointer"
@@ -33,7 +33,7 @@
                                     class="row justify-center items-center cell"
                                 />
                             </div>
-                        </a-tooltip>
+                        </i-tooltip>
                     </div>
                 </div>
             </section>
@@ -51,7 +51,7 @@
         >
             <i-icon icon="format-color-fill" class="size-4" />
         </button>
-    </a-popover>
+    </i-popover>
 </template>
 
 <script setup>

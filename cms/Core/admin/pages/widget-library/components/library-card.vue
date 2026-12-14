@@ -161,7 +161,7 @@
                     <template #icon><i-icon class="size-3.5" icon="plus-thick" /></template>
                     <span>{{ $t('text.widget_library.action_add') }}</span>
                 </i-button>
-                <a-dropdown placement="bottomRight" :trigger="['click']">
+                <i-dropdown placement="bottomRight" :trigger="['click']">
                     <i-button
                         :aria-label="$t('text.widget_library.more_actions', { name: widgetLabel(widget) })"
                         class="min-h-9 w-9 shrink-0 !px-0"
@@ -171,12 +171,12 @@
                         <template #icon><i-icon aria-hidden="true" class="size-4" icon="dots-vertical" /></template>
                     </i-button>
                     <template #overlay>
-                        <a-menu :data-test="`library-menu-items-${widget.id}`">
-                            <a-menu-item key="preview" :data-test="`library-preview-${widget.id}`" @click="$emit('preview')">
+                        <i-menu :data-test="`library-menu-items-${widget.id}`">
+                            <i-menu-item key="preview" :data-test="`library-preview-${widget.id}`" @click="$emit('preview')">
                                 <template #icon><i-icon aria-hidden="true" class="size-4" icon="eye-outline" /></template>
                                 {{ $t('text.widget_library.action_preview') }}
-                            </a-menu-item>
-                            <a-menu-item
+                            </i-menu-item>
+                            <i-menu-item
                                 v-if="hasUpdate && canHub"
                                 key="update"
                                 :data-test="`library-update-${widget.id}`"
@@ -188,8 +188,8 @@
                                         ? $t('text.widget_library.hub_update_to', { version: formatVersion(updateVersion) })
                                         : $t('text.widget_library.hub_update')
                                 }}
-                            </a-menu-item>
-                            <a-menu-item
+                            </i-menu-item>
+                            <i-menu-item
                                 v-if="canEdit"
                                 key="edit"
                                 :data-test="`library-edit-${widget.id}`"
@@ -197,11 +197,11 @@
                             >
                                 <template #icon><i-icon aria-hidden="true" class="size-4" icon="pencil-outline" /></template>
                                 {{ $t('text.widget_library.action_edit') }}
-                            </a-menu-item>
+                            </i-menu-item>
                             <template v-if="canBlock">
-                                <a-menu-divider />
+                                <i-menu-divider />
                                 <!-- Hiding is the risky one (last, red); showing again is not. Both still confirm. -->
-                                <a-menu-item
+                                <i-menu-item
                                     key="block"
                                     :danger="!widget.is_blocked"
                                     :data-test="`library-block-${widget.id}`"
@@ -221,11 +221,11 @@
                                                 : 'text.widget_library.action_block'
                                         )
                                     }}
-                                </a-menu-item>
+                                </i-menu-item>
                             </template>
-                        </a-menu>
+                        </i-menu>
                     </template>
-                </a-dropdown>
+                </i-dropdown>
             </div>
         </div>
     </article>

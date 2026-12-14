@@ -13,7 +13,7 @@
 -->
 <template>
     <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-        <a-form-item
+        <i-form-item
             v-for="locale in WIDGET_NAME_LOCALES"
             :key="locale"
             :label="$t(`text.widget_library.${kind}_${locale}`)"
@@ -27,7 +27,7 @@
                 :value="modelValue?.[locale] ?? ''"
                 @update:value="update(locale, $event)"
             />
-        </a-form-item>
+        </i-form-item>
     </div>
 </template>
 

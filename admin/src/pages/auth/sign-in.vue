@@ -19,7 +19,7 @@
             </h2>
         </div>
 
-        <a-form
+        <i-form
             v-if="!challengeActive"
             ref="formRef"
             :model="form"
@@ -53,7 +53,7 @@
                 </div>
             </template>
 
-            <a-form-item
+            <i-form-item
                 :label="$t('validation.attributes.username')"
                 :rules="[
                     {
@@ -66,14 +66,14 @@
                 ]"
                 name="username"
             >
-                <a-input
-                    v-model:value="form.username"
+                <i-input
+                    v-model="form.username"
                     :disabled="!allowed || loading"
                     :placeholder="$t('validation.attributes.username')"
                     autocomplete="username"
                 />
-            </a-form-item>
-            <a-form-item
+            </i-form-item>
+            <i-form-item
                 :label="$t('validation.attributes.password')"
                 :rules="[
                     {
@@ -86,15 +86,15 @@
                 ]"
                 name="password"
             >
-                <a-input
-                    v-model:value="form.password"
+                <i-input
+                    v-model="form.password"
                     :disabled="!allowed || loading"
                     :placeholder="$t('validation.attributes.password')"
                     autocomplete="current-password"
-                    show-password
+                    visibility-toggle
                     type="password"
                 />
-            </a-form-item>
+            </i-form-item>
             <div class="flex items-center justify-between">
                 <div class="flex items-center">
                     <input
@@ -166,7 +166,7 @@
                     </span>
                 </button>
             </div>
-        </a-form>
+        </i-form>
 
         <div v-else class="space-y-5">
             <section class="rounded-lg border border-border bg-surface p-5 shadow-xs">
@@ -207,8 +207,8 @@
                 </div>
             </section>
 
-            <a-form ref="challengeFormRef" :model="challengeForm" layout="vertical" @finish="submitChallenge">
-                <a-form-item
+            <i-form ref="challengeFormRef" :model="challengeForm" layout="vertical" @finish="submitChallenge">
+                <i-form-item
                     :label="challengeInputLabel"
                     :rules="[
                         {
@@ -219,13 +219,13 @@
                     ]"
                     name="code"
                 >
-                    <a-input
-                        v-model:value="challengeForm.code"
+                    <i-input
+                        v-model="challengeForm.code"
                         :maxlength="recoveryMode ? 32 : 16"
                         :placeholder="challengeInputPlaceholder"
                         autocomplete="one-time-code"
                     />
-                </a-form-item>
+                </i-form-item>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <button
@@ -281,7 +281,7 @@
                         })
                     }}
                 </p>
-            </a-form>
+            </i-form>
         </div>
     </div>
 </template>

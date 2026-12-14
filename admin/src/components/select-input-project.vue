@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,8 +22,8 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :placeholder="$t('text.f.search')"
             class="w-full md:min-w-[150px]"
             :options="
@@ -34,7 +34,7 @@
             "
             mode="multiple"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

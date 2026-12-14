@@ -5,6 +5,7 @@ import { renderWithApp } from '@/test-utils/renderWithApp'
 import UserManage from '../../../../cms/Core/admin/pages/user/manage.vue'
 import { attachUserTags, detachUserTags } from '@/libs'
 import { userTagNames } from '@/components/user-tag-text'
+import { asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 const rows = vi.hoisted(() => [
     { uuid: 'u-1', name: 'An', email: 'a@x.vn', roles: [], tags: [{ uuid: 't1', name: 'T1' }, { uuid: 't2', name: 'T2' }, { uuid: 't3', name: 'T3' }, { uuid: 't4', name: 'T4' }, { uuid: 't5', name: 'T5' }] },
@@ -67,15 +68,13 @@ vi.mock('@/hooks', async () => {
     }
 })
 
-vi.mock('ant-design-vue', () => ({
-    Form: {
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Form: {
         useForm: () => ({
             clearValidate: vi.fn(),
             resetFields: vi.fn(),
         }),
     },
-    message: messages,
-}))
+    message: messages }))
 
 vi.mock('@/components/select-input-user-role.vue', () => ({ default: { name: 'SelectInputUserRole', props: ['modelValue', 'placeholder'], emits: ['update:modelValue'], template: '<button type="button" data-testid="role-select" :data-placeholder="placeholder" @click="$emit(\'update:modelValue\', [7])" />' } }))
 vi.mock('@/components/select-input-user-tag.vue', () => ({ default: { name: 'SelectInputUserTag', props: ['modelValue', 'allowCreate'], emits: ['update:modelValue'], template: '<button type="button" data-testid="tag-select" :data-create="String(allowCreate)" @click="$emit(\'update:modelValue\', [\'t-1\', \'t-2\'])" />' } }))
@@ -109,6 +108,7 @@ const renderManage = () =>
                 },
                 'i-button': { props: ['disabled'], template: '<button type="button" :disabled="disabled" v-bind="$attrs"><slot /></button>' },
                 'a-segmented': { template: '<div data-testid="filter-match" />' },
+                'i-segmented': asElementSegmented({ template: '<div data-testid="filter-match" />' }),
                 'i-icon': { template: '<span />' },
                 'i-badge': { template: '<span><slot /></span>' },
                 'i-switch': { template: '<button type="button" />' },
@@ -117,14 +117,21 @@ const renderManage = () =>
                     template: '<div><div v-for="row in dataSource" :key="row.uuid"><slot name="bodyCell" :column="{ key: \'name\' }" :record="row" :index="0" /></div></div>',
                 },
                 'a-modal': { template: '<div />' },
+                'i-modal': asElementField({ template: '<div />' }, 'a-modal', 'open'),
                 'a-form': { template: '<form><slot /></form>' },
                 'a-form-item': { template: '<div><slot /></div>' },
                 'a-input': { template: '<input />' },
+                'i-input': asElementField({ template: '<input />' }, 'a-input'),
                 'a-checkbox': { template: '<input type="checkbox" />' },
+                'i-checkbox': asElementField({ template: '<input type="checkbox" />' }, 'a-checkbox'),
                 'a-tooltip': { props: ['title'], template: '<span :data-tip="title"><slot /></span>' },
+                'i-tooltip': { props: ['title'], template: '<span :data-tip="title"><slot /></span>' },
                 'a-dropdown': { props: ['disabled'], template: '<span data-testid="dropdown" :data-disabled="String(disabled)"><slot /><slot name="overlay" /></span>' },
+                'i-dropdown': asElementField({ props: ['disabled'], template: '<span data-testid="dropdown" :data-disabled="String(disabled)"><slot /><slot name="overlay" /></span>' }, 'a-dropdown', 'open'),
                 'a-menu': { template: '<ul><slot /></ul>' },
+                'i-menu': { template: '<ul><slot /></ul>' },
                 'a-menu-item': { emits: ['click'], template: '<li data-testid="detach-option" @click="$emit(\'click\')"><slot /></li>' },
+                'i-menu-item': { emits: ['click'], template: '<li data-testid="detach-option" @click="$emit(\'click\')"><slot /></li>' },
             },
         })
 

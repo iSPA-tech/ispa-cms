@@ -55,7 +55,7 @@
                 </div>
             </div>
 
-            <a-table
+            <i-table
                 :columns="columns"
                 :custom-row="
                     (record) => ({
@@ -117,12 +117,12 @@
                         </div>
                     </template>
                     <template v-if="col.key === 'type'">
-                        <a-tag :color="row.type === 'sent' ? 'blue' : 'green'" class="text-xs">
+                        <i-tag :color="row.type === 'sent' ? 'blue' : 'green'" class="text-xs">
                             {{ row.type }}
-                        </a-tag>
+                        </i-tag>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
     </div>
 </template>

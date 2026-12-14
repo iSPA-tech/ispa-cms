@@ -1,11 +1,11 @@
 <template>
     <div class="space-y-4" data-testid="mcp-token-section">
         <div v-if="loading && !state" role="status" data-testid="mcp-loading">
-            <a-skeleton active :paragraph="{ rows: 4 }" />
+            <i-skeleton active :paragraph="{ rows: 4 }" />
         </div>
-        <a-alert
+        <i-alert
             v-else-if="loadError"
-            type="error"
+            variant="error"
             show-icon
             :message="t('text.security_tokens.mcp.load_error')"
             :description="t('text.security_tokens.list.load_error_hint')"
@@ -14,7 +14,7 @@
             <template #action>
                 <i-button size="sm" data-testid="mcp-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <template v-else-if="state">
             <section class="i-box space-y-2">
                 <h4 class="m-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.title') }}</h4>
@@ -31,25 +31,25 @@
                         </h4>
                         <p class="m-0 text-sm text-ink-muted break-words" data-testid="mcp-switch-hint">{{ t(switchHint, { flag: envFlag }) }}</p>
                     </div>
-                    <a-switch
-                        :checked="!!state.enabled"
+                    <i-switch
+                        :modelValue="!!state.enabled"
                         :loading="switching"
                         :disabled="locked || switching"
                         :aria-label="t('text.security_tokens.mcp.switch_label')"
-                        :checked-children="t('text.security_tokens.mcp.switch_on')"
-                        :un-checked-children="t('text.security_tokens.mcp.switch_off')"
+                        :text-on="t('text.security_tokens.mcp.switch_on')"
+                        :text-off="t('text.security_tokens.mcp.switch_off')"
                         data-testid="mcp-switch-control"
-                        @change="toggleServer"
+                        @change="(_, checked) => toggleServer(checked)"
                     />
                 </div>
-                <a-alert v-if="switchError" type="error" show-icon closable :message="t(switchError)" data-testid="mcp-switch-error" @close="switchError = ''" />
+                <i-alert v-if="switchError" variant="error" show-icon dismissible :message="t(switchError)" data-testid="mcp-switch-error" @close="switchError = ''" />
             </section>
 
             <template v-if="state.enabled">
                 <!-- The token just created: shown once, with the configuration filled in. -->
                 <section v-if="created" ref="createdPanel" tabindex="-1" class="i-box scroll-mt-20 space-y-3 outline-none" role="status" data-testid="mcp-created">
                     <h4 class="mt-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.created_title') }}</h4>
-                    <a-alert type="warning" show-icon :message="t('text.security_tokens.mcp.created_once', { name: staffLabel(created.item?.user) })" />
+                    <i-alert variant="warning" show-icon :message="t('text.security_tokens.mcp.created_once', { name: staffLabel(created.item?.user) })" />
                     <div class="space-y-1">
                         <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.created_token') }}</div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -64,19 +64,19 @@
                         </div>
                         <pre class="m-0 overflow-x-auto rounded border border-border p-2 text-xs" data-testid="mcp-created-config">{{ createdConfig }}</pre>
                     </div>
-                    <a-alert v-if="copyFailed" type="warning" show-icon :message="t('text.security_tokens.mcp.copy_failed')" data-testid="mcp-copy-failed-created" />
+                    <i-alert v-if="copyFailed" variant="warning" show-icon :message="t('text.security_tokens.mcp.copy_failed')" data-testid="mcp-copy-failed-created" />
                     <i-button data-testid="mcp-created-done" @click="created = null">{{ t('text.security_tokens.mcp.created_done') }}</i-button>
                 </section>
 
                 <section class="i-box space-y-3" data-testid="mcp-create">
                     <h4 class="mt-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.create_title') }}</h4>
-                    <a-alert v-if="createError" type="error" show-icon closable :message="t(createError)" data-testid="mcp-create-error" @close="createError = ''" />
+                    <i-alert v-if="createError" variant="error" show-icon dismissible :message="t(createError)" data-testid="mcp-create-error" @close="createError = ''" />
                     <form class="grid gap-3 md:grid-cols-2" novalidate @submit.prevent="submit">
                         <div class="space-y-1 md:col-span-2">
                             <label class="block text-sm font-medium" for="mcp-staff">{{ t('text.security_tokens.mcp.staff') }}</label>
-                            <a-select
+                            <i-select
                                 id="mcp-staff"
-                                v-model:value="form.user"
+                                v-model="form.user"
                                 class="w-full"
                                 show-search
                                 :filter-option="false"
@@ -129,7 +129,7 @@
 
                 <section class="i-box space-y-3" data-testid="mcp-connect">
                     <h4 class="mt-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.connect_title') }}</h4>
-                    <a-alert v-if="state.address_list" type="info" show-icon :message="t('text.security_tokens.mcp.address_list')" data-testid="mcp-address-list" />
+                    <i-alert v-if="state.address_list" variant="info" show-icon :message="t('text.security_tokens.mcp.address_list')" data-testid="mcp-address-list" />
                     <div class="space-y-1">
                         <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.endpoint') }}</div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -153,9 +153,9 @@
 
             <section class="i-box space-y-3" data-testid="mcp-tokens">
                 <h4 class="mt-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.list_title') }}</h4>
-                <a-alert v-if="notice" type="success" show-icon closable :message="notice" data-testid="mcp-notice" @close="notice = ''" />
-                <a-alert v-if="actionError" type="error" show-icon closable :message="t(actionError)" data-testid="mcp-action-error" @close="actionError = ''" />
-                <a-alert v-if="copyFailed" type="warning" show-icon closable :message="t('text.security_tokens.mcp.copy_failed')" data-testid="mcp-copy-failed" @close="copyFailed = false" />
+                <i-alert v-if="notice" variant="success" show-icon dismissible :message="notice" data-testid="mcp-notice" @close="notice = ''" />
+                <i-alert v-if="actionError" variant="error" show-icon dismissible :message="t(actionError)" data-testid="mcp-action-error" @close="actionError = ''" />
+                <i-alert v-if="copyFailed" variant="warning" show-icon dismissible :message="t('text.security_tokens.mcp.copy_failed')" data-testid="mcp-copy-failed" @close="copyFailed = false" />
                 <p v-if="!items.length" class="m-0 py-4 text-center text-sm text-ink-muted" data-testid="mcp-empty">
                     {{ t(state.enabled ? 'text.security_tokens.mcp.list_empty' : 'text.security_tokens.mcp.list_empty_off') }}
                 </p>
@@ -170,9 +170,9 @@
                     >
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0 font-medium break-words">{{ record.label }}</div>
-                            <a-tag :color="statusOf(record).color" class="m-0" :data-testid="`mcp-status-${record.uuid}`">
+                            <i-tag :color="statusOf(record).color" class="m-0" :data-testid="`mcp-status-${record.uuid}`">
                                 {{ t(statusOf(record).text) }}
-                            </a-tag>
+                            </i-tag>
                         </div>
                         <p v-if="record.paused" class="m-0 text-sm" :data-testid="`mcp-paused-note-${record.uuid}`">
                             {{ t('text.security_tokens.mcp.paused_note') }}
@@ -190,7 +190,7 @@
                             </dd>
                             <dt class="text-ink-muted">{{ t('text.security_tokens.list.expires') }}</dt>
                             <dd class="m-0 break-words">
-                                <a-tag v-if="record.never_expires" color="orange" class="m-0">{{ t('text.security_tokens.list.never_expires') }}</a-tag>
+                                <i-tag v-if="record.never_expires" color="orange" class="m-0">{{ t('text.security_tokens.list.never_expires') }}</i-tag>
                                 <span v-else>{{ formatTime(record.expires_at) }}</span>
                             </dd>
                         </dl>
@@ -225,8 +225,8 @@
         </template>
 
         <!-- Change the modules of one token: the choice stays open until it is saved, the confirmation opens above it. -->
-        <a-modal
-            :open="!!editing"
+        <i-modal
+            :modelValue="!!editing"
             :title="t('text.security_tokens.mcp.modules_edit_title', { label: editing?.label || '' })"
             :footer="null"
             :mask-closable="false"
@@ -236,7 +236,7 @@
         >
             <div v-if="editing" class="flex flex-col gap-3">
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.mcp.modules_edit_intro') }}</p>
-                <a-alert v-if="editError" type="error" show-icon :message="t(editError)" data-testid="mcp-modules-save-error" />
+                <i-alert v-if="editError" variant="error" show-icon :message="t(editError)" data-testid="mcp-modules-save-error" />
                 <mcp-module-picker v-model="editModules" :modules="moduleList" :disabled="busy" :error="editPickError" test-id="mcp-edit-modules" />
                 <div class="flex flex-wrap justify-end gap-2">
                     <i-button :disabled="busy" data-testid="mcp-modules-cancel" @click="closeModules">{{ t('text.security_tokens.mcp.cancel') }}</i-button>
@@ -245,7 +245,7 @@
                     </i-button>
                 </div>
             </div>
-        </a-modal>
+        </i-modal>
 
         <mcp-token-activity v-model:open="activityOpen" :token="activityToken" :format-time="formatTime" />
 

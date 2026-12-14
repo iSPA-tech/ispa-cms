@@ -23,6 +23,7 @@ vi.mock('../../../../cms/Widget/admin/api', () => ({
 vi.mock('../../../../cms/Widget/admin/widget-error-toast', () => ({ iWidgetError: vi.fn() }))
 
 import WidgetPlacementInspector from '../../../../cms/Widget/admin/components/widget-placement-inspector.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const FieldsStub = defineComponent({
     name: 'WidgetInputFields',
@@ -168,7 +169,7 @@ describe('widget placement inspector inputs', () => {
         const stored = { title_1: 'Xin chào', cover: '/storage/banner.jpg', body: '', extra_note: '' }
         const wrapper = mountInspector(
             { instance: withWidget(5, stored) },
-            { 'media-selection': EchoMediaSelection, 'a-form-item': true, 'a-input': true, 'i-content-textarea-editor': true }
+            { 'media-selection': EchoMediaSelection, 'a-form-item': true, 'a-input': true, 'i-input': asElementField(true, 'a-input'), 'i-content-textarea-editor': true }
         )
         await flushPromises()
         await flushPromises()

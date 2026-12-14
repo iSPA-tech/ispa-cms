@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SettingFormSections from '@/components/setting/setting-form-sections.vue'
+import { asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/mixins', () => ({
     loadingSpinner: () => null,
@@ -38,7 +39,9 @@ const mountForm = (props: Record<string, unknown> = {}) =>
             stubs: {
                 AForm: { template: '<form><slot /></form>' },
                 ASpin: { props: ['spinning'], template: '<div :data-spinning="String(spinning)"><slot /></div>' },
+                ISpin: { props: ['spinning'], template: '<div :data-spinning="String(spinning)"><slot /></div>' },
                 AEmpty: { props: ['description'], template: '<div data-testid="empty">{{ description }}</div>' },
+                IEmpty: asElementEmpty({ props: ['description'], template: '<div data-testid="empty">{{ description }}</div>' }),
                 IButton: {
                     props: ['disabled', 'loading'],
                     template: '<button :disabled="disabled" :data-loading="String(loading)"><slot /></button>',

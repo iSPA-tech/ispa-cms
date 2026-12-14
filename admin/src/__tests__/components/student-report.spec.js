@@ -15,7 +15,7 @@ describe('StudentReport', () => {
         mount(StudentReport, {
             props: { canView: true },
             global: {
-                stubs: { 'a-spin': { template: '<div><slot /></div>' } },
+                stubs: { 'a-spin': { template: '<div><slot /></div>' }, 'i-spin': { template: '<div><slot /></div>' } },
             },
         })
 

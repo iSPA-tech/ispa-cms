@@ -6,17 +6,17 @@
 -->
 
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         :title="$t('text.widget.template_form')"
         @cancel="closeForm"
         class="top-8 lg:top-12 w-full lg:w-[80%]"
     >
-        <a-form id="widget-template-form" :model="form" layout="vertical" @finish="submitForm">
+        <i-form id="widget-template-form" :model="form" layout="vertical" @finish="submitForm">
             <div class="p-4 bg-white/80 mt-4 shadow-sm border rounded-sm">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div class="">
-                        <a-form-item
+                        <i-form-item
                             name="name"
                             class="max-w-xs"
                             :label="$t('text.widget_library.name_original')"
@@ -30,13 +30,13 @@
                                 },
                             ]"
                         >
-                            <a-input
-                                v-model:value="form.name"
+                            <i-input
+                                v-model="form.name"
                                 :placeholder="$t('text.widget_library.name_original')"
                             >
                                 <template #suffix></template>
-                            </a-input>
-                        </a-form-item>
+                            </i-input>
+                        </i-form-item>
                         <widget-name-translations v-model="form.name_translations" />
                         <p class="mb-4 mt-0 break-words text-xs text-slate-600">
                             {{ $t('text.widget_library.names_hint') }}
@@ -64,7 +64,7 @@
                 </div>
                 <div class="flex items-stretch gap-4 md:flex-row flex-col">
                     <div class="flex-1">
-                        <a-form-item
+                        <i-form-item
                             name="content"
                             :label="`${$t('validation.attributes.content')} ${$t('validation.attributes.widget_template')}`"
                             class="mb-0"
@@ -78,13 +78,13 @@
                                 },
                             ]"
                         >
-                            <a-textarea
-                                v-model:value="form.content"
+                            <i-textarea
+                                v-model="form.content"
                                 :placeholder="`${$t('validation.attributes.content')} ${$t('validation.attributes.widget_template')}`"
                                 :rows="10"
                                 class="h-full"
                             />
-                        </a-form-item>
+                        </i-form-item>
                         <p
                             class="text-xs italic text-gray-600"
                             v-html="$t('text.widget.template-info')"
@@ -101,45 +101,43 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-                    <a-form-item
+                    <i-form-item
                         name="css"
                         :label="`${$t('text.cssStyle')} ${$t('validation.attributes.widget_template')}`"
                         class="mb-0"
                     >
-                        <a-textarea
-                            v-model:value="form.css"
+                        <i-textarea
+                            v-model="form.css"
                             :placeholder="`${$t('text.cssStyle')} ${$t('validation.attributes.widget_template')}`"
                             :rows="5"
                         />
-                    </a-form-item>
-                    <a-form-item name="query" :label="$t('text.widget.query')" class="mb-0">
-                    </a-form-item>
+                    </i-form-item>
+                    <i-form-item name="query" :label="$t('text.widget.query')" class="mb-0">
+                    </i-form-item>
                 </div>
             </div>
-        </a-form>
+        </i-form>
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end space-x-3 pt-4">
-                <a-button @click="closeForm" :icon="h(CloseCircleOutlined)">
+                <i-button size="base" @click="closeForm" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     form="widget-template-form"
                     danger
-                    type="primary"
-                    class="btn-danger plain"
-                    html-type="submit"
-                    :icon="h(SaveOutlined)"
+                    native-type="submit"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                 >
                     {{ $t('nav.b.save') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, ref, watch, h } from 'vue'
-import { CloseCircleOutlined, SaveOutlined } from '@ant-design/icons-vue'
 import { widgetTemplateDefault } from '@/hooks'
 import SafeHtml from '@/components/common/SafeHtml.vue'
 import WidgetNameTranslations from './widget-name-translations.vue'

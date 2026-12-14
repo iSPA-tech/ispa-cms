@@ -67,6 +67,13 @@ const LEADING_GROUPS = [
                 keywords: ['trang chủ', 'trang đầu', 'trang tĩnh', 'homepage', 'home page', 'landing'],
                 rule: 'setting.viewAny',
             },
+            {
+                name: 'setting-theme',
+                text: 'nav.a.setting-theme',
+                desc: 'setting.hub.desc.theme',
+                keywords: ['màu', 'màu sắc', 'phông chữ', 'font chữ', 'bo góc', 'giao diện', 'color', 'colour', 'font', 'radius', 'theme'],
+                rule: 'setting.viewAny',
+            },
         ],
     },
     {

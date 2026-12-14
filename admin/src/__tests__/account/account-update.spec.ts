@@ -24,6 +24,7 @@ vi.mock('@/mixins', () => ({
 }))
 
 import AccountUpdate from '../../pages/account/update.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const stub = (tag: string) => defineComponent({ inheritAttrs: false, setup: (_p, { slots, attrs }) => () => h(tag, attrs, slots.default?.()) })
 const source = (file: string) => readFileSync(resolve(process.cwd(), 'src/pages/account', file), 'utf8')
@@ -39,14 +40,20 @@ describe('own-profile edit page', () => {
                     'a-form': stub('form'),
                     'a-form-item': stub('div'),
                     'a-input': true,
+                    'i-input': asElementField(true, 'a-input'),
                     'a-input-password': true,
                     'a-avatar': true,
+                    'i-avatar': true,
                     'a-divider': true,
+                    'i-divider': true,
                     'a-tag': true,
+                    'i-tag': true,
                     'a-row': stub('div'),
                     'a-col': stub('div'),
                     'a-select': true,
+                    'i-select': asElementField(true, 'a-select'),
                     'a-date-picker': true,
+                    'i-date-picker': true,
                     'i-box': stub('section'),
                     'i-icon': true,
                     'i-button': stub('button'),

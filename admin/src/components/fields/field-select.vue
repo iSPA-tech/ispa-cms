@@ -6,10 +6,10 @@
 -->
 
 <template>
-    <a-form-item :label="$t(setting.input_setting.title)" :name="name" :no-style="noStyle">
-        <a-select
-            v-model:value="innerValue"
-            :options="options"
+    <i-form-item :label="$t(setting.input_setting.title)" :name="name" :no-style="noStyle">
+        <i-select
+            v-model="innerValue"
+            :options="translatedOptions"
             :placeholder="`${$t(setting.input_setting?.title || 'validation.attributes.content')} ${
                 setting?.language?.name || ''
             }`"
@@ -17,11 +17,12 @@
             :disabled="disabled"
             :mode="setting.input_setting?.multiple === true ? 'multiple' : 'default'"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script>
-import { defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 export default defineComponent({
     name: 'FieldSelect',
@@ -35,7 +36,15 @@ export default defineComponent({
     },
     emits: ['update:modelValue', 'change'],
     setup(props, { emit }) {
+        const { t, te } = useI18n()
         const innerValue = ref(props.modelValue)
+
+        // A label that is a translation key renders translated; literal labels such as "SMTP" stay as they are.
+        const translatedOptions = computed(() =>
+            (props.options || []).map((option) =>
+                option && typeof option.label === 'string' && te(option.label) ? { ...option, label: t(option.label) } : option
+            )
+        )
 
         watch(
             () => props.modelValue,
@@ -52,6 +61,7 @@ export default defineComponent({
 
         return {
             innerValue,
+            translatedOptions,
         }
     },
 })

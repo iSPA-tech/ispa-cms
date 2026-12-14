@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/ajax', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: mocks.query, params: {} }), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/hooks', () => ({
     useAgenticApprovals: mocks.useAgenticApprovals,
@@ -59,6 +59,7 @@ import AgenticApprovalSla from '../../../../cms/Core/admin/pages/setting/agentic
 import { dueChip, formatDuration } from '../../../../cms/Core/admin/pages/setting/agentic/approval-sentence'
 import { coreAdminModule } from '../../../../cms/Core/admin/module'
 import { coreApprovalsRouteConfig } from '../../../../cms/Core/admin/route-config'
+import { asElementAlert, asElementButton, asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 const NOW = Date.parse('2026-11-24T10:00:00Z')
 const people = [{ uuid: 'u-1', name: 'Nguyễn An' }, { uuid: 'u-2', name: 'Trần Bình' }]
@@ -117,15 +118,29 @@ const mountInbox = (data: unknown[]) => {
                     emits: ['update:value'],
                     template: '<div><button v-for="o in options" :key="o.value" :data-tab="o.value" @click="$emit(\'update:value\', o.value)">{{ o.label }}</button></div>',
                 },
+                'i-segmented': asElementSegmented({
+                    props: ['value', 'options'],
+                    emits: ['update:value'],
+                    template: '<div><button v-for="o in options" :key="o.value" :data-tab="o.value" @click="$emit(\'update:value\', o.value)">{{ o.label }}</button></div>',
+                }),
                 'a-checkbox': {
                     props: ['checked'],
                     emits: ['update:checked'],
                     template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
                 },
-                'a-select': true, 'a-spin': true, 'a-pagination': true,
+                'i-checkbox': asElementField({
+                    props: ['checked'],
+                    emits: ['update:checked'],
+                    template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+                }, 'a-checkbox'),
+                'a-select': true,
+                'i-select': asElementField(true, 'a-select'), 'a-spin': true, 'i-spin': true, 'a-pagination': true, 'i-pagination': asElementField(true, 'a-pagination', 'current'),
                 'a-tag': tagStub,
+                'i-tag': tagStub,
                 'a-button': { template: '<button><slot /></button>' },
+                'i-button': asElementButton({ template: '<button><slot /></button>' }),
                 'a-popconfirm': { template: '<span><slot /></span>' },
+                'i-popconfirm': { template: '<span><slot /></span>' },
                 'no-permission-error': true,
             },
         },
@@ -195,10 +210,13 @@ const mountDetail = (data: Record<string, unknown>) => {
         props: { approvalId: 9401 },
         global: {
             stubs: {
-                AgenticArtifactDiff: true, ScopeSummary: true, 'a-spin': true, 'a-alert': true, 'a-modal': true, 'a-textarea': true,
-                'a-radio-group': true, 'a-radio': true, 'a-select': true, 'a-popconfirm': { template: '<span><slot /></span>' },
+                AgenticArtifactDiff: true, ScopeSummary: true, 'a-spin': true, 'i-spin': true, 'a-alert': true, 'i-alert': asElementAlert(true), 'a-modal': true, 'i-modal': asElementField(true, 'a-modal', 'open'), 'a-textarea': true, 'i-textarea': asElementField(true, 'a-textarea'),
+                'a-radio-group': true,
+                'i-radio-group': asElementField(true, 'a-radio-group'), 'a-radio': true, 'i-radio': true, 'a-select': true, 'i-select': asElementField(true, 'a-select'), 'a-popconfirm': { template: '<span><slot /></span>' }, 'i-popconfirm': { template: '<span><slot /></span>' },
                 'a-tag': tagStub,
+                'i-tag': tagStub,
                 'a-button': { template: '<button><slot /></button>' },
+                'i-button': asElementButton({ template: '<button><slot /></button>' }),
                 'router-link': { template: '<a><slot /></a>' },
             },
         },
@@ -292,9 +310,13 @@ const mountSla = (data: Record<string, unknown> | undefined, state: Record<strin
                 breadcrumbs: { props: ['items'], template: '<nav data-testid="crumbs">{{ items.map((i) => i.text).join(">") }}<slot name="description" /><slot /></nav>' },
                 'router-link': { template: '<a><slot /></a>' },
                 'a-button': { template: '<button><slot /></button>' },
+                'i-button': asElementButton({ template: '<button><slot /></button>' }),
                 'a-date-picker': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+                'i-date-picker': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-date-picker'),
                 'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}</div>' },
+                'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}</div>' }),
                 'a-spin': true,
+                'i-spin': true,
                 'i-stat-tile': { props: ['label', 'value', 'tone', 'badge'], template: '<div :data-tone="tone">{{ label }}={{ value }} {{ badge }}</div>' },
                 'no-permission-error': true,
             },

@@ -24,6 +24,7 @@ import SchemaFormEditor from '@/components/workflow/node-editors/SchemaFormEdito
 import AgentActionEditor from '@/components/workflow/node-editors/AgentActionEditor.vue'
 import { fieldKind, formatSla, parseSla, refineFieldSchema, slaInRange } from '@/components/workflow/node-editors/schemaForm.js'
 import { antdStubs } from './antd-stubs'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // A select that also takes several values, like the reviewer picker's; `pick` stands for the operator's choice.
 const selectStub = defineComponent({
@@ -41,7 +42,7 @@ const selectStub = defineComponent({
             )
     },
 })
-const stubs = { ...antdStubs, 'a-select': selectStub }
+const stubs = { ...antdStubs, 'a-select': selectStub, 'i-select': asElementField(selectStub, 'a-select') }
 
 // The server schema of the approval step (cms/Core/config/workflow_nodes.php).
 const approvalSchema = {

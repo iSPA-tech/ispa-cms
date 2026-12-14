@@ -12,12 +12,13 @@ vi.mock('vue-router', () => ({
     }),
 }))
 import { registerActionHook, unregisterActionHook } from '@/utils/resource/action-hooks'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const modal = vi.hoisted(() => ({ warning: vi.fn(), confirm: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg, Modal: modal }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg, Modal: modal }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const loadComponent = () => import('@/components/resource/resource-list.vue')
@@ -36,10 +37,14 @@ const selectStub = {
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" class="ibtn" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-input-search': inputStub,
+    'i-input': asElementField(inputStub, 'a-input-search'),
     'a-input': inputStub,
     'a-select': selectStub,
+    'i-select': asElementField(selectStub, 'a-select'),
     'a-table': {
         props: ['dataSource', 'columns', 'locale', 'pagination'],
         emits: ['change'],
@@ -218,7 +223,9 @@ describe('ResourceList', () => {
         const rangeStubs = {
             ...stubs,
             'a-input-number': { props: ['value', 'placeholder'], template: '<input class="num" :placeholder="placeholder" />' },
+            'i-input-number': asElementField({ props: ['value', 'placeholder'], template: '<input class="num" :placeholder="placeholder" />' }, 'a-input-number'),
             'a-date-picker': { props: ['value', 'placeholder'], template: '<input class="date" :placeholder="placeholder" />' },
+            'i-date-picker': asElementField({ props: ['value', 'placeholder'], template: '<input class="date" :placeholder="placeholder" />' }, 'a-date-picker'),
         }
         for (const [type, selector] of [['number', 'input.num'], ['date', 'input.date']] as const) {
             const s = schema({ filters: [{ field: 'custom_fields.size', type, label: 'Employees', custom: true, range: true, label_text: { vi: 'Số nhân viên', en: 'Employees' } }] })
@@ -290,7 +297,7 @@ describe('ResourceList', () => {
             emits: ['confirm'],
             template: '<span class="pop" :data-title="title"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>',
         }
-        const allStubs = { ...stubs, 'a-table': selTable, 'a-popconfirm': popStub }
+        const allStubs = { ...stubs, 'a-table': selTable, 'a-popconfirm': popStub, 'i-popconfirm': popStub }
         const actions = [
             { name: 'make_current', label: 'text.x.current', endpoint: { method: 'POST', path: '/api/v2/admin/x/items/:uuid/current' }, visible: { field: 'status', op: 'eq', value: 'active' } },
             { name: 'delete', label: 'action.delete', danger: true, refresh: 'list', endpoint: { method: 'DELETE', path: '/api/v2/admin/x/items/:uuid' } },

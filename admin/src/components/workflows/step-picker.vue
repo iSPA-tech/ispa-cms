@@ -14,9 +14,9 @@
         @keydown.esc.stop.prevent="$emit('close')"
     >
         <div class="flex items-center gap-2 border-0 border-b border-solid border-slate-200 p-2">
-            <a-input
+            <i-input
                 ref="searchField"
-                v-model:value="search"
+                v-model="search"
                 allow-clear
                 :aria-label="t('text.workflow.palette.search')"
                 :placeholder="t('text.workflow.palette.search')"
@@ -25,15 +25,15 @@
                 <template #prefix>
                     <i-icon icon="magnify" class="h-4 w-4 text-gray-400" />
                 </template>
-            </a-input>
-            <a-button :aria-label="t('text.workflow.canvas.close')" :title="t('text.workflow.canvas.close')" type="text" data-testid="step-picker-close" @click="$emit('close')">
+            </i-input>
+            <i-button size="base" :aria-label="t('text.workflow.canvas.close')" :title="t('text.workflow.canvas.close')" variant="text" data-testid="step-picker-close" @click="$emit('close')">
                 <i-icon icon="close" class="h-4 w-4" />
-            </a-button>
+            </i-button>
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto p-2">
             <div v-if="catalog.loading && !groups.length" class="flex justify-center py-4">
-                <a-spin size="small" />
+                <i-spin size="small" />
             </div>
             <p v-else-if="catalog.failed && !groups.length" class="m-0 py-3 text-center text-sm text-red-700" data-testid="step-picker-error">
                 {{ t('text.workflow.canvas.picker_failed') }}

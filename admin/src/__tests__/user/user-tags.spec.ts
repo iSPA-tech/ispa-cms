@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import UserTagApplyModal from '@/components/user-tag-apply-modal.vue'
 import { attachUserTags } from '@/libs'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const messages = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn() }))
-vi.mock('ant-design-vue', () => ({ message: messages }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messages }))
 vi.mock('@/libs', () => ({ attachUserTags: vi.fn() }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 // The tag select has its own spec: a comma separated input stands in for it.
@@ -12,6 +13,7 @@ vi.mock('@/components/select-input-user-tag.vue', () => ({ default: { name: 'Sel
 
 const stubs = {
     'a-modal': { props: ['open', 'title', 'okButtonProps'], emits: ['ok'], template: '<div v-if="open"><h3 data-testid="title">{{ title }}</h3><slot /><button type="button" data-testid="apply-ok" :disabled="okButtonProps.disabled" @click="$emit(\'ok\')">ok</button></div>' },
+    'i-modal': asElementField({ props: ['open', 'title', 'okButtonProps'], emits: ['ok'], template: '<div v-if="open"><h3 data-testid="title">{{ title }}</h3><slot /><button type="button" data-testid="apply-ok" :disabled="okButtonProps.disabled" @click="$emit(\'ok\')">ok</button></div>' }, 'a-modal', 'open'),
 }
 const mountModal = (props: Record<string, any> = {}) => mount(UserTagApplyModal, { props: { open: true, mode: 'attach', count: 2, userUuids: ['u-1', 'u-2'], ...props }, global: { stubs } })
 

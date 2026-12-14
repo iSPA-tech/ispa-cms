@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { DRAFT_TTL_MS } from '@/utils/resource/form-drafts'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> } }))
 vi.mock('vue-router', () => ({
@@ -48,8 +49,11 @@ const stubs = {
     'i-box': { template: '<div><slot /></div>' },
     'i-button': { emits: ['click'], template: '<button type="button" :data-test="$attrs[\'data-test\']" @click="$emit(\'click\')"><slot /></button>' },
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-alert': { props: ['message'], template: '<div role="status">{{ message }}</div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="status">{{ message }}</div>' }),
     'a-drawer': { props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' }, 'a-drawer', 'open'),
 }
 
 const field = (name: string) => ({ field: name, type: 'text', label: `text.x.${name}`, rules: {} })

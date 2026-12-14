@@ -44,7 +44,7 @@
             <i-stat-tile v-for="n in 6" :key="n" loading />
         </div>
 
-        <a-result
+        <i-result
             v-if="errorMessage"
             status="error"
             :title="loadFailedTitle"
@@ -56,7 +56,7 @@
                     {{ t('nav.b.reload') }}
                 </i-button>
             </template>
-        </a-result>
+        </i-result>
 
         <template v-else-if="serverData">
             <div
@@ -90,8 +90,8 @@
             </div>
 
             <i-box v-if="packages.length" data-testid="server-box-packages">
-                <a-collapse ghost>
-                    <a-collapse-panel key="packages" :header="t('text.server_dashboard.installed_packages')">
+                <i-collapse ghost>
+                    <i-collapse-panel key="packages" :header="t('text.server_dashboard.installed_packages')">
                         <div class="grid max-h-96 grid-cols-1 gap-2 overflow-y-auto md:grid-cols-2 lg:grid-cols-3">
                             <div
                                 v-for="[name, version] in packages"
@@ -102,13 +102,13 @@
                                 <span class="text-ink-muted">{{ version }}</span>
                             </div>
                         </div>
-                    </a-collapse-panel>
-                </a-collapse>
+                    </i-collapse-panel>
+                </i-collapse>
             </i-box>
 
             <i-box v-if="moduleList.length" data-testid="server-box-modules-list">
-                <a-collapse ghost>
-                    <a-collapse-panel key="modules" :header="t('text.server_dashboard.modules_list')">
+                <i-collapse ghost>
+                    <i-collapse-panel key="modules" :header="t('text.server_dashboard.modules_list')">
                         <div class="space-y-2">
                             <div
                                 v-for="mod in moduleList"
@@ -117,7 +117,7 @@
                             >
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2">
-                                        <a-badge :status="mod.enabled ? 'success' : 'error'" :text="mod.name" />
+                                        <i-badge-count :status="mod.enabled ? 'success' : 'error'" :text="mod.name" />
                                         <span class="text-xs text-ink-faint">v{{ mod.version }}</span>
                                     </div>
                                     <div class="text-xs text-ink-faint">
@@ -135,8 +135,8 @@
                                 </div>
                             </div>
                         </div>
-                    </a-collapse-panel>
-                </a-collapse>
+                    </i-collapse-panel>
+                </i-collapse>
             </i-box>
 
             <i-box v-if="projects.length" data-testid="server-box-projects">
@@ -144,8 +144,8 @@
                     {{ t('text.server_dashboard.project_structure') }}
                     <span class="font-normal text-ink-muted">({{ projects.length }})</span>
                 </div>
-                <a-collapse ghost>
-                    <a-collapse-panel v-for="[name, project] in projects" :key="name" :header="name">
+                <i-collapse ghost>
+                    <i-collapse-panel v-for="[name, project] in projects" :key="name" :header="name">
                         <div class="space-y-1">
                             <div
                                 v-for="(item, itemName) in project"
@@ -166,8 +166,8 @@
                                 </div>
                             </div>
                         </div>
-                    </a-collapse-panel>
-                </a-collapse>
+                    </i-collapse-panel>
+                </i-collapse>
             </i-box>
         </template>
     </div>

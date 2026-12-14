@@ -1,13 +1,12 @@
 <template>
     <div class="space-y-2" data-testid="node-palette">
         <div v-if="loading" class="flex justify-center py-2">
-            <a-spin size="small" />
+            <i-spin size="small" />
         </div>
 
-        <a-empty
+        <i-empty
             v-if="!groups.length && !loading"
-            :description="search ? t('text.workflow.palette.no_match') : t('text.workflow.palette.empty')"
-            :image-style="{ height: '32px' }"
+            :title="search ? t('text.workflow.palette.no_match') : t('text.workflow.palette.empty')"
         />
 
         <!-- A check before an action only decides: the other steps stay listed, greyed, with this one reason. -->
@@ -21,8 +20,8 @@
             <span class="min-w-0">{{ t('text.workflow.pre_action.palette_notice') }}</span>
         </p>
 
-        <a-collapse v-if="groups.length" v-model:activeKey="openKeys" size="small" :bordered="false" class="bg-transparent">
-            <a-collapse-panel v-for="group in groups" :key="group.key">
+        <i-collapse v-if="groups.length" v-model="openKeys" size="base" :bordered="false" class="bg-transparent">
+            <i-collapse-panel v-for="group in groups" :key="group.key">
                 <template #header>
                     <span class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800">
                         <i-icon :icon="group.icon" class="h-4 w-4 shrink-0 text-slate-500" />
@@ -72,8 +71,8 @@
                         </div>
                     </li>
                 </ul>
-            </a-collapse-panel>
-        </a-collapse>
+            </i-collapse-panel>
+        </i-collapse>
     </div>
 </template>
 

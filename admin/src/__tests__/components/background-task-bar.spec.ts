@@ -46,7 +46,7 @@ const mounted: Array<{ unmount: () => void }> = []
 const mountBar = async () => {
     const Bar = (await import('@/components/background-task-bar.vue')).default
     const w = mount(Bar, {
-        global: { stubs: { 'router-link': { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' }, 'i-icon': true, 'a-tag': { template: '<span><slot /></span>' }, 'a-progress': true } },
+        global: { stubs: { 'router-link': { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' }, 'i-icon': true, 'a-tag': { template: '<span><slot /></span>' }, 'i-tag': { template: '<span><slot /></span>' }, 'a-progress': true, 'i-progress': true } },
     })
     mounted.push(w)
     await flushPromises()

@@ -38,8 +38,8 @@
                     @submit="handleFilterSubmit"
                 />
 
-                <a-skeleton v-if="isLoading || isFetching" :rows="5" active />
-                <a-table
+                <i-skeleton v-if="isLoading || isFetching" :rows="5" active />
+                <i-table
                     v-else
                     :columns="columns"
                     :data-source="dataRef?.data || []"
@@ -120,15 +120,13 @@
                             {{ row.category?.name || $t('text.not_applicable') }}
                         </template>
                         <template v-else-if="col.key === 'status'">
-                            <a-switch
-                                v-model:checked="row.status"
-                                checkedValue="status_published"
-                                unCheckedValue="status_draft"
-                                @change="
-                                    (checked) => {
+                            <i-switch
+                                v-model="row.status"
+                                valueOn="status_published"
+                                valueOff="status_draft"
+                                @change="(_, checked) => {
                                         onChangeStatus(checked, row.uuid)
-                                    }
-                                "
+                                    }"
                             />
                         </template>
                         <template v-else>
@@ -144,7 +142,7 @@
                                 >
                                     <i-icon class="size-4" icon="pencil" />
                                 </span>
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
                                     :title="$t('text.del-confirm')"
@@ -154,11 +152,11 @@
                                     <span class="text-rose-500 cursor-pointer" role="button">
                                         <i-icon class="size-4" icon="delete" />
                                     </span>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </div>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </template>
             <no-permission-error v-else />
         </div>

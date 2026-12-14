@@ -1,4 +1,4 @@
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 

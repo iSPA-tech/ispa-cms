@@ -11,6 +11,7 @@ import {
     timeToSchedule,
 } from '@/libs/backup'
 import { isWebmasterRouteBlocked } from '@/hooks/useCan'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({
     webmaster: true,
@@ -118,20 +119,39 @@ const input = (type: string) =>
 const slotOnly = (tag = 'div') => defineComponent({ setup: (_, { slots }) => () => h(tag, slots.default?.()) })
 const stubs = {
     'a-input': input('text'),
+    'i-input': asElementField(input('text'), 'a-input'),
     'a-input-password': input('password'),
     'a-input-number': input('number'),
+    'i-input-number': asElementField(input('number'), 'a-input-number'),
     'a-switch': true,
+    'i-switch': asElementSwitch(true),
     'a-select': defineComponent({
         props: ['value', 'options', 'disabled'],
         emits: ['update:value'],
         setup: (props, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], 'data-value': props.value ?? '' }),
     }),
+    'i-select': asElementField(defineComponent({
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        setup: (props, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], 'data-value': props.value ?? '' }),
+    }), 'a-select'),
     'a-time-picker': true,
+    'i-time-picker': true,
     'a-tag': slotOnly('span'),
+    'i-tag': slotOnly('span'),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-alert': defineComponent({ props: ['message', 'description'], setup: (props) => () => h('div', [props.message, ' ', props.description]) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message', 'description'], setup: (props) => () => h('div', [props.message, ' ', props.description]) })),
     'a-drawer': defineComponent({ props: ['open'], setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null) }),
+    'i-drawer': asElementField(defineComponent({ props: ['open'], setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null) }), 'a-drawer', 'open'),
     'a-popconfirm': defineComponent({
+        props: ['title', 'description'],
+        emits: ['confirm'],
+        setup: (props, { slots, emit }) => () =>
+            h('span', [slots.default?.(), h('i', { 'data-testid': 'popconfirm-text' }, `${props.title} ${props.description ?? ''}`), h('button', { 'data-testid': 'popconfirm-yes', onClick: () => emit('confirm') })]),
+    }),
+    'i-popconfirm': defineComponent({
         props: ['title', 'description'],
         emits: ['confirm'],
         setup: (props, { slots, emit }) => () =>

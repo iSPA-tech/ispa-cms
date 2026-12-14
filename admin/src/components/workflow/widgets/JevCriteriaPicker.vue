@@ -18,20 +18,20 @@
     </div>
     <div v-else class="space-y-3" data-testid="jev-criteria-picker">
         <div class="space-y-1">
-            <a-select
+            <i-select
                 class="w-full"
-                :value="state.presetKey"
+                :modelValue="state.presetKey"
                 :options="presetOptions"
                 :loading="loading"
                 :disabled="readOnly"
                 :aria-label="t('text.workflow.pick.criteria_set')"
                 data-testid="jev-criteria-preset"
-                @update:value="choosePreset"
+                @update:modelValue="choosePreset"
             />
             <p v-if="preset?.description" class="mb-0 break-words text-xs text-gray-600">{{ preset.description }}</p>
             <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="jev-criteria-failed">
                 {{ t('text.workflow.pick.presets_failed') }}
-                <a-button type="link" size="small" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</a-button>
+                <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
             </p>
             <p v-else-if="unknownPreset" class="mb-0 break-words text-xs text-amber-700" data-testid="jev-criteria-unknown">
                 {{ t('text.workflow.pick.criteria_set_missing') }}
@@ -40,55 +40,55 @@
 
         <ul v-if="preset" class="m-0 list-none space-y-1 p-0" data-testid="jev-criteria-items">
             <li v-for="item in preset.items" :key="item.key" :data-item="item.key">
-                <a-checkbox :checked="state.itemKeys.includes(item.key)" :disabled="readOnly" class="!flex items-start" @update:checked="() => toggleItem(item.key)">
+                <i-checkbox :modelValue="state.itemKeys.includes(item.key)" :disabled="readOnly" class="!flex items-start" @update:modelValue="() => toggleItem(item.key)">
                     <span class="break-words text-sm text-gray-900">{{ item.label || item.text }}</span>
-                </a-checkbox>
+                </i-checkbox>
             </li>
         </ul>
 
         <ul v-if="state.custom.length" class="m-0 list-none space-y-1 p-0" data-testid="jev-criteria-custom">
             <li v-for="(line, index) in state.custom" :key="index" class="flex items-start gap-1">
-                <a-textarea
-                    :value="line"
+                <i-textarea
+                    :modelValue="line"
                     :disabled="readOnly"
                     :auto-size="{ minRows: 1, maxRows: 4 }"
                     :aria-label="t('text.workflow.pick.own_criterion')"
                     data-testid="jev-criteria-custom-line"
-                    @update:value="(text) => setCustom(index, text)"
+                    @update:modelValue="(text) => setCustom(index, text)"
                 />
-                <a-button
+                <i-button
                     v-if="!readOnly"
-                    size="small"
-                    type="text"
+                    size="xs"
+                    variant="text"
                     danger
                     :aria-label="t('text.workflow.schema_form.remove_row')"
                     :title="t('text.workflow.schema_form.remove_row')"
                     @click="removeCustom(index)"
                 >
                     <i-icon icon="trash-can-outline" class="h-4 w-4" />
-                </a-button>
+                </i-button>
             </li>
         </ul>
-        <a-button v-if="!readOnly" type="link" size="small" class="!h-auto !p-0" data-testid="jev-criteria-add" @click="addCustom">
+        <i-button v-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="jev-criteria-add" @click="addCustom">
             + {{ t('text.workflow.pick.own_criterion') }}
-        </a-button>
+        </i-button>
         <p v-if="!criteriaText" class="mb-0 break-words text-xs text-amber-700" data-testid="jev-criteria-empty">{{ t('text.workflow.pick.criteria_empty') }}</p>
 
         <div class="space-y-1">
             <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.pick.strictness') }}</p>
             <div class="flex flex-wrap gap-1" role="group" :aria-label="t('text.workflow.pick.strictness')" data-testid="jev-criteria-strictness">
-                <a-button
+                <i-button
                     v-for="level in STRICTNESS"
                     :key="level.key"
-                    size="small"
-                    :type="strictness === level.key ? 'primary' : 'default'"
+                    size="xs"
+                    :variant="strictness === level.key ? 'primary' : 'default'"
                     :aria-pressed="strictness === level.key ? 'true' : 'false'"
                     :disabled="readOnly"
                     :data-level="level.key"
                     @click="form?.patch({ min_confidence: level.value })"
                 >
                     {{ t(`text.workflow.pick.strictness_${level.key}`) }}
-                </a-button>
+                </i-button>
             </div>
             <p class="mb-0 break-words text-xs text-gray-600" data-testid="jev-criteria-strictness-note">
                 {{ strictness ? t(`text.workflow.pick.strictness_${strictness}_hint`) : t('text.workflow.pick.strictness_own', { value: ownStrictness }) }}

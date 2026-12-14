@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import IFormConfig from '@/components/i-form-config.vue'
+import { asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const mountConfig = (type: string) =>
     mount(IFormConfig, {
@@ -18,7 +19,13 @@ const mountConfig = (type: string) =>
                     emits: ['update:checked'],
                     template: '<button type="button" role="switch" :aria-checked="String(checked)" @click="$emit(\'update:checked\', !checked)" />',
                 },
+                'i-switch': asElementSwitch({
+                    props: ['checked'],
+                    emits: ['update:checked'],
+                    template: '<button type="button" role="switch" :aria-checked="String(checked)" @click="$emit(\'update:checked\', !checked)" />',
+                }),
                 'a-checkbox-group': { template: '<div />' },
+                'i-checkbox-group': asElementField({ template: '<div />' }, 'a-checkbox-group'),
                 'select-input-user-role': { template: '<div />' },
             },
         },

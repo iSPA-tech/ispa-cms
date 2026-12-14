@@ -3,8 +3,8 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
             <div class="md:col-span-1">
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.level') }}</p>
-                <a-select
-                    v-model:value="config.level"
+                <i-select
+                    v-model="config.level"
                     :options="levelOptions"
                     :placeholder="t('text.workflow.editor.log_message.level.info')"
                     @change="emitConfig"
@@ -24,7 +24,7 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.log_message.context') }}</p>
-                <a-button size="small" @click="addContext" :disabled="readOnly">{{ t('text.workflow.editor.log_message.add_context') }}</a-button>
+                <i-button size="xs" @click="addContext" :disabled="readOnly">{{ t('text.workflow.editor.log_message.add_context') }}</i-button>
             </div>
             <div v-if="!contextRows.length" class="text-xs text-gray-500">{{ t('text.workflow.editor.log_message.no_context') }}</div>
             <div
@@ -33,8 +33,8 @@
                 class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
-                    <a-input
-                        v-model:value="row.key"
+                    <i-input
+                        v-model="row.key"
                         placeholder="total"
                         class="md:col-span-2"
                         @change="emitConfig"
@@ -48,15 +48,15 @@
                     />
                 </div>
                 <div class="flex justify-end">
-                    <a-button size="small" danger @click="removeContext(idx)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</a-button>
+                    <i-button size="xs" danger @click="removeContext(idx)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</i-button>
                 </div>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <a-button size="small" @click="preview" :loading="previewing" :disabled="readOnly">
+            <i-button size="xs" @click="preview" :loading="previewing" :disabled="readOnly">
                 {{ t('nav.b.preview') }}
-            </a-button>
+            </i-button>
             <span v-if="previewStatus === 'ok'" class="text-xs text-green-600">{{ t('text.workflow.editor.log_message.preview_ready') }}</span>
             <span v-else-if="previewStatus === 'error'" class="text-xs text-red-600">{{ t('text.workflow.editor.preview_failed') }}</span>
         </div>

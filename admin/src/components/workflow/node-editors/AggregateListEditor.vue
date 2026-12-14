@@ -14,8 +14,8 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.operation') }}</p>
-                <a-select
-                    v-model:value="config.operation"
+                <i-select
+                    v-model="config.operation"
                     :options="operationOptions"
                     :placeholder="t('text.workflow.editor.aggregate_list.op.sum')"
                     @change="emitConfig"
@@ -24,8 +24,8 @@
             </div>
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
-                <a-input
-                    v-model:value="config.storeAs"
+                <i-input
+                    v-model="config.storeAs"
                     placeholder="vars.totalPrice"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -38,8 +38,8 @@
 
         <div v-if="config.operation !== 'count'" class="space-y-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.field') }}</p>
-            <a-input
-                v-model:value="config.field"
+            <i-input
+                v-model="config.field"
                 placeholder="price"
                 @change="emitConfig"
                 :disabled="readOnly"

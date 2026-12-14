@@ -6,13 +6,13 @@
 -->
 
 <template>
-    <a-popover v-model:open="popoverState" placement="left" trigger="click" @openChange="onChange">
+    <i-popover v-model="popoverState" placement="left" trigger="click" @openChange="onChange">
         <template #content>
             <section class="v-table-grid">
                 <header>
-                    <a-checkbox v-model:checked="innerValue.isIncludeHeader" class="mr-2">
+                    <i-checkbox v-model="innerValue.isIncludeHeader" class="mr-2">
                         {{ t('text.form.first-table-header') }}
-                    </a-checkbox>
+                    </i-checkbox>
                 </header>
                 <div
                     v-for="(row, i) in defaultSelected.rows"
@@ -50,7 +50,7 @@
         >
             <i-icon icon="table" class="size-4" />
         </button>
-    </a-popover>
+    </i-popover>
 </template>
 
 <script setup>

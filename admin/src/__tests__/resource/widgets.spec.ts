@@ -27,6 +27,7 @@ import InputDatetime from '@/components/resource/widgets/input-datetime.vue'
 import InputNumber from '@/components/resource/widgets/input-number.vue'
 import InputTextarea from '@/components/resource/widgets/input-textarea.vue'
 import InputText from '@/components/resource/widgets/input-text.vue'
+import { asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const tagStub = { props: ['color'], template: '<span class="tag" :data-color="color"><slot /></span>' }
 const linkStub = { props: ['to'], template: '<a class="link" :data-to="JSON.stringify(to)"><slot /></a>' }
@@ -40,13 +41,20 @@ const numberPropsStub = { props: ['value', 'min', 'max', 'step'], emits: ['updat
 const global = {
     stubs: {
         'a-date-picker': datePickerStub,
+        'i-date-picker': asElementField(datePickerStub, 'a-date-picker'),
         'a-tag': tagStub,
+        'i-tag': tagStub,
         'router-link': linkStub,
         'a-input': inputStub,
+        'i-input': asElementField(inputStub, 'a-input'),
         'a-textarea': textareaStub,
+        'i-textarea': asElementField(textareaStub, 'a-textarea'),
         'a-input-number': numberStub,
+        'i-input-number': asElementField(numberStub, 'a-input-number'),
         'a-select': selectStub,
+        'i-select': asElementField(selectStub, 'a-select'),
         'a-switch': switchStub,
+        'i-switch': asElementSwitch(switchStub),
     },
 }
 
@@ -252,10 +260,10 @@ describe('date, number and textarea inputs', () => {
     })
 
     it('number input takes min, max and step from rules and tolerates absence', () => {
-        const w = mount(InputNumber, { props: { modelValue: 3, field: { rules: { min: 0, max: 10, step: 0.5 } } }, global: { stubs: { 'a-input-number': numberPropsStub } } })
+        const w = mount(InputNumber, { props: { modelValue: 3, field: { rules: { min: 0, max: 10, step: 0.5 } } }, global: { stubs: { 'a-input-number': numberPropsStub, 'i-input-number': asElementField(numberPropsStub, 'a-input-number') } } })
         const n = w.find('.num')
         expect([n.attributes('data-min'), n.attributes('data-max'), n.attributes('data-step')]).toEqual(['0', '10', '0.5'])
-        expect(() => mount(InputNumber, { props: { modelValue: null }, global: { stubs: { 'a-input-number': numberPropsStub } } })).not.toThrow()
+        expect(() => mount(InputNumber, { props: { modelValue: null }, global: { stubs: { 'a-input-number': numberPropsStub, 'i-input-number': asElementField(numberPropsStub, 'a-input-number') } } })).not.toThrow()
     })
 
     it('textarea input emits the typed value', async () => {
@@ -302,7 +310,7 @@ describe('enumerate widgets', () => {
         emits: ['update:value'],
         template: '<div class="sel" :data-loading="loading"><span v-for="o in options" :key="o.value" class="opt" :data-value="o.value">{{ o.label }}</span><slot name="notFoundContent" /></div>',
     }
-    const g = { stubs: { 'a-select': stateSelect, 'a-spin': spin, 'i-button': btn, 'a-tag': tagStub } }
+    const g = { stubs: { 'a-select': stateSelect, 'i-select': asElementField(stateSelect, 'a-select'), 'a-spin': spin, 'i-spin': spin, 'i-button': btn, 'a-tag': tagStub, 'i-tag': tagStub } }
 
     beforeEach(() => {
         get.mockReset()

@@ -20,21 +20,21 @@
                 {{ message }}
             </div>
 
-            <a-button size="small" class="text-xs rounded-xl space-x-1" @click="$emit('discard')">
+            <i-button size="xs" class="text-xs rounded-xl space-x-1" @click="$emit('discard')">
                 <i-icon icon="close" class="size-4" />
                 <span>{{ $t('nav.b.discard') }}</span>
-            </a-button>
+            </i-button>
 
-            <a-button
-                size="small"
-                class="btn-danger text-xs rounded-xl space-x-1"
-                html-type="submit"
+            <i-button variant="primary" danger
+                size="xs"
+                class="text-xs rounded-xl space-x-1"
+                native-type="submit"
                 :loading="loading"
                 :disabled="loading"
             >
                 <i-icon icon="content-save" class="size-3.5" />
                 <span>{{ $t('nav.b.save') }}</span>
-            </a-button>
+            </i-button>
         </div>
     </div>
 </template>

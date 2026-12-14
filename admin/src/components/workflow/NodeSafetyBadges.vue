@@ -1,11 +1,11 @@
 <template>
     <span v-if="badges.length" class="inline-flex flex-wrap items-center gap-1" data-testid="node-safety-badges">
-        <a-tooltip v-for="badge in badges" :key="badge.key" :title="t(badge.hintKey)">
-            <a-tag :color="badge.color" class="!m-0 inline-flex items-center gap-1" :data-safety="badge.key">
+        <i-tooltip v-for="badge in badges" :key="badge.key" :title="t(badge.hintKey)">
+            <i-tag :color="badge.color" class="!m-0 inline-flex items-center gap-1" :data-safety="badge.key">
                 <i-icon v-if="!compact" :icon="badge.icon" class="h-3 w-3" />
                 <span>{{ t(badge.labelKey) }}</span>
-            </a-tag>
-        </a-tooltip>
+            </i-tag>
+        </i-tooltip>
     </span>
 </template>
 

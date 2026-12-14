@@ -29,7 +29,7 @@
     </breadcrumbs>
 
     <div class="i-box">
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="parseData"
             :pagination="false"
@@ -73,72 +73,72 @@
                 </template>
                 <template v-else>
                     <div class="flex justify-end space-x-3">
-                        <a-tooltip :content="$t('nav.b.edit')" effect="primary" placement="top">
+                        <i-tooltip :title="$t('nav.b.edit')" placement="top">
                             <span
                                 class="text-blue-500 cursor-pointer"
                                 @click="editRights(row.group)"
                             >
                                 <i-icon class="size-4" icon="edit" />
                             </span>
-                        </a-tooltip>
+                        </i-tooltip>
 
                         <template v-if="rule('permission.delete')">
-                            <a-popconfirm
+                            <i-popconfirm
                                 :title="$t('text.del-confirm')"
                                 @confirm="delGroup(row.group)"
                             >
                                 <span class="cursor-pointer text-rose-500">
                                     <i-icon class="size-4" icon="delete" />
                                 </span>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </template>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
-        <a-modal :open="modalState" @cancel="modalState = false" :width="800">
+        <i-modal :modelValue="modalState" @cancel="modalState = false" :width="800">
             <template #footer>
                 <span class="dialog-footer flex flex-nowrap items-center justify-end space-x-3">
-                    <a-button @click="modalState = false">
+                    <i-button size="base" @click="modalState = false">
                         <span><i-icon icon="close" class="size-4" /></span>
                         <span>{{ $t('nav.b.cancel') }}</span>
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         key="submit"
                         class="m-0"
                         :loading="btnState"
                         danger
-                        type="primary"
+                        variant="primary"
                         form="permissions_form"
                         @click="initBeforeSubmit"
                     >
                         <span><i-icon icon="content-save" class="size-4" /></span>
                         <span>{{ $t('nav.b.save') }}</span>
-                    </a-button>
+                    </i-button>
                 </span>
             </template>
 
-            <a-form
+            <i-form
                 id="permissions_form"
                 ref="formRef"
                 :model="form"
                 layout="vertical"
                 @finish="initBeforeSubmit"
             >
-                <a-form-item :label="$t('validation.attributes.group')" name="group" required>
-                    <a-input v-model:value="form.group" :placeholder="$t('validation.attributes.group')"></a-input>
-                </a-form-item>
+                <i-form-item :label="$t('validation.attributes.group')" name="group" required>
+                    <i-input v-model="form.group" :placeholder="$t('validation.attributes.group')"></i-input>
+                </i-form-item>
                 <div class="grid grid-cols-2 gap-3">
-                    <a-form-item
+                    <i-form-item
                         v-for="(rule, ind) in permissionPresets"
                         :key="ind"
-                        :for="`cb_${ind}`"
+                        :html-for="`cb_${ind}`"
                         :name="['ruleSelected', ind]"
                     >
-                        <a-checkbox
+                        <i-checkbox
                             :id="`cb_${ind}`"
-                            v-model:checked="ruleSelected[ind]"
+                            v-model="ruleSelected[ind]"
                             :value="rule.key"
                         >
                             [
@@ -146,28 +146,25 @@
                                 {{ rule.key }}
                             </span>
                             ] {{ rule.text }}
-                        </a-checkbox>
-                    </a-form-item>
+                        </i-checkbox>
+                    </i-form-item>
                 </div>
                 <div class="block pb-2">{{ $t('validation.attributes.addedRules') }}</div>
                 <div v-for="(rule, ind) in form.addedRules" :key="ind">
                     <div class="flex items-start space-x-2">
-                        <a-form-item :name="['addedRules', ind, 'key']">
-                            <a-input v-model:value="rule.key" :addon-before="$t('validation.attributes.key')" />
-                        </a-form-item>
-                        <a-form-item :name="['addedRules', ind, 'text']">
-                            <a-input v-model:value="rule.text" :addon-before="$t('text.form_builder.type_text')" />
-                        </a-form-item>
-                        <a-button v-if="ind === 0" class="btn-success" @click="addNewKeys">
+                        <i-form-item :name="['addedRules', ind, 'key']">
+                            <i-input v-model="rule.key" :addon-before="$t('validation.attributes.key')" />
+                        </i-form-item>
+                        <i-form-item :name="['addedRules', ind, 'text']">
+                            <i-input v-model="rule.text" :addon-before="$t('text.form_builder.type_text')" />
+                        </i-form-item>
+                        <i-button variant="solid-green" size="base" v-if="ind === 0"  @click="addNewKeys">
                             <i-icon class="size-4" icon="plus-thick" />
-                        </a-button>
-                        <!--                    <a-button v-else danger @click="addNewKeys">-->
-                        <!--                        <i-icon icon="delete" class="size-4" />-->
-                        <!--                    </a-button>-->
+                        </i-button>
                     </div>
                 </div>
-            </a-form>
-        </a-modal>
+            </i-form>
+        </i-modal>
     </div>
 </template>
 

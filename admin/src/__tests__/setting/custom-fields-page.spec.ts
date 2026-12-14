@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import CustomFieldsPage from '../../../../cms/Core/admin/pages/setting/custom-fields.vue'
 import CustomFieldForm from '@/components/custom-fields/custom-field-form.vue'
 import { fieldLabel, movedOrder } from '@/libs/custom-fields'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const state = vi.hoisted(() => ({ locale: 'vi' }))
@@ -39,11 +40,17 @@ const resource = { key: 'content/posts', module: 'content', resource: 'posts', l
 const slotOnly = (tag = 'div') => defineComponent({ setup: (_, { slots }) => () => h(tag, slots.default?.()) })
 const stubs = {
     'a-skeleton': defineComponent({ setup: (_, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
+    'i-skeleton': defineComponent({ setup: (_, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
     'a-alert': defineComponent({
         props: ['message'],
         setup: (props, { slots, attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [props.message, slots.action?.()]),
     }),
+    'i-alert': asElementAlert(defineComponent({
+        props: ['message'],
+        setup: (props, { slots, attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [props.message, slots.action?.()]),
+    })),
     'a-tag': slotOnly('span'),
+    'i-tag': slotOnly('span'),
     'a-select': defineComponent({
         props: ['value', 'options', 'disabled'],
         emits: ['update:value', 'change'],
@@ -51,7 +58,20 @@ const stubs = {
             h('div', { 'data-testid': attrs['data-testid'] }, (props.options || []).map((o: { value: string; label: string }) =>
                 h('button', { 'data-testid': `opt-${o.value}`, onClick: () => { emit('update:value', o.value); emit('change', o.value) } }, o.label))),
     }),
+    'i-select': asElementField(defineComponent({
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value', 'change'],
+        setup: (props, { emit, attrs }) => () =>
+            h('div', { 'data-testid': attrs['data-testid'] }, (props.options || []).map((o: { value: string; label: string }) =>
+                h('button', { 'data-testid': `opt-${o.value}`, onClick: () => { emit('update:value', o.value); emit('change', o.value) } }, o.label))),
+    }), 'a-select'),
     'a-popconfirm': defineComponent({
+        props: ['title'],
+        emits: ['confirm'],
+        setup: (props, { slots, emit }) => () =>
+            h('span', [slots.default?.(), h('i', { 'data-testid': 'confirm-text' }, props.title), h('button', { 'data-testid': 'confirm-yes', onClick: () => emit('confirm') })]),
+    }),
+    'i-popconfirm': defineComponent({
         props: ['title'],
         emits: ['confirm'],
         setup: (props, { slots, emit }) => () =>

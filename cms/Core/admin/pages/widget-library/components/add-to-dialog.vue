@@ -15,9 +15,9 @@
     is not accepted is said here, and the area editor then asks for another design.
 -->
 <template>
-    <a-modal
+    <i-modal
         :footer="null"
-        :open="open"
+        :modelValue="open"
         :title="$t('text.widget_library.add_title', { name: widgetLabel(widget) })"
         :width="520"
         @cancel="close"
@@ -27,9 +27,9 @@
                 <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-add-design">
                     {{ $t('text.widget_library.add_design') }}
                 </label>
-                <a-select
+                <i-select
                     id="widget-add-design"
-                    v-model:value="themeId"
+                    v-model="themeId"
                     class="w-full"
                     data-test="add-to-design"
                     :options="designs.map((design) => ({ value: design.id, label: designLabel(design) }))"
@@ -40,8 +40,8 @@
                 <h3 class="m-0 text-sm font-semibold text-slate-900">{{ $t('text.widget_library.add_page') }}</h3>
                 <p class="m-0 mb-2 text-xs text-slate-500">{{ $t('text.widget_library.add_page_hint') }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <a-select
-                        v-model:value="pageUuid"
+                    <i-select
+                        v-model="pageUuid"
                         allow-clear
                         class="min-w-0 flex-1 basis-48"
                         data-test="add-to-page-select"
@@ -96,7 +96,7 @@
                 <i-icon aria-hidden="true" class="size-5 shrink-0 text-slate-400" icon="chevron-right" />
             </button>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

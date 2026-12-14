@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import MediaCenter from '../../components/media-center.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const useUploadsMock = vi.fn()
 const useUploadFoldersMock = vi.fn()
@@ -58,25 +59,40 @@ const mountCenter = (props: Record<string, unknown> = {}) =>
                 MediaListThumbnail: true,
                 'i-icon': true,
                 'a-input': true,
+                'i-input': asElementField(true, 'a-input'),
                 'a-button': { template: '<button type="button"><slot /></button>' },
+                'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
                 'a-tag': true,
+                'i-tag': true,
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-range-picker': { template: '<div class="date-range" />' },
+                'i-range-picker': { template: '<div class="date-range" />' },
                 'a-collapse': { template: '<div class="folders"><slot /></div>' },
+                'i-collapse': asElementField({ template: '<div class="folders"><slot /></div>' }, 'a-collapse', 'activeKey'),
                 'a-collapse-panel': { template: '<div><slot /></div>' },
+                'i-collapse-panel': { template: '<div><slot /></div>' },
                 'a-tree': true,
+                'i-tree': true,
                 'a-tabs': { template: '<div><slot /></div>' },
+                'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
                 'a-tab-pane': { template: '<div><slot /></div>' },
+                'i-tab-panel': { template: '<div><slot /></div>' },
                 'a-spin': { template: '<div><slot /></div>' },
+                'i-spin': { template: '<div><slot /></div>' },
                 'a-pagination': true,
-                'a-upload-dragger': {
+                'i-pagination': asElementField(true, 'a-pagination', 'current'),
+                'i-upload': {
                     name: 'UploadDragger',
                     props: ['accept', 'action', 'data'],
                     template: '<div class="uploader"><slot /></div>',
                 },
                 'a-drawer': { template: '<div><slot /><slot name="footer" /></div>' },
+                'i-drawer': asElementField({ template: '<div><slot /><slot name="footer" /></div>' }, 'a-drawer', 'open'),
                 'a-tooltip': { template: '<span><slot /></span>' },
+                'i-tooltip': { template: '<span><slot /></span>' },
                 'a-popconfirm': { template: '<span><slot /></span>' },
+                'i-popconfirm': { template: '<span><slot /></span>' },
             },
         },
     })

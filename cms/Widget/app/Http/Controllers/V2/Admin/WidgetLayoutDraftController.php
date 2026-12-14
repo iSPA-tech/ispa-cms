@@ -105,7 +105,8 @@ final class WidgetLayoutDraftController
                 'You do not have permission to reference one of the requested targets.',
             ),
             WidgetLayoutDraftSaveResult::STATUS_TARGET_NOT_FOUND => $this->genericNotFound('One of the requested targets was not found.'),
-            WidgetLayoutDraftSaveResult::STATUS_VALIDATION_FAILED => $this->validationFailed((string) $result->message),
+            WidgetLayoutDraftSaveResult::STATUS_VALIDATION_FAILED,
+            WidgetLayoutDraftSaveResult::STATUS_ZONE_UNAVAILABLE => $this->validationFailed((string) $result->message),
             default => WidgetApiErrorResponse::jsonResponse(
                 WidgetApiErrorResponse::WIDGET_ARTIFACT_INTEGRITY_FAILED,
                 'An unexpected integrity failure occurred.',

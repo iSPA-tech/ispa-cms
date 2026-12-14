@@ -7,7 +7,7 @@
 
 <template>
     <div>
-        <a-form-item
+        <i-form-item
             :name="name"
             :rules="[
                 {
@@ -23,19 +23,19 @@
             <template #label>
                 <div class="flex items-center flex-1">
                     <span class="flex-1">{{ $t('validation.attributes.category_id') }}</span>
-                    <a-button
+                    <i-button variant="outline-green"
                         v-if="rule('category.create') && showCreate"
-                        class="btn-success plain text-xs"
-                        size="small"
+                        class="text-xs"
+                        size="xs"
                         @click="openCategoriesModal"
                     >
                         {{ $t('nav.b.add') }} {{ $t('nav.a.categories') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
 
-            <a-cascader
-                v-model:value="innerForm[innerName]"
+            <i-cascader
+                v-model="innerForm[innerName]"
                 :field-names="{ label: 'name', value: 'id' }"
                 :multiple="multiple"
                 :options="category?.data || []"
@@ -44,10 +44,10 @@
                 class="w-full"
                 @change="handleChange"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-modal
-            v-model:open="categoryModalState"
+        <i-modal
+            v-model="categoryModalState"
             :title="$t('nav.a.categories')"
             class="modal-fullscreen"
             fullscreen
@@ -58,7 +58,7 @@
             <template #footer>
                 <app-modal-footer @cancel="closeCategoryModal" @submit="closeCategoryModal" />
             </template>
-        </a-modal>
+        </i-modal>
     </div>
 </template>
 

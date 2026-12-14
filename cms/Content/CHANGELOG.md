@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.06 - 2026-12-14
+- The admin pages now use the new iSPA Element interface. Nothing changes in how you use them. This version needs iSPA CMS 2026.12.10 or later.
+
 ## 2026.12.05 - 2026-12-10
 - Category and news pages show post cards with a picture and a date; the pictures load together with the page.
 - Blog pages use the Default theme frame, aligned with the header.

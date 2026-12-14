@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import CategoryManage from '@/pages/category/manage.vue'
+import { asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-router', () => ({
     useRoute: () => ({
@@ -71,19 +72,30 @@ describe('CategoryManage language field', () => {
                 stubs: {
                     breadcrumbs: passthrough,
                     'a-button': passthrough,
+                    'i-button': asElementButton(passthrough),
                     'a-cascader': true,
+                    'i-cascader': true,
                     'a-checkbox': passthrough,
+                    'i-checkbox': asElementField(passthrough, 'a-checkbox'),
                     'a-checkbox-group': passthrough,
+                    'i-checkbox-group': asElementField(passthrough, 'a-checkbox-group'),
                     'a-drawer': passthrough,
+                    'i-drawer': asElementField(passthrough, 'a-drawer', 'open'),
                     'a-form': { template: '<form><slot /></form>' },
                     'a-form-item': passthrough,
                     'a-input': true,
+                    'i-input': asElementField(true, 'a-input'),
                     'a-popconfirm': passthrough,
+                    'i-popconfirm': passthrough,
                     'a-select': true,
+                    'i-select': asElementField(true, 'a-select'),
                     'a-skeleton': true,
+                    'i-skeleton': true,
                     'a-switch': true,
+                    'i-switch': asElementSwitch(true),
                     'a-table': passthrough,
                     'a-tooltip': passthrough,
+                    'i-tooltip': passthrough,
                     'i-icon': true,
                     'i-seo': true,
                     'image-v3': true,

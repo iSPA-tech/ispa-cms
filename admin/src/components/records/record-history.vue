@@ -2,15 +2,15 @@
     <section class="space-y-3" data-testid="record-history">
         <h3 class="m-0 text-base font-semibold text-ink">{{ t('text.history.title') }}</h3>
 
-        <a-alert v-if="error" type="error" show-icon :message="t('text.history.load_failed')">
+        <i-alert v-if="error" variant="error" show-icon :message="t('text.history.load_failed')">
             <template #action>
                 <i-button variant="default" size="sm" data-testid="history-retry" @click="retry">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>
-        </a-alert>
+        </i-alert>
 
-        <a-skeleton v-if="loading && !rows.length" active :paragraph="{ rows: 4 }" />
+        <i-skeleton v-if="loading && !rows.length" active :paragraph="{ rows: 4 }" />
 
         <p
             v-else-if="!error && !rows.length"

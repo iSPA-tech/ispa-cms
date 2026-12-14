@@ -50,7 +50,7 @@
                 class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"
                 data-testid="update-batch-line"
             >
-                <a-tag :color="STATE_COLORS[item.state] || 'default'" class="m-0">{{ t(`text.update_batch.state.${item.state}`) }}</a-tag>
+                <i-tag :color="STATE_COLORS[item.state] || 'default'" class="m-0">{{ t(`text.update_batch.state.${item.state}`) }}</i-tag>
                 <span class="min-w-0 break-words font-medium">{{ item.label || item.key }}</span>
                 <span class="text-xs text-ink-muted">{{ t('text.update_batch.versions', { from: item.from || '–', to: item.to || '–' }) }}</span>
                 <span v-if="item.state === 'running' && item.step" class="text-xs text-ink-muted">· {{ t(`text.modules.install.status.${item.step}`) }}</span>

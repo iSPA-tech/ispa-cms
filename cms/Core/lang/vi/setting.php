@@ -415,4 +415,14 @@ return [
         'show_tax_in_invoice' => 'Hiển thị thuế trong hoá đơn',
         'show_tax_in_invoice_desc' => 'Hiển thị chi tiết thuế trong hoá đơn',
     ],
+    'theme' => [
+        'color_primary' => 'Màu chính',
+        'color_secondary' => 'Màu phụ',
+        'color_accent' => 'Màu nhấn',
+        'color_surface' => 'Màu nền',
+        'color_text' => 'Màu chữ',
+        'font_heading' => 'Phông chữ tiêu đề',
+        'font_body' => 'Phông chữ nội dung',
+        'radius' => 'Bo góc',
+    ],
 ];

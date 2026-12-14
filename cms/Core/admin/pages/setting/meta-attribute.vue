@@ -12,19 +12,19 @@
 				{{ $t('nav.a.meta_attributes') }}
 			</h2>
 			<div class="space-x-2">
-				<a-button :icon="h(SyncOutlined)" :loading="loadingState" @click="getAttributes">
+				<i-button size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="loadingState" @click="getAttributes">
 					{{ $t('nav.b.reload') }}
-				</a-button>
-				<a-button :icon="h(PlusOutlined)" class="btn-success plain" @click="openDialog">
+				</i-button>
+				<i-button variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openDialog">
 					{{ $t('nav.b.create') }} {{ $t('nav.a.meta_attributes') }}
-				</a-button>
+				</i-button>
 			</div>
 		</div>
 
 		<i-filter :allowedFields="[]" module="metaAttribute"></i-filter>
 
 			<div class="pt-6">
-				<a-table
+				<i-table
 					:columns="columns"
 					:data-source="dataRef?.data || []"
 					:loading="loadingState"
@@ -61,58 +61,53 @@
 						<template v-if="col.key === 'value'">{{ row.total_values }}</template>
 						<template v-if="col.key === 'status'">
 							<div class="space-x-2">
-								<a-tooltip :title="$t('validation.attributes.is_enabled')">
+								<i-tooltip :title="$t('validation.attributes.is_enabled')">
                                 <span
 	                                v-if="row.is_enabled"
 	                                :class="[row.is_enabled ? 'text-green-600' : 'text-gray-500']"
                                 >
                                     <i-icon class="size-4" icon="eye"/>
                                 </span>
-								</a-tooltip>
-								<a-tooltip :title="$t('validation.attributes.is_filter')">
+								</i-tooltip>
+								<i-tooltip :title="$t('validation.attributes.is_filter')">
                                 <span v-if="row.is_filter" class="text-orange-600">
                                     <i-icon icon="filter" class="size-4"/>
                                 </span>
-								</a-tooltip>
-								<a-tooltip :title="$t('text.multiple')">
+								</i-tooltip>
+								<i-tooltip :title="$t('text.multiple')">
                                 <span v-if="row.is_multiple" class="text-cyan-600">
                                     <i-icon icon="content-copy" class="size-4"/>
                                 </span>
-								</a-tooltip>
+								</i-tooltip>
 							</div>
 						</template>
 						<template v-if="col.key === 'action'">
-							<a-tooltip v-if="rule('meta_attribute.edit')" :title="$t('nav.b.edit')">
-								<a-button
-									:icon="h(EditOutlined)"
-									class="btn-info text"
-									type="text"
+							<i-tooltip v-if="rule('meta_attribute.edit')" :title="$t('nav.b.edit')">
+								<i-button variant="link" size="base"
+									:icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
 									@click="editAttribute(row.id)"
 								/>
-							</a-tooltip>
-							<a-tooltip
+							</i-tooltip>
+							<i-tooltip
 								v-if="rule('meta_attribute.edit')"
 								:title="$t('nav.a.meta_values')"
 							>
-								<a-button
-									:icon="h(GroupOutlined)"
-									class="btn-success text"
-									type="text"
+								<i-button variant="link" size="base"
+									:icon="h(IIcon, { icon: 'select-group', class: 'size-4' })"
 									@click="valueAttribute(row.id)"
 								/>
-							</a-tooltip>
+							</i-tooltip>
 						</template>
 					</template>
-				</a-table>
+				</i-table>
 			</div>
 
-			<a-modal
-				v-model:open="modalState"
+			<i-modal
+				v-model="modalState"
 				:title="`${$t(form.id > 0 ? 'nav.b.update' : 'nav.b.create')} ${$t('nav.a.meta_attributes')}`"
 				:width="$isMobile() ? '100%' : '50%'"
-				@close="closeDialog"
 			>
-				<a-form
+				<i-form
 					id="metaAttributeForm"
 					:model="form"
 					:rules="formRule"
@@ -121,41 +116,41 @@
 					@finish-failed="finishFailed"
 				>
 					<div class="grid gap-x-3 grid-cols-2 pick-color">
-						<a-form-item :label="$t('validation.attributes.type')" class="w-full" name="type">
-							<a-select
-								v-model:value="form.type"
+						<i-form-item :label="$t('validation.attributes.type')" class="w-full" name="type">
+							<i-select
+								v-model="form.type"
 								:placeholder="$t('text.select')"
 								@change="typeChange"
 							>
-								<a-select-option
+								<i-select-option
 									v-for="(tab, ind) in valueType"
 									:key="ind"
 									:label="$t(`enum.attr.${ind}`)"
 									:value="ind"
-								></a-select-option>
-							</a-select>
-						</a-form-item>
+								></i-select-option>
+							</i-select>
+						</i-form-item>
 
-						<a-form-item :label="$t('validation.attributes.input_type')" class="w-full" name="input_type">
-							<a-select v-model:value="form.input_type" :placeholder="$t('text.select')">
-								<a-select-option
+						<i-form-item :label="$t('validation.attributes.input_type')" class="w-full" name="input_type">
+							<i-select v-model="form.input_type" :placeholder="$t('text.select')">
+								<i-select-option
 									v-for="(tab, ind) in valueType[form.type]"
 									:key="ind"
 									:label="$t(`enum.${tab}`)"
 									:value="tab"
-								></a-select-option>
-							</a-select>
-						</a-form-item>
+								></i-select-option>
+							</i-select>
+						</i-form-item>
 
-						<a-form-item
+						<i-form-item
 							:label="`${$t('validation.attributes.name')} ${$t('nav.a.meta_attributes')}`"
 							name="name"
 						>
-							<a-input
-								v-model:value="form.name"
+							<i-input
+								v-model="form.name"
 								:placeholder="`${$t('validation.attributes.name')} ${$t('nav.a.meta_attributes')}`"
 							/>
-						</a-form-item>
+						</i-form-item>
 
 						<select-input-translate
 							v-model="form.label"
@@ -169,84 +164,77 @@
 							name="description"
 						/>
 
-						<a-form-item :label="$t('text.required')" name="is_required">
-							<a-switch
-								v-model:checked="form.is_required"
-								:checked-children="$t('text.turn-on')"
-								:un-checked-children="$t('text.turn-off')"
+						<i-form-item :label="$t('text.required')" name="is_required">
+							<i-switch
+								v-model="form.is_required"
+								:text-on="$t('text.turn-on')"
+								:text-off="$t('text.turn-off')"
 							/>
-						</a-form-item>
+						</i-form-item>
 
-						<a-form-item :label="$t('validation.attributes.is_enabled')" name="is_enabled">
-							<a-switch
-								v-model:checked="form.is_enabled"
-								:checked-children="$t('text.turn-on')"
-								:un-checked-children="$t('text.turn-off')"
+						<i-form-item :label="$t('validation.attributes.is_enabled')" name="is_enabled">
+							<i-switch
+								v-model="form.is_enabled"
+								:text-on="$t('text.turn-on')"
+								:text-off="$t('text.turn-off')"
 							/>
-						</a-form-item>
+						</i-form-item>
 
-						<a-form-item :label="$t('validation.attributes.is_filter')" name="is_filter">
-							<a-switch
-								v-model:checked="form.is_filter"
-								:checked-children="$t('text.turn-on')"
-								:un-checked-children="$t('text.turn-off')"
+						<i-form-item :label="$t('validation.attributes.is_filter')" name="is_filter">
+							<i-switch
+								v-model="form.is_filter"
+								:text-on="$t('text.turn-on')"
+								:text-off="$t('text.turn-off')"
 							/>
-						</a-form-item>
+						</i-form-item>
 
-						<a-form-item :label="$t('text.multiple')" name="is_multiple">
-							<a-switch
-								v-model:checked="form.is_multiple"
-								:checked-children="$t('text.turn-on')"
-								:un-checked-children="$t('text.turn-off')"
+						<i-form-item :label="$t('text.multiple')" name="is_multiple">
+							<i-switch
+								v-model="form.is_multiple"
+								:text-on="$t('text.turn-on')"
+								:text-off="$t('text.turn-off')"
 							/>
-						</a-form-item>
+						</i-form-item>
 					</div>
-				</a-form>
+				</i-form>
 
 				<template #footer>
-					<a-button
+					<i-button size="base"
 						:disabled="!rule(['meta_class.create', 'meta_class.update'])"
-						:icon="h(CloseCircleOutlined)"
+						:icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })"
 						@click="closeDialog"
 					>
 						{{ $t('nav.b.cancel') }}
-					</a-button>
-					<a-button
+					</i-button>
+					<i-button size="base"
 						:disabled="!rule(['meta_class.create', 'meta_class.update'])"
-						:icon="h(SaveOutlined)"
+						:icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
 						:loading="btnState"
 						danger
 						form="metaAttributeForm"
-						html-type="submit"
-						type="primary"
+						native-type="submit"
+						variant="primary"
 					>
 						{{ $t('nav.b.save') }}
-					</a-button>
+					</i-button>
 				</template>
-			</a-modal>
-			<a-modal
-				v-model:open="valueState"
+			</i-modal>
+			<i-modal fullscreen
+				v-model="valueState"
 				:title="$t('nav.a.meta_values')"
 				class="modal-fullscreen"
 				width="100%"
 			>
-			</a-modal>
+			</i-modal>
 	</div>
 	<no-permission-error v-else></no-permission-error>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
 import { finishFailed, iAlert, initFilter, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
-import { Form } from 'ant-design-vue'
-import {
-	CloseCircleOutlined,
-	EditOutlined,
-	GroupOutlined,
-	PlusOutlined,
-	SaveOutlined,
-	SyncOutlined,
-} from '@ant-design/icons-vue'
+import { Form } from '@ispa-tech/element-vue'
 import {
 	getMetaAttribute,
 	getMetaAttributes,

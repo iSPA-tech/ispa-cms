@@ -7,7 +7,7 @@
 
 <!--
     Area list of the "Khu vực chung" editor: every shared area of the active theme, top to bottom as on the page
-    (header / page content / footer / other), each with its widget count, its own "+ Thêm" and the widgets placed in it.
+    (header / homepage / page content / sidebar / footer / other), each with its widget count, its own "+ Thêm" and the widgets placed in it.
 
     Purely presentational over props; the host owns every change:
       - `select` (placement)            open the widget's editor;
@@ -31,6 +31,7 @@
                 :key="slot.key"
                 :aria-label="slotLabel(slot)"
                 class="rounded-lg border border-slate-200 bg-white p-2.5"
+                :class="{ 'opacity-60': isUnavailable(slot) }"
                 :data-test="`structure-slot-${slot.key}`"
             >
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -50,18 +51,27 @@
                     </button>
                     <button
                         v-if="canEdit"
+                        :aria-disabled="isUnavailable(slot) ? 'true' : undefined"
                         :aria-label="`${$t('widget_site_layout.area.add')}: ${slotLabel(slot)}`"
-                        class="shrink-0 rounded-lg border border-cyan-600 px-2.5 py-1 text-sm font-medium text-cyan-700 hover:bg-cyan-50"
+                        class="shrink-0 rounded-lg border border-cyan-600 px-2.5 py-1 text-sm font-medium text-cyan-700 hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                         :data-test="`structure-add-${slot.key}`"
+                        :disabled="isUnavailable(slot)"
                         type="button"
-                        @click="$emit('add-to-slot', slot.key)"
+                        @click="!isUnavailable(slot) && $emit('add-to-slot', slot.key)"
                     >
                         {{ $t('widget_site_layout.area.add') }}
                     </button>
                 </div>
 
                 <p
-                    v-if="visibleAreas && !visibleAreas.includes(slot.key)"
+                    v-if="isUnavailable(slot)"
+                    class="m-0 mt-1.5 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800"
+                    :data-test="`structure-theme-hidden-${slot.key}`"
+                >
+                    {{ $t('widget_site_layout.area.theme_hidden') }}
+                </p>
+                <p
+                    v-else-if="visibleAreas && !visibleAreas.includes(slot.key)"
                     class="m-0 mt-1.5 rounded bg-slate-50 px-2 py-1.5 text-xs text-slate-600"
                     :data-test="`structure-not-on-preview-${slot.key}`"
                 >
@@ -94,6 +104,13 @@
                                 :title="$t('widget_site_layout.area.blocked_hint')"
                             >
                                 {{ $t('widget_site_layout.area.blocked') }}
+                            </span>
+                            <span
+                                v-if="isUnavailable(slot)"
+                                class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                                :data-test="`structure-theme-hidden-badge-${keyOf(placement)}`"
+                            >
+                                {{ $t('widget_site_layout.area.theme_hidden') }}
                             </span>
                             <span
                                 class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
@@ -146,7 +163,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { groupKey } from '../placement-canvas-utils'
-import { REGION_ORDER, regionForSlotKey, resolveSlotLabel, scopeBadgeLabel } from '../slot-label'
+import { REGION_ORDER, isSlotUnavailable, regionForSlotKey, resolveSlotLabel, scopeBadgeLabel } from '../slot-label'
 import { placementLanguage, widgetDisplayName } from '../area-format'
 
 defineOptions({ name: 'SiteLayoutStructureTree' })
@@ -198,6 +215,8 @@ const { t } = useI18n()
 
 const slotLabel = (slot) => resolveSlotLabel(t, slot)
 
+const isUnavailable = isSlotUnavailable
+
 const keyOf = (placement) => `${groupKey(placement)}::${placement.widget_instance_uuid}`
 
 const labelFor = (placement) => widgetDisplayName(t, props.contentFor(placement))
@@ -227,10 +246,15 @@ function scopeChipClass(placement) {
     return 'bg-slate-100 text-slate-600'
 }
 
+// A theme zone the site does not show is listed only while widgets are still placed in it.
+const visibleSlots = computed(() =>
+    props.slots.filter((slot) => !isSlotUnavailable(slot) || placementsForSlot(slot.key).length > 0)
+)
+
 const regions = computed(() =>
     REGION_ORDER.map((regionKeyName) => ({
         key: regionKeyName,
-        slots: props.slots.filter((slot) => regionForSlotKey(slot.key) === regionKeyName),
+        slots: visibleSlots.value.filter((slot) => regionForSlotKey(slot.key) === regionKeyName),
     })).filter((region) => region.slots.length > 0)
 )
 </script>

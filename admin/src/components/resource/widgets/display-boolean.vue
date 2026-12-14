@@ -20,5 +20,5 @@ const yes = computed(() => props.value === true || props.value === 1 || props.va
 
 <template>
     <span v-if="empty">—</span>
-    <a-tag v-else :color="yes ? 'success' : undefined">{{ t(yes ? 'text.yes' : 'text.no') }}</a-tag>
+    <i-tag v-else :color="yes ? 'success' : undefined">{{ t(yes ? 'text.yes' : 'text.no') }}</i-tag>
 </template>

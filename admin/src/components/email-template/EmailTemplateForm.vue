@@ -1,49 +1,49 @@
 <template>
-    <a-form :id="formId" :model="localForm" layout="vertical" @finish="emitSubmit">
+    <i-form :id="formId" :model="localForm" layout="vertical" @finish="emitSubmit">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-            <a-form-item
+            <i-form-item
                 :label="subjectLabel"
                 required
                 name="name"
                 :rules="requiredRules(subjectLabel)"
                 :class="showTechnicalFields ? '' : 'md:col-span-2'"
             >
-                <a-input v-model:value="localForm.name" :placeholder="subjectLabel" />
-            </a-form-item>
-            <a-form-item
+                <i-input v-model="localForm.name" :placeholder="subjectLabel" />
+            </i-form-item>
+            <i-form-item
                 v-if="showTechnicalFields"
                 :label="keyNameLabel"
                 name="key_name"
                 :rules="requiredRules(keyNameLabel)"
             >
-                <a-input
-                    v-model:value="localForm.key_name"
+                <i-input
+                    v-model="localForm.key_name"
                     :disabled="disableKeyName"
                     :placeholder="keyNameLabel"
                 />
-            </a-form-item>
+            </i-form-item>
             <!-- Mail class (system / business): shown only to screens that pass the choices. -->
-            <a-form-item v-if="mailClassOptions" :label="mailClassLabel" name="mail_class" class="md:col-span-2">
-                <a-radio-group v-model:value="localForm.mail_class" class="!flex flex-col gap-2" data-testid="email-template-mail-class">
-                    <a-radio v-for="option in mailClassOptions" :key="option.value" :value="option.value" :disabled="!!option.disabled" class="!items-start !whitespace-normal">
+            <i-form-item v-if="mailClassOptions" :label="mailClassLabel" name="mail_class" class="md:col-span-2">
+                <i-radio-group v-model="localForm.mail_class" class="!flex flex-col gap-2" data-testid="email-template-mail-class">
+                    <i-radio v-for="option in mailClassOptions" :key="option.value" :value="option.value" :disabled="!!option.disabled" class="!items-start !whitespace-normal">
                         <span class="block font-medium">{{ option.label }}</span>
                         <span v-if="option.hint" class="block break-words text-xs text-ink-muted">{{ option.hint }}</span>
-                    </a-radio>
-                </a-radio-group>
+                    </i-radio>
+                </i-radio-group>
                 <template v-if="mailClassHelp" #extra>{{ mailClassHelp }}</template>
-            </a-form-item>
+            </i-form-item>
             <!-- Layout: a pick from the allowed frames when the screen passes them, else the free field of the technical screens. -->
-            <a-form-item v-if="layoutOptions" :label="bladeLayoutLabel" name="blade_layout">
-                <a-select
-                    v-model:value="localForm.blade_layout"
+            <i-form-item v-if="layoutOptions" :label="bladeLayoutLabel" name="blade_layout">
+                <i-select
+                    v-model="localForm.blade_layout"
                     :options="layoutOptions"
                     :aria-label="bladeLayoutLabel"
                     data-testid="email-template-layout"
                 />
-            </a-form-item>
-            <a-form-item v-else-if="showTechnicalFields" :label="bladeLayoutLabel" name="blade_layout">
-                <a-input v-model:value="localForm.blade_layout" :placeholder="bladeLayoutLabel" />
-            </a-form-item>
+            </i-form-item>
+            <i-form-item v-else-if="showTechnicalFields" :label="bladeLayoutLabel" name="blade_layout">
+                <i-input v-model="localForm.blade_layout" :placeholder="bladeLayoutLabel" />
+            </i-form-item>
             <select-input-language
                 v-if="showTechnicalFields"
                 v-model="localForm.language_id"
@@ -55,42 +55,41 @@
             <div v-if="showTechnicalFields" class="flex flex-col w-full mb-3 pb-2">
                 <div class="flex">
                     <div class="flex-1">{{ variablesLabel }}</div>
-                    <a-button class="btn-succes text-xs" size="small" @click="addVariable">
+                    <i-button class="btn-succes text-xs" size="xs" @click="addVariable">
                         {{ addVariableLabel }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <div
                     v-for="(variable, index) in localForm.variables || []"
                     :key="`${variable.value || 'variable'}-${index}`"
                     class="flex items-center gap-1 pt-2 options-list"
                 >
-                    <a-form-item no-style :name="['variables', index, 'value']">
-                        <a-input
-                            v-model:value="variable.value"
+                    <i-form-item no-style :name="['variables', index, 'value']">
+                        <i-input
+                            v-model="variable.value"
                             :placeholder="valueLabel"
-                            size="small"
-                            required
+                            size="xs" required
                             :addon-before="valueLabel"
                         />
-                    </a-form-item>
-                    <a-form-item no-style :name="['variables', index, 'label']">
-                        <a-input
-                            v-model:value="variable.label"
+                    </i-form-item>
+                    <i-form-item no-style :name="['variables', index, 'label']">
+                        <i-input
+                            v-model="variable.label"
                             :placeholder="labelLabel"
                             class="m-0"
-                            size="small"
+                            size="xs"
                             :addon-before="labelLabel"
                         />
-                    </a-form-item>
-                    <a-button
+                    </i-form-item>
+                    <i-button
                         danger
                         :disabled="(localForm.variables || []).length < 2"
-                        size="small"
-                        type="primary"
+                        size="xs"
+                        variant="primary"
                         @click="removeVariable(index)"
                     >
                         <i-icon icon="delete" class="size-4" />
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
@@ -103,18 +102,18 @@
                     :key="`${variable.value || 'sample'}-${index}`"
                     class="flex items-center gap-1 pt-2 options-list"
                 >
-                    <a-form-item
+                    <i-form-item
                         v-if="variable.value && String(variable.value).trim().length"
                         no-style
                         :name="['sample_data', variable.value]"
                     >
-                        <a-input
-                            v-model:value="localForm.sample_data[variable.value]"
+                        <i-input
+                            v-model="localForm.sample_data[variable.value]"
                             :placeholder="valueLabel"
-                            size="small"
+                            size="xs"
                             :addon-before="`{ ${variable.value} }`"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
             </div>
 
@@ -123,15 +122,15 @@
                 <p v-if="variableListHint" class="m-0 break-words text-xs text-ink-muted">{{ variableListHint }}</p>
                 <ul v-if="variableList.length" class="m-0 list-none space-y-1 p-0">
                     <li v-for="variable in variableList" :key="variable.key" class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-                        <a-button
-                            size="small"
+                        <i-button
+                            size="xs"
                             class="!h-auto !px-1.5 !py-0 font-mono !text-xs"
                             :title="variableInsertTitle"
                             data-testid="email-template-variable-insert"
                             @click="insertVariable(variable.key)"
                         >
                             {{ '\{\{' }} {{ variable.key }} {{ '\}\}' }}
-                        </a-button>
+                        </i-button>
                         <span class="min-w-0 break-words text-ink">{{ variable.description || variable.key }}</span>
                         <span v-if="variable.sample" class="min-w-0 break-words text-ink-muted">({{ variable.sample }})</span>
                     </li>
@@ -145,24 +144,24 @@
                     v-for="(variable, index) in localForm.variables || []"
                     :key="`${variable.value}-${index}`"
                 >
-                    <a-tooltip :title="variable.label">
+                    <i-tooltip :title="variable.label">
                         <code class="bg-gray-100 px-1 rounded-sm">
                             {{ '\{\{' }}{{ variable.value }}{{ '\}\}' }}
                         </code>
-                    </a-tooltip>
+                    </i-tooltip>
                 </template>
             </div>
         </div>
 
         <div class="col-span-1 md:col-span-2 grid grid-cols-1 gap-x-4" :class="showPreview ? 'md:grid-cols-2' : ''">
-            <a-form-item :label="contentLabel" name="content" :rules="requiredRules(contentLabel)">
+            <i-form-item :label="contentLabel" name="content" :rules="requiredRules(contentLabel)">
                 <div ref="contentBox" @focusin="contentTouched = true">
-                    <a-textarea v-model:value="localForm.content" rows="12" />
+                    <i-textarea v-model="localForm.content" rows="12" />
                 </div>
                 <template v-if="contentHelp" #help>
                     <SafeHtml :html="contentHelp" />
                 </template>
-            </a-form-item>
+            </i-form-item>
             <div v-if="showPreview">
                 <label>{{ previewLabel }}</label>
                 <SafeHtml
@@ -171,7 +170,7 @@
                 />
             </div>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>

@@ -13,13 +13,13 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <template>
-    <a-select
-        :value="modelValue"
+    <i-select
+        :modelValue="modelValue"
         :options="field.options || []"
         :mode="field.multiple ? 'multiple' : undefined"
         :allow-clear="Boolean(field.multiple)"
         :disabled="disabled"
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
 </template>

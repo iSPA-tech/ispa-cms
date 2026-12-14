@@ -1,8 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import IStatStrip from '@/components/common/i-stat-strip.vue'
-import IAttentionStrip from '@/components/common/i-attention-strip.vue'
+import { IStatStrip, IAttentionStrip } from '@ispa-tech/element-vue'
 
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (k: string) => k, locale: { value: 'en' } }),
@@ -53,7 +52,9 @@ const mountPage = async () => {
                 'i-box': passthrough('div'),
                 'i-icon': true,
                 'a-tag': true,
+                'i-tag': true,
                 'a-spin': passthrough('div'),
+                'i-spin': passthrough('div'),
                 'a-table': { props: ['dataSource'], template: '<div data-table :data-rows="dataSource.length" />' },
                 'router-link': passthrough('a'),
             },

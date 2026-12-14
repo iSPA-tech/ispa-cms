@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     getNotifications: vi.fn(),
@@ -30,6 +31,7 @@ const mountBell = async () => {
                 'i-icon': true,
                 'router-link': { template: '<a><slot /></a>' },
                 'a-dropdown': { name: 'a-dropdown', props: ['open'], emits: ['update:open'], template: '<div><slot /><div v-if="open"><slot name="overlay" /></div></div>' },
+                'i-dropdown': asElementField({ name: 'a-dropdown', props: ['open'], emits: ['update:open'], template: '<div><slot /><div v-if="open"><slot name="overlay" /></div></div>' }, 'a-dropdown', 'open'),
             },
         },
     })

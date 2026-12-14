@@ -60,6 +60,7 @@ const mountPage = async () => {
                 'i-box': passthrough('div'),
                 'i-icon': true,
                 'a-popconfirm': passthrough('div'),
+                'i-popconfirm': passthrough('div'),
                 AgenticHealthBadge: stub('health'),
                 AgenticSubNav: stub('subnav'),
                 AgenticTaskLauncher: stub('launcher'),

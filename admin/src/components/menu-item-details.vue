@@ -1,48 +1,46 @@
 <template>
     <div class="menu-item-details">
-        <a-form-item
+        <i-form-item
             data-menu-field="name"
             :validate-status="errors.name ? 'error' : undefined"
             :label="t('text.menu_editor.display-name')"
             required
         >
-            <a-input
-                v-model:value="item.name"
+            <i-input
+                v-model="item.name"
                 :aria-label="t('text.menu_editor.display-name')"
                 :maxlength="255"
-                :aria-invalid="Boolean(errors.name)"
                 :aria-describedby="errors.name ? errorId('name') : undefined"
             />
             <template v-if="errors.name" #help
                 ><span :id="errorId('name')">{{ errors.name }}</span></template
             >
-        </a-form-item>
-        <a-form-item
+        </i-form-item>
+        <i-form-item
             data-menu-field="type"
             :validate-status="errors.type ? 'error' : undefined"
             :label="t('text.menu_editor.link-to')"
         >
-            <a-select
-                :value="item.type"
+            <i-select
+                :modelValue="item.type"
                 :options="typeOptions"
                 @change="changeType"
                 :aria-label="t('text.menu_editor.link-type')"
-                :aria-invalid="Boolean(errors.type)"
                 :aria-describedby="errors.type ? errorId('type') : undefined"
             />
             <template v-if="errors.type" #help
                 ><span :id="errorId('type')">{{ errors.type }}</span></template
             >
-        </a-form-item>
+        </i-form-item>
         <template v-if="item.type === 'category'">
-            <a-form-item
+            <i-form-item
                 data-menu-field="link"
                 :validate-status="errors.link ? 'error' : undefined"
                 :label="$t('nav.a.categories')"
             >
-                <a-spin :spinning="categoriesLoading">
-                    <a-cascader
-                        :value="categoryPath"
+                <i-spin :spinning="categoriesLoading">
+                    <i-cascader
+                        :modelValue="categoryPath"
                         :options="categories"
                         :field-names="{ label: 'name', value: 'id', children: 'children' }"
                         change-on-select
@@ -54,10 +52,10 @@
                         :aria-invalid="Boolean(errors.link)"
                         :aria-describedby="errors.link ? errorId('link') : undefined"
                     />
-                </a-spin>
-                <a-alert
+                </i-spin>
+                <i-alert
                     v-if="categoriesError"
-                    type="error"
+                    variant="error"
                     :message="t('text.menu_editor.categories-error')"
                     show-icon
                 />
@@ -67,53 +65,52 @@
                 <template v-if="errors.link" #help
                     ><span :id="errorId('link')">{{ errors.link }}</span></template
                 >
-            </a-form-item>
+            </i-form-item>
             <div class="menu-setting-line">
                 <span>{{ $t('text.menu-expand-child') }}</span
-                ><a-switch
-                    v-model:checked="item.custom.isExpandChild"
+                ><i-switch
+                    v-model="item.custom.isExpandChild"
                     :aria-label="$t('text.menu-expand-child')"
                 />
             </div>
             <template v-if="item.custom.isExpandChild">
                 <div class="menu-setting-line">
                     <span>{{ $t('text.menu-expand-all-child') }}</span
-                    ><a-switch
-                        :checked="level === 0"
-                        @change="toggleAll"
+                    ><i-switch
+                        :modelValue="level === 0"
+                        @change="(_, checked) => toggleAll(checked)"
                         :aria-label="$t('text.menu-expand-all-child')"
                     />
                 </div>
-                <a-form-item
+                <i-form-item
                     v-if="level !== 0"
                     data-menu-field="level"
                     :validate-status="errors.level ? 'error' : undefined"
                     :label="$t('text.menu-expand-child-level')"
                 >
-                    <a-input-number
-                        :value="level"
+                    <i-input-number
+                        :modelValue="level"
                         :min="1"
                         :precision="0"
                         @change="item.custom.expandChildLevel = $event"
                         :aria-label="$t('text.menu-expand-child-level')"
-                        :aria-invalid="Boolean(errors.level)"
                         :aria-describedby="errors.level ? errorId('level') : undefined"
                     />
                     <span class="field-hint">{{ t('text.menu_editor.depth-help') }}</span>
                     <template v-if="errors.level" #help
                         ><span :id="errorId('level')">{{ errors.level }}</span></template
                     >
-                </a-form-item>
+                </i-form-item>
             </template>
         </template>
-        <a-form-item
+        <i-form-item
             v-else-if="item.type === 'post'"
             data-menu-field="link"
             :validate-status="errors.link ? 'error' : undefined"
             :label="$t('nav.a.posts')"
         >
-            <a-select
-                :value="item.target_id || undefined"
+            <i-select
+                :modelValue="item.target_id || undefined"
                 show-search
                 :filter-option="false"
                 :loading="postsLoading"
@@ -122,30 +119,28 @@
                 @search="searchPosts"
                 @change="choosePost"
                 :aria-label="t('text.menu_editor.choose-post')"
-                :aria-invalid="Boolean(errors.link)"
                 :aria-describedby="errors.link ? errorId('link') : undefined"
             />
-            <a-alert
+            <i-alert
                 v-if="postError"
-                type="error"
+                variant="error"
                 :message="t('text.menu_editor.posts-error')"
                 show-icon
             />
             <template v-if="errors.link" #help
                 ><span :id="errorId('link')">{{ errors.link }}</span></template
             >
-        </a-form-item>
-        <a-form-item
+        </i-form-item>
+        <i-form-item
             v-if="item.type === 'url' || !['category', 'post'].includes(item.type)"
             :label="$t('text.menu-url')"
             required
             data-menu-field="link"
             :validate-status="errors.link ? 'error' : undefined"
         >
-            <a-input
-                v-model:value="item.url"
+            <i-input
+                v-model="item.url"
                 :aria-label="$t('text.menu-url')"
-                :aria-invalid="Boolean(errors.link)"
                 :aria-describedby="errors.link ? errorId('link') : undefined"
             />
             <div v-if="item.type !== 'url'" class="field-hint">
@@ -154,12 +149,12 @@
             <template v-if="errors.link" #help
                 ><span :id="errorId('link')">{{ errors.link }}</span></template
             >
-        </a-form-item>
+        </i-form-item>
         <div class="menu-setting-line">
             <span>{{ t('text.menu_editor.open-in-a-new-tab') }}</span
-            ><a-switch
-                :checked="item.custom.action === '_blank'"
-                @change="item.custom.action = $event ? '_blank' : '_self'"
+            ><i-switch
+                :modelValue="item.custom.action === '_blank'"
+                @change="(_, checked) => item.custom.action = checked ? '_blank' : '_self'"
                 :aria-label="t('text.menu_editor.open-in-a-new-tab')"
             />
         </div>
@@ -173,21 +168,21 @@
                 {{ t('text.menu_editor.advanced-routing-and-appearance') }}
             </summary>
             <div class="menu-details-grid">
-                <a-form-item :label="t('text.menu_editor.override-path-prefix')"
-                    ><a-input
-                        :value="prefix"
+                <i-form-item :label="t('text.menu_editor.override-path-prefix')"
+                    ><i-input
+                        :modelValue="prefix"
                         @change="item.custom.prefix = $event.target.value"
                         placeholder="/chuyen-muc"
                         :aria-label="t('text.menu_editor.override-path-prefix')"
                     />
                     <div class="field-hint">
                         {{ t('text.menu_editor.prefix-help') }}
-                    </div></a-form-item
+                    </div></i-form-item
                 >
-                <a-form-item :label="$t('text.menu-title')"
-                    ><a-input v-model:value="item.title" :aria-label="$t('text.menu-title')"
-                /></a-form-item>
-                <a-form-item :label="$t('text.menu-icon')"
+                <i-form-item :label="$t('text.menu-title')"
+                    ><i-input v-model="item.title" :aria-label="$t('text.menu-title')"
+                /></i-form-item>
+                <i-form-item :label="$t('text.menu-icon')"
                     ><icon-picker
                         v-model="item.custom.icon"
                         overlay-class-name="menu-icon-picker-popup"
@@ -195,10 +190,10 @@
                         :empty-text="t('text.menu_editor.no-icons')"
                         :placeholder="$t('text.menu-icon')"
                         :aria-label="$t('text.menu-icon')"
-                /></a-form-item>
-                <a-form-item :label="$t('text.menu-color')"
-                    ><a-input
-                        v-model:value="item.custom.color"
+                /></i-form-item>
+                <i-form-item :label="$t('text.menu-color')"
+                    ><i-input
+                        v-model="item.custom.color"
                         :aria-label="$t('text.menu-color')"
                         placeholder="#336699"
                         allow-clear
@@ -210,8 +205,8 @@
                                 :value="colorSwatch"
                                 :aria-label="t('text.menu_editor.choose-text-color')"
                                 @input="item.custom.color = $event.target.value"
-                        /></template> </a-input
-                ></a-form-item>
+                        /></template> </i-input
+                ></i-form-item>
             </div>
         </details>
     </div>

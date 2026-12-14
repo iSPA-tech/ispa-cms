@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> } }))
 vi.mock('vue-router', () => ({
@@ -9,7 +10,7 @@ vi.mock('vue-router', () => ({
 }))
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const STORAGE_KEY = 'ispa.resource.columns.helpdesk/organizations'
@@ -17,10 +18,15 @@ const STORAGE_KEY = 'ispa.resource.columns.helpdesk/organizations'
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" class="ibtn" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { template: '<div role="alert" />' },
+    'i-alert': asElementAlert({ template: '<div role="alert" />' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-input-search': { template: '<input class="search" />' },
+    'i-input': asElementField({ template: '<input class="search" />' }, 'a-input-search'),
     'a-select': { template: '<select class="filter" />' },
+    'i-select': asElementField({ template: '<select class="filter" />' }, 'a-select'),
     'a-popover': { template: '<div><slot /><div class="popover-content"><slot name="content" /></div></div>' },
+    'i-popover': asElementField({ template: '<div><slot /><div class="popover-content"><slot name="content" /></div></div>' }, 'a-popover', 'open'),
     'a-table': {
         props: ['dataSource', 'columns'],
         template: '<table><thead><tr><th v-for="c in columns" :key="c.key" :data-col="c.key">{{ c.title }}</th></tr></thead></table>',

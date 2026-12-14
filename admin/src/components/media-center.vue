@@ -9,37 +9,37 @@
     <div class="min-h-[calc(100vh_-_200px)]">
         <div class="flex flex-col gap-3">
             <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
-                <a-input
-                    v-model:value="filterString"
+                <i-input
+                    v-model="filterString"
                     :placeholder="$t('text.f.search')"
                     allow-clear
                     class="w-full"
-                    type="search"
+                    type="text" enterkeyhint="search"
                     @change="setParamsKeywordsDebounced"
                     @pressEnter="getUploadList"
                 />
 
-                <a-button class="justify-self-start" @click="getUploadList">
+                <i-button size="base" class="justify-self-start" @click="getUploadList">
                     {{ $t('nav.b.filter') }}
-                </a-button>
-                <a-button v-if="!privateStore" class="justify-self-start" @click="toggleAdvancedPanel">
+                </i-button>
+                <i-button size="base" v-if="!privateStore" class="justify-self-start" @click="toggleAdvancedPanel">
                     <span class="inline-flex items-center gap-2">
                         <i-icon icon="folder-open" class="size-4" />
                         {{ $t('web.file.folder') }}
                     </span>
-                </a-button>
+                </i-button>
             </div>
 
             <div v-if="!privateStore" class="flex flex-wrap items-center gap-2">
-                <a-button
-                    :type="!currentFolderPath ? 'primary' : 'default'"
-                    size="small"
+                <i-button
+                    :variant="!currentFolderPath ? 'primary' : 'default'"
+                    size="xs"
                     @click="clearCurrentFolder"
                 >
                     {{ $t('text.all-files') }}
-                </a-button>
+                </i-button>
 
-                <a-tag
+                <i-tag
                     v-if="currentFolderLabel"
                     class="ml-1 max-w-56 truncate"
                     color="blue"
@@ -48,56 +48,55 @@
                     :title="currentFolderPath"
                 >
                     {{ $t('web.file.folder') }}: {{ currentFolderPath }}
-                </a-tag>
+                </i-tag>
             </div>
 
             <div
                 v-if="!privateStore"
                 class="grid gap-2 md:grid-cols-2 xl:grid-cols-[180px_180px_220px_minmax(180px,1fr)_auto]"
             >
-                <a-select
-                    v-model:value="filterParams.owner"
+                <i-select
+                    v-model="filterParams.owner"
                     :allow-clear="true"
                     :options="ownerFilterOptions"
                     :placeholder="$t('text.uploaded_by')"
                     @change="applyAdvancedFilters"
                 />
-                <a-select
-                    v-model:value="filterParams.usage"
+                <i-select
+                    v-model="filterParams.usage"
                     :allow-clear="true"
                     :options="usageFilterOptions"
                     :placeholder="$t('text.linked-target')"
                     @change="applyAdvancedFilters"
                 />
-                <a-range-picker
-                    v-model:value="createdDateRange"
+                <i-range-picker
+                    v-model="createdDateRange"
                     value-format="YYYY-MM-DD"
                     @change="handleCreatedDateRangeChange"
                 />
-                <a-input
-                    v-model:value="filterParams.target_folder"
+                <i-input
+                    v-model="filterParams.target_folder"
                     :placeholder="$t('text.target_folder')"
                     allow-clear
                     @change="applyAdvancedFiltersDebounced"
                     @pressEnter="applyAdvancedFilters"
                 />
-                <a-button @click="clearAdvancedFilters">
+                <i-button size="base" @click="clearAdvancedFilters">
                     {{ $t('nav.b.clear') }}
-                </a-button>
+                </i-button>
             </div>
 
-            <a-collapse
+            <i-collapse
                 v-if="!privateStore"
-                v-model:activeKey="advancedPanelKeys"
+                v-model="advancedPanelKeys"
                 class="!leading-none media-center-folders"
             >
-                <a-collapse-panel key="folder-tree" :header="$t('web.file.folder')">
+                <i-collapse-panel key="folder-tree" :header="$t('web.file.folder')">
                     <div class="max-h-52 overflow-y-auto rounded-md border border-gray-200 bg-white p-3">
-                        <a-tree
+                        <i-tree
                             v-if="folderList?.data?.length > 0"
                             :tree-data="folderList?.data || []"
                             default-expand-all
-                            show-icon
                             show-line
                             @select="handleSelectFolder"
                         />
@@ -114,15 +113,15 @@
                             </span>
                         </button>
                     </div>
-                </a-collapse-panel>
-            </a-collapse>
+                </i-collapse-panel>
+            </i-collapse>
         </div>
 
         <div ref="currentBox" class="flex-1 min-h-0">
             <div class="pt-3">
-                <a-tabs v-model:activeKey="currentTab" class="media-center-tabs">
-                    <a-tab-pane key="gallery" :tab="$t('nav.a.media-manage')">
-                        <a-spin :loadingSpinner="loadingSpinner" :spinning="isLoading || isFetching">
+                <i-tabs v-model="currentTab" class="media-center-tabs">
+                    <i-tab-panel key="gallery" :tab="$t('nav.a.media-manage')">
+                        <i-spin :spinning="isLoading || isFetching">
                             <template v-if="galleryTotal > 0">
                                 <div
                                     ref="galleryFrame"
@@ -146,15 +145,14 @@
                                         @view-detail="viewDetail"
                                     />
 
-                                    <a-pagination
+                                    <i-pagination
                                         ref="paginationRef"
-                                        v-model:current="filterParams.page"
+                                        v-model="filterParams.page"
                                         v-model:page-size="filterParams.pageSize"
                                         :page-size-options="getPageSizeOptions()"
                                         :show-size-changer="true"
                                         :total="galleryTotal"
                                         class="custom-paginator mt-auto pt-4 text-right"
-                                        responsive
                                         @change="mathTotalPageSize"
                                     />
                                 </div>
@@ -171,12 +169,12 @@
                                     {{ $t('text.folder.no-file') }}
                                 </span>
                             </button>
-                        </a-spin>
-                    </a-tab-pane>
+                        </i-spin>
+                    </i-tab-panel>
 
-                    <a-tab-pane v-if="type !== 'all'" key="upload" :tab="$t('nav.b.upload')">
+                    <i-tab-panel v-if="type !== 'all'" key="upload" :tab="$t('nav.b.upload')">
                         <div>
-                            <a-upload-dragger
+                            <i-upload dragger=""
                                 v-model:file-list="fileList"
                                 :accept="uploadAccept"
                                 :action="uploadAction"
@@ -210,15 +208,15 @@
                                         }}
                                     </span>
                                 </p>
-                            </a-upload-dragger>
+                            </i-upload>
                         </div>
-                    </a-tab-pane>
-                </a-tabs>
+                    </i-tab-panel>
+                </i-tabs>
             </div>
         </div>
 
-        <a-drawer
-            v-model:open="viewDetailState"
+        <i-drawer
+            v-model="viewDetailState"
             :title="$t('text.acc.meta')"
             class="custom-class"
             placement="right"
@@ -241,12 +239,12 @@
             </template>
             <div class="flex items-center space-x-4">
                 <template v-if="!privateStore">
-                    <a-tooltip :title="$t('text.linked-target')">
+                    <i-tooltip :title="$t('text.linked-target')">
                         <p class="text-cyan-500">
                             <span><i-icon icon="link-box" class="size-4" /></span>
                             {{ currentFile.pivots_count || 0 }}
                         </p>
-                    </a-tooltip>
+                    </i-tooltip>
                     <p class="text-green-500">
                         <span><i-icon class="size-4" icon="eye" /></span>
                         {{ currentFile.custom?.view || 0 }}
@@ -305,7 +303,7 @@
             </div>
 
             <template #footer>
-                <a-popconfirm
+                <i-popconfirm
                     v-if="!privateStore && (currentFile?.pivots_count || 0) < 1 && rule('upload.delete')"
                     :cancel-text="$t('nav.b.cancel')"
                     :ok-text="$t('nav.b.delete')"
@@ -313,17 +311,17 @@
                     ok-type="danger"
                     @confirm="() => deleteFile()"
                 >
-                    <a-button danger type="primary">
+                    <i-button size="base" danger variant="primary">
                         <span class="pr-2">
                             <i-icon class="size-4" icon="delete" />
                         </span>
                         <span>
                             {{ $t('nav.b.delete') }}
                         </span>
-                    </a-button>
-                </a-popconfirm>
+                    </i-button>
+                </i-popconfirm>
             </template>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
@@ -334,7 +332,7 @@ import { apiBase, apiUrl, cookie, COOKIE_KEY_TOKEN, defaultFilterParams, domain 
 import { runtimeConfig } from '@/config/runtime'
 import MediaListThumbnail from '@/components/media-list-thumbnail.vue'
 import MediaListFile from '@/components/media-list-file.vue'
-import { iAlert, rule, loadingSpinner, removeLeftTrailingSlash } from '@/mixins'
+import { iAlert, rule, removeLeftTrailingSlash } from '@/mixins'
 import { debounce } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
 import { deleteUpload } from '@/libs/upload'
@@ -815,8 +813,8 @@ watch(
 :deep(.media-center-tabs > .ant-tabs-content-holder),
 :deep(.media-center-tabs > .ant-tabs-content-holder > .ant-tabs-content),
 :deep(.media-center-tabs > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane),
-:deep(.media-center-tabs .ant-spin-nested-loading),
-:deep(.media-center-tabs .ant-spin-container) {
+:deep(.media-center-tabs .i-spin),
+:deep(.media-center-tabs .i-spin > [data-part='content']) {
     height: 100%;
     min-height: 0;
 }

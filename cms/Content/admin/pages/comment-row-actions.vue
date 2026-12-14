@@ -11,12 +11,11 @@
         <template v-if="!comment.isDeleted">
             <template v-if="canUpdate">
                 <!-- A comment that still holds banned words is approved only after an explicit confirm. -->
-                <a-popconfirm
+                <i-popconfirm
                     v-if="canApprove && bannedWords.length"
                     :cancel-text="$t('nav.b.cancel')"
                     :ok-text="$t('nav.b.confirm')"
                     :title="$t('text.comment.banned_confirm', { words: bannedWords.join(', ') })"
-                    overlay-class-name="max-w-xs"
                     @confirm="emit('approve', comment)"
                 >
                     <i-button
@@ -30,7 +29,7 @@
                         </template>
                         <span>{{ $t('nav.b.confirm') }}</span>
                     </i-button>
-                </a-popconfirm>
+                </i-popconfirm>
                 <i-button
                     v-else-if="canApprove"
                     :disabled="busy"
@@ -57,7 +56,7 @@
                     <span>{{ $t('nav.b.reject') }}</span>
                 </i-button>
             </template>
-            <a-tooltip v-if="showView" :title="$t('nav.b.view')">
+            <i-tooltip v-if="showView" :title="$t('nav.b.view')">
                 <i-button
                     :aria-label="$t('nav.b.view')"
                     data-testid="comment-view"
@@ -67,8 +66,8 @@
                 >
                     <i-icon class="size-4" icon="eye" />
                 </i-button>
-            </a-tooltip>
-            <a-popconfirm
+            </i-tooltip>
+            <i-popconfirm
                 v-if="canDelete"
                 :cancel-text="$t('nav.b.cancel')"
                 :ok-text="$t('nav.b.delete')"
@@ -76,7 +75,7 @@
                 ok-type="danger"
                 @confirm="emit('delete', comment)"
             >
-                <a-tooltip :title="$t('nav.b.delete')">
+                <i-tooltip :title="$t('nav.b.delete')">
                     <i-button
                         :aria-label="$t('nav.b.delete')"
                         :disabled="busy"
@@ -87,8 +86,8 @@
                     >
                         <i-icon class="size-4" icon="delete" />
                     </i-button>
-                </a-tooltip>
-            </a-popconfirm>
+                </i-tooltip>
+            </i-popconfirm>
         </template>
         <i-button
             v-else-if="canDelete"

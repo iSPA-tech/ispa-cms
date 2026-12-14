@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementAlert, asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (k: string) => k, locale: { value: 'en' } }),
@@ -51,7 +52,9 @@ const mountPage = async () => {
                 'i-box': passthrough('div'),
                 'i-icon': true,
                 'a-empty': true,
+                'i-empty': asElementEmpty(true),
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'router-link': passthrough('a'),
             },
         },

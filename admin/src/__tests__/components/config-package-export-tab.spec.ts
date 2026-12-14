@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ExportTab from '@core-admin/components/config-package/export-tab.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     fetchSections: vi.fn(),
@@ -28,13 +29,26 @@ const stubs = {
         template:
             '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
     },
+    'i-checkbox': asElementField({
+        props: ['checked'],
+        emits: ['update:checked'],
+        template:
+            '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+    }, 'a-checkbox'),
     'a-select': { props: ['value'], template: '<select data-testid="scope"><slot /></select>' },
+    'i-select': asElementField({ props: ['value'], template: '<select data-testid="scope"><slot /></select>' }, 'a-select'),
     'a-select-option': { template: '<option><slot /></option>' },
+    'i-select-option': { template: '<option><slot /></option>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' }),
     'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
 }
 
 const sectionsBody = {

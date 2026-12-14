@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ImportTab from '@core-admin/components/config-package/import-tab.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ uploadPackage: vi.fn(), fetchRun: vi.fn(), applyRun: vi.fn() }))
 const tasks = vi.hoisted(() => ({ getBackgroundTasks: vi.fn() }))
@@ -20,17 +21,29 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-checkbox': { props: ['checked'], template: '<label><input type="checkbox" :checked="checked" /><slot /></label>' },
+    'i-checkbox': asElementField({ props: ['checked'], template: '<label><input type="checkbox" :checked="checked" /><slot /></label>' }, 'a-checkbox'),
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' }),
     'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-modal': { props: ['open', 'title'], template: '<div v-if="open" role="dialog"><h5>{{ title }}</h5><slot /></div>' },
+    'i-modal': asElementField({ props: ['open', 'title'], template: '<div v-if="open" role="dialog"><h5>{{ title }}</h5><slot /></div>' }, 'a-modal', 'open'),
     'a-input': {
         props: ['value'],
         emits: ['update:value'],
         template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
     },
+    'i-input': asElementField({
+        props: ['value'],
+        emits: ['update:value'],
+        template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+    }, 'a-input'),
 }
 
 const counts = (o = {}) => ({ create: 0, update: 0, unchanged: 0, blocked: 0, skipped: 0, ...o })

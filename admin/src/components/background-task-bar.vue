@@ -28,9 +28,9 @@
                 <li v-for="item in tasks" :key="item.uuid" class="text-sm">
                     <div class="flex items-center justify-between gap-2">
                         <span class="min-w-0 break-words font-medium">{{ labelFor(item) }}</span>
-                        <a-tag :color="statusColor(item.status)" class="m-0 shrink-0">{{ statusText(item.status) }}</a-tag>
+                        <i-tag :color="statusColor(item.status)" class="m-0 shrink-0">{{ statusText(item.status) }}</i-tag>
                     </div>
-                    <a-progress
+                    <i-progress
                         v-if="isActive(item) || item.status === 'succeeded'"
                         :percent="percentOf(item)"
                         :status="isActive(item) ? 'active' : 'success'"

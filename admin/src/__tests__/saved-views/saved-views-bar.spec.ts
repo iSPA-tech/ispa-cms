@@ -9,13 +9,14 @@ const api = vi.hoisted(() => ({
     deleteSavedView: vi.fn(),
 }))
 vi.mock('@/libs/saved-views', () => api)
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 const route = vi.hoisted(() => ({ query: {} as Record<string, unknown> }))
 vi.mock('vue-router', () => ({ useRouter: () => router, useRoute: () => route }))
 
 import SavedViewsBar from '../../components/saved-views-bar.vue'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const IButton = defineComponent({
     props: ['loading', 'disabled', 'variant'],
@@ -64,7 +65,7 @@ const mountBar = (props = {}) =>
     mount(SavedViewsBar, {
         props: { listKey: 'helpdesk/organizations', schema, state: {}, canShare: false, ...props },
         global: {
-            stubs: { 'i-button': IButton, 'a-input': Input, 'a-popover': Popover, 'a-popconfirm': Popconfirm, 'a-switch': Switch, 'a-alert': AlertStub, 'a-skeleton-button': true },
+            stubs: { 'i-button': IButton, 'a-input': Input, 'i-input': asElementField(Input, 'a-input'), 'a-popover': Popover, 'i-popover': asElementField(Popover, 'a-popover', 'open'), 'a-popconfirm': Popconfirm, 'i-popconfirm': Popconfirm, 'a-switch': Switch, 'i-switch': asElementSwitch(Switch), 'a-alert': AlertStub, 'i-alert': asElementAlert(AlertStub), 'a-skeleton-button': true },
         },
     })
 

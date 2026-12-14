@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkflowCheckPanel from '../../../../cms/Core/admin/pages/setting/workflows-manage/components/workflow-check-panel.vue'
+import { asElementAlert, asElementButton } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ getPreActionLog: vi.fn() }))
 
@@ -16,9 +17,13 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-card': { template: '<section><slot /></section>' },
+    'i-card': { template: '<section><slot /></section>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-tag': { props: ['color'], template: '<span data-testid="tag" :data-color="color"><slot /></span>' },
+    'i-tag': { props: ['color'], template: '<span data-testid="tag" :data-color="color"><slot /></span>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}</div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}</div>' }),
 }
 
 const workflow = { id: 7, uuid: 'wf-uuid', nodes: [{ data: { step_type: 'trigger_pre_action' } }] }

@@ -41,7 +41,7 @@
         </breadcrumbs>
 
         <div v-if="rule('user.update')">
-            <a-form id="user-form" :model="form" layout="vertical" @finish="userSubmit">
+            <i-form id="user-form" :model="form" layout="vertical" @finish="userSubmit">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div class="lg:col-span-2 space-y-3">
                         <i-box class="space-y-4">
@@ -50,7 +50,7 @@
                             </h3>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('validation.attributes.fullname')"
                                     :rules="[
                                         {
@@ -63,8 +63,8 @@
                                     ]"
                                     name="name"
                                 >
-                                    <a-input
-                                        v-model:value="form.name"
+                                    <i-input
+                                        v-model="form.name"
                                         :placeholder="$t('validation.attributes.fullname')"
                                         type="text"
                                     >
@@ -73,10 +73,10 @@
                                                 <i-icon icon="id-card" class="size-4" />
                                             </div>
                                         </template>
-                                    </a-input>
-                                </a-form-item>
+                                    </i-input>
+                                </i-form-item>
 
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('validation.attributes.username')"
                                     :rules="[
                                         {
@@ -89,8 +89,8 @@
                                     ]"
                                     name="username"
                                 >
-                                    <a-input
-                                        v-model:value="form.username"
+                                    <i-input
+                                        v-model="form.username"
                                         :placeholder="$t('validation.attributes.username')"
                                     >
                                         <template #prefix>
@@ -98,10 +98,10 @@
                                                 <i-icon icon="fingerprint" class="size-4" />
                                             </div>
                                         </template>
-                                    </a-input>
-                                </a-form-item>
+                                    </i-input>
+                                </i-form-item>
 
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('validation.attributes.email')"
                                     :rules="[
                                         {
@@ -121,8 +121,8 @@
                                     ]"
                                     name="email"
                                 >
-                                    <a-input
-                                        v-model:value="form.email"
+                                    <i-input
+                                        v-model="form.email"
                                         :placeholder="$t('validation.attributes.email')"
                                         type="email"
                                     >
@@ -131,15 +131,15 @@
                                                 <i-icon class="size-4" icon="email" />
                                             </div>
                                         </template>
-                                    </a-input>
-                                </a-form-item>
+                                    </i-input>
+                                </i-form-item>
 
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('validation.attributes.mobile')"
                                     name="mobile"
                                 >
-                                    <a-input
-                                        v-model:value="form.mobile"
+                                    <i-input
+                                        v-model="form.mobile"
                                         :placeholder="$t('validation.attributes.mobile')"
                                     >
                                         <template #prefix>
@@ -147,8 +147,8 @@
                                                 <i-icon icon="cellphone" class="size-4" />
                                             </div>
                                         </template>
-                                    </a-input>
-                                </a-form-item>
+                                    </i-input>
+                                </i-form-item>
                             </div>
                         </i-box>
 
@@ -197,37 +197,37 @@
                                     name="roles"
                                 />
 
-                                <a-form-item
+                                <i-form-item
                                     v-if="rule('user.type')"
                                     :label="$t('text.u.type')"
                                     name="type"
                                 >
-                                    <a-select
-                                        v-model:value="form.type"
+                                    <i-select
+                                        v-model="form.type"
                                         :placeholder="$t('text.select')"
                                     >
-                                        <a-select-option :value="0">{{
+                                        <i-select-option :value="0">{{
                                             $t('text.user.type_admin')
-                                        }}</a-select-option>
-                                        <a-select-option :value="1">
+                                        }}</i-select-option>
+                                        <i-select-option :value="1">
                                             {{ $t('text.user.type_organization') }}
-                                        </a-select-option>
-                                        <a-select-option :value="2">{{
+                                        </i-select-option>
+                                        <i-select-option :value="2">{{
                                             $t('text.user.type_personal')
-                                        }}</a-select-option>
-                                        <a-select-option :value="3">{{ $t('text.user.type_guest') }}</a-select-option>
-                                    </a-select>
-                                </a-form-item>
+                                        }}</i-select-option>
+                                        <i-select-option :value="3">{{ $t('text.user.type_guest') }}</i-select-option>
+                                    </i-select>
+                                </i-form-item>
 
-                                <a-form-item
+                                <i-form-item
                                     v-if="accountData.id !== form.id"
                                     :label="$t('validation.attributes.status')"
                                 >
-                                    <a-radio-group
-                                        v-model:value="form.status"
+                                    <i-radio-group
+                                        v-model="form.status"
                                         class="flex flex-col gap-2"
                                     >
-                                        <a-radio
+                                        <i-radio
                                             v-for="(item, ind) in (statuses || []).filter(
                                                 (s) => s.type === 'user_status'
                                             )"
@@ -235,14 +235,14 @@
                                             :value="item.enum_key"
                                         >
                                             {{ isVi ? item.name : item.name_alias }}
-                                        </a-radio>
-                                    </a-radio-group>
-                                </a-form-item>
+                                        </i-radio>
+                                    </i-radio-group>
+                                </i-form-item>
                             </div>
                         </i-box>
                     </div>
                 </div>
-            </a-form>
+            </i-form>
         </div>
         <no-permission-error v-else />
     </div>

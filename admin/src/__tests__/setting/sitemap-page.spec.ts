@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import SitemapPage from '../../../../cms/Core/admin/pages/setting/sitemap.vue'
 import { cleanFilters, groupForm, groupPayload, isSitemapUrl, priorityLevel } from '@/libs/sitemapApi'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
 const state = vi.hoisted(() => ({ canUpdate: true, alerts: [] as unknown[] }))
@@ -79,20 +80,35 @@ const input = (tag: 'input' | 'textarea') =>
     })
 const stubs = {
     'a-skeleton': defineComponent({ setup: (_, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
+    'i-skeleton': defineComponent({ setup: (_, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
     'a-alert': defineComponent({
         props: ['message'],
         setup: (props, { slots, attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [props.message, slots.action?.()]),
     }),
+    'i-alert': asElementAlert(defineComponent({
+        props: ['message'],
+        setup: (props, { slots, attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [props.message, slots.action?.()]),
+    })),
     'a-tag': slotOnly('span'),
+    'i-tag': slotOnly('span'),
     'a-drawer': defineComponent({ props: ['open'], setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null) }),
+    'i-drawer': asElementField(defineComponent({ props: ['open'], setup: (props, { slots }) => () => (props.open ? h('div', slots.default?.()) : null) }), 'a-drawer', 'open'),
     'a-input': input('input'),
+    'i-input': asElementField(input('input'), 'a-input'),
     'a-textarea': input('textarea'),
+    'i-textarea': asElementField(input('textarea'), 'a-textarea'),
     'a-switch': defineComponent({
         props: ['checked', 'disabled'],
         emits: ['change', 'update:checked'],
         setup: (props, { emit, attrs }) => () =>
             h('button', { 'data-testid': attrs['data-testid'], disabled: props.disabled, onClick: () => { emit('update:checked', !props.checked); emit('change', !props.checked) } }),
     }),
+    'i-switch': asElementSwitch(defineComponent({
+        props: ['checked', 'disabled'],
+        emits: ['change', 'update:checked'],
+        setup: (props, { emit, attrs }) => () =>
+            h('button', { 'data-testid': attrs['data-testid'], disabled: props.disabled, onClick: () => { emit('update:checked', !props.checked); emit('change', !props.checked) } }),
+    })),
     'a-select': defineComponent({
         props: ['value', 'options', 'mode'],
         emits: ['update:value', 'change'],
@@ -108,7 +124,26 @@ const stubs = {
                     },
                 }, o.label))),
     }),
+    'i-select': asElementField(defineComponent({
+        props: ['value', 'options', 'mode'],
+        emits: ['update:value', 'change'],
+        setup: (props, { emit, attrs }) => () =>
+            h('div', { 'data-testid': attrs['data-testid'], 'data-mode': props.mode || 'single' }, (props.options || []).map((o: { value: string; label: string }) =>
+                h('button', {
+                    type: 'button',
+                    'data-testid': `${attrs['data-testid']}-opt-${o.value}`,
+                    onClick: () => {
+                        const next = props.mode === 'multiple' ? [...(props.value || []), o.value] : o.value
+                        emit('update:value', next)
+                        emit('change', next)
+                    },
+                }, o.label))),
+    }), 'a-select'),
     'a-popconfirm': defineComponent({
+        emits: ['confirm'],
+        setup: (_, { slots, emit }) => () => h('span', [slots.default?.(), h('button', { type: 'button', 'data-testid': 'confirm-yes', onClick: () => emit('confirm') })]),
+    }),
+    'i-popconfirm': defineComponent({
         emits: ['confirm'],
         setup: (_, { slots, emit }) => () => h('span', [slots.default?.(), h('button', { type: 'button', 'data-testid': 'confirm-yes', onClick: () => emit('confirm') })]),
     }),

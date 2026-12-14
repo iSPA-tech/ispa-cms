@@ -13,12 +13,12 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <template>
-    <a-date-picker
-        :value="modelValue || null"
+    <i-date-picker
+        :modelValue="modelValue || null"
         :disabled="disabled"
         value-format="YYYY-MM-DD"
         format="DD/MM/YYYY"
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event || null)"
+        @update:modelValue="emit('update:modelValue', $event || null)"
     />
 </template>

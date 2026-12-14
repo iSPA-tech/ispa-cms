@@ -6,10 +6,10 @@
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.custom_fields.intro') }}</p>
             </div>
 
-            <a-skeleton v-if="resourcesLoading && !resources.length" active :paragraph="{ rows: 1 }" data-testid="cf-resources-loading" />
-            <a-alert
+            <i-skeleton v-if="resourcesLoading && !resources.length" active :paragraph="{ rows: 1 }" data-testid="cf-resources-loading" />
+            <i-alert
                 v-else-if="resourcesError"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t('text.custom_fields.load_failed')"
                 data-testid="cf-resources-error"
@@ -19,7 +19,7 @@
                         {{ t('text.custom_fields.retry') }}
                     </i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <p
                 v-else-if="!resources.length"
                 class="m-0 rounded-md bg-surface-sunken px-4 py-6 text-center text-sm text-ink-muted"
@@ -29,9 +29,9 @@
             </p>
             <div v-else class="space-y-1">
                 <label for="cf-resource" class="block text-sm font-medium">{{ t('text.custom_fields.pick_resource') }}</label>
-                <a-select
+                <i-select
                     id="cf-resource"
-                    v-model:value="selectedKey"
+                    v-model="selectedKey"
                     class="w-full sm:max-w-sm"
                     :options="resourceOptions"
                     :placeholder="t('text.custom_fields.pick_placeholder')"
@@ -43,29 +43,29 @@
         </section>
 
         <section v-if="selected" class="i-box space-y-3" data-testid="cf-fields-box">
-            <a-alert
+            <i-alert
                 v-if="notice"
-                type="success"
+                variant="success"
                 show-icon
-                closable
+                dismissible
                 :message="notice"
                 data-testid="cf-notice"
                 @close="notice = ''"
             />
-            <a-alert
+            <i-alert
                 v-if="actionError"
-                type="error"
+                variant="error"
                 show-icon
-                closable
+                dismissible
                 :message="actionError"
                 data-testid="cf-action-error"
                 @close="actionError = ''"
             />
 
-            <a-skeleton v-if="fieldsLoading && !fields.length" active :paragraph="{ rows: 4 }" data-testid="cf-fields-loading" />
-            <a-alert
+            <i-skeleton v-if="fieldsLoading && !fields.length" active :paragraph="{ rows: 4 }" data-testid="cf-fields-loading" />
+            <i-alert
                 v-else-if="fieldsError"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t('text.custom_fields.load_failed')"
                 data-testid="cf-fields-error"
@@ -75,7 +75,7 @@
                         {{ t('text.custom_fields.retry') }}
                     </i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <template v-else>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="m-0 text-xs text-ink-muted" data-testid="cf-count">
@@ -94,7 +94,7 @@
                 <p v-if="canManage && atLimit" class="m-0 text-xs text-ink-muted" data-testid="cf-limit-hint">
                     {{ t('text.custom_fields.form_limit_reached') }}
                 </p>
-                <a-table
+                <i-table
                     size="small"
                     row-key="uuid"
                     :columns="columns"
@@ -141,7 +141,7 @@
                                 >
                                     {{ t('text.custom_fields.move_down') }}
                                 </i-button>
-                                <a-popconfirm
+                                <i-popconfirm
                                     v-if="!record.archived"
                                     :title="t('text.custom_fields.archive_confirm')"
                                     :ok-text="t('text.custom_fields.archive')"
@@ -151,8 +151,8 @@
                                     <i-button size="sm" variant="warning" :disabled="busy" :data-testid="`cf-archive-${record.uuid}`">
                                         {{ t('text.custom_fields.archive') }}
                                     </i-button>
-                                </a-popconfirm>
-                                <a-popconfirm
+                                </i-popconfirm>
+                                <i-popconfirm
                                     v-else
                                     :title="t('text.custom_fields.restore_confirm')"
                                     :ok-text="t('text.custom_fields.restore')"
@@ -162,7 +162,7 @@
                                     <i-button size="sm" variant="info" :disabled="busy" :data-testid="`cf-restore-${record.uuid}`">
                                         {{ t('text.custom_fields.restore') }}
                                     </i-button>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </div>
                         </template>
                         <template v-else-if="column.key === 'type'">{{ typeName(record.type) }}</template>
@@ -170,18 +170,18 @@
                             {{ flagOf(record, column.key) ? t('text.custom_fields.yes') : t('text.custom_fields.no') }}
                         </template>
                         <template v-else-if="column.key === 'status'">
-                            <a-tag
+                            <i-tag
                                 v-if="record.archived"
                                 color="default"
                                 class="m-0"
                                 :data-testid="`cf-archived-${record.uuid}`"
                             >
                                 {{ t('text.custom_fields.archived_badge') }}
-                            </a-tag>
-                            <a-tag v-else color="green" class="m-0">{{ t('text.custom_fields.active_badge') }}</a-tag>
+                            </i-tag>
+                            <i-tag v-else color="green" class="m-0">{{ t('text.custom_fields.active_badge') }}</i-tag>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </template>
         </section>
 

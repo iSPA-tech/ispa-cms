@@ -7,6 +7,7 @@ import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import { useAgenticMeta } from '../../../../cms/Core/admin/pages/setting/agentic/composables/useAgenticMeta'
 import AgenticSchedulesSection from '../../../../cms/Core/admin/pages/setting/agentic/components/AgenticSchedulesSection.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 // ── sl() composable tests ──────────────────────────────────────────
 
@@ -102,10 +103,14 @@ describe('components:AgenticSchedulesSection optional onEditScheduleCadence', ()
             global: {
                 stubs: {
                     'a-input': { template: '<input />' },
+                    'i-input': asElementField({ template: '<input />' }, 'a-input'),
                     'a-select': { template: '<select />' },
+                    'i-select': asElementField({ template: '<select />' }, 'a-select'),
                     'a-pagination': { template: '<div />' },
+                    'i-pagination': asElementField({ template: '<div />' }, 'a-pagination', 'current'),
                     'a-table': ATableStub,
                     'a-button': AButtonStub,
+                    'i-button': asElementButton(AButtonStub),
                 },
             },
         })

@@ -3,17 +3,17 @@
         <!-- Typed text or a managed template -->
         <div class="space-y-1">
             <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.email.mode_label') }}</p>
-            <a-radio-group
-                :value="mode"
+            <i-radio-group
+                :modelValue="mode"
                 :disabled="readOnly"
                 button-style="solid"
                 class="!flex w-full"
                 data-testid="email-send-mode"
-                @update:value="setMode"
+                @update:modelValue="setMode"
             >
-                <a-radio-button :value="MODE_TEXT" class="flex-1 text-center" data-testid="email-send-mode-text">{{ t('text.workflow.email.mode_text') }}</a-radio-button>
-                <a-radio-button :value="MODE_TEMPLATE" class="flex-1 text-center" data-testid="email-send-mode-template">{{ t('text.workflow.email.mode_template') }}</a-radio-button>
-            </a-radio-group>
+                <i-radio-button :value="MODE_TEXT" class="flex-1 text-center" data-testid="email-send-mode-text">{{ t('text.workflow.email.mode_text') }}</i-radio-button>
+                <i-radio-button :value="MODE_TEMPLATE" class="flex-1 text-center" data-testid="email-send-mode-template">{{ t('text.workflow.email.mode_template') }}</i-radio-button>
+            </i-radio-group>
             <p class="mb-0 break-words text-xs text-gray-600">
                 {{ mode === MODE_TEMPLATE ? t('text.workflow.email.mode_template_hint') : t('text.workflow.email.mode_text_hint') }}
             </p>
@@ -33,11 +33,11 @@
             <!-- Which template -->
             <div class="space-y-1" data-testid="email-send-template">
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.email.template_label') }} <span class="text-red-600">*</span></p>
-                <a-select
+                <i-select
                     class="w-full"
                     show-search
                     option-filter-prop="label"
-                    :value="config.template_key || undefined"
+                    :modelValue="config.template_key || undefined"
                     :options="templateOptions"
                     :loading="loading"
                     :disabled="readOnly"
@@ -45,19 +45,19 @@
                     :aria-label="t('text.workflow.email.template_label')"
                     :not-found-content="loading ? t('text.workflow.pick.loading') : t('text.workflow.email.template_none')"
                     data-testid="email-send-template-select"
-                    @update:value="setTemplate"
+                    @update:modelValue="setTemplate"
                 >
                     <template #option="{ label, mailClass, languages }">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 whitespace-normal">
                             <span class="min-w-0 break-words">{{ label }}</span>
-                            <a-tag v-if="mailClass" :color="classColor(mailClass)" class="!mr-0">{{ classLabel(mailClass) }}</a-tag>
+                            <i-tag v-if="mailClass" :color="classColor(mailClass)" class="!mr-0">{{ classLabel(mailClass) }}</i-tag>
                             <span v-if="languages" class="text-xs text-gray-500">{{ languages }}</span>
                         </div>
                     </template>
-                </a-select>
+                </i-select>
                 <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="email-send-template-failed">
                     {{ t('text.workflow.email.template_failed') }}
-                    <a-button type="link" size="small" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</a-button>
+                    <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
                 </p>
                 <p v-else-if="missing" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="email-send-template-missing">
                     {{ t('text.workflow.email.template_missing') }}
@@ -66,7 +66,7 @@
                     {{ t('text.workflow.email.template_none') }}
                 </p>
                 <p v-if="picked" class="mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600" data-testid="email-send-template-picked">
-                    <a-tag :color="classColor(picked.mail_class)" class="!mr-0" data-testid="email-send-class">{{ classLabel(picked.mail_class) }}</a-tag>
+                    <i-tag :color="classColor(picked.mail_class)" class="!mr-0" data-testid="email-send-class">{{ classLabel(picked.mail_class) }}</i-tag>
                     <span class="break-words">{{ t(`text.workflow.email.class_${picked.mail_class === 'system' ? 'system' : 'business'}_note`) }}</span>
                 </p>
                 <router-link v-if="canManageTemplates" :to="{ name: 'setting-email-templates' }" target="_blank" class="inline-block text-xs" data-testid="email-send-manage">
@@ -82,12 +82,12 @@
                     data-testid="email-send-business"
                 >
                     <label class="flex items-center gap-2 text-sm font-semibold text-gray-800">
-                        <a-switch
+                        <i-switch
                             size="small"
-                            :checked="businessOn"
+                            :modelValue="businessOn"
                             :disabled="readOnly"
                             data-testid="email-send-business-switch"
-                            @update:checked="(value) => patch({ business_enabled: value ? true : undefined })"
+                            @change="(_, value) => patch({ business_enabled: value ? true : undefined })"
                         />
                         <span class="break-words">{{ t('text.workflow.email.business_label') }}</span>
                     </label>
@@ -99,20 +99,20 @@
                 <!-- Who receives it -->
                 <div class="space-y-1" data-testid="email-send-recipient">
                     <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.email.recipient_label') }}</p>
-                    <a-radio-group :value="recipient" :disabled="readOnly" class="!flex flex-col gap-2" @update:value="(value) => patch(switchRecipient(config, value))">
-                        <a-radio v-if="hasSubject || recipient === RECIPIENT_SUBJECT" :value="RECIPIENT_SUBJECT" class="!items-start !whitespace-normal" data-testid="email-send-recipient-subject">
+                    <i-radio-group :modelValue="recipient" :disabled="readOnly" class="!flex flex-col gap-2" @update:modelValue="(value) => patch(switchRecipient(config, value))">
+                        <i-radio v-if="hasSubject || recipient === RECIPIENT_SUBJECT" :value="RECIPIENT_SUBJECT" class="!items-start !whitespace-normal" data-testid="email-send-recipient-subject">
                             <span class="block break-words">{{ t('text.workflow.email.recipient_subject') }}</span>
                             <span class="block break-words text-xs text-gray-600">{{ t('text.workflow.email.recipient_subject_hint') }}</span>
-                        </a-radio>
-                        <a-radio :value="RECIPIENT_STAFF" class="!items-start !whitespace-normal" data-testid="email-send-recipient-staff">
+                        </i-radio>
+                        <i-radio :value="RECIPIENT_STAFF" class="!items-start !whitespace-normal" data-testid="email-send-recipient-staff">
                             <span class="block break-words">{{ t('text.workflow.email.recipient_staff') }}</span>
                             <span class="block break-words text-xs text-gray-600">{{ t('text.workflow.email.recipient_staff_hint') }}</span>
-                        </a-radio>
-                        <a-radio :value="RECIPIENT_ADDRESS" class="!items-start !whitespace-normal" data-testid="email-send-recipient-address">
+                        </i-radio>
+                        <i-radio :value="RECIPIENT_ADDRESS" class="!items-start !whitespace-normal" data-testid="email-send-recipient-address">
                             <span class="block break-words">{{ t('text.workflow.email.recipient_address') }}</span>
                             <span class="block break-words text-xs text-gray-600">{{ t('text.workflow.email.recipient_address_hint') }}</span>
-                        </a-radio>
-                    </a-radio-group>
+                        </i-radio>
+                    </i-radio-group>
                     <p v-if="recipient === RECIPIENT_SUBJECT && !hasSubject" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="email-send-subject-unavailable">
                         {{ t('text.workflow.issue.email_recipient_unavailable') }}
                     </p>
@@ -136,21 +136,21 @@
                             :placeholder="t('text.workflow.email.to_placeholder')"
                             @update:model-value="(value) => patch({ to: value })"
                         />
-                        <a-alert type="warning" show-icon :message="t('text.workflow.email.address_needs_approval')" data-testid="email-send-address-approval" />
+                        <i-alert variant="warning" show-icon :message="t('text.workflow.email.address_needs_approval')" data-testid="email-send-address-approval" />
                     </div>
                 </div>
 
                 <!-- Language of the mail -->
                 <div v-if="(picked.languages || []).filter((row) => row.code).length > 1 || langKind !== 'default'" class="space-y-1" data-testid="email-send-language">
                     <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.email.language_label') }}</p>
-                    <a-select
+                    <i-select
                         class="w-full"
-                        :value="langKind === 'fixed' ? `fixed:${config.language}` : langKind"
+                        :modelValue="langKind === 'fixed' ? `fixed:${config.language}` : langKind"
                         :options="languageOptions"
                         :disabled="readOnly"
                         :aria-label="t('text.workflow.email.language_label')"
                         data-testid="email-send-language-select"
-                        @update:value="setLanguage"
+                        @update:modelValue="setLanguage"
                     />
                     <DataTokenInput
                         v-if="langKind === 'data'"
@@ -190,10 +190,10 @@
 
             <!-- Own mail server and the name of the result: rarely changed -->
             <div class="space-y-3">
-                <a-button type="link" class="!h-auto !px-0" :aria-expanded="showMore ? 'true' : 'false'" data-testid="email-send-more" @click="showMore = !showMore">
+                <i-button size="base" variant="link" class="!h-auto !px-0" :aria-expanded="showMore ? 'true' : 'false'" data-testid="email-send-more" @click="showMore = !showMore">
                     <i-icon :icon="showMore ? 'chevron-down' : 'chevron-right'" class="mr-1 inline-block h-4 w-4 align-text-bottom" />
                     {{ showMore ? t('text.workflow.schema_form.less_options') : t('text.workflow.schema_form.more_options') }}
-                </a-button>
+                </i-button>
                 <div v-show="showMore" class="space-y-3">
                     <SchemaField
                         v-for="name in MORE_FIELDS"

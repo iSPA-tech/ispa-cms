@@ -1,7 +1,7 @@
 <template>
     <div class="terminate-editor space-y-3">
-        <a-alert
-            type="warning"
+        <i-alert
+            variant="warning"
             show-icon
             :message="t('text.workflow.editor.terminate.stop_notice')"
             class="mb-2"
@@ -9,8 +9,8 @@
 
         <div class="space-y-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.status') }}</p>
-            <a-select
-                v-model:value="config.status"
+            <i-select
+                v-model="config.status"
                 :options="statusOptions"
                 :placeholder="t('text.agentic.label.failed')"
                 @change="emitConfig"
@@ -20,8 +20,8 @@
 
         <div class="space-y-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.message') }}</p>
-            <a-textarea
-                v-model:value="config.message"
+            <i-textarea
+                v-model="config.message"
                 :auto-size="{ minRows: 2, maxRows: 6 }"
                 :placeholder="t('text.workflow.editor.terminate.reason_placeholder')"
                 @change="emitConfig"

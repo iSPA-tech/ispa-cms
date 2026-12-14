@@ -37,7 +37,7 @@ export function resolveSlotLabel(t, slot) {
 
 /**
  * Region bucket for the structure tree / grouped canvas: maps a slot key to
- * one of `header` / `content` / `footer` / `other` (labels under
+ * one of `header` / `home` / `content` / `sidebar` / `footer` / `other` (labels under
  * widget_site_layout.region.*). Keyed on the slot KEY (stable contract),
  * never the display label.
  */
@@ -45,14 +45,16 @@ export function regionForSlotKey(slotKey) {
     const key = String(slotKey ?? '')
     if (key.includes('header')) return 'header'
     if (key.includes('footer')) return 'footer'
+    if (key.startsWith('home.')) return 'home'
+    if (key.startsWith('sidebar.')) return 'sidebar'
     if (key.includes('content') || key.startsWith('page.')) return 'content'
     return 'other'
 }
 
 /** Region display order for grouped views (page order: top to bottom). */
-export const REGION_ORDER = ['header', 'content', 'footer', 'other']
+export const REGION_ORDER = ['header', 'home', 'content', 'sidebar', 'footer', 'other']
 
-/** Stable sort into page order (header -> content -> footer -> other),
+/** Stable sort into page order (header -> home -> content -> sidebar -> footer -> other),
  * preserving registry order within a region — used so flat lane lists read
  * top-to-bottom like the real page. */
 export function sortSlotsByPageOrder(slots) {
@@ -61,10 +63,20 @@ export function sortSlotsByPageOrder(slots) {
     )
 }
 
+/**
+ * True for a theme zone the site's theme does not show (`available: false` on the /slots row). Rows without the
+ * field (older servers) count as available.
+ */
+export function isSlotUnavailable(slot) {
+    return slot?.available === false
+}
+
 /** mdi icon per region, shared by every grouped-slot view. */
 export const REGION_ICONS = {
     header: 'page-layout-header',
+    home: 'home-outline',
     content: 'page-layout-body',
+    sidebar: 'page-layout-sidebar-right',
     footer: 'page-layout-footer',
     other: 'shape-outline',
 }

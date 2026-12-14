@@ -103,14 +103,14 @@ function select(name) {
 
 <template>
     <div v-if="tabs.length" class="space-y-4">
-        <a-tabs :active-key="current" @change="select">
-            <a-tab-pane
+        <i-tabs :model-value="current" @change="select">
+            <i-tab-panel
                 v-for="tab in tabs"
                 :key="tab.name"
                 :data-key="tab.name"
                 :tab="t(tab.text)"
             />
-        </a-tabs>
+        </i-tabs>
         <component :is="body" :key="current" :uuid="uuid" />
     </div>
 </template>

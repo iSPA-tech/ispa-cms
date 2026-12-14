@@ -226,8 +226,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <a-select
-        :value="multiple ? (Array.isArray(modelValue) ? modelValue : []) : modelValue"
+    <i-select
+        :modelValue="multiple ? (Array.isArray(modelValue) ? modelValue : []) : modelValue"
         :mode="multiple ? 'multiple' : undefined"
         :options="options"
         :disabled="disabled || parentMissing"
@@ -239,15 +239,15 @@ onBeforeUnmount(() => {
         style="width: 100%"
         @search="onSearch"
         @dropdown-visible-change="onOpen"
-        @update:value="onChange"
+        @update:modelValue="onChange"
     >
         <template #notFoundContent>
-            <div v-if="loading" class="r-relation-state r-relation-loading"><a-spin size="small" /></div>
+            <div v-if="loading" class="r-relation-state r-relation-loading"><i-spin size="small" /></div>
             <div v-else-if="failed" class="r-relation-state r-relation-error">
                 <span>{{ t('text.resource.load_failed') }}</span>
                 <i-button size="sm" @click="fetchItems(lastSearch)">{{ t('text.resource.retry') }}</i-button>
             </div>
             <div v-else class="r-relation-state r-relation-empty">{{ t('text.resource.empty') }}</div>
         </template>
-    </a-select>
+    </i-select>
 </template>

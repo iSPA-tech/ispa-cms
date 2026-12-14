@@ -1,13 +1,13 @@
 <template>
     <div class="space-y-1" data-testid="store-name-input">
-        <a-input
-            :value="shown"
+        <i-input
+            :modelValue="shown"
             :disabled="disabled"
             :placeholder="placeholder"
             :aria-label="label"
             :maxlength="80"
             data-testid="store-name"
-            @update:value="onInput"
+            @update:modelValue="onInput"
         />
         <p v-if="unusable" class="mb-0 break-words text-xs text-amber-700" data-testid="store-name-unusable">
             {{ t('text.workflow.schema_form.store_hint') }}

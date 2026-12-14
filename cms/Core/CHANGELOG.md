@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.11 - 2026-12-15
+- Site themes: the iPanel has a theme group (colors, fonts, corner radius), the site palettes serve shared widget designs, and themes declare which widget zones they show.
+- The admin runs on the new iSPA Element interface. Ant Design Vue stays only as a compatibility bridge, so module versions installed from the hub before this change still build.
+
 ## 2026.11.11 - 2026-11-26
 - A Core update started from the admin no longer rolls back with a failed health check on servers where the web server and the code owner are different users: the health check compiles its views in a private temporary folder.
 - The Core update card shows its state at a glance: update available, in progress with a progress bar, done, failed, refused or up to date.

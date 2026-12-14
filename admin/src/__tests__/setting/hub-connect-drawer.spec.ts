@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import Antd from 'ant-design-vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createI18n } from 'vue-i18n'
+import { AdminElement } from '@/__tests__/helpers/element-plugin'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // Signed-in "Kết nối iSPA Hub" from Modules: the drawer posts the
 // site id and secret to the admin endpoint, without the install setup code the pre-login screen asks for.
@@ -69,7 +70,7 @@ const Drawer = defineComponent({ props: ['open'], setup: (p, { slots }) => () =>
 const mountDrawer = async () => {
     const i18n = createI18n({ legacy: false, locale: 'vi', messages: { vi: nest(wording) }, missingWarn: false, fallbackWarn: false })
     const HubConnectDrawer = (await import('../../../../cms/Core/admin/pages/setting/modules/hub-connect-drawer.vue')).default
-    const wrapper = mount(HubConnectDrawer, { props: { open: true }, global: { plugins: [Antd, i18n], stubs: { 'a-drawer': Drawer } } })
+    const wrapper = mount(HubConnectDrawer, { props: { open: true }, global: { plugins: [AdminElement, i18n], stubs: { 'a-drawer': Drawer, 'i-drawer': asElementField(Drawer, 'a-drawer', 'open') } } })
     await flushPromises()
     // The drawer opens on the one-tap button (hub-one-tap.spec.ts); the form sits behind "Kết nối bằng mã thủ công".
     await wrapper.get('[data-testid="hub-connect-manual"]').trigger('click')

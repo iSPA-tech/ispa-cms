@@ -6,9 +6,9 @@
 <template>
     <!-- Phone: one item in a bottom sheet with all its fields and the item actions (approved Mobile board).
          Buttons get their 48px through the drawer root rule: a utility on the button loses to it. -->
-    <a-drawer
+    <i-drawer
         v-if="sheetItem"
-        :open="true"
+        :modelValue="true"
         placement="bottom"
         height="auto"
         :closable="false"
@@ -32,7 +32,7 @@
                 {{ t('text.widget.edit_on_preview.done') }}
             </button>
         </div>
-    </a-drawer>
+    </i-drawer>
     <div role="status" class="empty:hidden">
         <div v-if="undo" class="border-t border-[#e5e7eb] px-4 py-2">
             <button type="button" data-test="preview-undo" class="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#1f2933] px-3 text-left text-sm text-white hover:bg-[#374151] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]" @click="emit('undo')">

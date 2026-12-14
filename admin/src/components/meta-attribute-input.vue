@@ -6,18 +6,18 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         v-if="attribute"
         :label="attribute.translated_label"
         :name="name"
         :rules="getRules(attribute)"
     >
         <template v-if="['text'].includes(attribute.type)">
-            <a-textarea
+            <i-textarea
                 v-if="attribute.input_type === 'textarea'"
-                v-model:value="innerValue"
+                v-model="innerValue"
                 :placeholder="attribute.translated_description"
-            ></a-textarea>
+            ></i-textarea>
 
             <media-selection
                 v-else
@@ -28,10 +28,9 @@
             ></media-selection>
         </template>
         <template v-else-if="attribute.options.length > 1">
-            <a-select
-                v-model:value="innerValue"
+            <i-select
+                v-model="innerValue"
                 :mode="attribute.is_multiple ? 'tags' : 'default'"
-                :multiple="attribute.is_multiple"
                 :options="
                     (attribute.options || []).map((item) => {
                         return {
@@ -52,32 +51,31 @@
                 attribute?.input_type !== 'select'
             "
         >
-            <a-input
-                v-model:value="innerValue"
+            <i-input
+                v-model="innerValue"
                 :placeholder="attribute.translated_description"
                 :type="attribute.input_type"
             />
         </template>
         <template v-else-if="attribute.type === 'date'">
-            <a-date-picker
+            <i-date-picker
                 v-if="['date', 'datetime'].includes(attribute.input_type)"
-                v-model:value="innerValue"
+                v-model="innerValue"
                 :placeholder="attribute.translated_description"
                 :show-time="attribute.input_type === 'datetime'"
-                :type="attribute.input_type"
+                :value-format="attribute.input_type === 'datetime' ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD'"
             />
-            <a-time-picker
+            <i-time-picker
                 v-else
-                v-model:value="innerValue"
+                v-model="innerValue"
                 :placeholder="attribute.translated_description"
-                :type="attribute.input_type"
+                value-format="HH:mm:ss"
             />
         </template>
         <template v-else>
-            <a-select
-                v-model:value="innerValue"
+            <i-select
+                v-model="innerValue"
                 :mode="attribute.is_multiple ? 'tags' : 'default'"
-                :multiple="attribute.is_multiple"
                 :options="
                     (attribute.options || []).map((item) => {
                         return {
@@ -90,7 +88,7 @@
                 class="selected-demo"
             />
         </template>
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

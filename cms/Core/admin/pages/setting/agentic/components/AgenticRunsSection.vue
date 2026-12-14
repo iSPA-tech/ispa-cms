@@ -15,19 +15,19 @@
             </div>
 
             <div class="grid gap-2 sm:grid-cols-3">
-                <a-input
-                    v-model:value="searchInput"
+                <i-input
+                    v-model="searchInput"
                     :placeholder="t('text.agentic.runs.search_goal')"
                     allow-clear
                 />
-                <a-select
-                    v-model:value="filters.status"
+                <i-select
+                    v-model="filters.status"
                     :options="statusOptions"
                     :placeholder="t('text.agentic.runs.filter_status')"
                     allow-clear
                 />
-                <a-select
-                    v-model:value="filters.moduleScope"
+                <i-select
+                    v-model="filters.moduleScope"
                     :options="moduleScopeOptions"
                     :placeholder="t('text.agentic.runs.filter_module')"
                     allow-clear
@@ -35,7 +35,7 @@
             </div>
         </div>
 
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="runs"
             :loading="isLoading || isFetching"
@@ -90,68 +90,68 @@
                 </template>
                 <template v-else-if="column.key === 'inspect'">
                     <div class="flex flex-wrap gap-2">
-                        <a-button
-                            size="small"
-                            type="default"
+                        <i-button
+                            size="xs"
+                            variant="default"
                             @click="onOpenRunDetail(record)"
                         >
                             {{ t('text.agentic.runs.btn_detail') }}
-                        </a-button>
-                        <a-popconfirm
+                        </i-button>
+                        <i-popconfirm
                             v-if="record.actions?.can_stop"
                             :title="t('text.agentic.runs.confirm_stop')"
                             @confirm="onStopRun(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'stop' && isStopPending"
                             >
                                 {{ t('text.agentic.runs.btn_stop') }}
-                            </a-button>
-                        </a-popconfirm>
-                        <a-popconfirm
+                            </i-button>
+                        </i-popconfirm>
+                        <i-popconfirm
                             v-if="record.actions?.can_cancel"
                             :title="t('text.agentic.runs.confirm_cancel')"
                             @confirm="onCancelRun(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 danger
                                 :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'cancel' && isCancelPending"
                             >
                                 {{ t('text.agentic.runs.btn_cancel') }}
-                            </a-button>
-                        </a-popconfirm>
-                        <a-popconfirm
+                            </i-button>
+                        </i-popconfirm>
+                        <i-popconfirm
                             v-if="record.actions?.can_rerun"
                             :title="t('text.agentic.runs.confirm_rerun')"
                             @confirm="onRerunRun(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'rerun' && isRerunPending"
                             >
                                 {{ t('text.agentic.runs.btn_rerun') }}
-                            </a-button>
-                        </a-popconfirm>
+                            </i-button>
+                        </i-popconfirm>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
         <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="text-xs text-ink-muted">
                 {{ formatMeta(meta) }}
             </div>
-            <a-pagination
-                v-model:current="filters.page"
+            <i-pagination
+                v-model="filters.page"
                 :page-size="filters.perPage"
                 :total="meta.total || 0"
                 show-less-items
-                size="small"
+                size="xs"
             />
         </div>
     </section>

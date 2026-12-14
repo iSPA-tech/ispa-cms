@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import ReportLevel from '../../../../cms/Core/admin/pages/setting/modules/report-level.vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 /*
  * "Gửi cho iSPA" on the modules page. The Webmaster picks how much the daily site report sends (off, basic,
@@ -13,7 +14,7 @@ const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
-vi.mock('ant-design-vue', () => ({ message: messageMock }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k) }),
 }))
@@ -21,12 +22,19 @@ vi.mock('vue-i18n', () => ({
 const $t = (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k)
 const stubs = {
     'a-skeleton': defineComponent({ setup: (_p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
+    'i-skeleton': defineComponent({ setup: (_p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
     'a-alert': defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, p.message) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, p.message) })),
     'a-tag': defineComponent({ setup: (_p, { slots, attrs }) => () => h('span', { 'data-testid': attrs['data-testid'] }, slots.default?.()) }),
+    'i-tag': defineComponent({ setup: (_p, { slots, attrs }) => () => h('span', { 'data-testid': attrs['data-testid'] }, slots.default?.()) }),
     'a-modal': defineComponent({
         props: ['open', 'title'],
         setup: (p, { slots, attrs }) => () => (p.open ? h('div', { 'data-testid': attrs['data-testid'] }, [h('h2', p.title), slots.default?.()]) : null),
     }),
+    'i-modal': asElementField(defineComponent({
+        props: ['open', 'title'],
+        setup: (p, { slots, attrs }) => () => (p.open ? h('div', { 'data-testid': attrs['data-testid'] }, [h('h2', p.title), slots.default?.()]) : null),
+    }), 'a-modal', 'open'),
     'i-button': defineComponent({
         props: ['disabled', 'loading', 'variant', 'size'],
         emits: ['click'],

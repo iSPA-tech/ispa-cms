@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.04 - 2026-12-14
+- The admin pages now use the new iSPA Element interface. Nothing changes in how you use them. This version needs iSPA CMS 2026.12.10 or later.
+- The theme check can count how many widgets are currently placed in each slot.
+- The site layout editor greys out the zones that the site's theme does not show.
+- Each site theme can offer its own extra zones. In a zone the theme does not show, widgets already placed there can be kept or removed, but no new widget can be added or moved in.
+- New command `cms:theme-preset` adds the active theme's preset widgets to the draft of the site layout. It never publishes, so you review the draft before publishing it.
+- `cms:theme-preset` now works on a live site and refuses to run while the site is in maintenance mode; before, it always failed with "The Widget module is currently transitioning".
+
 ## 2026.12.03 - 2026-12-08
 - Sites installed from the iSPA CMS download can update Site Layout from the Modules page again. Earlier hub versions were refused there ("declares no Core version range") and the site kept the copy that came with its download.
 - Brings the shared-area block per site language of 2026.12.02 to those sites.

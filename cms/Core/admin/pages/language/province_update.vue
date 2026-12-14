@@ -34,7 +34,7 @@
         </breadcrumbs>
 
         <i-box>
-            <a-form
+            <i-form
                 id="province-form"
                 ref="formRef"
                 :model="form"
@@ -43,69 +43,69 @@
                 @finish="submitForm"
                 @finish-failed="finishFailed"
             >
-                <a-tabs v-model:active-key="activeTab">
-                    <a-tab-pane key="basic" :tab="$t('text.tab.basic')">
+                <i-tabs v-model="activeTab">
+                    <i-tab-panel key="basic" :tab="$t('text.tab.basic')">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                             <div>
-                                <a-form-item
+                                <i-form-item
                                     :label="`${$t('validation.attributes.name')} ${$t('nav.a.provinces')}`"
                                     name="name"
                                 >
-                                    <a-input
-                                        v-model:value="form.name"
+                                    <i-input
+                                        v-model="form.name"
                                         :maxlength="255"
                                         :placeholder="$t('validation.attributes.name')"
                                     />
-                                </a-form-item>
+                                </i-form-item>
 
-                                <a-form-item :label="$t('validation.attributes.global_name')" name="global_name">
-                                    <a-input
-                                        v-model:value="form.global_name"
+                                <i-form-item :label="$t('validation.attributes.global_name')" name="global_name">
+                                    <i-input
+                                        v-model="form.global_name"
                                         :maxlength="255"
                                         :placeholder="$t('validation.attributes.global_name')"
                                         @blur="gSlug('global_name')"
                                     />
-                                </a-form-item>
+                                </i-form-item>
 
-                                <a-form-item :label="$t('validation.attributes.slug')" name="slug">
-                                    <a-input
-                                        v-model:value="form.slug"
+                                <i-form-item :label="$t('validation.attributes.slug')" name="slug">
+                                    <i-input
+                                        v-model="form.slug"
                                         :maxlength="255"
                                         :placeholder="$t('validation.attributes.slug')"
                                         @blur="gSlug('slug')"
                                     />
-                                </a-form-item>
+                                </i-form-item>
 
-                                <a-form-item
+                                <i-form-item
                                     v-if="rule('province.uid')"
                                     :label="$t('text.language.uid_code')"
                                     name="uid"
                                 >
-                                    <a-input
-                                        v-model:value="form.uid"
+                                    <i-input
+                                        v-model="form.uid"
                                         :maxlength="50"
                                         :placeholder="$t('text.language.uid_code')"
                                     />
-                                </a-form-item>
+                                </i-form-item>
 
-                                <a-form-item :label="$t('validation.attributes.status')" name="status">
-                                    <a-select
-                                        v-model:value="form.status"
+                                <i-form-item :label="$t('validation.attributes.status')" name="status">
+                                    <i-select
+                                        v-model="form.status"
                                         :options="statusOptions"
                                         :placeholder="$t('text.select')"
                                         class="w-full"
                                     />
-                                </a-form-item>
+                                </i-form-item>
                             </div>
                             <div>
-                                <a-form-item :label="$t('validation.attributes.type')" name="type">
-                                    <a-select
-                                        v-model:value="form.type"
+                                <i-form-item :label="$t('validation.attributes.type')" name="type">
+                                    <i-select
+                                        v-model="form.type"
                                         :options="typeOptions"
                                         :placeholder="$t('validation.attributes.type')"
                                         class="w-full"
                                     />
-                                </a-form-item>
+                                </i-form-item>
 
                                 <select-input-province
                                     v-if="form.type > 0"
@@ -117,107 +117,105 @@
                                 <droppable-map v-model="form" :address-required="false" />
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-                                    <a-form-item :label="$t('validation.attributes.latitude')" name="latitude">
-                                        <a-input-number
-                                            v-model:value="form.latitude"
+                                    <i-form-item :label="$t('validation.attributes.latitude')" name="latitude">
+                                        <i-input-number
+                                            v-model="form.latitude"
                                             :max="90"
                                             :min="-90"
                                             :step="0.000001"
                                             class="w-full!"
-                                            string-mode
                                         />
-                                    </a-form-item>
-                                    <a-form-item :label="$t('validation.attributes.longitude')" name="longitude">
-                                        <a-input-number
-                                            v-model:value="form.longitude"
+                                    </i-form-item>
+                                    <i-form-item :label="$t('validation.attributes.longitude')" name="longitude">
+                                        <i-input-number
+                                            v-model="form.longitude"
                                             :max="180"
                                             :min="-180"
                                             :step="0.000001"
                                             class="w-full!"
-                                            string-mode
                                         />
-                                    </a-form-item>
+                                    </i-form-item>
                                 </div>
                             </div>
                         </div>
-                    </a-tab-pane>
+                    </i-tab-panel>
 
-                    <a-tab-pane key="custom" :tab="$t('text.tab.config')">
+                    <i-tab-panel key="custom" :tab="$t('text.tab.config')">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
-                            <a-form-item :label="$t('text.config.webDefault')" :name="['config', 'webDefault']">
-                                <a-switch
-                                    v-model:checked="form.config.webDefault"
+                            <i-form-item :label="$t('text.config.webDefault')" :name="['config', 'webDefault']">
+                                <i-switch
+                                    v-model="form.config.webDefault"
                                     :aria-label="$t('text.config.webDefault')"
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.webShow')" :name="['config', 'webShow']">
-                                <a-switch
-                                    v-model:checked="form.config.webShow"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.webShow')" :name="['config', 'webShow']">
+                                <i-switch
+                                    v-model="form.config.webShow"
                                     :aria-label="$t('text.config.webShow')"
                                 />
-                            </a-form-item>
-                            <a-form-item
+                            </i-form-item>
+                            <i-form-item
                                 v-if="form.type === 0"
                                 :label="$t('text.config.flag')"
                                 :name="['config', 'flag']"
                             >
-                                <a-input
-                                    v-model:value="form.config.flag"
+                                <i-input
+                                    v-model="form.config.flag"
                                     :placeholder="$t('text.config.flag')"
                                     type="url"
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.zipCode')" :name="['config', 'zipCode']">
-                                <a-input
-                                    v-model:value="form.config.zipCode"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.zipCode')" :name="['config', 'zipCode']">
+                                <i-input
+                                    v-model="form.config.zipCode"
                                     :maxlength="20"
                                     :placeholder="$t('text.config.zipCode')"
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.url')" :name="['config', 'url']">
-                                <a-input
-                                    v-model:value="form.config.url"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.url')" :name="['config', 'url']">
+                                <i-input
+                                    v-model="form.config.url"
                                     :placeholder="$t('text.config.url')"
                                     type="url"
                                 />
-                            </a-form-item>
-                            <a-form-item
+                            </i-form-item>
+                            <i-form-item
                                 :label="$t('text.config.administrative')"
                                 :name="['config', 'administrative']"
                             >
-                                <a-input
-                                    v-model:value="form.config.administrative"
+                                <i-input
+                                    v-model="form.config.administrative"
                                     :maxlength="100"
                                     :placeholder="$t('text.config.administrative')"
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.timeZone')" :name="['config', 'timeZone']">
-                                <a-select
-                                    v-model:value="form.config.timeZone"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.timeZone')" :name="['config', 'timeZone']">
+                                <i-select
+                                    v-model="form.config.timeZone"
                                     :options="timeZoneOptions"
                                     :placeholder="$t('text.config.timeZone')"
                                     allow-clear
                                     show-search
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.phoneCode')" :name="['config', 'phoneCode']">
-                                <a-input
-                                    v-model:value="form.config.phoneCode"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.phoneCode')" :name="['config', 'phoneCode']">
+                                <i-input
+                                    v-model="form.config.phoneCode"
                                     :maxlength="10"
                                     :placeholder="'+84'"
                                 />
-                            </a-form-item>
-                            <a-form-item :label="$t('text.config.areaCode')" :name="['config', 'areaCode']">
-                                <a-input
-                                    v-model:value="form.config.areaCode"
+                            </i-form-item>
+                            <i-form-item :label="$t('text.config.areaCode')" :name="['config', 'areaCode']">
+                                <i-input
+                                    v-model="form.config.areaCode"
                                     :maxlength="10"
                                     :placeholder="$t('text.config.areaCode')"
                                 />
-                            </a-form-item>
+                            </i-form-item>
                         </div>
-                    </a-tab-pane>
+                    </i-tab-panel>
 
-                    <a-tab-pane key="content" :tab="$t('text.tab.content')">
+                    <i-tab-panel key="content" :tab="$t('text.tab.content')">
                         <i-contents
                             v-model="form.content"
                             :plugins="['text', 'image', 'video']"
@@ -226,9 +224,9 @@
                             category="content"
                             no-label
                         />
-                    </a-tab-pane>
-                </a-tabs>
-            </a-form>
+                    </i-tab-panel>
+                </i-tabs>
+            </i-form>
         </i-box>
     </div>
     <no-permission-error v-else></no-permission-error>

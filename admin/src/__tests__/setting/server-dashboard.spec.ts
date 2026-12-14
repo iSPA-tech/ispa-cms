@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (k: string) => k, locale: { value: 'en' } }),
@@ -46,9 +47,13 @@ const mountPage = async () => {
                 'i-box': passthrough('div'),
                 'i-icon': true,
                 'a-collapse': true,
+                'i-collapse': asElementField(true, 'a-collapse', 'activeKey'),
                 'a-collapse-panel': true,
+                'i-collapse-panel': true,
                 'a-badge': true,
+                'i-badge-count': true,
                 'a-result': true,
+                'i-result': true,
             },
         },
     })

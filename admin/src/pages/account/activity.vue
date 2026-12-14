@@ -22,13 +22,13 @@
                     variant="muted"
                 />
                 <router-link :to="{ name: 'account-dashboard' }">
-                    <a-button size="small">{{ t('text.acc.back-to-overview') }}</a-button>
+                    <i-button size="xs">{{ t('text.acc.back-to-overview') }}</i-button>
                 </router-link>
             </div>
         </div>
 
-        <a-spin :spinning="loadingTable" class="mt-6 block">
-            <a-table
+        <i-spin :spinning="loadingTable" class="mt-6 block">
+            <i-table
                 size="small"
                 :columns="columns"
                 :data-source="activities.data || []"
@@ -67,8 +67,8 @@
                         {{ formatTimestamp(row.createdAt, t('text.acc.unknown-time')) }}
                     </template>
                 </template>
-            </a-table>
-        </a-spin>
+            </i-table>
+        </i-spin>
     </section>
 </template>
 

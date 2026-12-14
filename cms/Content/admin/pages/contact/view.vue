@@ -35,7 +35,7 @@
                 <span>{{ $t('nav.b.update') }}</span>
             </router-link>
 
-            <a-popconfirm
+            <i-popconfirm
                 v-if="rule('contact.delete') && contact.id"
                 :cancel-text="$t('nav.b.cancel')"
                 :ok-text="$t('nav.b.delete')"
@@ -49,12 +49,12 @@
                     <i-icon icon="delete" class="size-4" />
                     <span>{{ $t('nav.b.delete') }}</span>
                 </button>
-            </a-popconfirm>
+            </i-popconfirm>
         </div>
     </breadcrumbs>
 
     <div class="i-box" v-if="rule('contact.viewAny')">
-        <a-spin :indicator="loadingSpinner()" :spinning="isLoading">
+        <i-spin :indicator="loadingSpinner()" :spinning="isLoading">
             <div class="bg-white rounded-lg">
                 <div class="p-6 border-b border-gray-100">
                     <div class="flex items-start space-x-4">
@@ -70,13 +70,13 @@
                             <p class="text-sm text-gray-500 m-0 mt-1">
                                 <span v-if="contact.organization">{{ contact.organization }} · </span>
                                 <span v-if="contact.type">
-                                    <a-tag color="blue" class="mr-1">{{ contact.type }}</a-tag>
+                                    <i-tag color="blue" class="mr-1">{{ contact.type }}</i-tag>
                                 </span>
                                 <span v-if="contact.source_label">
-                                    <a-tag color="green">{{ contact.source_label }}</a-tag>
+                                    <i-tag color="green">{{ contact.source_label }}</i-tag>
                                 </span>
                                 <span v-if="contact.showroom_context?.name">
-                                    <a-tag color="cyan">{{ contact.showroom_context.name }}</a-tag>
+                                    <i-tag color="cyan">{{ contact.showroom_context.name }}</i-tag>
                                 </span>
                             </p>
                         </div>
@@ -211,7 +211,7 @@
                     </p>
                 </div>
             </div>
-        </a-spin>
+        </i-spin>
     </div>
     <no-permission-error v-else />
 </template>

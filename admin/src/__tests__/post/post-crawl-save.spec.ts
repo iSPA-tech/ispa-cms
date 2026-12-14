@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ajax from '@/ajax'
 import PostCrawl from '../../../../cms/Content/admin/pages/crawl.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/ajax', () => ({
     default: {
@@ -20,13 +21,21 @@ const stubs = {
     },
     'a-form-item': { template: '<div><slot /></div>' },
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     'a-textarea': true,
+    'i-textarea': asElementField(true, 'a-textarea'),
     'a-select': true,
+    'i-select': asElementField(true, 'a-select'),
     'a-checkbox': { template: '<label><slot /></label>' },
+    'i-checkbox': asElementField({ template: '<label><slot /></label>' }, 'a-checkbox'),
     'a-button': {
         props: ['htmlType', 'disabled', 'loading'],
         template: '<button :type="htmlType || \'button\'" data-button><slot /></button>',
     },
+    'i-button': asElementButton({
+        props: ['htmlType', 'disabled', 'loading'],
+        template: '<button :type="htmlType || \'button\'" data-button><slot /></button>',
+    }),
 }
 
 const crawlAnswer = (canSave: boolean) => ({

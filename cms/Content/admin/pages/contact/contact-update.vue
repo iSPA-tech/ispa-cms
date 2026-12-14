@@ -45,8 +45,8 @@
     </breadcrumbs>
 
     <i-box v-if="rule('contact.update')">
-        <a-spin :indicator="loadingSpinner()" :spinning="isLoading">
-            <a-form
+        <i-spin :indicator="loadingSpinner()" :spinning="isLoading">
+            <i-form
                 id="contact-form"
                 ref="formRef"
                 :model="form"
@@ -55,7 +55,7 @@
             >
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <div class="space-y-0">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.name')"
                             name="name"
                             :rules="[
@@ -68,15 +68,15 @@
                                 },
                             ]"
                         >
-                            <a-input
-                                v-model:value="form.name"
+                            <i-input
+                                v-model="form.name"
                                 :maxlength="255"
                                 :placeholder="$t('validation.attributes.name')"
                                 show-count
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.email')"
                             name="email"
                             :rules="[
@@ -89,105 +89,105 @@
                                 },
                             ]"
                         >
-                            <a-input
-                                v-model:value="form.email"
+                            <i-input
+                                v-model="form.email"
                                 :maxlength="255"
                                 :placeholder="$t('validation.attributes.email')"
                                 type="email"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.mobile')" name="mobile">
-                            <a-input
-                                v-model:value="form.mobile"
+                        <i-form-item :label="$t('validation.attributes.mobile')" name="mobile">
+                            <i-input
+                                v-model="form.mobile"
                                 :maxlength="20"
                                 :placeholder="$t('validation.attributes.mobile')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.birthday')" name="birthday">
-                            <a-date-picker
-                                v-model:value="form.birthday"
+                        <i-form-item :label="$t('validation.attributes.birthday')" name="birthday">
+                            <i-date-picker
+                                v-model="form.birthday"
                                 class="w-full"
                                 :placeholder="$t('validation.attributes.birthday')"
                                 value-format="YYYY-MM-DD"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.gender')" name="gender">
-                            <a-select
-                                v-model:value="form.gender"
+                        <i-form-item :label="$t('validation.attributes.gender')" name="gender">
+                            <i-select
+                                v-model="form.gender"
                                 :placeholder="$t('validation.attributes.gender')"
                                 allow-clear
                             >
-                                <a-select-option :value="0">{{
+                                <i-select-option :value="0">{{
                                     $t('text.gender.unknown')
-                                }}</a-select-option>
-                                <a-select-option :value="1">{{
+                                }}</i-select-option>
+                                <i-select-option :value="1">{{
                                     $t('text.gender.male')
-                                }}</a-select-option>
-                                <a-select-option :value="2">{{
+                                }}</i-select-option>
+                                <i-select-option :value="2">{{
                                     $t('text.gender.female')
-                                }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
+                                }}</i-select-option>
+                            </i-select>
+                        </i-form-item>
                     </div>
 
                     <div class="space-y-0">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.organization')"
                             name="organization"
                         >
-                            <a-input
-                                v-model:value="form.organization"
+                            <i-input
+                                v-model="form.organization"
                                 :maxlength="255"
                                 :placeholder="$t('validation.attributes.organization')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.address')" name="address">
-                            <a-textarea
-                                v-model:value="form.address"
+                        <i-form-item :label="$t('validation.attributes.address')" name="address">
+                            <i-textarea
+                                v-model="form.address"
                                 :rows="2"
                                 :maxlength="500"
                                 :placeholder="$t('validation.attributes.address')"
                                 show-count
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.url')" name="url">
-                            <a-input
-                                v-model:value="form.url"
+                        <i-form-item :label="$t('validation.attributes.url')" name="url">
+                            <i-input
+                                v-model="form.url"
                                 :maxlength="255"
                                 :placeholder="$t('validation.attributes.url')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.source')" name="source">
-                            <a-input
-                                v-model:value="form.source"
+                        <i-form-item :label="$t('validation.attributes.source')" name="source">
+                            <i-input
+                                v-model="form.source"
                                 :maxlength="100"
                                 :placeholder="$t('validation.attributes.source')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('validation.attributes.type')" name="type">
-                            <a-input
-                                v-model:value="form.type"
+                        <i-form-item :label="$t('validation.attributes.type')" name="type">
+                            <i-input
+                                v-model="form.type"
                                 :maxlength="100"
                                 :placeholder="$t('validation.attributes.type')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item name="is_subscribe">
-                            <a-checkbox v-model:checked="form.is_subscribe">
+                        <i-form-item name="is_subscribe">
+                            <i-checkbox v-model="form.is_subscribe">
                                 {{ $t('text.is_subscribe') }}
-                            </a-checkbox>
-                        </a-form-item>
+                            </i-checkbox>
+                        </i-form-item>
                     </div>
                 </div>
-            </a-form>
-        </a-spin>
+            </i-form>
+        </i-spin>
     </i-box>
     <no-permission-error v-else />
 </template>

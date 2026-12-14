@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AgenticApprovalInbox from '../../../../cms/Core/admin/pages/setting/agentic/AgenticApprovalInbox.vue'
 import { resetAgenticRegistry } from '../../../../cms/Core/admin/pages/setting/agentic/registry'
+import { asElementButton, asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 const mocks = vi.hoisted(() => ({ useAgenticApprovals: vi.fn(), filters: null as any }))
 
@@ -34,13 +35,21 @@ const mountInbox = (rows: any[]) => {
                 breadcrumbs: true,
                 'router-link': { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' },
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-spin': true,
+                'i-spin': true,
                 'a-checkbox': true,
+                'i-checkbox': asElementField(true, 'a-checkbox'),
                 'a-pagination': true,
+                'i-pagination': asElementField(true, 'a-pagination', 'current'),
                 'a-tag': { template: '<span class="tag"><slot /></span>' },
+                'i-tag': { template: '<span class="tag"><slot /></span>' },
                 'a-button': { template: '<button><slot /></button>' },
+                'i-button': asElementButton({ template: '<button><slot /></button>' }),
                 'a-popconfirm': { template: '<span><slot /></span>' },
+                'i-popconfirm': { template: '<span><slot /></span>' },
                 'no-permission-error': true,
             },
         },

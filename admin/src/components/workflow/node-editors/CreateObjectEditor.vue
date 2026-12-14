@@ -3,35 +3,35 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
             <div class="space-y-1">
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.create_object.model') }}</p>
-                <a-select
+                <i-select
                     show-search
                     allow-clear
-                    v-model:value="config.model"
+                    v-model="config.model"
                     :options="modelOptions"
                     :placeholder="t('text.workflow.editor.create_object.select_or_type_model')"
                     @change="emitConfig"
                     :disabled="readOnly"
                 />
-                <a-input
-                    v-model:value="config.model"
+                <i-input
+                    v-model="config.model"
                     :placeholder="t('text.workflow.editor.create_object.model_example')"
                     @change="emitConfig"
                     :disabled="readOnly"
                 />
                 <div class="flex items-center gap-2 text-xs">
-                    <a-button size="small" type="link" @click="useCurrentModel" :disabled="readOnly || !currentModelClass">
+                    <i-button size="xs" variant="link" @click="useCurrentModel" :disabled="readOnly || !currentModelClass">
                         {{
                             t('text.workflow.editor.use_current_model', {
                                 value: currentModelClass || t('text.workflow.editor.no_current_model'),
                             })
                         }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
-                <a-input
-                    v-model:value="config.storeAs"
+                <i-input
+                    v-model="config.storeAs"
                     :placeholder="t('text.workflow.editor.create_object.store_as_placeholder')"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -45,9 +45,9 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.create_object.fields') }}</p>
-                <a-button size="small" @click="addField" :disabled="readOnly">
+                <i-button size="xs" @click="addField" :disabled="readOnly">
                     {{ t('text.workflow.editor.create_object.add_field') }}
-                </a-button>
+                </i-button>
             </div>
             <div v-if="!config.fields.length" class="text-xs text-gray-500">
                 {{ t('text.workflow.editor.create_object.no_fields_yet') }}
@@ -58,9 +58,9 @@
                 class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center">
-                    <a-select
+                    <i-select
                         v-if="fieldOptions.length"
-                        v-model:value="f.field"
+                        v-model="f.field"
                         :options="fieldOptions"
                         show-search
                         :placeholder="t('text.workflow.editor.create_object.field_placeholder')"
@@ -68,9 +68,9 @@
                         @change="emitConfig"
                         :disabled="readOnly"
                     />
-                    <a-input
+                    <i-input
                         v-else
-                        v-model:value="f.field"
+                        v-model="f.field"
                         :placeholder="t('text.workflow.editor.create_object.field_name_placeholder')"
                         class="md:col-span-2"
                         @change="emitConfig"
@@ -85,16 +85,16 @@
                     />
                 </div>
                 <div class="md:col-span-6 flex justify-end">
-                    <a-button size="small" danger @click="removeField(idx)" :disabled="readOnly">
+                    <i-button size="xs" danger @click="removeField(idx)" :disabled="readOnly">
                         {{ t('text.workflow.editor.remove') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </div>
 
-        <a-checkbox v-model:checked="config.save" @change="emitConfig" :disabled="readOnly">
+        <i-checkbox v-model="config.save" @change="emitConfig" :disabled="readOnly">
             {{ t('text.workflow.editor.create_object.save_immediately') }}
-        </a-checkbox>
+        </i-checkbox>
     </div>
 </template>
 

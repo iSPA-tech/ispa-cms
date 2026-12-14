@@ -4,40 +4,40 @@
   the workflow must be reviewed in the designer and published again.
 -->
 <template>
-    <a-alert
+    <i-alert
         v-if="info"
-        :type="info.kind === 'integrity' ? 'error' : 'warning'"
+        :variant="info.kind === 'integrity' ? 'error' : 'warning'"
         show-icon
         :message="t(info.kind === 'integrity' ? 'text.workflow.guard.paused.title_integrity' : 'text.workflow.guard.paused.title')"
         :data-kind="info.kind"
         data-testid="workflow-paused"
     >
-        <template #description>
+        <template #default>
             <div class="space-y-2">
                 <p class="m-0 text-sm" data-testid="workflow-paused-reason">{{ t(info.reasonKey) }}</p>
                 <p v-if="pausedAt" class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.paused.since', { time: pausedAt }) }}</p>
                 <p v-if="errorKey" class="m-0 text-sm text-red-600" data-testid="workflow-paused-error">{{ t(errorKey) }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <a-button
+                    <i-button
                         v-if="info.canResume && canPublish"
-                        type="primary"
-                        size="small"
+                        variant="primary"
+                        size="xs"
                         :loading="busy"
                         data-testid="workflow-resume"
                         @click="resume"
                     >
                         {{ t('text.workflow.guard.paused.resume') }}
-                    </a-button>
-                    <a-button v-if="info.kind === 'integrity'" size="small" data-testid="workflow-paused-open" @click="$emit('open-builder', workflow)">
+                    </i-button>
+                    <i-button v-if="info.kind === 'integrity'" size="xs" data-testid="workflow-paused-open" @click="$emit('open-builder', workflow)">
                         {{ t('text.workflow.guard.paused.open_designer') }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p v-if="info.canResume && !canPublish" class="m-0 text-xs text-gray-500" data-testid="workflow-resume-denied">
                     {{ t('text.workflow.guard.paused.resume_needs_publisher') }}
                 </p>
             </div>
         </template>
-    </a-alert>
+    </i-alert>
 </template>
 
 <script setup>

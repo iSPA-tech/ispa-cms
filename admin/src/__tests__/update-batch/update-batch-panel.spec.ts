@@ -13,6 +13,7 @@ import UpdateBatchPanel from '@core-admin/components/update-batch/update-batch-p
 
 const stubs = {
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' },
     'i-button': { props: ['disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled || loading" @click="$emit(\'click\')"><slot /></button>' },
 }

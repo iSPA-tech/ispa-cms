@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import PostDashboard from '../../../../cms/Content/admin/pages/dashboard.vue'
+import { asElementAlert, asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 const mocks = vi.hoisted(() => ({ useEnumerates: vi.fn() }))
 
@@ -71,7 +72,9 @@ const mountDashboard = () => {
                 breadcrumbs: { template: '<nav><slot /></nav>' },
                 'router-link': { template: '<a><slot /></a>' },
                 'a-tag': { props: ['color'], template: '<span class="tag" :data-color="color"><slot /></span>' },
+                'i-tag': { props: ['color'], template: '<span class="tag" :data-color="color"><slot /></span>' },
                 'a-badge': { props: ['status', 'text'], template: '<span class="badge" :data-status="status">{{ text }}</span>' },
+                'i-badge-count': { props: ['status', 'text'], template: '<span class="badge" :data-status="status">{{ text }}</span>' },
                 'i-button': IButton,
                 'i-stat-tile': IStatTile,
                 'i-chart': IChart,
@@ -80,8 +83,11 @@ const mountDashboard = () => {
                 'i-icon': true,
                 'quick-report': true,
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'a-skeleton': true,
+                'i-skeleton': true,
                 'a-empty': true,
+                'i-empty': asElementEmpty(true),
             },
         },
     })

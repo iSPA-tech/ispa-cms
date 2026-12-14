@@ -12,8 +12,8 @@
   Node keys and ids are never shown or typed.
 -->
 <template>
-    <a-drawer
-        :open="visible"
+    <i-drawer
+        :modelValue="visible"
         :title="t('text.data_scope.title', { role: roleName })"
         placement="right"
         width="min(560px, 100vw)"
@@ -25,7 +25,7 @@
 
         <div v-else-if="loadFailed" class="space-y-2 py-6 text-center" data-testid="scope-load-error">
             <div class="text-red-600">{{ t('text.data_scope.load_failed') }}</div>
-            <a-button data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</a-button>
+            <i-button size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
         </div>
 
         <div v-else-if="grants.length === 0" class="py-6 text-center text-ink-muted" data-testid="scope-empty">
@@ -47,8 +47,8 @@
                     <div class="text-sm font-medium break-words">
                         {{ t('text.data_scope.permission') }}: {{ scopeLabel(grant, t, locale) }}
                     </div>
-                    <a-select
-                        v-model:value="grant.level"
+                    <i-select
+                        v-model="grant.level"
                         :aria-label="t('text.data_scope.level')"
                         :disabled="loading"
                         :options="levelOptions(grant)"
@@ -84,18 +84,18 @@
                                     {{ row.node.trail.join(' › ') }}
                                 </div>
                             </div>
-                            <a-button
+                            <i-button
                                 :disabled="loading"
-                                size="small"
-                                type="link"
+                                size="xs"
+                                variant="link"
                                 data-testid="node-remove"
                                 @click="removeNode(row.uid)"
                             >
                                 {{ t('text.data_scope.remove_node') }}
-                            </a-button>
+                            </i-button>
                         </div>
-                        <a-radio-group
-                            v-model:value="row.expansion"
+                        <i-radio-group
+                            v-model="row.expansion"
                             :disabled="loading"
                             :options="expansionOptions"
                             data-testid="node-expansion"
@@ -115,13 +115,13 @@
             </section>
 
             <div class="flex items-center justify-end gap-3">
-                <a-button :disabled="loading" @click="handleClose">{{ t('nav.b.cancel') }}</a-button>
-                <a-button :disabled="loading" :loading="loading" html-type="submit" type="primary" data-testid="scope-save">
+                <i-button size="base" :disabled="loading" @click="handleClose">{{ t('nav.b.cancel') }}</i-button>
+                <i-button size="base" :disabled="loading" :loading="loading" native-type="submit" variant="primary" data-testid="scope-save">
                     {{ t('text.data_scope.save') }}
-                </a-button>
+                </i-button>
             </div>
         </form>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

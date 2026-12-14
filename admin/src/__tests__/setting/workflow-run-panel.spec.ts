@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkflowRunPanel from '../../../../cms/Core/admin/pages/setting/workflows-manage/components/workflow-run-panel.vue'
 import WorkflowRunStepsDrawer from '../../../../cms/Core/admin/pages/setting/workflows-manage/components/workflow-run-steps-drawer.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     getWorkflowRuns: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('../../../../cms/Core/admin/pages/setting/workflows-manage/workflow-run-
     ...api,
     workflowErrorCode: (error: any) => (error?.response?.status === 403 ? 'forbidden' : error?.response?.data?.error_code || ''),
 }))
-vi.mock('ant-design-vue', () => ({ message: toast }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: toast }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
         t: (key: string, params: Record<string, unknown> = {}) =>
@@ -27,11 +28,17 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-card': { template: '<section><slot /></section>' },
+    'i-card': { template: '<section><slot /></section>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-tag': { props: ['color'], template: '<span data-testid="tag" :data-color="color"><slot /></span>' },
+    'i-tag': { props: ['color'], template: '<span data-testid="tag" :data-color="color"><slot /></span>' },
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' }),
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-time-picker': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-time-picker': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-time-picker'),
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value'],
@@ -39,6 +46,13 @@ const stubs = {
             '<select :value="String(value)" @change="$emit(\'update:value\', options.find((o) => String(o.value) === $event.target.value).value)">' +
             '<option v-for="o in options" :key="o.value" :value="String(o.value)">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value'],
+        template:
+            '<select :value="String(value)" @change="$emit(\'update:value\', options.find((o) => String(o.value) === $event.target.value).value)">' +
+            '<option v-for="o in options" :key="o.value" :value="String(o.value)">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-table': {
         props: ['columns', 'dataSource', 'locale'],
         template:
@@ -48,8 +62,11 @@ const stubs = {
             '</div></div>',
     },
     'a-drawer': { props: ['open', 'title'], template: '<aside v-if="open" :data-title="title"><slot /></aside>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<aside v-if="open" :data-title="title"><slot /></aside>' }, 'a-drawer', 'open'),
     'a-spin': true,
+    'i-spin': true,
     'a-empty': { props: ['description'], template: '<p data-testid="steps-empty">{{ description }}</p>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<p data-testid="steps-empty">{{ description }}</p>' }),
 }
 
 const schedule = (over: Record<string, unknown> = {}) => ({

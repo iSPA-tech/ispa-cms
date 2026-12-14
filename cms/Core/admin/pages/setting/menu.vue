@@ -2,18 +2,18 @@
     <div v-if="!editorOpen" class="menu-management">
         <div class="flex items-center justify-between gap-3">
             <h2 class="text-lg font-semibold">{{ $t('nav.a.menus') }}</h2>
-            <a-button v-if="rule('menu.create')" type="primary" @click="create"
-                ><PlusOutlined /> {{ $t('nav.b.create') }}</a-button
+            <i-button size="base" v-if="rule('menu.create')" variant="primary" @click="create"
+                ><i-icon icon="plus" class="size-4"/> {{ $t('nav.b.create') }}</i-button
             >
         </div>
-        <a-alert
+        <i-alert
             v-if="listError"
-            type="error"
+            variant="error"
             :message="t('text.menu_editor.list-error')"
             show-icon
             class="my-4"
         />
-        <a-table
+        <i-table
             v-if="rule('menu.viewAny')"
             :loading="listLoading"
             :columns="columns"
@@ -36,36 +36,36 @@
                     placementLabel(record.group_key)
                 }}</template
                 ><template v-else-if="column.key === 'action'"
-                    ><a-button
+                    ><i-button size="base"
                         v-if="rule('menu.update')"
-                        type="text"
+                        variant="text"
                         @click="edit(record.id)"
                         :aria-label="$t('nav.b.edit') + ' ' + record.name"
-                        ><EditOutlined /> {{ $t('nav.b.edit') }}</a-button
-                    ><a-popconfirm
+                        ><i-icon icon="pencil-outline" class="size-4"/> {{ $t('nav.b.edit') }}</i-button
+                    ><i-popconfirm
                         v-if="rule('menu.delete')"
                         :title="$t('text.del-confirm')"
                         :ok-text="$t('nav.b.delete')"
                         :cancel-text="$t('nav.b.cancel')"
                         @confirm="destroy(record.id)"
-                        ><a-button
+                        ><i-button size="base"
                             danger
-                            type="text"
+                            variant="text"
                             :aria-label="$t('nav.b.delete') + ' ' + record.name"
-                            ><DeleteOutlined /></a-button></a-popconfirm></template
+                            ><i-icon icon="delete-outline" class="size-4"/></i-button></i-popconfirm></template
             ></template>
-        </a-table>
+        </i-table>
     </div>
-    <a-spin v-else :spinning="loading">
-        <a-alert v-if="loadError" type="error" :message="loadError" show-icon
+    <i-spin v-else :spinning="loading">
+        <i-alert v-if="loadError" variant="error" :message="loadError" show-icon
             ><template #action
-                ><a-button size="small" :disabled="saving" @click="reload">{{
+                ><i-button size="xs" :disabled="saving" @click="reload">{{
                     t('text.menu_editor.reload')
-                }}</a-button
-                ><a-button size="small" :disabled="saving" @click="close">{{
+                }}</i-button
+                ><i-button size="xs" :disabled="saving" @click="close">{{
                     t('text.menu_editor.back-to-list')
-                }}</a-button></template
-            ></a-alert
+                }}</i-button></template
+            ></i-alert
         >
         <menu-editor
             v-if="!loading && !loadError"
@@ -87,17 +87,16 @@
             @cancel="close"
             @remove="queueDeletes"
         />
-    </a-spin>
+    </i-spin>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons-vue'
 import { useAppRuntime } from '@/runtime'
 import { useEnumerates, useMenus } from '@/hooks'
 import { deleteMenu, deleteMenuItem, getCategories, getMenu, storeMenu, updateMenu } from '@/libs'
-import { iAlert, rule } from '@/mixins'
+import { iAlert as notifyAlert, rule } from '@/mixins'
 import MenuEditor from '@/components/menu-editor.vue'
 import { flattenMenu, locateMenu } from '@/components/menu-tree-state'
 import { prepareMenuItems, serializeMenuItems } from '@/pages/setting/menu-editor-state'
@@ -291,11 +290,11 @@ async function save() {
             saving.value = false
             close()
         }
-        if (result.message) iAlert(result.message)
+        if (result.message) notifyAlert(result.message)
         try {
             await refetch()
         } catch {
-            iAlert(t('text.menu_editor.list-refresh-error'), true)
+            notifyAlert(t('text.menu_editor.list-refresh-error'), true)
         }
     } catch {
         saveError.value = !written
@@ -312,9 +311,9 @@ async function destroy(id) {
     try {
         const result = await deleteMenu(id)
         if (result?.status === 'success') await refetch()
-        if (result?.message) iAlert(result.message)
+        if (result?.message) notifyAlert(result.message)
     } catch {
-        iAlert(t('text.menu_editor.delete-error'), true)
+        notifyAlert(t('text.menu_editor.delete-error'), true)
     }
 }
 </script>

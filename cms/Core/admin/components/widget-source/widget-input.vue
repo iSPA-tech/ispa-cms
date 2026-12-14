@@ -7,12 +7,11 @@
 
 <template>
     <div>
-        <a-table
+        <i-table
             :data-source="innerData"
             :pagination="false"
             :columns="columns"
             size="small"
-            :empty-text="$t('text.no-data')"
         >
             <template #headerCell="{ column }">
                 <template v-if="Array.isArray(column.title)">
@@ -48,51 +47,50 @@
                 <template v-else-if="col.key === 'action'">
                     <div class="flex items-center gap-x-4 justify-end">
                         <template v-if="row._deleted">
-                            <a-button
+                            <i-button variant="outline-green"
                                 v-if="rule('widget_input.update')"
-                                :icon="h(UndoOutlined)"
-                                class="btn-success plain text-xs"
-                                size="small"
+                                :icon="h(IIcon, { icon: 'undo-variant', class: 'size-4' })"
+                                class="text-xs"
+                                size="xs"
                                 :data-test="`input-undo-${row.id}`"
                                 @click="undoDeleteInput(row)"
                             >
                                 {{ $t('nav.b.restore') }}
-                            </a-button>
+                            </i-button>
                         </template>
                         <template v-else>
-                            <a-button
+                            <i-button variant="outline-green"
                                 v-if="rule('widget_input.update')"
-                                :icon="h(EditOutlined)"
-                                class="btn-success plain text-xs"
-                                size="small"
+                                :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
+                                class="text-xs"
+                                size="xs"
                                 :data-test="`input-edit-${row.id}`"
                                 @click="editWidgetInput(index)"
                             >
                                 {{ $t('nav.b.edit') }}
-                            </a-button>
-                            <a-popconfirm
+                            </i-button>
+                            <i-popconfirm
                                 v-if="row.id > 0 && rule('widget_input.delete')"
                                 :title="$t('text.del-confirm')"
                                 :ok-text="$t('nav.b.delete')"
                                 :cancel-text="$t('nav.b.cancel')"
-                                :icon="h(DeleteOutlined)"
                                 :ok-type="'danger'"
                                 @confirm="stageDeleteInput(row)"
                             >
-                                <a-button
-                                    :icon="h(DeleteOutlined)"
-                                    class="btn-danger plain text-xs"
-                                    size="small"
+                                <i-button danger
+                                    :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
+                                    class="text-xs"
+                                    size="xs"
                                     :data-test="`input-delete-${row.id}`"
                                 >
                                     {{ $t('nav.b.delete') }}
-                                </a-button>
-                            </a-popconfirm>
+                                </i-button>
+                            </i-popconfirm>
                         </template>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
     <div>
         <widget-input-form
@@ -104,8 +102,8 @@
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, watch, ref, h } from 'vue'
-import { DeleteOutlined, EditOutlined, UndoOutlined } from '@ant-design/icons-vue'
 import WidgetInputForm from './widget-input-form.vue'
 import { rule } from '@/mixins'
 

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementAlert } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
@@ -10,7 +11,9 @@ vi.mock('vue-i18n', () => ({
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
 }
 
 const schema = (calendar: Record<string, unknown> = { date: 'expired_at', from: 'expired_from', to: 'expired_to' }) => ({

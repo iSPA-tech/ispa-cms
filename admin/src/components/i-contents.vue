@@ -18,9 +18,9 @@
                 role="status"
             >
                 <span>{{ $t('text.editor.contents.block_deleted') }}</span>
-                <a-button type="link" size="small" @click="undoDelete">
+                <i-button variant="link" size="xs" @click="undoDelete">
                     {{ $t('text.form.undo') }}
-                </a-button>
+                </i-button>
             </div>
             <!-- A widget handed over from the widget library could not be placed: say why, in plain words. -->
             <div
@@ -39,9 +39,9 @@
                         {{ t('text.widget_library.block_reason') }}: {{ initialNotice.reason }}
                     </template>
                 </span>
-                <a-button type="link" size="small" @click="initialNotice = null">
+                <i-button variant="link" size="xs" @click="initialNotice = null">
                     {{ $t('nav.b.close') }}
-                </a-button>
+                </i-button>
             </div>
             <div
                 v-if="config.translation_last_try"
@@ -57,9 +57,9 @@
                 </div>
                 <div class="flex items-center space-x-2">
                     <label for="">{{ $t('text.editor.contents.translation_queued') }}</label>
-                    <a-form-item no-style :name="['config', 'translation_on_queue']">
-                        <a-switch v-model:checked="config.translation_on_queue" />
-                    </a-form-item>
+                    <i-form-item no-style :name="['config', 'translation_on_queue']">
+                        <i-switch v-model="config.translation_on_queue" />
+                    </i-form-item>
                 </div>
             </div>
 
@@ -98,9 +98,9 @@
                             <span class="min-w-0 break-words">
                                 {{ t('text.widget_library.page_added', { name: initialNotice.name }) }}
                             </span>
-                            <a-button type="link" size="small" @click="initialNotice = null">
+                            <i-button variant="link" size="xs" @click="initialNotice = null">
                                 {{ $t('nav.b.close') }}
-                            </a-button>
+                            </i-button>
                         </div>
                         <div
                             v-if="
@@ -210,7 +210,7 @@
                                                 class="grid grid-cols-2 gap-y-4 md:gap-y-0 md:gap-x-4"
                                             >
                                                 <div class="col-span-2 md:col-span-1">
-                                                    <a-form-item
+                                                    <i-form-item
                                                         :name="[
                                                             'content',
                                                             `${ind}`,
@@ -229,8 +229,8 @@
                                                                 />
                                                             </div>
                                                         </template>
-                                                        <a-input
-                                                            v-model:value="
+                                                        <i-input
+                                                            v-model="
                                                                 form[ind].options.caption
                                                             "
                                                             :placeholder="$t('text.editor.caption_placeholder')"
@@ -240,11 +240,11 @@
                                                         <p class="text-xs m-0 text-gray-500">
                                                             {{ $t('text.image.caption-desc') }}
                                                         </p>
-                                                    </a-form-item>
+                                                    </i-form-item>
                                                 </div>
 
                                                 <div class="col-span-2 md:col-span-1">
-                                                    <a-form-item
+                                                    <i-form-item
                                                         :label="$t('text.image.alt')"
                                                         :name="[
                                                             'content',
@@ -253,8 +253,8 @@
                                                             'alt',
                                                         ]"
                                                     >
-                                                        <a-input
-                                                            v-model:value="form[ind].options.alt"
+                                                        <i-input
+                                                            v-model="form[ind].options.alt"
                                                             :placeholder="$t('text.editor.alt_placeholder')"
                                                             type="text"
                                                             @input="() => updateModel()"
@@ -262,7 +262,7 @@
                                                         <p class="text-xs m-0 text-gray-500">
                                                             {{ $t('text.image.alt-desc') }}
                                                         </p>
-                                                    </a-form-item>
+                                                    </i-form-item>
                                                 </div>
                                             </div>
                                         </div>
@@ -313,61 +313,61 @@
                 v-if="limit === 0 || form.length <= limit"
                 class="flex flex-wrap items-center text-center gap-2"
             >
-                <a-button
+                <i-button variant="outline-green"
                     v-if="plugins.includes('text')"
-                    class="text-xs btn-success plain flex items-center space-x-1"
+                    class="text-xs flex items-center space-x-1"
                     @click="addContent('text')"
-                    size="small"
+                    size="xs"
                 >
                     <i-icon class="size-3.5" icon="file-document" />
                     <span class="m-0">{{ $t('nav.b.addText') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button variant="outline-cyan"
                     v-if="plugins.includes('image')"
-                    class="text-xs btn-info plain flex items-center space-x-1"
+                    class="text-xs flex items-center space-x-1"
                     @click="addContent('image')"
-                    size="small"
+                    size="xs"
                 >
                     <i-icon class="size-3.5" icon="images" />
                     <span class="m-0">{{ $t('nav.b.insert-image') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button danger
                     v-if="plugins.includes('video')"
-                    class="text-xs btn-danger plain flex items-center space-x-1"
+                    class="text-xs flex items-center space-x-1"
                     @click="addContent('video')"
-                    size="small"
+                    size="xs"
                 >
                     <i-icon class="size-3.5" icon="video-plus" />
                     <span class="m-0">{{ $t('nav.b.insert-video') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button variant="outline-green"
                     v-if="plugins.includes('glossary')"
-                    class="text-xs btn-success plain flex items-center space-x-1"
+                    class="text-xs flex items-center space-x-1"
                     @click="addContent('glossary')"
-                    size="small"
+                    size="xs"
                 >
                     <i-icon class="size-3.5" icon="book-open" />
                     <span class="m-0">{{ $t('nav.b.addGlossary') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button danger
                     v-if="rule('widget.viewAny') && plugins.includes('widget')"
-                    class="text-xs btn-danger plain flex items-center space-x-1"
+                    class="text-xs flex items-center space-x-1"
                     @click="addContent('widget')"
-                    size="small"
+                    size="xs"
                 >
                     <i-icon class="size-3.5" icon="widgets" />
                     <span class="m-0">{{ $t('nav.b.addWidget') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button variant="outline-cyan"
                     v-for="extension in addableContentBlockExtensions"
                     :key="extension.key"
-                    class="text-xs btn-info plain flex items-center space-x-1"
-                    size="small"
+                    class="text-xs flex items-center space-x-1"
+                    size="xs"
                     @click="addContent(extension.type)"
                 >
                     <i-icon class="size-3.5" :icon="extension.icon || 'widgets'" />
                     <span class="m-0">{{ t(extension.label) }}</span>
-                </a-button>
+                </i-button>
             </div>
         </div>
     </div>

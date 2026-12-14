@@ -8,26 +8,26 @@
             </p>
         </section>
 
-        <a-tabs v-model:active-key="activeTab" data-testid="security-tokens-tabs">
-            <a-tab-pane key="mine" :tab="t('text.security_tokens.tab.mine')">
+        <i-tabs v-model="activeTab" data-testid="security-tokens-tabs">
+            <i-tab-panel key="mine" :tab="t('text.security_tokens.tab.mine')">
                 <section class="i-box space-y-3">
                     <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.page.mine_intro') }}</p>
                     <token-list mode="mine" />
                 </section>
-            </a-tab-pane>
+            </i-tab-panel>
             <template v-if="webmaster">
-                <a-tab-pane key="all" :tab="t('text.security_tokens.tab.all')">
+                <i-tab-panel key="all" :tab="t('text.security_tokens.tab.all')">
                     <section v-if="activeTab === 'all'" class="i-box space-y-3">
                         <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.page.all_intro') }}</p>
                         <token-list mode="all" :initial-filters="initialFilters" />
                     </section>
-                </a-tab-pane>
-                <a-tab-pane key="lifetime" :tab="t('text.security_tokens.tab.lifetime')">
+                </i-tab-panel>
+                <i-tab-panel key="lifetime" :tab="t('text.security_tokens.tab.lifetime')">
                     <section v-if="activeTab === 'lifetime'" class="i-box">
                         <token-settings-form section="lifetime" />
                     </section>
-                </a-tab-pane>
-                <a-tab-pane key="cleanup" :tab="t('text.security_tokens.tab.cleanup')">
+                </i-tab-panel>
+                <i-tab-panel key="cleanup" :tab="t('text.security_tokens.tab.cleanup')">
                     <div v-if="activeTab === 'cleanup'" class="space-y-4">
                         <section class="i-box">
                             <token-settings-form section="cleanup" />
@@ -35,19 +35,19 @@
                         <section class="i-box space-y-3" data-testid="revoke-section">
                             <h4 class="m-0 text-sm font-semibold">{{ t('text.security_tokens.page.revoke_title') }}</h4>
                             <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.page.revoke_intro') }}</p>
-                            <a-alert v-if="doneNotice" type="success" show-icon closable :message="doneNotice" data-testid="revoke-done" @close="doneNotice = ''" />
+                            <i-alert v-if="doneNotice" variant="success" show-icon dismissible :message="doneNotice" data-testid="revoke-done" @close="doneNotice = ''" />
                             <div class="flex flex-wrap items-start gap-3">
                                 <revoke-all-dialog v-for="a in AUDIENCES" :key="a" scope="audience" :audience="a" @done="onDone" />
                                 <revoke-all-dialog scope="all" @done="onDone" />
                             </div>
                         </section>
                     </div>
-                </a-tab-pane>
-                <a-tab-pane key="mcp" :tab="t('text.security_tokens.tab.mcp')">
+                </i-tab-panel>
+                <i-tab-panel key="mcp" :tab="t('text.security_tokens.tab.mcp')">
                     <mcp-token-section v-if="activeTab === 'mcp'" />
-                </a-tab-pane>
+                </i-tab-panel>
             </template>
-        </a-tabs>
+        </i-tabs>
     </div>
 </template>
 

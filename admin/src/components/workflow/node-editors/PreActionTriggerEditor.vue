@@ -3,14 +3,14 @@
         <!-- No bottom-margin reset on the blocks of this column: the column's spacing is that margin. -->
         <p class="break-words text-sm text-gray-700">{{ t('text.workflow.pre_action.intro') }}</p>
 
-        <a-alert v-if="screens.switchedOff" type="warning" show-icon data-testid="pre-action-switched-off">
-            <template #message>
+        <i-alert v-if="screens.switchedOff" variant="warning" show-icon data-testid="pre-action-switched-off">
+            <template #title>
                 <span class="break-words text-sm font-semibold">{{ t('text.workflow.pre_action.switched_off_title') }}</span>
             </template>
-            <template #description>
+            <template #default>
                 <span class="break-words text-xs">{{ t('text.workflow.pre_action.switched_off_text') }}</span>
             </template>
-        </a-alert>
+        </i-alert>
 
         <!-- Which records: the screens are picked by name, never typed. -->
         <div class="space-y-1" data-field="resources">
@@ -41,10 +41,10 @@
                 class="flex items-start gap-2 py-1 text-sm text-gray-800"
                 :data-operation="operation"
             >
-                <a-checkbox
-                    :checked="operations.includes(operation)"
+                <i-checkbox
+                    :modelValue="operations.includes(operation)"
                     :disabled="readOnly || isLastTick(operation)"
-                    @update:checked="(checked) => toggleOperation(operation, checked)"
+                    @update:modelValue="(checked) => toggleOperation(operation, checked)"
                 />
                 <span class="min-w-0 break-words">{{ t(`text.workflow.pre_action.operation_${operation}`) }}</span>
             </label>
@@ -56,12 +56,12 @@
         <!-- What happens when the check itself cannot run. -->
         <div class="space-y-1" data-field="on_error">
             <label class="flex items-start gap-2 text-sm font-semibold text-gray-700">
-                <a-switch
+                <i-switch
                     class="mt-0.5 shrink-0"
                     size="small"
-                    :checked="config.on_error === 'refuse'"
+                    :modelValue="config.on_error === 'refuse'"
                     :disabled="readOnly"
-                    @update:checked="(checked) => patch({ on_error: checked ? 'refuse' : 'allow' })"
+                    @change="(_, checked) => patch({ on_error: checked ? 'refuse' : 'allow' })"
                 />
                 <span class="min-w-0 break-words">{{ t('text.workflow.pre_action.on_error') }}</span>
             </label>

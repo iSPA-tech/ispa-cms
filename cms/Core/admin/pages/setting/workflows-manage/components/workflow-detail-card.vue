@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-card v-if="workflow" size="small">
+    <i-card v-if="workflow" size="small">
         <template #title>
             <!-- The side column is narrow: the name, the state and the designer button wrap instead of being cut off. -->
             <div class="flex flex-wrap items-center justify-between gap-2 whitespace-normal py-2">
@@ -14,28 +14,28 @@
                     {{ workflow.name }}
                 </span>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a-tag
+                    <i-tag
                         v-if="workflow.system_managed"
                         color="orange"
                         class="uppercase text-[10px] tracking-wide"
                     >
                         {{ t('text.workflow.list.system_managed') }}
-                    </a-tag>
-                    <a-tag
+                    </i-tag>
+                    <i-tag
                         :color="activationState[workflow.id] ? 'green' : 'default'"
                         class="uppercase text-[10px] tracking-wide"
                     >
                         {{ activationState[workflow.id] ? t('text.workflow.list.active') : t('text.workflow.list.inactive') }}
-                    </a-tag>
-                    <a-button
-                        type="primary"
-                        size="small"
+                    </i-tag>
+                    <i-button
+                        variant="primary"
+                        size="xs"
                         :disabled="workflow.system_managed"
-                        :icon="h(BranchesOutlined)"
+                        :icon="h(IIcon, { icon: 'source-branch', class: 'size-4' })"
                         @click="$emit('open-builder', workflow)"
                     >
                         {{ t('text.workflow.detail.update_flow') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </template>
@@ -55,15 +55,15 @@
                         <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.guard.draft.section') }}</div>
                         <div class="text-sm font-medium text-gray-700" data-testid="detail-version-text">{{ versionText }}</div>
                     </div>
-                    <a-button size="small" :icon="h(HistoryOutlined)" data-testid="detail-history" @click="$emit('history', workflow)">
+                    <i-button size="xs" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="detail-history" @click="$emit('history', workflow)">
                         {{ t('text.workflow.guard.history.open') }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <div v-if="state.draftDiffers || state.pending" class="mt-2 flex flex-wrap gap-2">
-                    <a-tag v-if="state.draftDiffers" color="gold" class="!m-0" data-testid="detail-draft-differs">{{ t('text.workflow.guard.draft.differs') }}</a-tag>
-                    <a-tag v-if="state.pending" color="orange" class="!m-0" data-testid="detail-pending">
+                    <i-tag v-if="state.draftDiffers" color="gold" class="!m-0" data-testid="detail-draft-differs">{{ t('text.workflow.guard.draft.differs') }}</i-tag>
+                    <i-tag v-if="state.pending" color="orange" class="!m-0" data-testid="detail-pending">
                         {{ t('text.workflow.guard.pending.count_tag', { count: state.pending }) }}
-                    </a-tag>
+                    </i-tag>
                 </div>
                 <p v-if="state.known && !state.published" class="m-0 mt-2 text-xs text-gray-500">{{ t('text.workflow.guard.draft.never_published_hint') }}</p>
             </div>
@@ -96,9 +96,9 @@
                 <div class="rounded-lg border border-slate-200 px-3 py-3">
                     <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.validation') }}</div>
                     <div class="mt-1">
-                        <a-tag :color="summary.validationTone">
+                        <i-tag :color="summary.validationTone">
                             {{ summary.validationState }}
-                        </a-tag>
+                        </i-tag>
                     </div>
                     <div class="mt-1 text-xs text-gray-500">
                         {{ t('text.workflow.detail.inputs_outputs', { inputs: summary.inputCount, outputs: summary.outputCount }) }}
@@ -136,24 +136,24 @@
         </div>
 
         <div class="mt-4 flex flex-wrap gap-2">
-            <a-button
+            <i-button size="base"
                 v-if="canUpdate"
                 :disabled="workflow.system_managed"
-                :icon="h(EditOutlined)"
+                :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
                 @click="$emit('edit', workflow)"
             >
                 {{ $t('nav.b.edit') }}
-            </a-button>
-            <a-button
+            </i-button>
+            <i-button size="base"
                 v-if="canExport"
-                :icon="h(DownloadOutlined)"
+                :icon="h(IIcon, { icon: 'download-outline', class: 'size-4' })"
                 :loading="exportingSlug === workflow.slug"
                 data-testid="workflow-export-detail"
                 @click="$emit('export', workflow)"
             >
                 {{ t('text.workflow.package.export_action') }}
-            </a-button>
-            <a-popconfirm
+            </i-button>
+            <i-popconfirm
                 v-if="canDelete && !workflow.system_managed"
                 :title="$t('text.del-confirm')"
                 :ok-text="$t('nav.b.delete')"
@@ -161,20 +161,20 @@
                 ok-type="danger"
                 @confirm="$emit('delete', workflow)"
             >
-                <a-button :icon="h(DeleteOutlined)" danger :loading="deletingId === workflow.id">
+                <i-button size="base" :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })" danger :loading="deletingId === workflow.id">
                     {{ $t('nav.b.delete') }}
-                </a-button>
-            </a-popconfirm>
+                </i-button>
+            </i-popconfirm>
         </div>
-    </a-card>
-    <a-card v-else size="small">
-        <a-empty :description="t('text.workflow.detail.select_workflow')" />
-    </a-card>
+    </i-card>
+    <i-card v-else size="small">
+        <i-empty :title="t('text.workflow.detail.select_workflow')" />
+    </i-card>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
-import { BranchesOutlined, DeleteOutlined, DownloadOutlined, EditOutlined, HistoryOutlined } from '@ant-design/icons-vue'
 import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rule } from '@/mixins'

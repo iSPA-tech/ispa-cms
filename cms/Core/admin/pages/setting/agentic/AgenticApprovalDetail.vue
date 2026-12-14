@@ -3,7 +3,7 @@
   --------------------------------------------------------------------------------------------------------------------->
 
 <template>
-    <div v-if="isLoading" class="py-8 text-center"><a-spin /></div>
+    <div v-if="isLoading" class="py-8 text-center"><i-spin /></div>
 
     <div v-else-if="!approval" class="py-8 text-center text-sm text-ink-faint">
         {{ t('text.agentic.inbox.not_found') }}
@@ -13,14 +13,14 @@
         <!-- Header: what is asked, in one sentence, with its state -->
         <header class="min-w-0 space-y-2">
             <div class="flex flex-wrap items-center gap-1.5">
-                <a-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="approval-status">
+                <i-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="approval-status">
                     {{ statusText(approval.status, Boolean(nextApprovalId)) }}
-                </a-tag>
-                <a-tag v-if="approval.apply_outcome && approval.apply_outcome !== approval.status" :color="statusTagColor(approval.apply_outcome)" class="m-0" data-testid="approval-outcome">
+                </i-tag>
+                <i-tag v-if="approval.apply_outcome && approval.apply_outcome !== approval.status" :color="statusTagColor(approval.apply_outcome)" class="m-0" data-testid="approval-outcome">
                     {{ sl(approval.apply_outcome) }}
-                </a-tag>
-                <a-tag v-if="moduleName" class="m-0">{{ moduleName }}</a-tag>
-                <a-tag v-if="round > 1 || canRequestRewrite" class="m-0" data-testid="approval-round">{{ roundText }}</a-tag>
+                </i-tag>
+                <i-tag v-if="moduleName" class="m-0">{{ moduleName }}</i-tag>
+                <i-tag v-if="round > 1 || canRequestRewrite" class="m-0" data-testid="approval-round">{{ roundText }}</i-tag>
             </div>
             <h2 class="m-0 break-words text-lg font-semibold leading-7 text-ink" data-testid="approval-sentence">
                 {{ heading }}
@@ -33,16 +33,16 @@
         </header>
 
         <!-- Apply did not go through: say what happened in plain words -->
-        <a-alert
+        <i-alert
             v-if="approval.apply_outcome === 'approval_stale'"
-            type="warning"
+            variant="warning"
             show-icon
             data-testid="approval-stale"
             :message="t('text.agentic.inbox.stale_warning')"
         />
-        <a-alert
+        <i-alert
             v-if="approval.apply_outcome === 'apply_failed'"
-            type="error"
+            variant="error"
             show-icon
             data-testid="approval-apply-failed"
             :message="t('text.agentic.inbox.apply_failed_warning')"
@@ -59,7 +59,7 @@
                 {{ nextApprovalId ? t('text.agentic.rewrite.ready_notice') : t('text.agentic.rewrite.pending_notice') }}
             </span>
             <router-link v-if="nextApprovalId" :to="roundRoute(nextApprovalId)" data-testid="open-rewrite">
-                <a-button type="primary">{{ t('text.agentic.rewrite.open_next') }}</a-button>
+                <i-button size="base" variant="primary">{{ t('text.agentic.rewrite.open_next') }}</i-button>
             </router-link>
         </div>
 
@@ -71,7 +71,7 @@
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.assigned_to') }}</dt>
                     <dd class="m-0 flex min-w-0 flex-wrap items-center gap-1.5 break-words text-ink" data-testid="assignment-assignees">
                         <span v-if="assignedNames" class="min-w-0 break-words">{{ assignedNames }}</span>
-                        <a-tag v-if="assignment.assigned_to_me" color="blue" class="m-0" data-testid="assignment-mine">{{ t('text.agentic.sla.assigned_to_you') }}</a-tag>
+                        <i-tag v-if="assignment.assigned_to_me" color="blue" class="m-0" data-testid="assignment-mine">{{ t('text.agentic.sla.assigned_to_you') }}</i-tag>
                     </dd>
                 </template>
                 <template v-if="assignment?.due_at">
@@ -81,9 +81,9 @@
                         <span v-if="assignment.sla_seconds" class="text-xs text-ink-muted">
                             ({{ t('text.agentic.sla.target', { time: formatDuration(assignment.sla_seconds, t) }) }})
                         </span>
-                        <a-tag v-if="approval.status === 'pending' && dueState" :color="dueState.color" class="m-0" :data-tone="dueState.tone" data-testid="assignment-due-chip">
+                        <i-tag v-if="approval.status === 'pending' && dueState" :color="dueState.color" class="m-0" :data-tone="dueState.tone" data-testid="assignment-due-chip">
                             {{ dueState.text }}
-                        </a-tag>
+                        </i-tag>
                     </dd>
                 </template>
                 <template v-if="assignment?.decided_by?.name">
@@ -100,7 +100,7 @@
                 <template v-if="approval.status !== 'pending' && dueState">
                     <dt class="text-ink-muted">{{ t('text.agentic.sla.result') }}</dt>
                     <dd class="m-0 text-ink">
-                        <a-tag :color="dueState.color" class="m-0" :data-tone="dueState.tone" data-testid="assignment-sla-result">{{ dueState.text }}</a-tag>
+                        <i-tag :color="dueState.color" class="m-0" :data-tone="dueState.tone" data-testid="assignment-sla-result">{{ dueState.text }}</i-tag>
                     </dd>
                 </template>
                 <!-- People who only receive a copy: named so the reviewer knows who else was told; they do not decide -->
@@ -123,13 +123,13 @@
                 <!-- An AI proposal has no approval mode of its own: a person always decides it -->
                 <template v-if="!isProposal">
                     <span class="text-ink-muted">{{ t('text.agentic.workflow_node.mode_label') }}:</span>
-                    <a-tag class="m-0" data-testid="workflow-node-mode">{{ modeLabel }}</a-tag>
+                    <i-tag class="m-0" data-testid="workflow-node-mode">{{ modeLabel }}</i-tag>
                 </template>
                 <template v-if="workflowNode.decided_by">
                     <span class="text-ink-muted">{{ t('text.agentic.workflow_node.decided_by_label') }}:</span>
-                    <a-tag :color="workflowNode.decided_by === 'human' ? 'default' : 'purple'" class="m-0" data-testid="workflow-node-decided-by">
+                    <i-tag :color="workflowNode.decided_by === 'human' ? 'default' : 'purple'" class="m-0" data-testid="workflow-node-decided-by">
                         {{ decidedByLabel }}
-                    </a-tag>
+                    </i-tag>
                 </template>
                 <span v-if="workflowNode.expires_at && approval.status === 'pending'" class="text-xs text-ink-faint">
                     {{ t('text.agentic.workflow_node.expires_at', { time: formatApprovalDate(workflowNode.expires_at) }) }}
@@ -162,13 +162,13 @@
             <h3 class="m-0 text-sm font-semibold text-ink">{{ t('text.agentic.workflow_node.question_title') }}</h3>
             <p class="m-0 whitespace-pre-line break-words text-sm leading-6 text-ink">{{ approval.artifact?.payload?.question }}</p>
             <template v-if="canEdit">
-                <a-radio-group v-if="questionOptions.length" v-model:value="edits.answer" class="flex flex-col gap-1">
-                    <a-radio v-for="option in questionOptions" :key="option" :value="option">{{ option }}</a-radio>
-                </a-radio-group>
+                <i-radio-group v-if="questionOptions.length" v-model="edits.answer" class="flex flex-col gap-1">
+                    <i-radio v-for="option in questionOptions" :key="option" :value="option">{{ option }}</i-radio>
+                </i-radio-group>
                 <label v-else class="block">
                     <span class="mb-1 block text-xs font-medium text-ink-muted">{{ t('text.agentic.workflow_node.answer_label') }}</span>
-                    <a-textarea
-                        v-model:value="edits.answer"
+                    <i-textarea
+                        v-model="edits.answer"
                         :auto-size="{ minRows: 3, maxRows: 12 }"
                         :placeholder="t('text.agentic.workflow_node.answer_placeholder')"
                     />
@@ -194,15 +194,15 @@
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="m-0 text-sm font-semibold text-ink">{{ t('text.agentic.workflow_node.edit_title') }}</h3>
-                <a-button size="small" data-testid="workflow-node-edit-toggle" @click="editing = !editing">
+                <i-button size="xs" data-testid="workflow-node-edit-toggle" @click="editing = !editing">
                     {{ editing ? t('text.agentic.approval.edit_close') : t('text.agentic.approval.edit_open') }}
-                </a-button>
+                </i-button>
             </div>
             <p v-if="!editing" class="m-0 text-xs text-ink-muted">{{ editableFields.map((field) => readableFieldLabel(field)).join(', ') }}</p>
             <template v-else>
                 <label v-for="field in editableFields" :key="field" class="block">
                     <span class="mb-1 block text-xs font-medium text-ink-muted">{{ readableFieldLabel(field) }}</span>
-                    <a-textarea v-model:value="edits[field]" :auto-size="{ minRows: 1, maxRows: 24 }" />
+                    <i-textarea v-model="edits[field]" :auto-size="{ minRows: 1, maxRows: 24 }" />
                 </label>
             </template>
         </section>
@@ -229,7 +229,7 @@
                 >
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="font-medium text-ink">{{ t('text.agentic.rewrite.round_n', { round: entry.round }) }}</span>
-                        <a-tag :color="statusTagColor(entry.status)" class="m-0">{{ statusText(entry.status, hasLaterRound(entry)) }}</a-tag>
+                        <i-tag :color="statusTagColor(entry.status)" class="m-0">{{ statusText(entry.status, hasLaterRound(entry)) }}</i-tag>
                         <span v-if="isCurrentRound(entry)" class="text-xs text-ink-faint">{{ t('text.agentic.rewrite.current_round') }}</span>
                         <router-link v-else :to="roundRoute(entry.approval_id)" class="text-xs" data-testid="revision-round-link">
                             {{ t('text.agentic.rewrite.open_round') }}
@@ -272,12 +272,12 @@
                     <ScopeSummary :summary="scopeNow" :compare-to="scopeStart" />
                 </div>
             </div>
-            <a-alert v-if="scopeChanged" type="warning" show-icon :message="t('text.data_scope.changed_warning')" />
+            <i-alert v-if="scopeChanged" variant="warning" show-icon :message="t('text.data_scope.changed_warning')" />
         </section>
 
         <!-- Technical details: collapsed by default, for support only -->
-        <a-collapse :bordered="false" class="bg-surface" data-testid="approval-technical">
-            <a-collapse-panel key="technical" :header="t('text.agentic.approval.technical_title')">
+        <i-collapse :bordered="false" class="bg-surface" data-testid="approval-technical">
+            <i-collapse-panel key="technical" :header="t('text.agentic.approval.technical_title')">
                 <dl class="mb-3 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-ink-muted sm:grid-cols-[auto_1fr]">
                     <dt>{{ t('text.agentic.approval.technical_action') }}</dt>
                     <dd class="m-0 break-all">{{ approval.artifact?.artifact_type || '—' }}</dd>
@@ -287,8 +287,8 @@
                 <div class="max-w-full overflow-x-auto rounded-lg border border-border bg-surface-sunken p-3">
                     <pre class="m-0 text-xs leading-5 text-ink-muted">{{ formatJson(approval.diff_data || approval.artifact?.payload || {}) }}</pre>
                 </div>
-            </a-collapse-panel>
-        </a-collapse>
+            </i-collapse-panel>
+        </i-collapse>
 
         <!-- Action bar: stays in view while the proposal scrolls -->
         <div
@@ -298,34 +298,34 @@
         >
             <!-- Pending: Approve and apply (one click), then the separate steps -->
             <template v-if="approval.status === 'pending' && canApproveAgentic">
-                <a-button
-                    type="primary"
+                <i-button size="base"
+                    variant="primary"
                     data-testid="approve-apply-button"
                     :loading="approvalActionMode === 'approve_apply'"
                     :disabled="Boolean(approvalActionMode)"
                     @click="showApproveApplyModal = true"
                 >
                     {{ isQuestion ? t('text.agentic.workflow_node.send_answer') : t('text.agentic.inbox.approve_apply') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     v-if="!isQuestion"
                     data-testid="approve-button"
                     :loading="approvalActionMode === 'approve'"
                     @click="showApproveModal = true"
                 >
                     {{ t('text.agentic.inbox.approve') }}
-                </a-button>
+                </i-button>
                 <!-- Edit the text yourself, then approve -->
-                <a-button
+                <i-button size="base"
                     v-if="!isQuestion && editableFields.length"
                     data-testid="edit-content-button"
                     :disabled="Boolean(approvalActionMode)"
                     @click="openEditing"
                 >
                     {{ t('text.agentic.rewrite.edit_content') }}
-                </a-button>
+                </i-button>
                 <!-- Send it back to the AI with feedback -->
-                <a-button
+                <i-button size="base"
                     v-if="canRequestRewrite"
                     data-testid="request-rewrite-button"
                     :loading="approvalActionMode === 'request_changes'"
@@ -333,8 +333,8 @@
                     @click="showRewriteModal = true"
                 >
                     {{ t('text.agentic.rewrite.request') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     danger
                     data-testid="reject-button"
                     :loading="approvalActionMode === 'reject'"
@@ -342,22 +342,22 @@
                     @click="showRejectModal = true"
                 >
                     {{ t('text.agentic.inbox.reject') }}
-                </a-button>
+                </i-button>
             </template>
 
             <!-- Approved: Apply -->
             <template v-if="shouldShowApply">
-                <a-button
-                    type="primary"
+                <i-button size="base"
+                    variant="primary"
                     :loading="approvalActionMode === 'apply'"
                     @click="showApplyModal = true"
                 >
                     {{ t('text.agentic.inbox.apply') }}
-                </a-button>
+                </i-button>
             </template>
 
             <!-- Applied by the reversible-change rule without a person: it can be undone once -->
-            <a-button
+            <i-button size="base"
                 v-if="canUndo"
                 data-testid="undo-button"
                 :loading="undoing"
@@ -365,7 +365,7 @@
                 @click="doUndo"
             >
                 {{ t('text.agentic.workflow_node.undo') }}
-            </a-button>
+            </i-button>
 
             <!-- Applied badge -->
             <span v-if="approval.apply_outcome === 'applied'" class="text-sm text-success-ink">
@@ -393,8 +393,8 @@
         </div>
 
         <!-- Approve modal -->
-        <a-modal
-            v-model:open="showApproveModal"
+        <i-modal
+            v-model="showApproveModal"
             :title="t('text.agentic.inbox.approve_title')"
             :ok-text="t('text.agentic.inbox.confirm_approve')"
             :cancel-text="t('text.agentic.inbox.cancel')"
@@ -406,16 +406,16 @@
             <p class="mb-3 text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.approve_confirm') }}
             </p>
-            <a-textarea
-                v-model:value="reviewerNote"
+            <i-textarea
+                v-model="reviewerNote"
                 :placeholder="t('text.agentic.inbox.note_placeholder')"
                 :rows="3"
             />
-        </a-modal>
+        </i-modal>
 
         <!-- Reject modal -->
-        <a-modal
-            v-model:open="showRejectModal"
+        <i-modal
+            v-model="showRejectModal"
             :title="t('text.agentic.inbox.reject_title')"
             :ok-text="t('text.agentic.inbox.confirm_reject')"
             :cancel-text="t('text.agentic.inbox.cancel')"
@@ -432,24 +432,24 @@
                     <legend class="mb-1 block text-sm font-medium text-ink">
                         {{ t('text.agentic.reject.reason_label') }} <span class="text-danger-ink" aria-hidden="true">*</span>
                     </legend>
-                    <a-radio-group
-                        v-model:value="rejectReasonKey"
+                    <i-radio-group
+                        v-model="rejectReasonKey"
                         class="flex flex-col gap-2"
                         :disabled="approvalActionMode === 'reject'"
                         data-testid="reject-reasons"
                     >
-                        <a-radio v-for="reason in rejectReasons" :key="reason.key" :value="reason.key" class="whitespace-normal break-words">
+                        <i-radio v-for="reason in rejectReasons" :key="reason.key" :value="reason.key" class="whitespace-normal break-words">
                             {{ reason.label }}
-                        </a-radio>
-                    </a-radio-group>
+                        </i-radio>
+                    </i-radio-group>
                     <span v-if="rejectReasonError" class="mt-1 block text-xs text-danger-ink" role="alert" data-testid="reject-reason-error">
                         {{ t('text.agentic.reject.reason_required') }}
                     </span>
                 </fieldset>
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium text-ink">{{ t('text.agentic.reject.note_label') }}</span>
-                    <a-textarea
-                        v-model:value="rejectNote"
+                    <i-textarea
+                        v-model="rejectNote"
                         :placeholder="t('text.agentic.reject.note_placeholder')"
                         :disabled="approvalActionMode === 'reject'"
                         :auto-size="{ minRows: 2, maxRows: 8 }"
@@ -458,8 +458,8 @@
                 </label>
             </form>
             <template v-else>
-                <a-textarea
-                    v-model:value="rejectNote"
+                <i-textarea
+                    v-model="rejectNote"
                     :placeholder="t('text.agentic.inbox.reject_reason_placeholder')"
                     :rows="3"
                     data-testid="reject-note"
@@ -468,11 +468,11 @@
                     {{ t('text.agentic.inbox.reject_tip') }}
                 </p>
             </template>
-        </a-modal>
+        </i-modal>
 
         <!-- Apply modal -->
-        <a-modal
-            v-model:open="showApplyModal"
+        <i-modal
+            v-model="showApplyModal"
             :title="t('text.agentic.inbox.apply_title')"
             :ok-text="t('text.agentic.inbox.confirm_apply')"
             :cancel-text="t('text.agentic.inbox.cancel')"
@@ -484,11 +484,11 @@
             <p class="text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.apply_confirm') }}
             </p>
-        </a-modal>
+        </i-modal>
 
         <!-- Approve and apply modal -->
-        <a-modal
-            v-model:open="showApproveApplyModal"
+        <i-modal
+            v-model="showApproveApplyModal"
             :title="t('text.agentic.inbox.approve_apply_title')"
             :ok-text="t('text.agentic.inbox.approve_apply')"
             :cancel-text="t('text.agentic.inbox.cancel')"
@@ -500,16 +500,16 @@
             <p class="mb-3 text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.approve_apply_confirm') }}
             </p>
-            <a-textarea
-                v-model:value="reviewerNote"
+            <i-textarea
+                v-model="reviewerNote"
                 :placeholder="t('text.agentic.inbox.note_placeholder')"
                 :rows="3"
             />
-        </a-modal>
+        </i-modal>
 
         <!-- Ask the AI to rewrite -->
-        <a-modal
-            v-model:open="showRewriteModal"
+        <i-modal
+            v-model="showRewriteModal"
             :title="t('text.agentic.rewrite.title')"
             :ok-text="t('text.agentic.rewrite.submit')"
             :cancel-text="t('text.agentic.inbox.cancel')"
@@ -525,8 +525,8 @@
                     <span class="mb-1 block text-sm font-medium text-ink">
                         {{ t('text.agentic.rewrite.feedback_label') }} <span class="text-danger-ink" aria-hidden="true">*</span>
                     </span>
-                    <a-textarea
-                        v-model:value="rewrite.feedback"
+                    <i-textarea
+                        v-model="rewrite.feedback"
                         :auto-size="{ minRows: 3, maxRows: 10 }"
                         :maxlength="5000"
                         :placeholder="t('text.agentic.rewrite.feedback_placeholder')"
@@ -540,8 +540,8 @@
                 </label>
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium text-ink">{{ t('text.agentic.rewrite.added_info_label') }}</span>
-                    <a-textarea
-                        v-model:value="rewrite.addedInfo"
+                    <i-textarea
+                        v-model="rewrite.addedInfo"
                         :auto-size="{ minRows: 2, maxRows: 10 }"
                         :maxlength="10000"
                         :placeholder="t('text.agentic.rewrite.added_info_placeholder')"
@@ -554,19 +554,19 @@
                 <div v-for="option in revisionOptions" :key="option.key" class="min-w-0" data-testid="rewrite-option">
                     <span class="mb-1 block text-sm font-medium text-ink">{{ optionLabel(option) }}</span>
                     <!-- Which AI model writes the next draft: the first entry keeps the one in use -->
-                    <a-select
+                    <i-select
                         v-if="option.type === 'model'"
-                        :value="rewrite.options[option.key] ?? ''"
+                        :modelValue="rewrite.options[option.key] ?? ''"
                         :options="[{ value: '', label: t('text.agentic.rewrite.model_keep') }, ...option.choices.map((choice) => ({ value: choice.value, label: choiceLabel(option, choice) }))]"
                         :aria-label="optionLabel(option)"
                         :disabled="approvalActionMode === 'request_changes'"
                         class="w-full"
                         data-testid="rewrite-model"
-                        @update:value="(value) => (rewrite.options[option.key] = value || '')"
+                        @update:modelValue="(value) => (rewrite.options[option.key] = value || '')"
                     />
-                    <a-select
+                    <i-select
                         v-else
-                        v-model:value="rewrite.options[option.key]"
+                        v-model="rewrite.options[option.key]"
                         :options="option.choices.map((choice) => ({ value: choice.value, label: choiceLabel(option, choice) }))"
                         :placeholder="t('text.agentic.rewrite.option_any')"
                         :aria-label="optionLabel(option)"
@@ -577,13 +577,13 @@
                 </div>
                 <p v-if="maxRounds" class="m-0 text-xs text-ink-faint" data-testid="rewrite-round">{{ roundText }}</p>
             </form>
-        </a-modal>
+        </i-modal>
     </div>
 </template>
 
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -602,6 +602,9 @@ const props = defineProps({
 })
 
 defineOptions({ name: 'AgenticApprovalDetail' })
+
+/** `decided` (outcome): the reviewer approved, applied, rejected or asked for a rewrite here; the page may move on. */
+const emit = defineEmits(['decided'])
 
 const { t, te } = useI18n()
 const { canApproveAgentic } = useAgenticPermissions()
@@ -834,6 +837,7 @@ async function doRequestChanges() {
         rewrite.addedInfo = ''
         rewrite.options = {}
         if (typeof refetchApproval === 'function') await refetchApproval()
+        emit('decided', 'changes_requested')
     }
 }
 
@@ -907,6 +911,7 @@ async function doApprove() {
     if (result) {
         showApproveModal.value = false
         reviewerNote.value = ''
+        emit('decided', 'approved')
     }
 }
 
@@ -917,6 +922,7 @@ async function doApproveApply() {
     if (outcome) {
         showApproveApplyModal.value = false
         reviewerNote.value = ''
+        emit('decided', outcome)
     }
 }
 
@@ -939,6 +945,7 @@ async function doReject() {
         showRejectModal.value = false
         rejectNote.value = ''
         rejectReasonKey.value = null
+        emit('decided', 'rejected')
     }
 }
 

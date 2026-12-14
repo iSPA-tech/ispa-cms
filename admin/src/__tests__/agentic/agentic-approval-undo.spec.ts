@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AgenticApprovalDetail from '../../../../cms/Core/admin/pages/setting/agentic/AgenticApprovalDetail.vue'
+import { asElementAlert, asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const mocks = vi.hoisted(() => ({
     useAgenticApproval: vi.fn(),
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }) }))
 vi.mock('@/ajax', () => ({ default: { post: mocks.post } }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 vi.mock('@/hooks', () => ({ useAgenticApproval: mocks.useAgenticApproval }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('../../../../cms/Core/admin/pages/setting/agentic/composables/useAgenticPermissions', () => ({
@@ -50,13 +51,21 @@ const mountDetail = (approval: Record<string, unknown>) => {
                 AgenticArtifactDiff: true,
                 ScopeSummary: true,
                 'a-spin': true,
+                'i-spin': true,
                 'a-button': { props: ['type', 'disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
+                'i-button': asElementButton({ props: ['type', 'disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' }),
                 'a-tag': { template: '<span><slot /></span>' },
+                'i-tag': { template: '<span><slot /></span>' },
                 'a-collapse': true,
+                'i-collapse': asElementField(true, 'a-collapse', 'activeKey'),
                 'a-collapse-panel': true,
+                'i-collapse-panel': true,
                 'a-textarea': true,
+                'i-textarea': asElementField(true, 'a-textarea'),
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'a-modal': true,
+                'i-modal': asElementField(true, 'a-modal', 'open'),
             },
         },
     })

@@ -3,13 +3,13 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.type') }}</p>
-                <a-select v-model:value="cfg.callableType" :options="typeOptions" @change="emitConfig" :disabled="readOnly" />
+                <i-select v-model="cfg.callableType" :options="typeOptions" @change="emitConfig" :disabled="readOnly" />
             </div>
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.class') }}</p>
-                <a-select
+                <i-select
                     show-search
-                    v-model:value="cfg.class"
+                    v-model="cfg.class"
                     :options="classOptions"
                     :placeholder="t('text.workflow.editor.blueprint.select_class')"
                     @change="onClassChange"
@@ -18,9 +18,9 @@
             </div>
             <div v-if="cfg.callableType === 'service'">
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.method') }}</p>
-                <a-select
+                <i-select
                     show-search
-                    v-model:value="cfg.method"
+                    v-model="cfg.method"
                     :options="methodOptions"
                     :placeholder="t('text.workflow.editor.blueprint.select_method')"
                     @change="emitConfig"
@@ -32,13 +32,13 @@
         <div v-if="cfg.callableType === 'job'" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.mode') }}</p>
-                <a-select v-model:value="cfg.execution.mode" :options="modeOptions" @change="emitConfig" :disabled="readOnly" />
+                <i-select v-model="cfg.execution.mode" :options="modeOptions" @change="emitConfig" :disabled="readOnly" />
                 <p class="text-xs text-amber-600">{{ t('text.workflow.editor.blueprint.async_warning_short') }}</p>
             </div>
             <div v-if="cfg.execution.mode === 'async'">
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.queue') }}</p>
-                <a-input
-                    v-model:value="cfg.execution.queue"
+                <i-input
+                    v-model="cfg.execution.queue"
                     :placeholder="t('text.workflow.editor.blueprint.queue_placeholder')"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -46,8 +46,8 @@
             </div>
             <div v-if="cfg.execution.mode === 'async'">
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.connection') }}</p>
-                <a-input
-                    v-model:value="cfg.execution.connection"
+                <i-input
+                    v-model="cfg.execution.connection"
                     :placeholder="t('text.workflow.editor.blueprint.connection_placeholder')"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -58,7 +58,7 @@
         <div>
             <div class="flex items-center justify-between mb-1">
                 <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.blueprint.arguments_mapping') }}</p>
-                <a-button size="small" @click="addArg">{{ t('text.workflow.editor.blueprint.add_argument') }}</a-button>
+                <i-button size="xs" @click="addArg">{{ t('text.workflow.editor.blueprint.add_argument') }}</i-button>
             </div>
             <div v-if="argList.length === 0" class="text-xs text-gray-500">
                 {{ t('text.workflow.editor.blueprint.no_arguments_mapped') }}
@@ -68,25 +68,25 @@
                 :key="arg.__id"
                 class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center mb-2"
             >
-                <a-input v-model:value="arg.name" readonly class="md:col-span-1" />
-                <a-input
-                    v-model:value="arg.expr"
+                <i-input v-model="arg.name" readonly class="md:col-span-1" />
+                <i-input
+                    v-model="arg.expr"
                     :placeholder="t('text.workflow.editor.blueprint.argument_expr_placeholder')"
                     class="md:col-span-2"
                     @change="emitConfig"
                 />
                 <div class="md:col-span-3 flex justify-end">
-                    <a-button size="small" danger @click="removeArg(idx)">
+                    <i-button size="xs" danger @click="removeArg(idx)">
                         {{ t('text.workflow.editor.remove') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </div>
 
         <div>
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
-            <a-input
-                v-model:value="cfg.storeAs"
+            <i-input
+                v-model="cfg.storeAs"
                 :placeholder="t('text.workflow.editor.blueprint.store_as_placeholder')"
                 @change="emitConfig"
                 :disabled="readOnly"

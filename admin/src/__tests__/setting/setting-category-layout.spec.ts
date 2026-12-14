@@ -67,7 +67,7 @@ describe('SettingCategoryLayout', () => {
     it('lists the pages of the group the open page belongs to, found by route name, after a link back to the home', () => {
         const wrapper = mountLayout({ settingCategory: 'general' }, true, { name: 'setting-contact', path: '/iPanel/setting/general/contact' })
         expect(wrapper.find('nav').attributes('aria-label')).toBe('setting.hub.group.site')
-        expect(links(wrapper)).toEqual(['setting-hub', 'setting-basic', 'setting-contact', 'setting-social', 'setting-homepage'])
+        expect(links(wrapper)).toEqual(['setting-hub', 'setting-basic', 'setting-contact', 'setting-social', 'setting-homepage', 'setting-theme'])
         expect(wrapper.find('a[data-to="setting-basic"]').text()).toBe('setting.hub.entry.basic')
     })
 

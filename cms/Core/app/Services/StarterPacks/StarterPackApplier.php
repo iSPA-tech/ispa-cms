@@ -960,7 +960,7 @@ class StarterPackApplier
                 'application_uuid' => (string) $application->uuid,
                 'step' => $failedStep,
             ], static fn (mixed $value): bool => $value !== null),
-            'starter_pack_application',
+            StarterPackApplication::class,
             (int) $application->id,
             null,
             null,

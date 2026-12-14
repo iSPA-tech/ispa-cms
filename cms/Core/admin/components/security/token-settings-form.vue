@@ -1,11 +1,11 @@
 <template>
     <div class="space-y-4" :data-testid="`token-settings-${section}`">
         <div v-if="loading" role="status" data-testid="settings-loading">
-            <a-skeleton active :paragraph="{ rows: 5 }" />
+            <i-skeleton active :paragraph="{ rows: 5 }" />
         </div>
-        <a-alert
+        <i-alert
             v-else-if="loadError"
-            type="error"
+            variant="error"
             show-icon
             :message="t('text.security_tokens.settings.load_error')"
             :description="t('text.security_tokens.settings.load_error_hint')"
@@ -14,10 +14,10 @@
             <template #action>
                 <i-button size="sm" data-testid="settings-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <form v-else-if="draft" class="space-y-4" autocomplete="off" @submit.prevent="save">
-            <a-alert v-if="notice" type="success" show-icon closable :message="notice" data-testid="settings-saved" @close="notice = ''" />
-            <a-alert v-if="saveError" type="error" show-icon :message="t(saveError)" data-testid="settings-save-error" />
+            <i-alert v-if="notice" variant="success" show-icon dismissible :message="notice" data-testid="settings-saved" @close="notice = ''" />
+            <i-alert v-if="saveError" variant="error" show-icon :message="t(saveError)" data-testid="settings-save-error" />
 
             <template v-if="section === 'lifetime'">
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.settings.lifetime_intro') }}</p>
@@ -51,9 +51,9 @@
                             {{ t('text.security_tokens.apply.button') }}
                         </i-button>
                     </div>
-                    <a-alert
+                    <i-alert
                         v-if="draft.lifetime[audience] === 'never'"
-                        type="warning"
+                        variant="warning"
                         show-icon
                         :message="t('text.security_tokens.settings.never_warning')"
                         :data-testid="`never-warning-${audience}`"
@@ -64,11 +64,11 @@
                     <p v-if="draft.lifetime[audience] === 'never'" class="m-0 text-xs text-ink-muted" :data-testid="`apply-never-hint-${audience}`">
                         {{ t('text.security_tokens.apply.never_hint') }}
                     </p>
-                    <a-alert
+                    <i-alert
                         v-if="applyResult[audience]"
-                        :type="applyResult[audience].already_past > 0 && !applyResult[audience].revoked ? 'warning' : 'success'"
+                        :variant="applyResult[audience].already_past > 0 && !applyResult[audience].revoked ? 'warning' : 'success'"
                         show-icon
-                        closable
+                        dismissible
                         :message="applyResultText(applyResult[audience])"
                         :data-testid="`apply-result-${audience}`"
                         @close="applyResult[audience] = null"
@@ -137,8 +137,8 @@
         </form>
 
         <!-- "Never expires" asks for an explicit confirmation before it is kept. -->
-        <a-modal
-            :open="Boolean(pendingNever)"
+        <i-modal
+            :modelValue="Boolean(pendingNever)"
             :title="t('text.security_tokens.settings.never_title')"
             :footer="null"
             :mask-closable="false"
@@ -146,7 +146,7 @@
             @cancel="cancelNever"
         >
             <div class="space-y-3">
-                <a-alert type="warning" show-icon :message="t('text.security_tokens.settings.never_warning')" />
+                <i-alert variant="warning" show-icon :message="t('text.security_tokens.settings.never_warning')" />
                 <p class="m-0 text-sm">{{ t('text.security_tokens.settings.never_confirm_text') }}</p>
                 <div class="flex flex-wrap justify-end gap-2">
                     <i-button size="md" data-testid="never-cancel" @click="cancelNever">{{ t('text.security_tokens.revoke_all.cancel') }}</i-button>
@@ -155,11 +155,11 @@
                     </i-button>
                 </div>
             </div>
-        </a-modal>
+        </i-modal>
 
         <!-- Apply to existing tokens: counts first, then the confirmation. -->
-        <a-modal
-            :open="Boolean(applyFor)"
+        <i-modal
+            :modelValue="Boolean(applyFor)"
             :title="t('text.security_tokens.apply.title', { api: applyFor ? t(`text.security_tokens.audience.${applyFor}`) : '' })"
             :footer="null"
             :mask-closable="false"
@@ -167,8 +167,8 @@
             @cancel="closeApply"
         >
             <div class="space-y-3">
-                <div v-if="previewLoading" role="status"><a-skeleton active :paragraph="{ rows: 2 }" /></div>
-                <a-alert v-else-if="previewError" type="error" show-icon :message="t('text.security_tokens.apply.preview_error')" data-testid="apply-preview-error" />
+                <div v-if="previewLoading" role="status"><i-skeleton active :paragraph="{ rows: 2 }" /></div>
+                <i-alert v-else-if="previewError" variant="error" show-icon :message="t('text.security_tokens.apply.preview_error')" data-testid="apply-preview-error" />
                 <template v-else-if="applyCounts">
                     <ul class="m-0 list-disc pl-5 text-sm" data-testid="apply-counts">
                         <li>{{ t('text.security_tokens.apply.count_live', { count: applyCounts.live }) }}</li>
@@ -181,7 +181,7 @@
                         <span>{{ t('text.security_tokens.apply.revoke_past') }}</span>
                     </label>
                 </template>
-                <a-alert v-if="applyError" type="error" show-icon :message="t(applyError)" data-testid="apply-error" />
+                <i-alert v-if="applyError" variant="error" show-icon :message="t(applyError)" data-testid="apply-error" />
                 <div class="flex flex-wrap justify-end gap-2">
                     <i-button size="md" :disabled="applying" data-testid="apply-cancel" @click="closeApply">{{ t('text.security_tokens.revoke_all.cancel') }}</i-button>
                     <i-button
@@ -196,7 +196,7 @@
                     </i-button>
                 </div>
             </div>
-        </a-modal>
+        </i-modal>
 
         <step-up-dialog :open="stepUp.open.value" @confirmed="stepUp.confirmed" @cancel="stepUp.cancelled" />
     </div>

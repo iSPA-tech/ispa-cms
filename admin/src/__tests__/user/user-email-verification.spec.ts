@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { renderWithApp } from '@/test-utils/renderWithApp'
 import UserManage from '../../../../cms/Core/admin/pages/user/manage.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const resendUserEmailVerificationMock = vi.hoisted(() => vi.fn())
 const userRows = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
@@ -58,8 +59,7 @@ vi.mock('@/hooks', () => ({
     }),
 }))
 
-vi.mock('ant-design-vue', () => ({
-    Form: {
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Form: {
         useForm: () => ({
             clearValidate: vi.fn(),
             resetFields: vi.fn(),
@@ -69,8 +69,7 @@ vi.mock('ant-design-vue', () => ({
         error: vi.fn(),
         success: vi.fn(),
         warning: vi.fn(),
-    },
-}))
+    } }))
 
 const globalStubs = {
     breadcrumbs: { template: '<div><slot /></div>' },
@@ -102,10 +101,16 @@ const globalStubs = {
         emits: ['confirm'],
         template: '<span @click="$emit(\'confirm\')"><slot /></span>',
     },
+    'i-popconfirm': {
+        emits: ['confirm'],
+        template: '<span @click="$emit(\'confirm\')"><slot /></span>',
+    },
     'a-modal': { template: '<div />' },
+    'i-modal': asElementField({ template: '<div />' }, 'a-modal', 'open'),
     'a-form': { template: '<form><slot /></form>' },
     'a-form-item': { template: '<div><slot /></div>' },
     'a-input-password': { template: '<input />' },
+    'i-input': asElementField({ template: '<input />' }, 'a-input-password'),
     'router-link': { template: '<a><slot /></a>' },
 }
 

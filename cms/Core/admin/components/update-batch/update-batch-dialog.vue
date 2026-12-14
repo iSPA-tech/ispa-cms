@@ -6,17 +6,17 @@
 -->
 
 <template>
-    <a-drawer :open="open" width="min(520px, 100vw)" :title="t('text.update_batch.start_all')" @close="close">
+    <i-drawer :modelValue="open" width="min(520px, 100vw)" :title="t('text.update_batch.start_all')" @close="close">
         <div class="space-y-4" data-testid="update-batch-dialog">
             <div v-if="state.loading" aria-busy="true">
-                <a-skeleton active :paragraph="{ rows: 5 }" />
+                <i-skeleton active :paragraph="{ rows: 5 }" />
             </div>
             <div v-else-if="state.loadError" role="alert" class="space-y-2" data-testid="update-batch-load-error">
                 <p class="m-0 text-sm text-danger">{{ t(`text.update_batch.error.${state.loadError}`) }}</p>
                 <i-button size="sm" @click="load">{{ t('text.modules.install.retry') }}</i-button>
             </div>
             <template v-else-if="state.plan">
-                <a-alert v-if="!state.plan.runner_ready" type="warning" show-icon :message="t('text.update_batch.error.no_runner')" />
+                <i-alert v-if="!state.plan.runner_ready" variant="warning" show-icon :message="t('text.update_batch.error.no_runner')" />
                 <p v-if="!items.length && !leftOut.length" class="m-0 text-sm text-ink-muted" data-testid="update-batch-nothing">
                     {{ t('text.update_batch.nothing') }}
                 </p>
@@ -59,11 +59,11 @@
                 </section>
 
                 <label v-if="hasModules" class="flex items-center gap-3">
-                    <a-switch v-model:checked="state.backup" />
+                    <i-switch v-model="state.backup" />
                     <span class="text-sm">{{ t('text.update_batch.backup') }}</span>
                 </label>
 
-                <a-alert v-if="state.startError" type="error" show-icon :message="t(`text.update_batch.error.${state.startError}`)" />
+                <i-alert v-if="state.startError" variant="error" show-icon :message="t(`text.update_batch.error.${state.startError}`)" />
             </template>
         </div>
         <template #footer>
@@ -81,7 +81,7 @@
                 </i-button>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

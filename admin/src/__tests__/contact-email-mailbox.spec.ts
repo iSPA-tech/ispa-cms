@@ -6,6 +6,7 @@ import EmailView from '../../../cms/Content/admin/pages/contact/email-view.vue'
 import { iconMaps } from '@/config/icon-maps'
 import { deleteEmail, getEmail, markEmailsAsSpam, replyEmail } from '@/libs'
 import { iAlert } from '@/mixins'
+import { asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const routerPush = vi.fn()
 const routerGo = vi.fn()
@@ -99,17 +100,30 @@ const stubs = {
         emits: ['click'],
         template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
     },
+    'i-button': asElementButton({
+        emits: ['click'],
+        template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
+    }),
     'a-checkbox': {
         emits: ['change'],
         props: ['checked'],
         template: '<label><input :checked="checked" type="checkbox" @change="$emit(\'change\', $event)" /><slot /></label>',
     },
+    'i-checkbox': asElementField({
+        emits: ['change'],
+        props: ['checked'],
+        template: '<label><input :checked="checked" type="checkbox" @change="$emit(\'change\', $event)" /><slot /></label>',
+    }, 'a-checkbox'),
     'a-empty': { template: '<div data-test="empty" />' },
+    'i-empty': asElementEmpty({ template: '<div data-test="empty" />' }),
     'a-form': { emits: ['finish'], template: '<form @submit.prevent="$emit(\'finish\', {})"><slot /></form>' },
     'a-form-item': passthrough,
     'a-popconfirm': { template: '<div><slot name="title" /><slot /></div>' },
+    'i-popconfirm': { template: '<div><slot name="title" /><slot /></div>' },
     'a-spin': passthrough,
+    'i-spin': passthrough,
     'a-tag': passthrough,
+    'i-tag': passthrough,
     breadcrumbs: {
         name: 'Breadcrumbs',
         props: ['items'],

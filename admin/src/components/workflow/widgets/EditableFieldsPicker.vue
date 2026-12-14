@@ -9,29 +9,29 @@
 
         <ul class="m-0 list-none space-y-1 p-0">
             <li v-for="row in rows" :key="row.key" :data-field-key="row.key">
-                <a-checkbox :checked="chosen.includes(row.key)" :disabled="readOnly" class="!flex items-start" @update:checked="() => toggle(row.key)">
+                <i-checkbox :modelValue="chosen.includes(row.key)" :disabled="readOnly" class="!flex items-start" @update:modelValue="() => toggle(row.key)">
                     <span class="break-words text-sm text-gray-900">{{ row.label }}</span>
                     <span v-if="row.sample" class="block break-words text-xs text-gray-600">{{ row.sample }}</span>
-                </a-checkbox>
+                </i-checkbox>
             </li>
         </ul>
         <p v-if="!rows.length" class="mb-0 text-xs text-gray-600" data-testid="editable-fields-empty">{{ t('text.workflow.pick.editable_none') }}</p>
 
         <div v-if="adding" class="flex items-center gap-2">
-            <a-input
-                v-model:value="ownName"
-                size="small"
+            <i-input
+                v-model="ownName"
+                size="xs"
                 class="min-w-0 flex-1"
                 :placeholder="t('text.workflow.pick.own_field_placeholder')"
                 :aria-label="t('text.workflow.pick.own_field')"
                 data-testid="editable-fields-own-input"
                 @press-enter="addOwn"
             />
-            <a-button size="small" type="primary" :disabled="!ownName.trim()" data-testid="editable-fields-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</a-button>
+            <i-button size="xs" variant="primary" :disabled="!ownName.trim()" data-testid="editable-fields-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</i-button>
         </div>
-        <a-button v-else-if="!readOnly" type="link" size="small" class="!h-auto !p-0" data-testid="editable-fields-own" @click="adding = true">
+        <i-button v-else-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="editable-fields-own" @click="adding = true">
             + {{ t('text.workflow.pick.own_field') }}
-        </a-button>
+        </i-button>
     </div>
 </template>
 

@@ -8,25 +8,24 @@
 <template>
     <div class="px-2 md:px-1 pb-4 min-h-full">
         <div class="flex items-center justify-end">
-            <a-button
+            <i-button variant="outline-green"
                 v-if="rule('widget_theme.create')"
-                :icon="h(PlusOutlined)"
-                class="btn-success plain text-xs"
-                size="small"
+                :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"
+                class="text-xs"
+                size="xs"
                 data-test="template-add"
                 @click="addTemplate"
                 :disabled="isFormOpen"
             >
                 {{ $t('nav.b.add') }} {{ $t('validation.attributes.widget_template') }}
-            </a-button>
+            </i-button>
         </div>
         <div>
-            <a-table
+            <i-table
                 :data-source="form"
                 :pagination="false"
                 :columns="columns"
                 size="small"
-                :empty-text="$t('text.no-data')"
             >
                 <template #headerCell="{ column }">
                     <template v-if="Array.isArray(column.title)">
@@ -57,29 +56,29 @@
                     <template v-else-if="col.key === 'action'">
                         <div class="flex items-center gap-x-4 justify-end">
                             <template v-if="row._deleted">
-                                <a-button
+                                <i-button variant="outline-green"
                                     v-if="rule('widget_theme.update')"
-                                    :icon="h(UndoOutlined)"
-                                    class="btn-success plain text-xs"
-                                    size="small"
+                                    :icon="h(IIcon, { icon: 'undo-variant', class: 'size-4' })"
+                                    class="text-xs"
+                                    size="xs"
                                     :data-test="`template-undo-${row.id}`"
                                     @click="undoRemoveTemplate(row)"
                                 >
                                     {{ $t('nav.b.restore') }}
-                                </a-button>
+                                </i-button>
                             </template>
                             <template v-else>
-                                <a-button
+                                <i-button variant="outline-green"
                                     v-if="rule('widget_theme.update')"
-                                    :icon="h(EditOutlined)"
-                                    class="btn-success plain text-xs"
-                                    size="small"
+                                    :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
+                                    class="text-xs"
+                                    size="xs"
                                     :data-test="`template-edit-${row.id}`"
                                     @click="editWidgetTemplate(index)"
                                 >
                                     {{ $t('nav.b.edit') }}
-                                </a-button>
-                                <a-popconfirm
+                                </i-button>
+                                <i-popconfirm
                                     v-if="rule('widget_theme.delete')"
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
@@ -87,20 +86,20 @@
                                     ok-type="danger"
                                     @confirm="removeTemplate(row)"
                                 >
-                                    <a-button
-                                        :icon="h(DeleteOutlined)"
-                                        class="btn-danger plain text-xs"
-                                        size="small"
+                                    <i-button danger
+                                        :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
+                                        class="text-xs"
+                                        size="xs"
                                         :data-test="`template-delete-${row.id}`"
                                     >
                                         {{ $t('nav.b.delete') }}
-                                    </a-button>
-                                </a-popconfirm>
+                                    </i-button>
+                                </i-popconfirm>
                             </template>
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
         <div>
             <widget-template-form
@@ -113,8 +112,8 @@
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, h, ref, watch } from 'vue'
-import { DeleteOutlined, EditOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons-vue'
 import { widgetTemplateDefault } from '@/hooks'
 import { rule } from '@/mixins'
 import { useI18n } from 'vue-i18n'

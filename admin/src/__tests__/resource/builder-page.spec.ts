@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> }, replaced: [] as any[] }))
 vi.mock('vue-router', () => ({
     useRoute: () => nav.route,
@@ -24,8 +25,11 @@ const stubs = {
     'i-box': { template: '<div><slot /></div>' },
     'i-button': { template: '<button type="button" :data-test="$attrs[\'data-test\']"><slot /></button>' },
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-alert': { template: '<div />' },
+    'i-alert': asElementAlert({ template: '<div />' }),
     'a-drawer': { props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' },
+    'i-drawer': asElementField({ props: ['open'], template: '<div v-if="open" class="drawer"><slot /></div>' }, 'a-drawer', 'open'),
 }
 const form = { endpoint: { method: 'POST', path: '/api/v2/admin/x/items' }, fields: [] }
 const mountPage = async (schema: Record<string, unknown>) => {

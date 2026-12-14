@@ -150,16 +150,16 @@ load()
             </div>
         </header>
 
-        <a-alert v-if="failed" type="error" show-icon :message="t('text.resource.load_failed')">
+        <i-alert v-if="failed" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
                 <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <p v-else-if="loaded && partial" class="text-xs text-ink-muted" data-test="calendar-partial">
             {{ t('text.resource.calendar_partial', { shown: rows.length, total }) }}
         </p>
 
-        <a-skeleton v-if="!loaded" active />
+        <i-skeleton v-if="!loaded" active />
         <div v-else-if="compact" class="space-y-3" data-test="calendar-agenda">
             <p v-if="monthEmpty" class="py-6 text-center text-sm text-ink-faint">{{ t('text.resource.calendar_empty') }}</p>
             <section v-for="day in agenda" :key="day.date" class="rounded-sm border border-border bg-surface" :data-day="day.date">

@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,22 +22,22 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :disabled="disabled"
             :placeholder="$t('text.f.search')"
             class="w-full md:min-w-[150px]"
         >
-            <a-select-option v-for="(lang, ind) in languages || []" :key="ind" :value="lang.id">
+            <i-select-option v-for="(lang, ind) in languages || []" :key="ind" :value="lang.id">
                 <div class="flex">
                     <span class="flex-1">{{ lang.name }}</span>
                     <span v-if="lang.path" class="flex-1 text-right"
                         >({{ lang.path.toUpperCase() }})</span
                     >
                 </div>
-            </a-select-option>
-        </a-select>
-    </a-form-item>
+            </i-select-option>
+        </i-select>
+    </i-form-item>
 </template>
 
 <script setup>

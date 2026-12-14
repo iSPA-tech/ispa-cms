@@ -7,10 +7,10 @@
         @keydown.esc.stop.prevent="emit('close')"
     >
         <div class="flex items-center gap-1">
-            <a-input
+            <i-input
                 ref="searchRef"
-                v-model:value="query"
-                size="small"
+                v-model="query"
+                size="xs"
                 allow-clear
                 class="min-w-0 flex-1"
                 :placeholder="t('text.workflow.data.search')"
@@ -20,14 +20,14 @@
                 <template #prefix>
                     <i-icon icon="magnify" class="h-4 w-4 text-gray-400" />
                 </template>
-            </a-input>
-            <a-button size="small" type="text" :aria-label="t('text.workflow.data.close')" :title="t('text.workflow.data.close')" data-testid="data-picker-close" @click="emit('close')">
+            </i-input>
+            <i-button size="xs" variant="text" :aria-label="t('text.workflow.data.close')" :title="t('text.workflow.data.close')" data-testid="data-picker-close" @click="emit('close')">
                 <i-icon icon="close" class="h-4 w-4" />
-            </a-button>
+            </i-button>
         </div>
 
         <div v-if="loading" class="flex items-center gap-2 px-1 py-3 text-xs text-gray-600" data-testid="data-picker-loading">
-            <a-spin size="small" />
+            <i-spin size="small" />
             <span>{{ t('text.workflow.data.loading') }}</span>
         </div>
 

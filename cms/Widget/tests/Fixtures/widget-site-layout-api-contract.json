@@ -913,7 +913,8 @@
                 "supported_scope_types",
                 "fallback",
                 "trust_lane",
-                "availability"
+                "availability",
+                "available"
             ]
         },
         "WidgetTargetContextResource": {

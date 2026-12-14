@@ -5,11 +5,11 @@
 -->
 <template>
     <div class="mx-auto max-w-3xl">
-        <a-form :model="form">
+        <i-form :model="form">
             <div v-if="$slots.notice" class="mb-4"><slot name="notice" /></div>
 
-            <a-spin :indicator="loadingSpinner()" :spinning="!ready">
-                <a-empty v-if="ready && groupKeys.length === 0" :description="$t('text.no-data')" />
+            <i-spin :indicator="loadingSpinner()" :spinning="!ready">
+                <i-empty v-if="ready && groupKeys.length === 0" :title="$t('text.no-data')" />
                 <div v-if="ready" class="space-y-6">
                     <setting-section-card
                         v-for="groupKey in groupKeys"
@@ -46,7 +46,7 @@
                         </template>
                     </setting-section-card>
                 </div>
-            </a-spin>
+            </i-spin>
 
             <!--
               One save button for the page: the server writes the settings and refreshes the site's settings file on
@@ -68,7 +68,7 @@
                     {{ $t('nav.b.save') }}
                 </i-button>
             </div>
-        </a-form>
+        </i-form>
     </div>
 </template>
 

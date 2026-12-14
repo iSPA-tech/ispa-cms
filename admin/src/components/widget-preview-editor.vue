@@ -39,7 +39,7 @@
                     <div class="mb-3 truncate text-[13px] text-[#5b6470]">
                         <span class="font-medium">{{ placeholderName }}</span> — {{ t('text.widget.edit_on_preview.loading_preview') }}
                     </div>
-                    <a-skeleton :active="!calm" :title="false" :paragraph="{ rows: 3 }" />
+                    <i-skeleton :active="!calm" :title="false" :paragraph="{ rows: 3 }" />
                 </div>
                 <!-- Re-load after an edit: the current preview stays, with a small spinner in the corner. -->
                 <div
@@ -54,12 +54,12 @@
                     <span class="sr-only">{{ t('text.widget.edit_on_preview.loading_preview') }}</span>
                 </div>
             </div>
-            <!-- z-index below ant modals (1000) so a picker modal opened from the field is never covered -->
-            <a-popover
+            <!-- A picker modal opened from the field sits in the top layer, above this panel. The panel has no padding of its own. -->
+            <i-popover
                 v-if="editing && wide"
-                :open="true"
-                :z-index="999"
-                overlay-class-name="[&_.ant-popover-inner]:rounded-lg! [&_.ant-popover-inner]:p-0! [&_.ant-popover-inner]:shadow-[0_14px_36px_rgba(0,0,0,.4)]! [&_.font-mono]:hidden"
+                :modelValue="true"
+                overlay-class-name="[&_.font-mono]:hidden"
+                :overlay-inner-style="{ padding: 0, borderRadius: '8px', boxShadow: '0 14px 36px rgba(0,0,0,.4)' }"
                 :placement="placement"
                 trigger="click"
             >
@@ -80,10 +80,10 @@
                     class="pointer-events-none absolute"
                     :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, width: `${anchor.width}px`, height: `${anchor.height}px` }"
                 />
-            </a-popover>
-            <a-drawer
+            </i-popover>
+            <i-drawer
                 v-else-if="editing"
-                :open="true"
+                :modelValue="true"
                 placement="bottom"
                 height="auto"
                 :closable="false"
@@ -106,18 +106,18 @@
                         @close="closeEditor"
                     />
                 </div>
-            </a-drawer>
+            </i-drawer>
             <widget-preview-item-sheet
                 v-if="srcdoc"
                 v-bind="{ inputs, values, sheet, undo, phone, onNames }"
                 @item="onItemMessage" @item-change="onSheetChange" @close="closeSheet" @undo="undoRemove"
             />
-            <a-collapse
+            <i-collapse
                 v-if="srcdoc && offInputs.length"
                 :bordered="false"
                 class="rounded-none! border-0! border-t! border-solid! border-[#e5e7eb]! bg-[#fafbfc]! [&_.ant-collapse-content-box]:p-4! [&_.ant-collapse-content]:border-t! [&_.ant-collapse-content]:border-[#e5e7eb]! [&_.ant-collapse-content]:bg-white! [&_.ant-collapse-header]:min-h-[46px] [&_.ant-collapse-header]:items-center! [&_.ant-collapse-header]:px-4! [&_.ant-collapse-header]:py-2! [&_.ant-collapse-item]:border-0! [&_.font-mono]:hidden"
             >
-                <a-collapse-panel key="off">
+                <i-collapse-panel key="off">
                     <template #header>
                         <span class="flex flex-wrap items-baseline gap-x-2.5 text-sm text-[#1f2933]">
                             <span class="font-semibold">{{ t('text.widget.edit_on_preview.other_settings') }} ({{ offInputs.length }})</span>
@@ -125,8 +125,8 @@
                         </span>
                     </template>
                     <widget-input-fields :inputs="offInputs" :model-value="values" @update:model-value="onOffChange" />
-                </a-collapse-panel>
-            </a-collapse>
+                </i-collapse-panel>
+            </i-collapse>
         </template>
     </div>
 </template>

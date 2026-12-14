@@ -22,7 +22,7 @@
     />
 
     <div class="i-box">
-        <a-form
+        <i-form
             ref="formRef"
             class="bg-white p-4"
             :label-col="{ span: 4 }"
@@ -46,58 +46,57 @@
                 />
 
                 <div v-if="!form.email" data-test="manual-recipient-fields">
-                    <a-divider class="mb-2! mt-0! text-sm!" orientation="left">
+                    <i-divider class="mb-2! mt-0! text-sm!" orientation="left">
                         {{ $t('text.or-input-email') }}
-                    </a-divider>
+                    </i-divider>
 
-                    <a-form-item :label="$t('validation.attributes.to_email')" name="to_email">
-                        <a-input
-                            v-model:value="form.to_email"
+                    <i-form-item :label="$t('validation.attributes.to_email')" name="to_email">
+                        <i-input
+                            v-model="form.to_email"
                             :placeholder="$t('validation.attributes.to_email')"
                             type="email"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item :label="$t('validation.attributes.to_name')" name="to_name">
-                        <a-input
-                            v-model:value="form.to_name"
+                    <i-form-item :label="$t('validation.attributes.to_name')" name="to_name">
+                        <i-input
+                            v-model="form.to_name"
                             :placeholder="$t('validation.attributes.to_name')"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
             </div>
 
-            <a-form-item :label="$t('validation.attributes.subject')" name="subject">
-                <a-input
-                    v-model:value="form.subject"
+            <i-form-item :label="$t('validation.attributes.subject')" name="subject">
+                <i-input
+                    v-model="form.subject"
                     :placeholder="$t('validation.attributes.subject')"
                 />
-            </a-form-item>
+            </i-form-item>
 
             <select-input-contact v-model="form.cc" multiple label="Cc" name="cc" />
             <select-input-contact v-model="form.bcc" multiple label="Bcc" name="bcc" />
 
-            <a-form-item :label="$t('text.email-content')" name="content">
+            <i-form-item :label="$t('text.email-content')" name="content">
                 <div class="block w-full relative bg-white">
                     <tip-tap-editor v-model="form.content" />
                 </div>
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item>
+            <i-form-item>
                 <div class="space-x-2 flex items-center">
-                    <a-button @click="goBack">{{ $t('nav.b.cancel') }}</a-button>
-                    <a-button
-                        class="btn-danger"
-                        html-type="submit"
+                    <i-button size="base" @click="goBack">{{ $t('nav.b.cancel') }}</i-button>
+                    <i-button variant="primary" danger size="base"
+                        native-type="submit"
                         :loading="btnState"
                         :disabled="btnState"
                     >
                         <span><i-icon icon="send-variant" /></span>
                         <span>{{ $t('nav.b.send') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
-            </a-form-item>
-        </a-form>
+            </i-form-item>
+        </i-form>
     </div>
 </template>
 

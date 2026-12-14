@@ -269,8 +269,8 @@ return array (
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
         <div class="min-w-0">{image name="image" class="aspect-[4/3] w-full rounded-2xl object-cover"}</div>
         <div class="min-w-0">
-            <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
-            <div class="mt-5 space-y-3 text-base/7 text-slate-600">{content_text}</div>
+            <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
+            <div class="mt-5 space-y-3 text-base/7 text-site-ink-600">{content_text}</div>
         </div>
     </div>
 </section>',
@@ -291,21 +291,21 @@ return array (
     'name' => 'Shared - Product Grid',
     'content' => '<section class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-        <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>
+        <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>
         <div class="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {query:product.featured variable="$product" limit="3" template=`
             <article class="group relative min-w-0">
                 @if ($product->image?->thumbnail)
                     <img loading="lazy" src="{{ $product->image->thumbnail }}" alt="{{ $product->name }}" class="aspect-square w-full rounded-xl object-cover group-hover:opacity-90">
                 @else
-                    <div class="aspect-square rounded-xl bg-gradient-to-br from-slate-100 to-slate-200" aria-hidden="true"></div>
+                    <div class="aspect-square rounded-xl bg-gradient-to-br from-site-ink-100 to-site-ink-200" aria-hidden="true"></div>
                 @endif
-                <h3 class="mt-4 text-lg font-semibold break-words text-slate-900">
+                <h3 class="mt-4 text-lg font-semibold break-words text-site-ink-900">
                     <a href="{{ $product->slug && Route::has(\'product.show.\' . lang(\'path\')) ? route(\'product.show.\' . lang(\'path\'), [\'slug\' => $product->slug]) : \'#\' }}" class="hover:text-main-700"><span class="absolute inset-0" aria-hidden="true"></span>{{ $product->name }}</a>
                 </h3>
-                <p class="mt-1 line-clamp-2 text-sm/6 text-slate-600">{{ $product->description }}</p>
+                <p class="mt-1 line-clamp-2 text-sm/6 text-site-ink-600">{{ $product->description }}</p>
                 @if (count($product->variants ?? []) > 0)
-                    <p class="mt-2 text-sm font-semibold text-slate-900">{!! lang(\'path\') === \'vi\' ? str_replace(\',\', \'.\', get_price(get_lowest_price($product->variants))) : get_price(get_lowest_price($product->variants)) !!}</p>
+                    <p class="mt-2 text-sm font-semibold text-site-ink-900">{!! lang(\'path\') === \'vi\' ? str_replace(\',\', \'.\', get_price(get_lowest_price($product->variants))) : get_price(get_lowest_price($product->variants)) !!}</p>
                 @endif
             </article>
             `}
@@ -336,8 +336,8 @@ return array (
     <div>{image name="location_banner" class="max-h-[28rem] w-full object-cover"}</div>
     <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
         <div class="min-w-0">
-            <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
-            <div class="mt-5 space-y-3 text-base/7 text-slate-600">{text}</div>
+            <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
+            <div class="mt-5 space-y-3 text-base/7 text-site-ink-600">{text}</div>
             @if("{btn_text}" !== "")
                 <a href="{btn_url}" class="mt-8 inline-flex items-center rounded-lg bg-main-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-main-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-600">{btn_text}</a>
             @endif
@@ -345,13 +345,13 @@ return array (
         <div class="grid min-w-0 grid-cols-1 content-start gap-8 sm:grid-cols-2">
             @if("{iSeo:address}" !== "")
                 <div class="min-w-0">
-                    <h3 class="text-sm font-semibold tracking-wide text-slate-900 uppercase">Địa chỉ</h3>
-                    <p class="mt-3 text-base/7 break-words text-slate-600">{iSeo:address}</p>
+                    <h3 class="text-sm font-semibold tracking-wide text-site-ink-900 uppercase">Địa chỉ</h3>
+                    <p class="mt-3 text-base/7 break-words text-site-ink-600">{iSeo:address}</p>
                 </div>
             @endif
             <div class="min-w-0">
-                <h3 class="text-sm font-semibold tracking-wide text-slate-900 uppercase">Giờ mở cửa</h3>
-                <ul class="mt-3 space-y-1 text-base/7 text-slate-600">
+                <h3 class="text-sm font-semibold tracking-wide text-site-ink-900 uppercase">Giờ mở cửa</h3>
+                <ul class="mt-3 space-y-1 text-base/7 text-site-ink-600">
                     {list:working_hours variable="$item" template=`
                     <li>{{ $item ?? \'\' }}</li>
                     `}
@@ -380,13 +380,13 @@ return array (
         <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12">
             <div class="min-w-0">{image name="image" class="aspect-[4/3] w-full rounded-2xl object-cover"}</div>
             <div class="min-w-0">
-                <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
-                <div class="mt-5 space-y-3 text-base/7 text-slate-600">{content_text}</div>
+                <h2 class="text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title} <span class="text-main-600">{color_title}</span></h2>
+                <div class="mt-5 space-y-3 text-base/7 text-site-ink-600">{content_text}</div>
             </div>
         </div>
         @if("{content_text_2}" !== "")
             <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-12">
-                <div class="min-w-0 space-y-3 text-base/7 text-slate-600 md:order-first">{content_text_2}</div>
+                <div class="min-w-0 space-y-3 text-base/7 text-site-ink-600 md:order-first">{content_text_2}</div>
                 <div class="order-first min-w-0 md:order-last">{image name="image_2" class="aspect-[4/3] w-full rounded-2xl object-cover"}</div>
             </div>
         @endif
@@ -418,13 +418,13 @@ return array (
 @if ($sharedSlides->isNotEmpty())
 <section class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-8">
-        <div class="relative overflow-hidden rounded-2xl bg-slate-100" role="region" aria-roledescription="carousel" aria-label="{{ $sharedSliderVi ? \'Trình chiếu ảnh\' : \'Image slider\' }}">
+        <div class="relative overflow-hidden rounded-2xl bg-site-ink-100" role="region" aria-roledescription="carousel" aria-label="{{ $sharedSliderVi ? \'Trình chiếu ảnh\' : \'Image slider\' }}">
             <ul class="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 @foreach ($sharedSlides as $slide)
                     <li class="relative w-full shrink-0 snap-center max-md:aspect-[16/9] md:aspect-[21/9]" role="group" aria-roledescription="slide" aria-label="{{ $loop->iteration }} / {{ $loop->count }}">
                         <img src="{{ $slide->image->lg ?: $slide->image->url }}" @if (($sharedSrcset = get_srcset($slide->image->toArray(), \'scale\')) !== \'\') srcset="{{ $sharedSrcset }}" sizes="(min-width: 1152px) 1152px, 100vw" @endif alt="{{ $slide->name }}" class="absolute inset-0 h-full w-full object-cover" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async">
                         @if (filled($slide->custom[\'title\'] ?? null))
-                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-900/80 to-transparent px-5 pt-16 pb-5 sm:px-8 sm:pb-8">
+                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-site-ink-900/80 to-transparent px-5 pt-16 pb-5 sm:px-8 sm:pb-8">
                                 <p class="text-sm break-words text-white/90 sm:text-base">{{ $slide->custom[\'title\'] }}</p>
                                 <p class="mt-1 text-xl font-bold break-words text-white sm:text-3xl">{{ $slide->name }}</p>
                             </div>
@@ -436,10 +436,10 @@ return array (
                 @endforeach
             </ul>
             @if ($sharedSlides->count() > 1)
-                <button type="button" hidden data-step="-1" aria-label="{{ $sharedSliderVi ? \'Ảnh trước\' : \'Previous slide\' }}" class="absolute top-3 right-16 rounded-full bg-white/90 p-3 text-slate-900 shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-600">
+                <button type="button" hidden data-step="-1" aria-label="{{ $sharedSliderVi ? \'Ảnh trước\' : \'Previous slide\' }}" class="absolute top-3 right-16 rounded-full bg-white/90 p-3 text-site-ink-900 shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-600">
                     <svg class="block h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
                 </button>
-                <button type="button" hidden data-step="1" aria-label="{{ $sharedSliderVi ? \'Ảnh sau\' : \'Next slide\' }}" class="absolute top-3 right-3 rounded-full bg-white/90 p-3 text-slate-900 shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-600">
+                <button type="button" hidden data-step="1" aria-label="{{ $sharedSliderVi ? \'Ảnh sau\' : \'Next slide\' }}" class="absolute top-3 right-3 rounded-full bg-white/90 p-3 text-site-ink-900 shadow hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-600">
                     <svg class="block h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
                 </button>
                 <script>
@@ -479,7 +479,7 @@ return array (
     'query' => '[]',
     'project_name' => '["Default"]',
     'created_at' => '2026-11-22 18:30:00',
-    'updated_at' => '2026-11-22 18:30:00',
+    'updated_at' => '2026-11-22 18:33:10',
     'theme_key' => 'shared-slider',
     'name_translations' => '{"en": "Banner Slider", "vi": "Trình chiếu banner"}',
     'preview_image' => NULL,
@@ -493,37 +493,37 @@ return array (
     'content' => '<section class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
         </div>
         <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             @if("{t1_quote}" !== "")
-            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-site-ink-200 bg-site-ink-50 p-6">
                 {image name="t1_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
-                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t1_quote}</blockquote>
-                <figcaption class="mt-6 border-t border-slate-200 pt-4">
-                    <div class="text-base font-semibold break-words text-slate-900">{t1_name}</div>
-                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t1_role}</div>
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-site-ink-700">{t1_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-site-ink-200 pt-4">
+                    <div class="text-base font-semibold break-words text-site-ink-900">{t1_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-site-ink-600">{t1_role}</div>
                 </figcaption>
             </figure>
             @endif
             @if("{t2_quote}" !== "")
-            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-site-ink-200 bg-site-ink-50 p-6">
                 {image name="t2_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
-                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t2_quote}</blockquote>
-                <figcaption class="mt-6 border-t border-slate-200 pt-4">
-                    <div class="text-base font-semibold break-words text-slate-900">{t2_name}</div>
-                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t2_role}</div>
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-site-ink-700">{t2_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-site-ink-200 pt-4">
+                    <div class="text-base font-semibold break-words text-site-ink-900">{t2_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-site-ink-600">{t2_role}</div>
                 </figcaption>
             </figure>
             @endif
             @if("{t3_quote}" !== "")
-            <figure class="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6">
+            <figure class="flex min-w-0 flex-col rounded-2xl border border-site-ink-200 bg-site-ink-50 p-6">
                 {image name="t3_image" class="mb-6 aspect-[16/10] w-full rounded-xl object-cover"}
-                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-slate-700">{t3_quote}</blockquote>
-                <figcaption class="mt-6 border-t border-slate-200 pt-4">
-                    <div class="text-base font-semibold break-words text-slate-900">{t3_name}</div>
-                    <div class="mt-1 text-sm/6 break-words text-slate-600">{t3_role}</div>
+                <blockquote class="flex-1 space-y-3 text-base/7 break-words text-site-ink-700">{t3_quote}</blockquote>
+                <figcaption class="mt-6 border-t border-site-ink-200 pt-4">
+                    <div class="text-base font-semibold break-words text-site-ink-900">{t3_name}</div>
+                    <div class="mt-1 text-sm/6 break-words text-site-ink-600">{t3_role}</div>
                 </figcaption>
             </figure>
             @endif
@@ -545,30 +545,30 @@ return array (
     'id' => 53,
     'widget_id' => 38,
     'name' => 'Shared - Key Numbers, Dark Band',
-    'content' => '<section class="bg-slate-900">
+    'content' => '<section class="bg-site-ink-900">
     <dl class="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-4">
         @if("{st1_num}" !== "")
         <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
-            <dt class="text-sm/6 break-words text-slate-300">{st1_label}</dt>
-            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st1_num}</dd>
+            <dt class="text-sm/6 break-words text-site-ink-300">{st1_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-site-primary-300 sm:text-5xl">{st1_num}</dd>
         </div>
         @endif
         @if("{st2_num}" !== "")
         <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
-            <dt class="text-sm/6 break-words text-slate-300">{st2_label}</dt>
-            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st2_num}</dd>
+            <dt class="text-sm/6 break-words text-site-ink-300">{st2_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-site-primary-300 sm:text-5xl">{st2_num}</dd>
         </div>
         @endif
         @if("{st3_num}" !== "")
         <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
-            <dt class="text-sm/6 break-words text-slate-300">{st3_label}</dt>
-            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st3_num}</dd>
+            <dt class="text-sm/6 break-words text-site-ink-300">{st3_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-site-primary-300 sm:text-5xl">{st3_num}</dd>
         </div>
         @endif
         @if("{st4_num}" !== "")
         <div class="flex min-w-0 flex-col-reverse gap-2 text-center">
-            <dt class="text-sm/6 break-words text-slate-300">{st4_label}</dt>
-            <dd class="text-4xl font-bold tracking-tight break-words text-cyan-300 sm:text-5xl">{st4_num}</dd>
+            <dt class="text-sm/6 break-words text-site-ink-300">{st4_label}</dt>
+            <dd class="text-4xl font-bold tracking-tight break-words text-site-primary-300 sm:text-5xl">{st4_num}</dd>
         </div>
         @endif
     </dl>
@@ -588,11 +588,11 @@ return array (
     'id' => 54,
     'widget_id' => 39,
     'name' => 'Shared - Partner Logos, Centred Row',
-    'content' => '<section class="bg-slate-50">
+    'content' => '<section class="bg-site-ink-50">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
         </div>
         <div class="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
             {image name="p1_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
@@ -608,7 +608,7 @@ return array (
             {image name="p11_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
             {image name="p12_logo" class="h-10 w-auto max-w-40 object-contain sm:h-12"}
             {list:partners variable="$p" template=`
-            <span class="max-w-full text-lg font-semibold break-words text-slate-600 sm:text-xl">{{ is_string($p) ? $p : ($p["name"] ?? "") }}</span>
+            <span class="max-w-full text-lg font-semibold break-words text-site-ink-600 sm:text-xl">{{ is_string($p) ? $p : ($p["name"] ?? "") }}</span>
             `}
         </div>
     </div>
@@ -631,8 +631,8 @@ return array (
     'content' => '<section class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
         </div>
         <div class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
             {image name="img1" class="aspect-[4/3] w-full rounded-xl object-cover"}
@@ -662,92 +662,92 @@ return array (
     'id' => 56,
     'widget_id' => 41,
     'name' => 'Shared - Card Grid, Three Columns',
-    'content' => '<section class="bg-slate-50">
+    'content' => '<section class="bg-site-ink-50">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
-            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-site-ink-600">{intro}</div>@endif
         </div>
         <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @if("{c1_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c1_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c1_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c1_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c1_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c1_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c2_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c2_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c2_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c2_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c2_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c2_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c3_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c3_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c3_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c3_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c3_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c3_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c4_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c4_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c4_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c4_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c4_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c4_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c5_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c5_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c5_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c5_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c5_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c5_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c6_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c6_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c6_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c6_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c6_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c6_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c7_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c7_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c7_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c7_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c7_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c7_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c8_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c8_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c8_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c8_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c8_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c8_desc}</div>
                 </div>
             </article>
             @endif
             @if("{c9_title}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-white">
                 {image name="c9_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold break-words text-slate-900">{c9_title}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{c9_desc}</div>
+                    <h3 class="text-lg font-semibold break-words text-site-ink-900">{c9_title}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{c9_desc}</div>
                 </div>
             </article>
             @endif
@@ -769,16 +769,16 @@ return array (
     'id' => 57,
     'widget_id' => 42,
     'name' => 'Shared - Checklist, Three Columns',
-    'content' => '<section class="bg-slate-50">
+    'content' => '<section class="bg-site-ink-50">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
-            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-site-ink-600">{intro}</div>@endif
         </div>
         <ul role="list" class="mt-10 grid grid-cols-1 gap-x-8 md:grid-cols-2 lg:grid-cols-3">
             {list:items variable="$it" template=`
-            <li class="flex min-w-0 items-start gap-3 border-b border-slate-200 py-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-cyan-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-slate-700">{{ is_string($it) ? $it : "" }}</span></li>
+            <li class="flex min-w-0 items-start gap-3 border-b border-site-ink-200 py-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-site-primary-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-site-ink-700">{{ is_string($it) ? $it : "" }}</span></li>
             `}
         </ul>
     </div>
@@ -802,11 +802,11 @@ return array (
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
         <div class="min-w-0">{image name="image" class="aspect-[4/3] w-full rounded-2xl object-cover"}</div>
         <div class="min-w-0">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
             <ul role="list" class="mt-6 space-y-3">
                 {list:bullets variable="$b" template=`
-                <li class="flex min-w-0 items-start gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-cyan-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-slate-700">{{ is_string($b) ? $b : "" }}</span></li>
+                <li class="flex min-w-0 items-start gap-3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" class="mt-1 size-5 flex-none"><circle cx="12" cy="12" r="11" class="fill-site-primary-700"/><path d="M7 12.4l3.3 3.3L17 9" class="stroke-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="min-w-0 text-base/7 break-words text-site-ink-700">{{ is_string($b) ? $b : "" }}</span></li>
                 `}
             </ul>
         </div>
@@ -830,58 +830,58 @@ return array (
     'content' => '<section class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
         <div class="mx-auto max-w-2xl text-center">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
-            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-slate-600">{intro}</div>@endif
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
+            @if("{intro}" !== "")<div class="mt-4 space-y-3 text-base/7 break-words text-site-ink-600">{intro}</div>@endif
         </div>
         <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @if("{v1_head}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-site-ink-50">
                 {image name="v1_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    @if("{v1_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v1_tag}</p>@endif
-                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v1_head}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v1_desc}</div>
+                    @if("{v1_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-site-primary-700 uppercase">{v1_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-site-ink-900">{v1_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{v1_desc}</div>
                 </div>
             </article>
             @endif
             @if("{v2_head}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-site-ink-50">
                 {image name="v2_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    @if("{v2_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v2_tag}</p>@endif
-                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v2_head}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v2_desc}</div>
+                    @if("{v2_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-site-primary-700 uppercase">{v2_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-site-ink-900">{v2_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{v2_desc}</div>
                 </div>
             </article>
             @endif
             @if("{v3_head}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-site-ink-50">
                 {image name="v3_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    @if("{v3_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v3_tag}</p>@endif
-                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v3_head}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v3_desc}</div>
+                    @if("{v3_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-site-primary-700 uppercase">{v3_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-site-ink-900">{v3_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{v3_desc}</div>
                 </div>
             </article>
             @endif
             @if("{v4_head}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-site-ink-50">
                 {image name="v4_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    @if("{v4_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v4_tag}</p>@endif
-                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v4_head}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v4_desc}</div>
+                    @if("{v4_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-site-primary-700 uppercase">{v4_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-site-ink-900">{v4_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{v4_desc}</div>
                 </div>
             </article>
             @endif
             @if("{v5_head}" !== "")
-            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-site-ink-200 bg-site-ink-50">
                 {image name="v5_image" class="aspect-[3/2] w-full object-cover"}
                 <div class="p-6">
-                    @if("{v5_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-cyan-700 uppercase">{v5_tag}</p>@endif
-                    <h3 class="mt-2 text-xl font-semibold break-words text-slate-900">{v5_head}</h3>
-                    <div class="mt-2 space-y-2 text-sm/6 break-words text-slate-600">{v5_desc}</div>
+                    @if("{v5_tag}" !== "")<p class="text-xs/5 font-semibold tracking-wide break-words text-site-primary-700 uppercase">{v5_tag}</p>@endif
+                    <h3 class="mt-2 text-xl font-semibold break-words text-site-ink-900">{v5_head}</h3>
+                    <div class="mt-2 space-y-2 text-sm/6 break-words text-site-ink-600">{v5_desc}</div>
                 </div>
             </article>
             @endif
@@ -903,13 +903,13 @@ return array (
     'id' => 60,
     'widget_id' => 45,
     'name' => 'Shared - Call to Action, Dark Band',
-    'content' => '<section class="bg-slate-900">
+    'content' => '<section class="bg-site-ink-900">
     <div class="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 md:py-16">
-        @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-300 uppercase">{eyebrow}</p>@endif
+        @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-300 uppercase">{eyebrow}</p>@endif
         @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-white sm:text-4xl">{title}</h2>@endif
-        @if("{desc}" !== "")<div class="mx-auto mt-4 max-w-xl space-y-3 text-base/7 break-words text-slate-300">{desc}</div>@endif
+        @if("{desc}" !== "")<div class="mx-auto mt-4 max-w-xl space-y-3 text-base/7 break-words text-site-ink-300">{desc}</div>@endif
         @if("{button_text}" !== "")
-        <a href="{button_url}" class="mt-8 inline-block max-w-full rounded-lg bg-cyan-300 px-6 py-3 text-base font-semibold break-words text-slate-900 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{button_text}</a>
+        <a href="{button_url}" class="mt-8 inline-block max-w-full rounded-lg bg-site-primary-300 px-6 py-3 text-base font-semibold break-words text-site-ink-900 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{button_text}</a>
         @endif
     </div>
 </section>',
@@ -931,11 +931,11 @@ return array (
     'content' => '<section class="bg-white">
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-12 md:py-16">
         <div class="min-w-0">
-            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-cyan-700 uppercase">{eyebrow}</p>@endif
-            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-slate-900 sm:text-4xl">{title}</h2>@endif
-            <div class="mt-5 space-y-3 text-base/7 break-words text-slate-600">{content_text}</div>
+            @if("{eyebrow}" !== "")<p class="text-sm font-semibold tracking-wide break-words text-site-primary-700 uppercase">{eyebrow}</p>@endif
+            @if("{title}" !== "")<h2 class="mt-2 text-3xl font-bold tracking-tight text-balance break-words text-site-ink-900 sm:text-4xl">{title}</h2>@endif
+            <div class="mt-5 space-y-3 text-base/7 break-words text-site-ink-600">{content_text}</div>
             @if("{link_text}" !== "")
-            <a href="{link_url}" class="mt-6 inline-block max-w-full text-base font-semibold break-words text-cyan-700 underline underline-offset-4 hover:text-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700">{link_text}</a>
+            <a href="{link_url}" class="mt-6 inline-block max-w-full text-base font-semibold break-words text-site-primary-700 underline underline-offset-4 hover:text-site-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-primary-700">{link_text}</a>
             @endif
         </div>
         <div class="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">

@@ -8,7 +8,7 @@
 <template>
     <section ref="root" class="i-box space-y-2" data-testid="install-switch-card">
         <div v-if="state.loading && !state.loaded" aria-busy="true" data-testid="install-switch-loading">
-            <a-skeleton active :title="false" :paragraph="{ rows: 1 }" />
+            <i-skeleton active :title="false" :paragraph="{ rows: 1 }" />
         </div>
         <div v-else-if="!state.loaded" role="alert" class="flex flex-wrap items-center gap-2" data-testid="install-switch-load-error">
             <p class="m-0 text-sm text-danger">{{ state.error }}</p>
@@ -27,7 +27,7 @@
                         class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-lg text-ink-muted"
                         aria-hidden="true"
                     >
-                        <SettingOutlined />
+                        <i-icon icon="cog-outline" class="size-4"/>
                     </span>
                     <div class="min-w-0 space-y-1">
                         <h3 id="module-install-switch-label" class="m-0 break-words text-base font-semibold">
@@ -39,7 +39,7 @@
                             class="m-0 flex items-start gap-1.5 text-sm text-ink-muted"
                             data-testid="install-switch-locked"
                         >
-                            <LockOutlined class="mt-1 shrink-0" aria-hidden="true" />
+                            <i-icon icon="lock-outline" class="size-4 mt-1 shrink-0" aria-hidden="true"/>
                             <span class="min-w-0 break-words">{{ $t(lockedKey) }}</span>
                         </p>
                         <p v-else id="module-install-switch-help" class="m-0 break-words text-sm text-ink-muted" data-testid="install-switch-help">
@@ -56,15 +56,15 @@
                     >
                         {{ $t(checked ? 'text.modules.install.setting.state_on' : 'text.modules.install.setting.state_off') }}
                     </span>
-                    <a-switch
+                    <i-switch
                         class="shrink-0"
-                        :checked="checked"
+                        :modelValue="checked"
                         :disabled="Boolean(lockedKey) || state.saving"
                         :loading="state.saving"
                         aria-labelledby="module-install-switch-label"
                         aria-describedby="module-install-switch-help"
                         data-testid="install-switch"
-                        @change="toggle"
+                        @change="(_, checked) => toggle(checked)"
                     />
                 </div>
             </div>
@@ -78,7 +78,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LockOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import { getModuleInstallSetting, moduleErrorCodeOf, moduleErrorKey, updateModuleInstallSetting } from '@/libs/module'
 
 /**

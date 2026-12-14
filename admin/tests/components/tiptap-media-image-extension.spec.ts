@@ -18,6 +18,7 @@ import {
     MediaImage,
 } from '@/components/tiptap-media-image-extension'
 import TipTapMediaImage from '@/components/tiptap-media-image.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 describe('tiptap media image attributes', () => {
     it('converts an upload record into constrained inline media attributes', () => {
@@ -204,14 +205,24 @@ describe('tiptap media image attributes', () => {
                         props: ['open'],
                         template: '<div><slot /><div><slot name="content" /></div></div>',
                     },
+                    'i-popover': asElementField({
+                        props: ['open'],
+                        template: '<div><slot /><div><slot name="content" /></div></div>',
+                    }, 'a-popover', 'open'),
                     'a-form': { template: '<form><slot /></form>' },
                     'a-form-item': { template: '<div><slot /></div>' },
                     'a-input': true,
+                    'i-input': asElementField(true, 'a-input'),
                     'a-radio-group': { template: '<div><slot /></div>' },
+                    'i-radio-group': asElementField({ template: '<div><slot /></div>' }, 'a-radio-group'),
                     'a-radio-button': { template: '<button type="button"><slot /></button>' },
+                    'i-radio-button': { template: '<button type="button"><slot /></button>' },
                     'a-button': {
                         template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
                     },
+                    'i-button': asElementButton({
+                        template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
+                    }),
                     'i-icon': true,
                     'modal-media-center': true,
                 },

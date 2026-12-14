@@ -15,48 +15,46 @@
             />
         </div>
         <div class="absolute z-10 top-0 right-0">
-            <a-button
-                :icon="h(EditOutlined)"
-                class="btn-info plain text-xs"
-                size="small"
+            <i-button variant="outline-cyan"
+                :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
+                class="text-xs"
+                size="xs"
                 @click="openModal"
             >
                 {{ $t('nav.b.edit') }}
-            </a-button>
+            </i-button>
         </div>
     </div>
 
-    <a-modal
-        :open="modalState"
+    <i-modal
+        :modelValue="modalState"
         :title="`${$t('nav.b.edit')} ${label || $t('validation.attributes.content')}`"
         class="w-full lg:w-3/4"
         width="75%"
-        :onCancel="closeModal"
+        @cancel="closeModal"
     >
         <tip-tap-editor v-model="innerForm.value" :original="innerForm" />
 
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end space-x-3 pt-4">
-                <a-button @click="closeModal" :icon="h(CloseCircleOutlined)">
+                <i-button size="base" @click="closeModal" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     danger
-                    type="primary"
-                    class="btn-danger plain"
-                    :icon="h(SaveOutlined)"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                     @click="submitForm"
                 >
                     {{ $t('nav.b.save') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, h, ref } from 'vue'
-import { CloseCircleOutlined, EditOutlined, SaveOutlined } from '@ant-design/icons-vue'
 import TipTapEditor from '@/components/tiptap-editor.vue'
 import { useI18n } from 'vue-i18n'
 

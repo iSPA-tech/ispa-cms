@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import Antd from 'ant-design-vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import fallbackMessages from 'virtual:admin-i18n-fallback'
 import { humanizeI18nKey } from '@/config/i18n-message-utils'
+import { AdminElement } from '@/__tests__/helpers/element-plugin'
 
 const state = vi.hoisted(() => ({ post: vi.fn() }))
 
@@ -88,7 +88,7 @@ const mountScreen = async (props: Record<string, unknown> = {}, locale = 'vi') =
     const i18n = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages: { vi: nest(wording.vi), en: nest(wording.en) } })
     const Screen = (await import('@/pages/auth/connect-hub.vue')).default
 
-    return mount(Screen, { props, global: { plugins: [Antd, i18n] } })
+    return mount(Screen, { props, global: { plugins: [AdminElement, i18n] } })
 }
 
 const fill = async (wrapper: Awaited<ReturnType<typeof mountScreen>>, values: { id?: string; secret?: string; code?: string }) => {
@@ -127,7 +127,7 @@ describe('ConnectHub (pre-login connect screen)', () => {
             })
             const Screen = (await import('@/pages/auth/connect-hub.vue')).default
 
-            return mount(Screen, { props, global: { plugins: [Antd, i18n] } })
+            return mount(Screen, { props, global: { plugins: [AdminElement, i18n] } })
         }
 
         it('shows real wording, not raw or humanized keys', async () => {

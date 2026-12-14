@@ -6,8 +6,8 @@
 -->
 
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         centered
         :title="$t('text.modules.support.title', { module: entry?.label || entry?.name || '' })"
         width="min(720px, calc(100vw - 32px))"
@@ -22,8 +22,8 @@
             <p class="m-0 text-sm text-ink-muted">{{ $t('text.modules.support.intro') }}</p>
 
             <!-- What will be sent: always visible, also while the bundle loads. -->
-            <a-alert
-                type="warning"
+            <i-alert
+                variant="warning"
                 show-icon
                 :message="$t('text.modules.support.warning.title')"
                 :description="$t('text.modules.support.warning.body')"
@@ -32,12 +32,12 @@
 
             <label class="flex flex-col gap-1">
                 <span class="text-sm font-medium">{{ $t('text.modules.support.subject_label') }}</span>
-                <a-input v-model:value="subject" :maxlength="200" :disabled="sending" data-testid="support-subject" />
+                <i-input v-model="subject" :maxlength="200" :disabled="sending" data-testid="support-subject" />
             </label>
             <label class="flex flex-col gap-1">
                 <span class="text-sm font-medium">{{ $t('text.modules.support.description_label') }}</span>
-                <a-textarea
-                    v-model:value="description"
+                <i-textarea
+                    v-model="description"
                     :rows="4"
                     :maxlength="5000"
                     :disabled="sending"
@@ -49,7 +49,7 @@
             <section class="flex flex-col gap-3" data-testid="support-bundle">
                 <h4 class="m-0 text-sm font-semibold">{{ $t('text.modules.support.bundle_title') }}</h4>
 
-                <div v-if="loading" data-testid="support-loading"><a-skeleton active :paragraph="{ rows: 4 }" /></div>
+                <div v-if="loading" data-testid="support-loading"><i-skeleton active :paragraph="{ rows: 4 }" /></div>
                 <div v-else-if="loadError" role="alert" class="flex flex-col items-start gap-2" data-testid="support-error">
                     <p class="m-0 text-sm text-danger">{{ loadError }}</p>
                     <i-button size="sm" data-testid="support-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
@@ -65,13 +65,13 @@
                         </p>
                         <ul v-else class="m-0 flex list-none flex-col gap-2 p-0">
                             <li v-for="line in group.lines" :key="line.id" class="min-w-0 rounded-lg border border-border p-2" data-testid="support-line">
-                                <a-checkbox v-model:checked="kept[line.id]" :disabled="sending" data-testid="support-line-check" class="flex w-full items-start [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1">
+                                <i-checkbox v-model="kept[line.id]" :disabled="sending" data-testid="support-line-check" class="flex w-full items-start [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1">
                                     <span class="block min-w-0">
                                         <span v-if="line.key" class="block text-xs font-medium text-ink-muted">{{ keyLabel(line.key) }}</span>
                                         <!-- Long unbroken text (class names, tokens) wraps inside the line; the checkbox stays visible. -->
                                         <span class="block max-h-40 overflow-auto whitespace-pre-wrap text-xs [overflow-wrap:anywhere]" data-testid="support-line-text">{{ line.text }}</span>
                                     </span>
-                                </a-checkbox>
+                                </i-checkbox>
                             </li>
                         </ul>
                     </div>
@@ -79,7 +79,7 @@
             </section>
         </div>
         <!-- Outside the scrolling body, so a refusal is seen next to the Send button. -->
-        <a-alert v-if="formError" class="mt-3" type="error" show-icon :message="formError" data-testid="support-form-error" />
+        <i-alert v-if="formError" class="mt-3" variant="error" show-icon :message="formError" data-testid="support-form-error" />
 
         <template #footer>
             <div class="flex flex-wrap justify-end gap-2">
@@ -89,13 +89,13 @@
                 </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 
 /**

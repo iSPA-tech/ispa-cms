@@ -7,10 +7,10 @@
 
 <template>
     <transition name="accordion">
-        <a-form v-show="open" :model="form" layout="vertical" @finish="submitForm">
+        <i-form v-show="open" :model="form" layout="vertical" @finish="submitForm">
             <div class="p-4 bg-white/80 mt-4 shadow-sm border rounded-sm">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <a-form-item
+                    <i-form-item
                         name="name"
                         class="max-w-xs"
                         :label="`${$t('validation.attributes.name')} ${$t('text.widget.inputs')}`"
@@ -24,13 +24,13 @@
                             },
                         ]"
                     >
-                        <a-input
-                            v-model:value="form.name"
+                        <i-input
+                            v-model="form.name"
                             :placeholder="`${$t('validation.attributes.name')} ${$t('text.widget.inputs')}`"
                             disabled
                         />
-                    </a-form-item>
-                    <a-form-item
+                    </i-form-item>
+                    <i-form-item
                         name="type"
                         class="max-w-xs"
                         :label="`${$t('validation.attributes.name')} ${$t('text.widget.inputs')}`"
@@ -44,52 +44,51 @@
                             },
                         ]"
                     >
-                        <a-select
-                            v-model:value="form.type"
+                        <i-select
+                            v-model="form.type"
                             :placeholder="$t('text.select')"
                             :options="inputTypeOptions"
                         />
-                    </a-form-item>
+                    </i-form-item>
                     <div v-if="['select', 'checkbox', 'radio'].includes(form.type)">
                         <div class="flex flex-col w-full">
                             <div class="flex">
                                 <div class="flex-1">{{ $t('text.options') }}</div>
-                                <a-button class="btn-succes" size="small" @click="addOption">
+                                <i-button class="btn-succes" size="xs" @click="addOption">
                                     {{ $t('nav.b.add') }} {{ $t('text.option') }}
-                                </a-button>
+                                </i-button>
                             </div>
                             <div
                                 v-for="(e, ind) in form.options"
                                 :key="ind"
                                 class="flex items-center gap-1 pt-2 options-list"
                             >
-                                <a-form-item no-style :name="['options', ind, 'value']">
-                                    <a-input
-                                        v-model:value="e.value"
+                                <i-form-item no-style :name="['options', ind, 'value']">
+                                    <i-input
+                                        v-model="e.value"
                                         :placeholder="$t('validation.attributes.value')"
-                                        size="small"
-                                        required
+                                        size="xs" required
                                         :addon-before="$t('validation.attributes.value')"
                                     />
-                                </a-form-item>
-                                <a-form-item no-style :name="['options', ind, 'label']">
-                                    <a-input
-                                        v-model:value="e.label"
+                                </i-form-item>
+                                <i-form-item no-style :name="['options', ind, 'label']">
+                                    <i-input
+                                        v-model="e.label"
                                         :placeholder="$t('text.e.label')"
                                         class="m-0"
-                                        size="small"
+                                        size="xs"
                                         :addon-before="$t('text.label')"
                                     />
-                                </a-form-item>
-                                <a-button
+                                </i-form-item>
+                                <i-button
                                     :disabled="form.options.length < 3"
                                     danger
-                                    size="small"
-                                    type="primary"
+                                    size="xs"
+                                    variant="primary"
                                     @click="removeOption(ind)"
                                 >
                                     <i-icon icon="delete" class="size-4" />
-                                </a-button>
+                                </i-button>
                             </div>
                             <p
                                 class="text-xs text-gray-500 break-normal mt-1"
@@ -98,52 +97,50 @@
                         </div>
                     </div>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="form.type === 'image'"
                         :name="['options', 0, 'is_background']"
                         class="max-w-xs"
                         :label="$t('text.widget.input_option.is_background')"
                     >
-                        <a-switch
-                            v-model:checked="form.options[0].is_background"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                        <i-switch
+                            v-model="form.options[0].is_background"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
-                    </a-form-item>
-                    <a-form-item
+                    </i-form-item>
+                    <i-form-item
                         name="default_value"
                         class="max-w-xs"
                         :label="`${$t('validation.attributes.default_value')} ${$t('text.widget.inputs')}`"
                     >
-                        <a-input
-                            v-model:value="form.default_value"
+                        <i-input
+                            v-model="form.default_value"
                             :placeholder="`${$t('validation.attributes.default_value')} ${$t('text.widget.inputs')}`"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <div class="flex items-center justify-end space-x-3 pt-4">
-                    <a-button @click="closeForm" :icon="h(CloseCircleOutlined)">
+                    <i-button size="base" @click="closeForm" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })">
                         {{ $t('nav.b.cancel') }}
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         danger
-                        type="primary"
-                        class="btn-danger plain"
-                        :icon="h(SaveOutlined)"
+                        :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                         @click="submitForm"
                     >
                         {{ $t('nav.b.save') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
-        </a-form>
+        </i-form>
     </transition>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, ref, watch, h } from 'vue'
-import { CloseCircleOutlined, SaveOutlined } from '@ant-design/icons-vue'
 import { widgetInputDefault } from '@/hooks'
 import { iAlert } from '@/mixins'
 import { useI18n } from 'vue-i18n'

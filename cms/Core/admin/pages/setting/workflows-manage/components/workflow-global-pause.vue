@@ -4,39 +4,39 @@
 -->
 <template>
     <div v-if="state" data-testid="global-pause">
-        <a-alert v-if="state.paused" type="error" show-icon :message="t('text.workflow.guard.pause_all.banner_title')" data-testid="global-pause-banner">
-            <template #description>
+        <i-alert v-if="state.paused" variant="error" show-icon :message="t('text.workflow.guard.pause_all.banner_title')" data-testid="global-pause-banner">
+            <template #default>
                 <div class="space-y-2">
                     <p class="m-0 text-sm">{{ t('text.workflow.guard.pause_all.banner_body') }}</p>
                     <p v-if="state.forced_by_server" class="m-0 text-sm" data-testid="global-pause-forced">{{ t('text.workflow.guard.pause_all.forced') }}</p>
                     <p v-if="errorKey" class="m-0 text-sm text-red-600">{{ t(errorKey) }}</p>
-                    <a-button
+                    <i-button
                         v-if="webmaster && !state.forced_by_server"
-                        size="small"
-                        type="primary"
+                        size="xs"
+                        variant="primary"
                         :loading="busy"
                         data-testid="global-pause-off"
                         @click="askResume"
                     >
                         {{ t('text.workflow.guard.pause_all.turn_off') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
-        </a-alert>
+        </i-alert>
         <div v-else-if="webmaster" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-solid border-slate-200 bg-white px-3 py-2">
             <div class="min-w-0 text-sm text-gray-600">
                 {{ t('text.workflow.guard.pause_all.hint') }}
                 <span v-if="errorKey" class="block text-red-600">{{ t(errorKey) }}</span>
             </div>
-            <a-button danger :loading="busy" data-testid="global-pause-on" @click="askPause">
+            <i-button size="base" danger :loading="busy" data-testid="global-pause-on" @click="askPause">
                 {{ t('text.workflow.guard.pause_all.turn_on') }}
-            </a-button>
+            </i-button>
         </div>
     </div>
 </template>
 
 <script setup>
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isWebmaster } from '@/hooks/useCan'

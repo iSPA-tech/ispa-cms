@@ -1,28 +1,28 @@
 <template>
     <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" :data-testid="testId">
         <legend class="mb-2 block p-0 text-sm font-medium">{{ t('text.security_tokens.mcp.modules_label') }}</legend>
-        <a-radio-group
+        <i-radio-group
             class="flex flex-col gap-1"
-            :value="mode"
+            :modelValue="mode"
             :options="modeOptions"
             :disabled="disabled"
             :data-testid="`${testId}-mode`"
-            @update:value="setMode"
+            @update:modelValue="setMode"
         />
         <div v-if="mode === 'some'" class="flex flex-col gap-2 rounded-lg border border-border p-3" :data-testid="`${testId}-list`">
             <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.modules_some_hint') }}</p>
             <div class="grid gap-x-4 gap-y-1 sm:grid-cols-2">
-                <a-checkbox
+                <i-checkbox
                     v-for="module in modules"
                     :key="module.key"
                     class="m-0 break-words"
-                    :checked="picked.includes(module.key)"
+                    :modelValue="picked.includes(module.key)"
                     :disabled="disabled"
                     :data-testid="`${testId}-option-${module.key}`"
-                    @update:checked="(on) => toggle(module.key, on)"
+                    @update:modelValue="(on) => toggle(module.key, on)"
                 >
                     {{ module.name || module.key }}
-                </a-checkbox>
+                </i-checkbox>
             </div>
         </div>
         <p v-if="error" class="m-0 text-xs text-red-600" role="alert" :data-testid="`${testId}-error`">{{ t(error) }}</p>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Widget\Tests\Feature\SiteLayout;
 
 use App\Contracts\Widget\WidgetAreaUsageCounter;
+use App\Contracts\Widget\WidgetSlotUsageCounter;
 use Cms\Widget\Constants\WidgetTableConstant as T;
 use Cms\Widget\Providers\WidgetServiceProvider;
 use Cms\Widget\SiteLayout\WidgetPlacementUsageCounter;
@@ -200,5 +201,36 @@ final class WidgetPlacementUsageCounterTest extends TestCase
         $provider->boot();
 
         $this->assertInstanceOf(WidgetPlacementUsageCounter::class, app(WidgetAreaUsageCounter::class));
+        $this->assertInstanceOf(WidgetPlacementUsageCounter::class, app(WidgetSlotUsageCounter::class));
+    }
+
+    public function test_counts_current_placements_per_slot_for_every_widget(): void
+    {
+        $layout = $this->layout(self::PROJECT);
+        $release = $this->version($layout, self::PROJECT, 1, 'release');
+        $draft = $this->version($layout, self::PROJECT, 2, 'draft');
+        $old = $this->version($layout, self::PROJECT, 0, 'superseded');
+        $this->point($layout, $draft, $release);
+
+        // One placement live and copied into the draft counts once.
+        [$instanceA, $a1] = $this->makeInstance(self::PROJECT, self::WIDGET);
+        $this->place($release, self::PROJECT, $a1, 'home.hero');
+        [, $a2] = $this->makeInstance(self::PROJECT, self::WIDGET, $instanceA, 2);
+        $this->place($draft, self::PROJECT, $a2, 'home.hero', 3);
+        // Another widget in the same slot, and one in another slot.
+        [, $b] = $this->makeInstance(self::PROJECT, self::OTHER_WIDGET);
+        $this->place($draft, self::PROJECT, $b, 'home.hero');
+        [, $c] = $this->makeInstance(self::PROJECT, self::WIDGET);
+        $this->place($release, self::PROJECT, $c, 'site.footer');
+        // Not counted: a superseded version and another project.
+        [, $d] = $this->makeInstance(self::PROJECT, self::WIDGET);
+        $this->place($old, self::PROJECT, $d, 'sidebar.primary');
+        $otherLayout = $this->layout('OtherProject');
+        $otherDraft = $this->version($otherLayout, 'OtherProject', 1, 'draft');
+        $this->point($otherLayout, $otherDraft, null);
+        [, $e] = $this->makeInstance('OtherProject', self::WIDGET);
+        $this->place($otherDraft, 'OtherProject', $e, 'home.hero');
+
+        $this->assertSame(['home.hero' => 2, 'site.footer' => 1], app(WidgetPlacementUsageCounter::class)->countBySlot());
     }
 }

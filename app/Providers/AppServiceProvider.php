@@ -142,6 +142,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CanonicalWidgetSchemaResolver::class, CanonicalWidgetSchema::class);
         $this->app->singleton(WidgetSlotRuntime::class, NullWidgetSlotRuntime::class);
         $this->app->singleton(\App\Contracts\Widget\WidgetAreaUsageCounter::class, \App\Support\Widget\NullWidgetAreaUsageCounter::class);
+        $this->app->singleton(\App\Contracts\Widget\WidgetSlotUsageCounter::class, \App\Support\Widget\NullWidgetSlotUsageCounter::class);
         $this->app->singleton(WidgetMutationLockGateway::class, LegacyWidgetMutationLockGateway::class);
         $this->app->singleton(WidgetMutationGuard::class, LegacyWidgetMutationGuard::class);
         $this->app->singleton(WidgetSlotRegistrar::class, NullWidgetExtensionRegistrar::class);

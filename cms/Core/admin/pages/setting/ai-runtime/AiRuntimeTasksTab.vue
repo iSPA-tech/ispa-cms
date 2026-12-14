@@ -7,20 +7,20 @@
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div>
                 <label class="block text-xs text-slate-500" for="task-search">{{ $t('text.ai_runtime.tasks.search') }}</label>
-                <a-input
+                <i-input
                     id="task-search"
-                    v-model:value="search"
+                    v-model="search"
                     :placeholder="$t('text.ai_runtime.tasks.search_placeholder')"
                     allow-clear
                 />
             </div>
             <div>
                 <label class="block text-xs text-slate-500" for="task-module">{{ $t('text.ai_runtime.tasks.module') }}</label>
-                <a-select id="task-module" v-model:value="moduleFilter" :options="moduleOptions" class="w-full" />
+                <i-select id="task-module" v-model="moduleFilter" :options="moduleOptions" class="w-full" />
             </div>
             <div>
                 <label class="block text-xs text-slate-500" for="task-sort">{{ $t('text.ai_runtime.tasks.sort') }}</label>
-                <a-select id="task-sort" v-model:value="sortBy" :options="sortOptions" class="w-full" />
+                <i-select id="task-sort" v-model="sortBy" :options="sortOptions" class="w-full" />
             </div>
         </div>
 
@@ -36,7 +36,7 @@
         >
             {{ $t('text.ai_runtime.tasks.no_match') }}
         </div>
-        <a-table
+        <i-table
             v-else
             :columns="columns"
             :data-source="rows"
@@ -60,13 +60,13 @@
                     </div>
                     <div v-else class="text-slate-400">—</div>
                     <div class="mt-0.5">
-                        <a-tag>{{ sourceText(record.effective.source) }}</a-tag>
-                        <a-tag v-if="isUnpriced(record)" color="orange">{{ $t('text.ai_runtime.tasks.unpriced') }}</a-tag>
-                        <a-tooltip v-if="fallbackList(record).length" :title="fallbackList(record).join(', ')">
-                            <a-tag>
+                        <i-tag>{{ sourceText(record.effective.source) }}</i-tag>
+                        <i-tag v-if="isUnpriced(record)" color="orange">{{ $t('text.ai_runtime.tasks.unpriced') }}</i-tag>
+                        <i-tooltip v-if="fallbackList(record).length" :title="fallbackList(record).join(', ')">
+                            <i-tag>
                                 {{ $t('text.ai_runtime.tasks.fallback_count', { count: fallbackList(record).length }) }}
-                            </a-tag>
-                        </a-tooltip>
+                            </i-tag>
+                        </i-tooltip>
                     </div>
                 </template>
                 <template v-else-if="column.key === 'cost'">
@@ -76,25 +76,25 @@
                     </div>
                 </template>
                 <template v-else-if="column.key === 'action'">
-                    <a-button
+                    <i-button
                         v-if="!record.configurable"
                         :aria-label="$t('text.ai_runtime.tasks.view_aria', { label: record.label })"
-                        size="small"
+                        size="xs"
                         @click="rt.editingTaskKey.value = record.task"
                     >
                         {{ $t('text.ai_runtime.common.view') }}
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button
                         v-else
                         :aria-label="$t('text.ai_runtime.tasks.edit_aria', { label: record.label })"
-                        size="small"
+                        size="xs"
                         @click="rt.editingTaskKey.value = record.task"
                     >
                         {{ $t('text.ai_runtime.common.edit') }}
-                    </a-button>
+                    </i-button>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
         <AiRuntimeTaskDrawer />
     </section>

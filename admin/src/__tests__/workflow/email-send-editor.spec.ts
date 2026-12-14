@@ -37,6 +37,7 @@ import EmailSendEditor from '@/components/workflow/node-editors/EmailSendEditor.
 import { resolveEditorComponent } from '@/components/workflow/node-editors/editorRegistry.js'
 import { applyNodeCatalog } from '@/components/workflows/nodeCatalog'
 import { isManaged, languageKind, startsOnSubjectEvent, switchMode, switchRecipient, switchTemplate, variableRows, writeVariable } from '@/components/workflow/widgets/emailSendRules.js'
+import { asElementAlert, asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const CONTACT = 'App\\Events\\ContactMessageReceived'
 const str = { type: ['string', 'null'] }
@@ -74,17 +75,36 @@ const stubs = {
         },
         template: '<div role="radiogroup" :data-value="value"><slot /></div>',
     },
+    'i-radio-group': asElementField({
+        props: ['value', 'disabled'],
+        emits: ['update:value'],
+        provide() {
+            return { pick: (value: string) => (this as any).$emit('update:value', value) }
+        },
+        template: '<div role="radiogroup" :data-value="value"><slot /></div>',
+    }, 'a-radio-group'),
     'a-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
+    'i-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
     'a-radio-button': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
+    'i-radio-button': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value'],
         template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value" :data-class="o.mailClass" :data-languages="o.languages">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value'],
+        template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value" :data-class="o.mailClass" :data-languages="o.languages">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-switch': { props: ['checked', 'disabled'], emits: ['update:checked'], template: '<input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" />' },
+    'i-switch': asElementSwitch({ props: ['checked', 'disabled'], emits: ['update:checked'], template: '<input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" />' }),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}</div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}</div>' }),
     'a-button': { template: '<button type="button"><slot /></button>' },
+    'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
     'i-icon': true,
     'router-link': { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
 }

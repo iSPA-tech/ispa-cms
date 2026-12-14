@@ -3,7 +3,7 @@
  * implementation here and the generic screens run it once after the server accepted the action.
  */
 import { h } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message, Modal } from '@ispa-tech/element-vue'
 
 /** @type {Map<string, (context: object) => (void|Promise<void>)>} */
 const hooks = new Map()

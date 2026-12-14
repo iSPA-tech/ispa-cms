@@ -16,10 +16,10 @@
         ]"
     >
         <div v-if="canViewShowroomInquiryScope" class="max-w-full overflow-x-auto">
-            <a-segmented
-                :value="isShowroomInquiryScope ? 'showroom' : 'all'"
+            <i-segmented
+                :modelValue="isShowroomInquiryScope ? 'showroom' : 'all'"
                 :options="scopeOptions"
-                size="small"
+                size="sm"
                 data-testid="contact-scope"
                 @change="onScopeChange"
             />
@@ -54,7 +54,7 @@
     </breadcrumbs>
 
     <div class="space-y-4">
-        <a-alert v-if="hasError" type="warning" show-icon :message="errorMessage" />
+        <i-alert v-if="hasError" variant="warning" show-icon :message="errorMessage" />
 
         <i-attention-strip v-if="!isLoading && hasData && attentionItems.length" :items="attentionItems" />
 
@@ -67,7 +67,7 @@
         </div>
 
         <i-box v-else-if="!hasData" data-testid="contact-empty">
-            <a-empty :description="$t('text.contact_dashboard.empty_state')" class="my-6" />
+            <i-empty :title="$t('text.contact_dashboard.empty_state')" class="my-6" />
         </i-box>
 
         <template v-else>
@@ -116,17 +116,17 @@
                                 </td>
                                 <td class="px-3 py-2 text-xs">{{ contact.mobile || '—' }}</td>
                                 <td class="px-3 py-2">
-                                    <a-tag v-if="contact.type" color="blue">{{ contact.type }}</a-tag>
+                                    <i-tag v-if="contact.type" color="blue">{{ contact.type }}</i-tag>
                                     <span v-else class="text-ink-faint">—</span>
                                 </td>
                                 <td class="px-3 py-2">
                                     <div v-if="contact.showroom_context" class="space-y-1">
-                                        <a-tag color="cyan">{{ $t('text.contact.showroom_inquiry') }}</a-tag>
+                                        <i-tag color="cyan">{{ $t('text.contact.showroom_inquiry') }}</i-tag>
                                         <p class="m-0 text-xs text-ink-muted">{{ contact.showroom_context.name }}</p>
                                     </div>
-                                    <a-tag v-else-if="contact.source_label" color="green">
+                                    <i-tag v-else-if="contact.source_label" color="green">
                                         {{ contact.source_label }}
-                                    </a-tag>
+                                    </i-tag>
                                     <span v-else class="text-ink-faint">
                                         {{ $t('text.contact_dashboard.unknown') }}
                                     </span>
@@ -143,7 +143,7 @@
                         </tbody>
                     </table>
                 </div>
-                <a-empty v-else :description="$t('text.contact_dashboard.empty_recent')" class="my-6" />
+                <i-empty v-else :title="$t('text.contact_dashboard.empty_recent')" class="my-6" />
             </i-box>
 
             <i-box data-testid="contact-activity-box">
@@ -156,7 +156,7 @@
                     :series="activityChart.series"
                     :categories="activityChart.categories"
                 />
-                <a-empty v-else :description="$t('text.contact_dashboard.empty_activity')" class="my-6" />
+                <i-empty v-else :title="$t('text.contact_dashboard.empty_activity')" class="my-6" />
             </i-box>
 
             <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -171,7 +171,7 @@
                         :series="sourceChart.series"
                         :categories="sourceChart.categories"
                     />
-                    <a-empty v-else :description="$t('text.contact_dashboard.empty_source')" class="my-6" />
+                    <i-empty v-else :title="$t('text.contact_dashboard.empty_source')" class="my-6" />
                 </i-box>
 
                 <i-box data-testid="contact-types-box">
@@ -185,7 +185,7 @@
                         :series="typeChart.series"
                         :categories="typeChart.categories"
                     />
-                    <a-empty v-else :description="$t('text.contact_dashboard.empty_type')" class="my-6" />
+                    <i-empty v-else :title="$t('text.contact_dashboard.empty_type')" class="my-6" />
                 </i-box>
             </div>
         </template>

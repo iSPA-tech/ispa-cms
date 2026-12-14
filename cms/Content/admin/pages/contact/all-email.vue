@@ -25,21 +25,21 @@
         <div class="bg-white">
             <div class="flex min-h-14 items-center justify-between border-b border-gray-200 px-3 sm:px-4">
                 <div class="flex items-center gap-1 sm:gap-2">
-                    <a-checkbox
-                        :checked="isAllSelected"
+                    <i-checkbox
+                        :modelValue="isAllSelected"
                         :disabled="!emails.length || isDeleting || isMarkingSpam"
                         :indeterminate="isIndeterminate"
                         :aria-label="t('text.contact.email.select_all')"
                         @change="toggleAll($event.target.checked)"
                     />
-                    <a-button
+                    <i-button size="base"
                         :aria-label="t('text.contact.email.refresh_list')"
-                        type="text"
+                        variant="text"
                         @click="refetch"
                     >
                         <i-icon icon="refresh" />
-                    </a-button>
-                    <a-popconfirm
+                    </i-button>
+                    <i-popconfirm
                         v-if="spamUuids.length"
                         @confirm="markSelectedAsSpam"
                     >
@@ -48,79 +48,79 @@
                                 <p>
                                     {{ t('text.contact.email.spam.confirm', { count: spamUuids.length }) }}
                                 </p>
-                                <a-checkbox v-model:checked="blockCustomDomains">
+                                <i-checkbox v-model="blockCustomDomains">
                                     {{ t('text.contact.email.spam.block_custom_domain') }}
-                                </a-checkbox>
+                                </i-checkbox>
                             </div>
                         </template>
-                        <a-button
+                        <i-button size="base"
                             :disabled="isDeleting || isMarkingSpam"
                             :loading="isMarkingSpam"
                             :aria-label="t('text.contact.email.spam.action')"
-                            type="text"
+                            variant="text"
                         >
                             <i-icon icon="alert-octagon-outline" />
-                        </a-button>
-                    </a-popconfirm>
-                    <a-popconfirm
+                        </i-button>
+                    </i-popconfirm>
+                    <i-popconfirm
                         v-if="selectedUuids.length"
                         :ok-button-props="{ danger: true }"
                         :title="$t('nav.b.delete')"
                         @confirm="deleteSelected"
                     >
-                        <a-button
+                        <i-button size="base"
                             :disabled="isDeleting || isMarkingSpam"
                             :loading="isDeleting"
                             :aria-label="t('text.contact.email.delete_selected')"
                             danger
-                            type="text"
+                            variant="text"
                         >
                             <i-icon icon="delete" />
-                        </a-button>
-                    </a-popconfirm>
+                        </i-button>
+                    </i-popconfirm>
                 </div>
 
                 <div class="flex items-center gap-1 text-xs text-gray-500 sm:gap-2 sm:text-sm">
                     <span data-test="mail-page-summary">{{ pageSummary }}</span>
-                    <a-button
+                    <i-button size="base"
                         :disabled="!canGoPrevious"
                         :aria-label="t('text.contact.email.page_first_label')"
                         class="hidden sm:inline-flex"
                         :title="t('text.contact.email.page_first')"
-                        type="text"
+                        variant="text"
                         @click="changePage(1)"
                     >
                         {{ t('pagination.first') }}
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         :disabled="!canGoPrevious"
                         :aria-label="t('text.contact.email.page_prev_label')"
                         :title="t('text.contact.email.page_prev')"
-                        type="text"
+                        variant="text"
                         @click="changePage(currentPage - 1)"
                     >
                         <i-icon icon="chevron-left" />
-                    </a-button>
+                    </i-button>
                     <span class="hidden sm:inline">{{ currentPage }} / {{ lastPage }}</span>
-                    <a-button
+                    <i-button size="base"
                         :disabled="!canGoNext"
                         :aria-label="t('text.contact.email.page_next_label')"
                         :title="t('text.contact.email.page_next')"
-                        type="text"
+                        variant="text"
                         @click="changePage(currentPage + 1)"
                     >
                         <i-icon icon="chevron-right" />
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         :disabled="!canGoNext"
                         :aria-label="t('text.contact.email.page_last_label')"
                         class="hidden sm:inline-flex"
                         :title="t('text.contact.email.page_last')"
-                        type="text"
+                        variant="text"
                         @click="changePage(lastPage)"
                     >
                         {{ t('pagination.last') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
@@ -157,15 +157,15 @@
                         type="search"
                     />
                     <div class="flex gap-2">
-                        <a-button html-type="submit" type="primary">{{ t('nav.b.filter') }}</a-button>
-                        <a-button v-if="searchQuery || queryData.query" type="button" @click="clearFilters">
+                        <i-button size="base" native-type="submit" variant="primary">{{ t('nav.b.filter') }}</i-button>
+                        <i-button size="base" v-if="searchQuery || queryData.query" variant="default" @click="clearFilters">
                             {{ t('text.contact.email.clear_filters') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </form>
             </div>
 
-            <a-spin :spinning="isFetching">
+            <i-spin :spinning="isFetching">
                 <div v-if="emails.length" class="divide-y divide-gray-200">
                     <article
                         v-for="row in emails"
@@ -183,8 +183,8 @@
                         @keydown.enter="openEmail(row)"
                         @keydown.space.prevent="openEmail(row)"
                     >
-                        <a-checkbox
-                            :checked="selectedUuids.includes(row.uuid)"
+                        <i-checkbox
+                            :modelValue="selectedUuids.includes(row.uuid)"
                             :disabled="isDeleting || isMarkingSpam"
                             :aria-label="t('text.contact.email.select_row', { subject: row.subject || senderName(row) })"
                             class="shrink-0"
@@ -242,12 +242,12 @@
                     </article>
                 </div>
 
-                <a-empty
+                <i-empty
                     v-else-if="!isFetching"
-                    :description="$t('text.empty-data')"
+                    :title="$t('text.empty-data')"
                     class="py-16"
                 />
-            </a-spin>
+            </i-spin>
         </div>
     </section>
 </template>

@@ -352,33 +352,33 @@ function userStatusColor(status) {
                     v-if="user?.uuid"
                     :to="{ name: 'user-update', params: { uuid: user?.uuid } }"
                 >
-                    <a-button size="small" type="default">
+                    <i-button size="xs" variant="default">
                         <i-icon class="mr-1 size-3" icon="pencil-outline" />
                         <span>{{ $t('nav.b.update') }}</span>
-                    </a-button>
+                    </i-button>
                 </router-link>
-                <a-button :loading="isRefreshing" size="small" type="default" @click="handleReload">
+                <i-button :loading="isRefreshing" size="xs" variant="default" @click="handleReload">
                     <i-icon class="mr-1 size-3" icon="reload-alert" />
                     <span>{{ $t('nav.b.reload') }}</span>
-                </a-button>
+                </i-button>
             </div>
         </breadcrumbs>
 
-        <a-skeleton v-if="isLoading" :paragraph="{ rows: 12 }" active />
+        <i-skeleton v-if="isLoading" :paragraph="{ rows: 12 }" active />
 
-        <a-result
+        <i-result
             v-else-if="errorMessage"
             :sub-title="errorMessage"
             :title="$t('mgs.failed.load', { name: $t('nav.a.user') })"
             status="error"
         >
             <template #extra>
-                <a-button type="primary" @click="handleReload">
+                <i-button size="base" variant="primary" @click="handleReload">
                     <i-icon class="mr-1 size-3" icon="reload" />
                     {{ $t('nav.b.retry') }}
-                </a-button>
+                </i-button>
             </template>
-        </a-result>
+        </i-result>
 
         <template v-else>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -388,7 +388,7 @@ function userStatusColor(status) {
                             class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
                         >
                             <div class="flex items-start gap-3">
-                                <a-avatar v-if="avatarUrl" :src="avatarUrl" size="large" />
+                                <i-avatar v-if="avatarUrl" :src="avatarUrl" size="large" />
                                 <div>
                                     <h1 class="text-xl font-semibold text-slate-900">
                                         {{ user.name || user.email || user.username }}
@@ -427,20 +427,20 @@ function userStatusColor(status) {
                                 <div class="flex items-center justify-end gap-2">
                                     <dt>{{ $t('validation.attributes.status') }}</dt>
                                     <dd>
-                                        <a-tag
+                                        <i-tag
                                             :color="statusTag.color"
                                             class="m-0 text-[11px] uppercase"
                                         >
                                             {{ statusTag.label }}
-                                        </a-tag>
+                                        </i-tag>
                                     </dd>
                                 </div>
                                 <div class="flex items-center justify-end gap-2">
                                     <dt>{{ $t('text.user.type') }}</dt>
                                     <dd>
-                                        <a-tag class="m-0 text-[11px] uppercase">
+                                        <i-tag class="m-0 text-[11px] uppercase">
                                             {{ typeTag.label }}
-                                        </a-tag>
+                                        </i-tag>
                                     </dd>
                                 </div>
                             </dl>
@@ -520,30 +520,30 @@ function userStatusColor(status) {
                                             {{ role.custom.level }}
                                         </p>
                                     </div>
-                                    <a-tag
+                                    <i-tag
                                         :color="role.custom?.badge || 'default'"
                                         class="m-0 text-[11px] uppercase"
                                     >
                                         {{ role.custom?.title || role.name }}
-                                    </a-tag>
+                                    </i-tag>
                                 </div>
                                 <div
                                     v-if="role.permissions?.length"
                                     class="mt-2 flex flex-wrap gap-1"
                                 >
-                                    <a-tag
+                                    <i-tag
                                         v-for="permission in role.permissions"
                                         :key="`${role.id}-${permission.id}`"
                                         class="m-0 text-[11px]"
                                     >
                                         {{ permission.group }}.{{ permission.name }}
-                                    </a-tag>
+                                    </i-tag>
                                 </div>
                             </div>
                         </div>
-                        <a-empty
+                        <i-empty
                             v-else
-                            :description="$t('text.user.no_roles')"
+                            :title="$t('text.user.no_roles')"
                         />
                     </div>
 
@@ -557,20 +557,20 @@ function userStatusColor(status) {
                             </span>
                         </div>
                         <div v-if="permissionsPreview.list.length" class="flex flex-wrap gap-1">
-                            <a-tag
+                            <i-tag
                                 v-for="permission in permissionsPreview.list"
                                 :key="permission"
                                 class="m-0 text-[11px]"
                             >
                                 {{ permission }}
-                            </a-tag>
-                            <a-tag v-if="permissionsPreview.remaining > 0" class="m-0 text-[11px]">
+                            </i-tag>
+                            <i-tag v-if="permissionsPreview.remaining > 0" class="m-0 text-[11px]">
                                 +{{ permissionsPreview.remaining }}
-                            </a-tag>
+                            </i-tag>
                         </div>
-                        <a-empty
+                        <i-empty
                             v-else
-                            :description="$t('text.user.no_permissions')"
+                            :title="$t('text.user.no_permissions')"
                         />
                     </div>
 
@@ -578,7 +578,7 @@ function userStatusColor(status) {
                         <h2 class="text-sm font-semibold uppercase text-slate-700">
                             {{ $t('text.user.settings') }}
                         </h2>
-                        <a-table
+                        <i-table
                             v-if="settings.length"
                             :columns="[
                                 { key: 'key', title: t('validation.attributes.key') },
@@ -607,10 +607,10 @@ function userStatusColor(status) {
                                     </span>
                                 </template>
                             </template>
-                        </a-table>
-                        <a-empty
+                        </i-table>
+                        <i-empty
                             v-else
-                            :description="$t('text.user.no_settings')"
+                            :title="$t('text.user.no_settings')"
                         />
                     </div>
 
@@ -638,9 +638,9 @@ function userStatusColor(status) {
                                 </dd>
                             </div>
                         </dl>
-                        <a-empty
+                        <i-empty
                             v-else
-                            :description="$t('text.user.no_meta')"
+                            :title="$t('text.user.no_meta')"
                         />
                     </div>
 
@@ -650,8 +650,8 @@ function userStatusColor(status) {
                                 {{ $t('text.user.activity') }}
                             </h2>
                         </div>
-                        <a-timeline v-if="auditLogs.length" mode="left">
-                            <a-timeline-item
+                        <i-timeline v-if="auditLogs.length" mode="left">
+                            <i-timeline-item
                                 v-for="log in auditLogs"
                                 :key="log.id || log.created_at"
                             >
@@ -689,11 +689,11 @@ function userStatusColor(status) {
                                     class="mt-1 rounded bg-slate-50 p-2 text-[11px] text-slate-600"
                                     >{{ JSON.stringify(log.changed, null, 2) }}</pre
                                 >
-                            </a-timeline-item>
-                        </a-timeline>
-                        <a-empty
+                            </i-timeline-item>
+                        </i-timeline>
+                        <i-empty
                             v-else
-                            :description="$t('text.user.no_activity')"
+                            :title="$t('text.user.no_activity')"
                         />
                     </div>
                 </div>
@@ -744,20 +744,20 @@ function userStatusColor(status) {
                             {{ $t('text.user.actions') }}
                         </h2>
                         <div class="space-y-2">
-                            <a-button block size="small" type="primary" @click="goToEdit">
+                            <i-button block size="xs" variant="primary" @click="goToEdit">
                                 <i-icon class="mr-1 size-3" icon="pencil-outline" />
                                 <span>{{ $t('nav.b.update') }}</span>
-                            </a-button>
-                            <a-button
+                            </i-button>
+                            <i-button
                                 :loading="isRefreshing"
                                 block
-                                size="small"
-                                type="default"
+                                size="xs"
+                                variant="default"
                                 @click="handleReload"
                             >
                                 <i-icon class="mr-1 size-3" icon="reload" />
                                 <span>{{ $t('nav.b.reload') }}</span>
-                            </a-button>
+                            </i-button>
                         </div>
                     </div>
                 </div>

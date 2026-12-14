@@ -4,15 +4,15 @@
             <div class="flex flex-wrap items-end gap-2">
                 <div>
                     <label class="block text-xs text-slate-500" for="usage-month">{{ $t('text.ai_runtime.usage.month') }}</label>
-                    <a-select
+                    <i-select
                         id="usage-month"
-                        v-model:value="rt.usageMonth.value"
+                        v-model="rt.usageMonth.value"
                         :options="rt.monthOptions"
                         class="w-40"
                         @change="rt.loadUsage"
                     />
                 </div>
-                <a-button :loading="rt.usageLoading.value" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.reload') }}</a-button>
+                <i-button size="base" :loading="rt.usageLoading.value" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.reload') }}</i-button>
             </div>
             <p class="text-[11px] text-slate-500">{{ $t('text.ai_runtime.usage.note') }}</p>
 
@@ -25,7 +25,7 @@
                 role="alert"
             >
                 <span>{{ rt.usageError.value }}</span>
-                <a-button size="small" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.retry') }}</a-button>
+                <i-button size="xs" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.retry') }}</i-button>
             </div>
             <template v-else-if="usage">
                 <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -106,9 +106,9 @@
                     <legend class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.budget.title') }}</legend>
                     <div>
                         <label class="text-xs text-slate-500" for="budget-monthly">{{ $t('text.ai_runtime.budget.monthly') }}</label>
-                        <a-input-number
+                        <i-input-number
                             id="budget-monthly"
-                            v-model:value="budgetForm.monthly_usd"
+                            v-model="budgetForm.monthly_usd"
                             :min="0"
                             :precision="2"
                             aria-describedby="budget-monthly-help"
@@ -120,9 +120,9 @@
                     </div>
                     <div>
                         <label class="text-xs text-slate-500" for="budget-warning">{{ $t('text.ai_runtime.budget.warning') }}</label>
-                        <a-input-number
+                        <i-input-number
                             id="budget-warning"
-                            v-model:value="budgetForm.warning_percent"
+                            v-model="budgetForm.warning_percent"
                             :max="100"
                             :min="1"
                             :precision="0"
@@ -137,7 +137,7 @@
                 <fieldset class="space-y-3 border-t border-slate-200 pt-3">
                     <legend class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.spike.title') }}</legend>
                     <div class="flex items-center gap-2">
-                        <a-switch id="spike-enabled" v-model:checked="budgetForm.spike_enabled" />
+                        <i-switch id="spike-enabled" v-model="budgetForm.spike_enabled" />
                         <label class="text-xs text-slate-700" for="spike-enabled">
                             {{ $t('text.ai_runtime.spike.enable') }}:
                             <b>{{ $t(budgetForm.spike_enabled ? 'text.ai_runtime.spike.on' : 'text.ai_runtime.spike.off') }}</b>
@@ -147,9 +147,9 @@
                         <label class="text-xs text-slate-500" for="spike-multiplier">
                             {{ $t('text.ai_runtime.spike.multiplier') }}
                         </label>
-                        <a-input-number
+                        <i-input-number
                             id="spike-multiplier"
-                            v-model:value="budgetForm.spike_multiplier"
+                            v-model="budgetForm.spike_multiplier"
                             :max="20"
                             :min="1"
                             :step="0.5"
@@ -159,9 +159,9 @@
                     </div>
                     <div>
                         <label class="text-xs text-slate-500" for="spike-min">{{ $t('text.ai_runtime.spike.min') }}</label>
-                        <a-input-number
+                        <i-input-number
                             id="spike-min"
-                            v-model:value="budgetForm.spike_min_usd"
+                            v-model="budgetForm.spike_min_usd"
                             :min="0"
                             :precision="2"
                             aria-describedby="spike-help"
@@ -172,16 +172,16 @@
                         {{ $t('text.ai_runtime.spike.help', { days: baselineDays }) }}
                     </p>
                 </fieldset>
-                <a-button :disabled="savingBudget" :loading="savingBudget" html-type="submit" type="primary">
+                <i-button size="base" :disabled="savingBudget" :loading="savingBudget" native-type="submit" variant="primary">
                     {{ $t('text.ai_runtime.budget.save') }}
-                </a-button>
+                </i-button>
             </form>
 
             <div class="space-y-4 xl:col-span-2">
                 <section class="i-box space-y-2">
                     <h3 class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.top.title') }}</h3>
                     <div v-if="!topTasks.length" class="text-xs text-slate-500">{{ $t('text.ai_runtime.top.empty') }}</div>
-                    <a-table
+                    <i-table
                         v-else
                         :columns="topColumns"
                         :data-source="topTasks"
@@ -210,13 +210,13 @@
                             </template>
                             <template v-else-if="column.key === 'cost'">{{ formatUsd(record.estimated_cost_usd) }}</template>
                         </template>
-                    </a-table>
+                    </i-table>
                 </section>
 
                 <section class="i-box space-y-2">
                     <h3 class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.models.title') }}</h3>
                     <div v-if="!byModel.length" class="text-xs text-slate-500">{{ $t('text.ai_runtime.models.empty') }}</div>
-                    <a-table
+                    <i-table
                         v-else
                         :columns="modelColumns"
                         :data-source="byModel"
@@ -228,7 +228,7 @@
                         <template #bodyCell="{ column, record }">
                             <template v-if="column.key === 'model'">
                                 {{ record.model }}
-                                <a-tag v-if="record.priced === false" color="orange">{{ $t('text.ai_runtime.models.unpriced') }}</a-tag>
+                                <i-tag v-if="record.priced === false" color="orange">{{ $t('text.ai_runtime.models.unpriced') }}</i-tag>
                             </template>
                             <template v-else-if="column.key === 'calls'">{{ formatInt(record.request_count) }}</template>
                             <template v-else-if="column.key === 'in'">{{ formatInt(record.input_tokens) }}</template>
@@ -239,7 +239,7 @@
                             <template v-else-if="column.key === 'cost'">{{ formatUsd(record.estimated_cost_usd) }}</template>
                             <template v-else>{{ record[column.dataIndex] }}</template>
                         </template>
-                    </a-table>
+                    </i-table>
                 </section>
             </div>
         </div>

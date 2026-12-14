@@ -6,23 +6,22 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="$t(setting.input_setting.title)"
         :name="name"
         :no-style="noStyle"
         :required="required"
     >
-        <a-switch
-            v-model:checked="innerValue"
-            :checked-value="true"
-            :un-checked-value="false"
-            :un-checked-children="$t('text.turn-off')"
-            :checked-children="$t('text.turn-on')"
+        <i-switch
+            v-model="innerValue"
+            :value-on="true"
+            :value-off="false"
+            :text-off="$t('text.turn-off')"
+            :text-on="$t('text.turn-on')"
             :class="{ 'text-red-500': required && !innerValue }"
-            :name="name"
-            @change="(value) => (innerValue = value)"
+            @change="(_, value) => (innerValue = value)"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

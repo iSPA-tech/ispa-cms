@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
@@ -19,12 +20,19 @@ vi.mock('vuedraggable', () => ({
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-select': {
         props: ['options', 'disabled', 'placeholder'],
         emits: ['change'],
         template:
             '<select class="move" :disabled="disabled" :data-placeholder="placeholder" @change="$emit(\'change\', $event.target.value)"><option value="" /><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['options', 'disabled', 'placeholder'],
+        emits: ['change'],
+        template:
+            '<select class="move" :disabled="disabled" :data-placeholder="placeholder" @change="$emit(\'change\', $event.target.value)"><option value="" /><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
 }
 
 const schema = (filter: Record<string, unknown> = {}) => ({

@@ -9,32 +9,32 @@
             </p>
         </div>
 
-        <a-form-item
+        <i-form-item
             v-for="device in devices"
             :key="device.key"
             :data-responsive-setting="`${settingPrefix}.${device.key}`"
             :html-for="inputId(device.key)"
             :label="$t(device.label)"
         >
-            <a-select
+            <i-select
                 :id="inputId(device.key)"
-                :value="settingValue(device.key)"
+                :modelValue="settingValue(device.key)"
                 class="w-full"
                 @change="setSetting(device.key, $event)"
             >
                 <template v-if="item">
-                    <a-select-option value="auto">
+                    <i-select-option value="auto">
                         {{ $t('text.form_builder.responsive_auto') }}
-                    </a-select-option>
-                    <a-select-option value="full">
+                    </i-select-option>
+                    <i-select-option value="full">
                         {{ $t('text.form_builder.responsive_full') }}
-                    </a-select-option>
+                    </i-select-option>
                 </template>
-                <a-select-option v-for="count in 3" :key="count" :value="count">
+                <i-select-option v-for="count in 3" :key="count" :value="count">
                     {{ $t('text.form_builder.responsive_count', { count }) }}
-                </a-select-option>
-            </a-select>
-        </a-form-item>
+                </i-select-option>
+            </i-select>
+        </i-form-item>
     </div>
 </template>
 

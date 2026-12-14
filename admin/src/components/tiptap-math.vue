@@ -1,32 +1,31 @@
 <template>
-    <a-popover
-        v-model:open="popoverState"
+    <i-popover
+        v-model="popoverState"
         placement="bottom"
         :title="t('text.editor.math.title')"
         trigger="click"
     >
         <template #content>
-            <a-form
+            <i-form
                 :model="innerValue"
                 class="w-[420px] max-w-[80vw]"
                 layout="vertical"
                 @finish="submitForm"
             >
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.editor.math.source')"
                     name="latex"
                 >
-                    <a-textarea
+                    <i-textarea
                         ref="sourceInput"
-                        v-model:value="innerValue.latex"
-                        autofocus
+                        v-model="innerValue.latex" autofocus
                         class="font-mono text-xs"
                         :placeholder="latexPlaceholder"
                         :rows="4"
                         spellcheck="false"
                     />
-                </a-form-item>
+                </i-form-item>
 
                 <div class="mb-2">
                     <div class="mb-1 text-xs text-gray-500">
@@ -48,31 +47,31 @@
                     </div>
                 </div>
 
-                <a-form-item class="mb-0!">
+                <i-form-item class="mb-0!">
                     <div class="flex items-center gap-2">
-                        <a-button
+                        <i-button
                             v-if="isCurrentMathBlock()"
                             danger
-                            size="small"
-                            type="default"
+                            size="xs"
+                            variant="default"
                             @click="removeCurrent"
                         >
                             {{ t('nav.b.delete') }}
-                        </a-button>
-                        <a-button class="ml-auto" size="small" @click="popoverState = false">
+                        </i-button>
+                        <i-button class="ml-auto" size="xs" @click="popoverState = false">
                             {{ t('nav.b.cancel') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             :disabled="!canSave"
-                            html-type="submit"
-                            size="small"
-                            type="primary"
+                            native-type="submit"
+                            size="xs"
+                            variant="primary"
                         >
                             {{ t('nav.b.save') }}
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form-item>
-            </a-form>
+                </i-form-item>
+            </i-form>
         </template>
 
         <button
@@ -89,7 +88,7 @@
         >
             <i-icon icon="sigma" class="size-4" />
         </button>
-    </a-popover>
+    </i-popover>
 </template>
 
 <script setup>

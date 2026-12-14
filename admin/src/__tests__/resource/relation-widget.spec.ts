@@ -8,6 +8,7 @@ import ajax from '@/ajax'
 import DisplayNumber from '@/components/resource/widgets/display-number.vue'
 import DisplayRelation from '@/components/resource/widgets/display-relation.vue'
 import InputRelation from '@/components/resource/widgets/input-relation.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const get = ajax.get as unknown as ReturnType<typeof vi.fn>
 
@@ -20,7 +21,9 @@ const selectStub = {
 const global = {
     stubs: {
         'a-select': selectStub,
+        'i-select': asElementField(selectStub, 'a-select'),
         'a-spin': { template: '<i class="spin" />' },
+        'i-spin': { template: '<i class="spin" />' },
         'i-button': { emits: ['click'], template: '<button class="retry" @click="$emit(\'click\')"><slot /></button>' },
     },
 }
@@ -198,7 +201,7 @@ describe('relation input widget with endpoints_by', () => {
         emits: ['search', 'update:value', 'dropdownVisibleChange'],
         template: '<div class="sel" :data-disabled="disabled" :data-placeholder="placeholder"><span v-for="o in options" :key="o.value" class="opt">{{ o.label }}</span></div>',
     }
-    const stubs = { ...global.stubs, 'a-select': stub }
+    const stubs = { ...global.stubs, 'a-select': stub, 'i-select': asElementField(stub, 'a-select') }
     const by = {
         field: 'target_uuid',
         type: 'relation',

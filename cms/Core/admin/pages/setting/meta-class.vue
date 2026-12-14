@@ -10,13 +10,13 @@
         <div class="flex items-center">
             <h2 class="text-xl font-bold mb-4 md:mb-6 flex-1">{{ $t('nav.a.meta_classes') }}</h2>
             <div>
-                <a-button :icon="h(PlusOutlined)" class="btn-success plain" @click="openModal">
+                <i-button variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openModal">
                     {{ $t('nav.b.create') }} {{ $t('nav.a.meta_classes') }}
-                </a-button>
+                </i-button>
             </div>
         </div>
 
-        <a-table :columns="columns" :data-source="dataRef || []" size="small">
+        <i-table :columns="columns" :data-source="dataRef || []" size="small">
             <template #headerCell="{ column }">
                 <template v-if="Array.isArray(column.title)">
                     {{ column.title.map((t) => $t(t)).join(' ') }}
@@ -41,25 +41,22 @@
                     </span>
                 </template>
                 <template v-if="col.key === 'action'">
-                    <a-tooltip v-if="rule('meta_class.edit')" :title="$t('nav.b.edit')">
-                        <a-button
-                            :icon="h(EditOutlined)"
-                            class="btn-info text"
-                            type="text"
+                    <i-tooltip v-if="rule('meta_class.edit')" :title="$t('nav.b.edit')">
+                        <i-button variant="link" size="base"
+                            :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
                             @click="editClass(row.id)"
                         />
-                    </a-tooltip>
+                    </i-tooltip>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
-        <a-modal
-            v-model:open="modalState"
+        <i-modal
+            v-model="modalState"
             :title="`${$t(form.id > 0 ? 'nav.b.update' : 'nav.b.create')} ${$t('nav.a.meta_classes')}`"
             :width="$isMobile() ? '100%' : '50%'"
-            @close="resetForm"
         >
-            <a-form
+            <i-form
                 id="metaClassForm"
                 :model="form"
                 :rules="formRule"
@@ -75,41 +72,41 @@
                 />
 
                 <div class="grid gap-x-3 grid-cols-2 pick-color">
-                    <a-form-item :label="$t('validation.attributes.target')" name="target">
-                        <a-select
-                            v-model:value="form.target"
+                    <i-form-item :label="$t('validation.attributes.target')" name="target">
+                        <i-select
+                            v-model="form.target"
                             :placeholder="$t('text.select')"
                             class="w-full"
                         >
-                            <a-select-option value="User">{{ $t('text.setting.meta_class.target_user') }}</a-select-option>
-                            <a-select-option value="Product">{{ $t('text.setting.meta_class.target_product') }}</a-select-option>
-                            <a-select-option value="Place">{{ $t('text.setting.meta_class.target_place') }}</a-select-option>
-                            <a-select-option value="Item">{{ $t('text.setting.meta_class.target_item') }}</a-select-option>
-                            <a-select-option value="Service">{{ $t('text.setting.meta_class.target_service') }}</a-select-option>
-                            <a-select-option value="Order">{{ $t('text.setting.meta_class.target_order') }}</a-select-option>
-                        </a-select>
-                    </a-form-item>
+                            <i-select-option value="User">{{ $t('text.setting.meta_class.target_user') }}</i-select-option>
+                            <i-select-option value="Product">{{ $t('text.setting.meta_class.target_product') }}</i-select-option>
+                            <i-select-option value="Place">{{ $t('text.setting.meta_class.target_place') }}</i-select-option>
+                            <i-select-option value="Item">{{ $t('text.setting.meta_class.target_item') }}</i-select-option>
+                            <i-select-option value="Service">{{ $t('text.setting.meta_class.target_service') }}</i-select-option>
+                            <i-select-option value="Order">{{ $t('text.setting.meta_class.target_order') }}</i-select-option>
+                        </i-select>
+                    </i-form-item>
 
-                    <a-form-item :label="$t('validation.attributes.type')" name="type">
-                        <a-select v-model:value="form.type" :placeholder="$t('text.select')">
-                            <a-select-option value="class">{{ $t('text.setting.meta_class.type_class') }}</a-select-option>
-                            <a-select-option value="group">{{ $t('text.setting.meta_class.type_group') }}</a-select-option>
-                        </a-select>
-                    </a-form-item>
+                    <i-form-item :label="$t('validation.attributes.type')" name="type">
+                        <i-select v-model="form.type" :placeholder="$t('text.select')">
+                            <i-select-option value="class">{{ $t('text.setting.meta_class.type_class') }}</i-select-option>
+                            <i-select-option value="group">{{ $t('text.setting.meta_class.type_group') }}</i-select-option>
+                        </i-select>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="form.type === 'group'"
                         :label="$t('validation.attributes.parent_id')"
                         name="parent_id"
                     >
-                        <a-select v-model:value="form.parent_id" :placeholder="$t('text.select')">
-                            <a-select-option
+                        <i-select v-model="form.parent_id" :placeholder="$t('text.select')">
+                            <i-select-option
                                 :label="$t('text.select')"
                                 :value="0"
                                 disabled
-                            ></a-select-option>
-                        </a-select>
-                    </a-form-item>
+                            ></i-select-option>
+                        </i-select>
+                    </i-form-item>
                 </div>
 
                 <select-input-meta-attribute
@@ -119,44 +116,44 @@
                     name="options"
                     required
                 />
-            </a-form>
+            </i-form>
 
             <template #footer>
                 <div class="flex flex-nowrap items-center justify-end gap-2">
-                    <a-button
+                    <i-button size="base"
                         :disabled="!rule(['meta_class.create', 'meta_class.update'])"
-                        :icon="h(StopOutlined)"
+                        :icon="h(IIcon, { icon: 'ban', class: 'size-4' })"
                         @click="closeModal"
                     >
                         {{ $t('nav.b.cancel') }}
-                    </a-button>
-                    <a-button
+                    </i-button>
+                    <i-button size="base"
                         :disabled="!rule(['meta_class.create', 'meta_class.update']) || btnState"
-                        :icon="h(SaveOutlined)"
+                        :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                         :loading="btnState"
                         danger
                         form="metaClassForm"
-                        html-type="submit"
-                        type="primary"
+                        native-type="submit"
+                        variant="primary"
                     >
                         {{ $t('nav.b.save') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
-        </a-modal>
+        </i-modal>
     </template>
     <no-permission-error v-else></no-permission-error>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, h, onMounted, ref, watch } from 'vue'
 import { finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import ajax from '@/ajax'
-import { EditOutlined, PlusOutlined, SaveOutlined, StopOutlined } from '@ant-design/icons-vue'
 import { useMetaClasses } from '@/hooks'
 import { getMetaClass } from '@/libs'
 import { isEmpty } from 'lodash-es'
-import { Form } from 'ant-design-vue'
+import { Form } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 
 const useForm = Form.useForm

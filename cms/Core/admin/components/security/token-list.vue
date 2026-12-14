@@ -34,31 +34,31 @@
             </label>
         </div>
 
-        <a-alert
+        <i-alert
             v-if="notice"
-            type="success"
+            variant="success"
             show-icon
-            closable
+            dismissible
             :message="notice"
             data-testid="token-notice"
             @close="notice = ''"
         />
-        <a-alert
+        <i-alert
             v-if="actionError"
-            type="error"
+            variant="error"
             show-icon
-            closable
+            dismissible
             :message="t(actionError)"
             data-testid="token-action-error"
             @close="actionError = ''"
         />
 
         <div v-if="loading && !items.length" role="status" data-testid="token-loading">
-            <a-skeleton active :paragraph="{ rows: 4 }" />
+            <i-skeleton active :paragraph="{ rows: 4 }" />
         </div>
-        <a-alert
+        <i-alert
             v-else-if="loadError"
-            type="error"
+            variant="error"
             show-icon
             :message="t('text.security_tokens.list.load_error')"
             :description="t('text.security_tokens.list.load_error_hint')"
@@ -67,7 +67,7 @@
             <template #action>
                 <i-button size="sm" data-testid="token-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <template v-else>
             <!-- Narrow screens: one stacked card per token, so the expiry and the revoke button never sit off screen. -->
             <div v-if="compact" class="space-y-2" data-testid="token-cards">
@@ -85,9 +85,9 @@
                     <div v-if="record.network" class="text-xs text-ink-muted break-words" :data-testid="`token-network-${record.uuid}`">
                         {{ t('text.security_tokens.list.network') }}: {{ record.network }}
                     </div>
-                    <a-tag v-if="record.current" color="blue" class="m-0" data-testid="token-current-badge">
+                    <i-tag v-if="record.current" color="blue" class="m-0" data-testid="token-current-badge">
                         {{ t('text.security_tokens.list.current') }}
-                    </a-tag>
+                    </i-tag>
                     <dl class="m-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-sm">
                         <dt class="text-ink-muted">{{ t('text.security_tokens.list.api') }}</dt>
                         <dd class="m-0 break-words">
@@ -101,9 +101,9 @@
                         </dd>
                         <dt class="text-ink-muted">{{ t('text.security_tokens.list.expires') }}</dt>
                         <dd class="m-0 break-words">
-                            <a-tag v-if="record.never_expires" color="orange" class="m-0" data-testid="token-never-tag">
+                            <i-tag v-if="record.never_expires" color="orange" class="m-0" data-testid="token-never-tag">
                                 {{ t('text.security_tokens.list.never_expires') }}
-                            </a-tag>
+                            </i-tag>
                             <span v-else>{{ formatTime(record.expires_at) }}</span>
                         </dd>
                     </dl>
@@ -120,10 +120,10 @@
                         {{ t('text.security_tokens.list.current_hint') }}
                     </div>
                 </div>
-                <a-pagination
+                <i-pagination
                     v-if="meta.total > cardPageSize"
-                    size="small"
-                    :current="cardPage"
+                    size="xs"
+                    :modelValue="cardPage"
                     :page-size="cardPageSize"
                     :total="meta.total"
                     :show-size-changer="false"
@@ -131,7 +131,7 @@
                     @change="onCardPage"
                 />
             </div>
-            <a-table
+            <i-table
                 v-else
                 size="small"
                 row-key="uuid"
@@ -151,9 +151,9 @@
                         <div v-if="record.network" class="text-xs text-ink-muted" :data-testid="`token-network-${record.uuid}`">
                             {{ t('text.security_tokens.list.network') }}: {{ record.network }}
                         </div>
-                        <a-tag v-if="record.current" color="blue" class="m-0 mt-1" data-testid="token-current-badge">
+                        <i-tag v-if="record.current" color="blue" class="m-0 mt-1" data-testid="token-current-badge">
                             {{ t('text.security_tokens.list.current') }}
-                        </a-tag>
+                        </i-tag>
                     </template>
                     <template v-else-if="column.key === 'audience'">
                         {{ record.audience ? t(`text.security_tokens.audience.${record.audience}`) : t('text.security_tokens.audience.legacy') }}
@@ -163,9 +163,9 @@
                         {{ record.last_used_at ? formatTime(record.last_used_at) : t('text.security_tokens.list.never_used') }}
                     </template>
                     <template v-else-if="column.key === 'expires_at'">
-                        <a-tag v-if="record.never_expires" color="orange" class="m-0" data-testid="token-never-tag">
+                        <i-tag v-if="record.never_expires" color="orange" class="m-0" data-testid="token-never-tag">
                             {{ t('text.security_tokens.list.never_expires') }}
-                        </a-tag>
+                        </i-tag>
                         <span v-else>{{ formatTime(record.expires_at) }}</span>
                     </template>
                     <template v-else-if="column.key === 'actions'">
@@ -183,7 +183,7 @@
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </template>
 
         <!-- Revoke all other sessions of this account (My devices). -->

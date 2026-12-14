@@ -165,14 +165,10 @@ vi.mock('../../../../cms/Core/admin/widget-library-api', () => ({
     forgetPlaceableDesigns: vi.fn(),
 }))
 
-vi.mock('ant-design-vue', async (importOriginal) => {
-    const actual = await importOriginal<Record<string, unknown>>()
-
-    return {
-        ...actual,
-        message: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
-    }
-})
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    message: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
+}))
 
 // ---------------------------------------------------------------------------
 // Components under test (imported after the mocks above)
@@ -183,7 +179,8 @@ import SettingWidget from '../../../../cms/Core/admin/pages/widget-library/sourc
 import WidgetTemplate from '../../../../cms/Core/admin/components/widget-source/widget-template.vue'
 import WidgetInput from '../../../../cms/Core/admin/components/widget-source/widget-input.vue'
 import { buildWidgetSavePayload } from '@/libs'
-import { message as antdMessage } from 'ant-design-vue'
+import { message as antdMessage } from '@ispa-tech/element-vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // ---------------------------------------------------------------------------
 // Reusable lightweight stubs standing in for ant-design-vue components that
@@ -395,6 +392,7 @@ describe('WidgetTemplate staged deletion + undo + permissions', () => {
                 stubs: {
                     'a-table': ATableStub,
                     'a-popconfirm': APopconfirmStub,
+                    'i-popconfirm': APopconfirmStub,
                     WidgetTemplateForm: true,
                 },
             },
@@ -501,6 +499,7 @@ describe('WidgetInput staged deletion + undo + permissions', () => {
                 stubs: {
                     'a-table': ATableStub,
                     'a-popconfirm': APopconfirmStub,
+                    'i-popconfirm': APopconfirmStub,
                     WidgetInputForm: true,
                 },
             },
@@ -563,8 +562,10 @@ describe('SettingWidget (widget.vue)', () => {
                 stubs: {
                     'a-table': ATableStub,
                     'a-modal': AModalStub,
+                    'i-modal': asElementField(AModalStub, 'a-modal', 'open'),
                     'a-form': AFormStub,
                     'a-popconfirm': APopconfirmStub,
+                    'i-popconfirm': APopconfirmStub,
                     // The relocated page wraps its toolbar in the module page
                     // header; shallow stubs swallow slots, so this stub passes
                     // the #actions slot through (the create button lives there).
@@ -862,7 +863,7 @@ describe('PostUpdate (update.vue) permission key', () => {
 
         const wrapper = mountUpdate()
 
-        expect(wrapper.find('a-form').exists()).toBe(true)
+        expect(wrapper.find('i-form').exists()).toBe(true)
         expect(wrapper.find('no-permission-error').exists()).toBe(false)
     })
 
@@ -871,7 +872,7 @@ describe('PostUpdate (update.vue) permission key', () => {
 
         const wrapper = mountUpdate()
 
-        expect(wrapper.find('a-form').exists()).toBe(false)
+        expect(wrapper.find('i-form').exists()).toBe(false)
         expect(wrapper.find('no-permission-error').exists()).toBe(true)
     })
 

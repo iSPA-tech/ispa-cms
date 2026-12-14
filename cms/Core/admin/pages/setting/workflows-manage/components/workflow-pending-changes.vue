@@ -5,8 +5,8 @@
   account. Its author or a Webmaster can cancel it. The author never approves.
 -->
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         :title="t('text.workflow.guard.pending.title')"
         :width="drawerWidth"
         destroy-on-close
@@ -16,17 +16,17 @@
         <div class="space-y-4">
             <p class="m-0 text-sm text-gray-600">{{ t('text.workflow.guard.pending.intro') }}</p>
 
-            <a-alert v-if="notice" :type="notice.tone" show-icon closable :message="notice.text" data-testid="pending-notice" @close="notice = null" />
+            <i-alert v-if="notice" :variant="notice.tone" show-icon dismissible :message="notice.text" data-testid="pending-notice" @close="notice = null" />
 
             <div v-if="loading && !rows.length" role="status" data-testid="pending-loading">
-                <a-skeleton active :paragraph="{ rows: 3 }" />
+                <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
-            <a-alert v-else-if="loadError" type="error" show-icon :message="t('text.workflow.guard.pending.load_failed')" data-testid="pending-load-error">
+            <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.pending.load_failed')" data-testid="pending-load-error">
                 <template #action>
-                    <a-button size="small" @click="$emit('reload')">{{ t('text.workflow.guard.retry') }}</a-button>
+                    <i-button size="xs" @click="$emit('reload')">{{ t('text.workflow.guard.retry') }}</i-button>
                 </template>
-            </a-alert>
-            <a-empty v-else-if="!rows.length" :description="t('text.workflow.guard.pending.empty')" data-testid="pending-empty" />
+            </i-alert>
+            <i-empty v-else-if="!rows.length" :title="t('text.workflow.guard.pending.empty')" data-testid="pending-empty" />
 
             <ul v-else class="mb-0 list-none space-y-3 p-0">
                 <li
@@ -37,7 +37,7 @@
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="min-w-0 break-words font-semibold text-gray-800">{{ row.project_name }}</span>
-                        <a-tag color="orange" class="!m-0">{{ t('text.workflow.guard.version_n', { number: row.number }) }}</a-tag>
+                        <i-tag color="orange" class="!m-0">{{ t('text.workflow.guard.version_n', { number: row.number }) }}</i-tag>
                     </div>
                     <p class="m-0 text-sm text-gray-600">
                         {{ row.created_by_name ? t('text.workflow.guard.history.by', { name: row.created_by_name }) : t('text.workflow.guard.history.by_system') }}
@@ -60,43 +60,43 @@
                     <div v-if="rejecting === row.uuid" class="space-y-2" data-testid="pending-reject-form">
                         <label class="block space-y-1">
                             <span class="text-sm font-medium text-gray-700">{{ t('text.workflow.guard.pending.reason_label') }}</span>
-                            <a-textarea v-model:value="reason" :auto-size="{ minRows: 2, maxRows: 4 }" :maxlength="300" :disabled="busy === row.uuid" data-testid="pending-reason" />
+                            <i-textarea v-model="reason" :auto-size="{ minRows: 2, maxRows: 4 }" :maxlength="300" :disabled="busy === row.uuid" data-testid="pending-reason" />
                         </label>
                         <div class="flex flex-wrap gap-2">
-                            <a-button danger :loading="busy === row.uuid" data-testid="pending-reject-confirm" @click="reject(row)">
+                            <i-button size="base" danger :loading="busy === row.uuid" data-testid="pending-reject-confirm" @click="reject(row)">
                                 {{ t('text.workflow.guard.pending.reject_confirm') }}
-                            </a-button>
-                            <a-button :disabled="busy === row.uuid" @click="rejecting = ''">{{ $t('nav.b.cancel') }}</a-button>
+                            </i-button>
+                            <i-button size="base" :disabled="busy === row.uuid" @click="rejecting = ''">{{ $t('nav.b.cancel') }}</i-button>
                         </div>
                     </div>
 
                     <div v-else-if="row.can_approve || row.can_cancel || row.can_release_now" class="flex flex-wrap gap-2">
-                        <a-button
+                        <i-button size="base"
                             v-if="row.can_release_now"
-                            type="primary"
+                            variant="primary"
                             :loading="busy === row.uuid"
                             :disabled="Boolean(busy) || stepUp.open.value"
                             data-testid="pending-release-now"
                             @click="releaseNow(row)"
                         >
                             {{ t('text.workflow.guard.pending.release_now') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button size="base"
                             v-if="row.can_approve"
-                            type="primary"
+                            variant="primary"
                             :loading="busy === row.uuid"
                             :disabled="Boolean(busy) || stepUp.open.value"
                             data-testid="pending-approve"
                             @click="approve(row)"
                         >
                             {{ t('text.workflow.guard.pending.approve') }}
-                        </a-button>
-                        <a-button v-if="row.can_approve" danger :disabled="Boolean(busy)" data-testid="pending-reject" @click="startReject(row)">
+                        </i-button>
+                        <i-button size="base" v-if="row.can_approve" danger :disabled="Boolean(busy)" data-testid="pending-reject" @click="startReject(row)">
                             {{ t('text.workflow.guard.pending.reject') }}
-                        </a-button>
-                        <a-button v-if="row.can_cancel" :loading="busy === row.uuid" :disabled="Boolean(busy)" data-testid="pending-cancel" @click="askCancel(row)">
+                        </i-button>
+                        <i-button size="base" v-if="row.can_cancel" :loading="busy === row.uuid" :disabled="Boolean(busy)" data-testid="pending-cancel" @click="askCancel(row)">
                             {{ t('text.workflow.guard.pending.cancel') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </li>
             </ul>
@@ -109,12 +109,12 @@
             @confirmed="stepUp.confirmed"
             @cancel="stepUp.cancelled"
         />
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>
 import dayjs from 'dayjs'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStepUpRunner } from '@/libs/securityTokens'

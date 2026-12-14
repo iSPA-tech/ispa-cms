@@ -5,7 +5,7 @@
  * See the LICENSE file in the project root. This program comes with ABSOLUTELY NO WARRANTY.
  */
 
-import { notification } from 'ant-design-vue'
+import { notification } from '@ispa-tech/element-vue'
 import numeral from 'numeral'
 import { useStorage } from '@vueuse/core'
 import { basePath, defaultLocale } from '@/config/base'

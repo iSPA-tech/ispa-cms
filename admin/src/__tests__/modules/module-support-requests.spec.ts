@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import SupportRequests from '../../../../cms/Core/admin/pages/setting/modules/support-requests.vue'
+import { asElementAlert, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 /*
  * the "Yêu cầu hỗ trợ" sub-view of the modules page. The Webmaster sees this site's support requests (module,
@@ -13,7 +14,7 @@ const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
-vi.mock('ant-design-vue', () => ({ message: messageMock }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 vi.mock('vue-i18n', () => ({
     useI18n: () => ({
         t: (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k),
@@ -25,15 +26,25 @@ vi.mock('vue-i18n', () => ({
 const $t = (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k)
 const stubs = {
     'a-skeleton': defineComponent({ setup: () => () => h('div') }),
+    'i-skeleton': defineComponent({ setup: () => () => h('div') }),
     'a-empty': defineComponent({ props: ['description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.description) }),
+    'i-empty': asElementEmpty(defineComponent({ props: ['description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.description) })),
     'a-alert': defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, p.message) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'], role: 'alert' }, p.message) })),
     'a-tag': defineComponent({ setup: (_p, { slots, attrs }) => () => h('span', { 'data-testid': attrs['data-testid'] }, slots.default?.()) }),
+    'i-tag': defineComponent({ setup: (_p, { slots, attrs }) => () => h('span', { 'data-testid': attrs['data-testid'] }, slots.default?.()) }),
     'a-textarea': defineComponent({
         props: ['value', 'disabled'],
         emits: ['update:value'],
         setup: (p, { emit, attrs }) => () =>
             h('textarea', { value: p.value ?? '', disabled: p.disabled, 'data-testid': attrs['data-testid'], onInput: (e: Event) => emit('update:value', (e.target as HTMLTextAreaElement).value) }),
     }),
+    'i-textarea': asElementField(defineComponent({
+        props: ['value', 'disabled'],
+        emits: ['update:value'],
+        setup: (p, { emit, attrs }) => () =>
+            h('textarea', { value: p.value ?? '', disabled: p.disabled, 'data-testid': attrs['data-testid'], onInput: (e: Event) => emit('update:value', (e.target as HTMLTextAreaElement).value) }),
+    }), 'a-textarea'),
     'i-button': defineComponent({
         props: ['disabled', 'loading', 'nativeType'],
         emits: ['click'],

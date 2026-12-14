@@ -25,27 +25,27 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="m-0 text-lg font-semibold">{{ titleOf(entry) }}</h3>
                         <publisher-badge :publisher="entry.listing?.publisher || entry.publisher || null" />
-                        <a-tag v-if="entry.latest">
+                        <i-tag v-if="entry.latest">
                             {{ $t('text.modules.version') }} {{ entry.latest.version }}
-                        </a-tag>
-                        <a-tag v-if="entry.installed !== 'none'" color="success" data-testid="catalog-installed">
+                        </i-tag>
+                        <i-tag v-if="entry.installed !== 'none'" color="success" data-testid="catalog-installed">
                             {{ $t('text.modules.install.catalog.installed', { version: entry.installed_version || '-' }) }}
-                        </a-tag>
-                        <a-tag v-if="entry.canUpgrade" color="processing" data-testid="catalog-upgrade-available">
+                        </i-tag>
+                        <i-tag v-if="entry.canUpgrade" color="processing" data-testid="catalog-upgrade-available">
                             {{ $t('text.modules.install.upgrade.available', { version: entry.upgrade_version }) }}
-                        </a-tag>
-                        <a-tag v-if="entry.irreversible" color="warning" data-testid="catalog-irreversible">
+                        </i-tag>
+                        <i-tag v-if="entry.irreversible" color="warning" data-testid="catalog-irreversible">
                             {{ $t('text.modules.install.catalog.irreversible') }}
-                        </a-tag>
-                        <a-tag v-if="entry.updates_unavailable && entry.installed !== 'none' && !entry.renewal" data-testid="catalog-updates-unavailable">
+                        </i-tag>
+                        <i-tag v-if="entry.updates_unavailable && entry.installed !== 'none' && !entry.renewal" data-testid="catalog-updates-unavailable">
                             {{ $t('text.modules.install.updates_unavailable') }}
-                        </a-tag>
-                        <a-tag v-if="entry.revoked" color="error" data-testid="catalog-revoked">
+                        </i-tag>
+                        <i-tag v-if="entry.revoked" color="error" data-testid="catalog-revoked">
                             {{ $t('text.modules.install.catalog.revoked') }}
-                        </a-tag>
-                        <a-tag v-if="entry.renewal" color="warning" data-testid="catalog-renew">
+                        </i-tag>
+                        <i-tag v-if="entry.renewal" color="warning" data-testid="catalog-renew">
                             {{ $t('text.modules.store.renew.tag') }}
-                        </a-tag>
+                        </i-tag>
                     </div>
                     <p v-if="entry.renewal" class="m-0 text-sm" data-testid="catalog-renew-note">
                         {{ renewalNote(entry) }}
@@ -87,9 +87,9 @@
                                 <i-icon icon="check-circle" class="size-3 text-success" />
                                 {{ labelFor(req.name) }}
                             </span>
-                            <a-tag v-else color="error" data-testid="catalog-requirement" data-met="false">
+                            <i-tag v-else color="error" data-testid="catalog-requirement" data-met="false">
                                 {{ labelFor(req.name) }} ({{ $t('text.modules.install.catalog.requires_unmet') }})
-                            </a-tag>
+                            </i-tag>
                         </template>
                     </div>
                 </div>

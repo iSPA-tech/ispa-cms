@@ -4,8 +4,8 @@
   old row: it publishes a new version with the same content, through the same checks as any publish.
 -->
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         :title="t('text.workflow.guard.history.title', { name: workflow?.name || '' })"
         :width="drawerWidth"
         destroy-on-close
@@ -13,20 +13,20 @@
         @close="$emit('close')"
     >
         <div class="space-y-4">
-            <a-alert v-if="notice" :type="notice.tone" show-icon closable :message="notice.text" data-testid="version-notice" @close="notice = null" />
+            <i-alert v-if="notice" :variant="notice.tone" show-icon dismissible :message="notice.text" data-testid="version-notice" @close="notice = null" />
 
             <div v-if="loading && !versions.length" role="status" data-testid="version-loading">
-                <a-skeleton active :paragraph="{ rows: 4 }" />
+                <i-skeleton active :paragraph="{ rows: 4 }" />
             </div>
-            <a-alert v-else-if="loadError" type="error" show-icon :message="t('text.workflow.guard.history.load_failed')" data-testid="version-load-error">
+            <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.history.load_failed')" data-testid="version-load-error">
                 <template #action>
-                    <a-button size="small" @click="load">{{ t('text.workflow.guard.retry') }}</a-button>
+                    <i-button size="xs" @click="load">{{ t('text.workflow.guard.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <template v-else>
                 <p class="mb-3 mt-0 text-sm text-gray-600" data-testid="version-draft-state">{{ draftText }}</p>
 
-                <a-empty v-if="!versions.length" :description="t('text.workflow.guard.history.empty')" data-testid="version-empty" />
+                <i-empty v-if="!versions.length" :title="t('text.workflow.guard.history.empty')" data-testid="version-empty" />
 
                 <ul v-else class="mb-0 list-none space-y-3 p-0">
                     <li
@@ -39,7 +39,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-semibold text-gray-800">{{ t('text.workflow.guard.version_n', { number: version.number }) }}</span>
-                                <a-tag :color="versionStatus(version).color" class="!m-0">{{ t(versionStatus(version).key) }}</a-tag>
+                                <i-tag :color="versionStatus(version).color" class="!m-0">{{ t(versionStatus(version).key) }}</i-tag>
                             </div>
                             <span class="text-xs text-gray-500">{{ formatDate(version.created_at) }}</span>
                         </div>
@@ -50,35 +50,35 @@
                         <p v-if="version.note" class="m-0 mt-1 break-words text-sm text-gray-700">{{ version.note }}</p>
 
                         <div class="mt-2 flex flex-wrap gap-2">
-                            <a-button size="small" :data-testid="`version-compare-${version.number}`" @click="toggleCompare(version)">
+                            <i-button size="xs" :data-testid="`version-compare-${version.number}`" @click="toggleCompare(version)">
                                 {{ compare.uuid === version.uuid ? t('text.workflow.guard.history.hide_changes') : t('text.workflow.guard.history.show_changes') }}
-                            </a-button>
-                            <a-button
+                            </i-button>
+                            <i-button
                                 v-if="canPublish && canRollbackTo(version)"
-                                size="small"
+                                size="xs"
                                 :loading="rollingBack === version.uuid"
                                 :disabled="Boolean(rollingBack) || stepUp.open.value"
                                 :data-testid="`version-rollback-${version.number}`"
                                 @click="askRollback(version)"
                             >
                                 {{ t('text.workflow.guard.history.rollback') }}
-                            </a-button>
+                            </i-button>
                         </div>
 
                         <!-- What changed from this version to the draft or to another version. -->
                         <div v-if="compare.uuid === version.uuid" class="mt-3 space-y-2 rounded-md bg-slate-50 px-3 py-3" data-testid="version-diff">
                             <label class="block space-y-1">
                                 <span class="text-xs text-gray-500">{{ t('text.workflow.guard.history.compare_with') }}</span>
-                                <a-select
-                                    v-model:value="compare.against"
+                                <i-select
+                                    v-model="compare.against"
                                     class="w-full"
                                     :options="againstOptions(version)"
                                     data-testid="version-against"
                                     @change="loadDiff"
                                 />
                             </label>
-                            <a-spin v-if="compare.loading" size="small" />
-                            <a-alert v-else-if="compare.error" type="error" show-icon :message="t('text.workflow.guard.history.diff_failed')" />
+                            <i-spin v-if="compare.loading" size="small" />
+                            <i-alert v-else-if="compare.error" variant="error" show-icon :message="t('text.workflow.guard.history.diff_failed')" />
                             <p v-else-if="!compare.rows.length" class="m-0 text-sm text-gray-600" data-testid="version-diff-same">
                                 {{ t('text.workflow.guard.history.no_difference') }}
                             </p>
@@ -101,12 +101,12 @@
             @confirmed="stepUp.confirmed"
             @cancel="stepUp.cancelled"
         />
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>
 import dayjs from 'dayjs'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStepUpRunner } from '@/libs/securityTokens'

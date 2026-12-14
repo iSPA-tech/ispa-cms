@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import InputPublishedDate from '@/components/input-published-date.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const mountInputPublishedDate = (props = {}) =>
     mount(InputPublishedDate, {
@@ -15,9 +16,13 @@ const mountInputPublishedDate = (props = {}) =>
             },
             stubs: {
                 'a-tooltip': { template: '<span><slot /></span>' },
+                'i-tooltip': { template: '<span><slot /></span>' },
                 'a-modal': { template: '<div><slot /><slot name="footer" /></div>' },
+                'i-modal': asElementField({ template: '<div><slot /><slot name="footer" /></div>' }, 'a-modal', 'open'),
                 'a-date-picker': { template: '<input />' },
+                'i-date-picker': asElementField({ template: '<input />' }, 'a-date-picker'),
                 'a-button': { template: '<button type="button"><slot /></button>' },
+                'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
                 'i-icon': { template: '<span />' },
             },
         },

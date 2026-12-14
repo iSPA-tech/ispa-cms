@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import AdminRebuildCard from '../../../../cms/Core/admin/pages/setting/modules/admin-rebuild-card.vue'
+import { asElementAlert } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
@@ -12,6 +13,10 @@ const stubs = {
         props: ['message', 'type'],
         setup: (p, { slots }) => () => h('div', { 'data-type': p.type }, [h('strong', p.message), slots.description?.()]),
     }),
+    'i-alert': asElementAlert(defineComponent({
+        props: ['message', 'type'],
+        setup: (p, { slots }) => () => h('div', { 'data-type': p.type }, [h('strong', p.message), slots.description?.()]),
+    })),
     'i-button': defineComponent({
         props: ['disabled', 'loading'],
         emits: ['click'],

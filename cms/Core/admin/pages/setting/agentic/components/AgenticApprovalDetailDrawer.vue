@@ -1,11 +1,11 @@
 <template>
-    <a-drawer
-        v-model:open="drawerOpen"
+    <i-drawer
+        v-model="drawerOpen"
         :title="t('text.agentic.approval_detail.title')"
         :width="$isMobile() ? '100%' : 720"
         destroy-on-close
     >
-        <a-skeleton v-if="isFetching && !record" active :rows="8" />
+        <i-skeleton v-if="isFetching && !record" active :rows="8" />
         <template v-else-if="record">
             <div class="space-y-4">
                 <div class="agentic-panel">
@@ -67,7 +67,7 @@
                 </div>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

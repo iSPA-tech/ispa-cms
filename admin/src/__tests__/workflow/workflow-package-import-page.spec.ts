@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ImportPage from '@core-admin/pages/setting/workflow-package-import.vue'
 import BindingField from '@core-admin/components/workflow-package/binding-field.vue'
+import { asElementAlert, asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     previewWorkflowPackage: vi.fn(),
@@ -35,15 +36,25 @@ const stubs = {
     'no-permission-error': { template: '<div data-testid="no-permission" />' },
     'router-link': { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="description" /><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="description" /><slot name="action" /></div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value'],
         template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value'],
+        template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
 }
 
 const USER = '1dc65f12-55d2-4d71-a8f3-616f3a1b72d6'

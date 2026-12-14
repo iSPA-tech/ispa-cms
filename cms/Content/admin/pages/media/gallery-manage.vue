@@ -30,7 +30,7 @@
             />
 
             <div class="relative">
-                <a-table
+                <i-table
                     :data-source="dataRef?.data?.data || []"
                     :columns="columns"
                     size="small"
@@ -98,15 +98,13 @@
                             </div>
                         </template>
                         <template v-else-if="col.key === 'status'">
-                            <a-switch
-                                checkedValue="status_published"
-                                unCheckedValue="status_draft"
-                                @change="
-                                    (checked) => {
+                            <i-switch
+                                valueOn="status_published"
+                                valueOff="status_draft"
+                                @change="(_, checked) => {
                                         onChangeStatus(checked, row.id)
-                                    }
-                                "
-                                v-model:checked="row.status"
+                                    }"
+                                v-model="row.status"
                             />
                         </template>
                         <template v-else-if="col.key === 'category'">
@@ -123,7 +121,7 @@
                             <span v-if="row.isDeleted" role="button" class="text-green-500">
                                 <i-icon class="size-4" icon="undo" />
                             </span>
-                            <a-popconfirm
+                            <i-popconfirm
                                 v-else
                                 :title="$t('text.del-confirm')"
                                 :ok-text="$t('nav.b.delete')"
@@ -133,10 +131,10 @@
                                 <span role="button" class="text-rose-500">
                                     <i-icon class="size-4" icon="delete" />
                                 </span>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </div>
         <no-permission-error v-else></no-permission-error>

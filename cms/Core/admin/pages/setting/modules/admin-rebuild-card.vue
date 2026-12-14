@@ -7,12 +7,12 @@
 
 <template>
     <div v-if="visible" data-testid="admin-rebuild-card" :data-state="state">
-        <a-alert
-            :type="state === 'failed' ? 'error' : state === 'done' ? 'success' : 'warning'"
+        <i-alert
+            :variant="state === 'failed' ? 'error' : state === 'done' ? 'success' : 'warning'"
             show-icon
             :message="$t(titleKey)"
         >
-            <template #description>
+            <template #default>
                 <p class="m-0 text-sm">{{ $t(descriptionKey) }}</p>
                 <i-button
                     v-if="state === 'needed' || state === 'failed'"
@@ -27,7 +27,7 @@
                 </i-button>
                 <p v-if="error" class="m-0 mt-2 text-sm text-danger" data-testid="admin-rebuild-error">{{ error }}</p>
             </template>
-        </a-alert>
+        </i-alert>
     </div>
 </template>
 

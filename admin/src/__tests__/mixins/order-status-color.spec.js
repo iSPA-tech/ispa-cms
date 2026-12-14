@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('ant-design-vue', () => ({ notification: {} }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal()), notification: {} }))
 vi.mock('@vueuse/core', () => ({ useStorage: vi.fn((_key, value) => ({ value })) }))
 vi.mock('@/ajax', () => ({ default: {} }))
 vi.mock('@/assets/spinner.png', () => ({ default: '' }))

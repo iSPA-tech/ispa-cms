@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Widget\Http\Controllers\V2\Admin;
 
+use App\Support\Themes\ThemeZones;
 use Cms\Widget\Http\Resources\V2\Admin\WidgetSlotResource;
 use Cms\Widget\Http\Support\WidgetApiErrorResponse;
 use Cms\Widget\SiteLayout\Slots\WidgetSlotRegistry;
@@ -46,13 +47,14 @@ final class WidgetSlotCatalogController
             $declaration = $this->slots->declarationFor($key);
 
             if ($declaration !== null) {
-                $rows[] = $declaration->toArray();
+                $rows[] = $declaration->toArray() + ['available' => ThemeZones::isAvailable($key)];
             }
         }
 
-        // `area_count`: how many areas the active theme declares; the admin shows "Khu vực chung" only when > 0.
+        // `area_count`: how many areas this host offers (theme zones it does not show are left out); the admin shows
+        // "Khu vực chung" only when > 0.
         return WidgetSlotResource::collection(collect($rows))
-            ->additional(['meta' => ['area_count' => count($rows)]])
+            ->additional(['meta' => ['area_count' => count(array_filter($rows, static fn (array $row): bool => $row['available']))]])
             ->response();
     }
 }

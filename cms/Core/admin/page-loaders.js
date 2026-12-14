@@ -32,6 +32,7 @@ export const SettingDashboard = () => import('./pages/setting/dashboard.vue').th
 export const SettingBasic = () => import('./pages/setting/basic.vue').then((m) => m.default)
 export const SettingContact = () => import('./pages/setting/contact.vue').then((m) => m.default)
 export const SettingSocial = () => import('./pages/setting/social.vue').then((m) => m.default)
+export const SettingTheme = () => import('./pages/setting/theme.vue').then((m) => m.default)
 export const SettingHomepage = () => import('./pages/setting/homepage.vue').then((m) => m.default)
 export const SettingAds = () => import('./pages/setting/ads.vue').then((m) => m.default)
 export const SettingSitemap = () => import('./pages/setting/sitemap.vue').then((m) => m.default)

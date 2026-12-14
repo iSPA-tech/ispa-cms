@@ -9,7 +9,7 @@ const notification = vi.hoisted(() => ({
 const can = vi.hoisted(() => vi.fn(() => false))
 const useStorage = vi.hoisted(() => vi.fn((_key, value) => ({ value })))
 
-vi.mock('ant-design-vue', () => ({ notification }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal()), notification }))
 vi.mock('@vueuse/core', () => ({ useStorage }))
 vi.mock('@/ajax', () => ({ default: {} }))
 vi.mock('@/assets/spinner.png', () => ({ default: '' }))

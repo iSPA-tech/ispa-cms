@@ -10,6 +10,7 @@ import DisplayBoolean from '@/components/resource/widgets/display-boolean.vue'
 import DisplayText from '@/components/resource/widgets/display-text.vue'
 import InputRelation from '@/components/resource/widgets/input-relation.vue'
 import InputSlug from '@/components/resource/widgets/input-slug.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const get = ajax.get as unknown as ReturnType<typeof vi.fn>
 
@@ -28,9 +29,13 @@ const tagStub = { props: ['color'], template: '<span class="tag" :data-color="co
 const global = {
     stubs: {
         'a-select': selectStub,
+        'i-select': asElementField(selectStub, 'a-select'),
         'a-input': inputStub,
+        'i-input': asElementField(inputStub, 'a-input'),
         'a-tag': tagStub,
+        'i-tag': tagStub,
         'a-spin': { template: '<i />' },
+        'i-spin': { template: '<i />' },
         'i-button': { template: '<button><slot /></button>' },
     },
 }

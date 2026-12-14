@@ -25,12 +25,12 @@
             </p>
         </section>
 
-        <a-skeleton v-if="loading && !data" active :paragraph="{ rows: 4 }" data-testid="sitemap-loading" />
-        <a-alert v-else-if="loadError" type="error" show-icon :message="loadError" data-testid="sitemap-load-error">
+        <i-skeleton v-if="loading && !data" active :paragraph="{ rows: 4 }" data-testid="sitemap-loading" />
+        <i-alert v-else-if="loadError" variant="error" show-icon :message="loadError" data-testid="sitemap-load-error">
             <template #action>
                 <i-button size="sm" variant="default" @click="load">{{ t('text.sitemap.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
 
         <template v-if="data">
             <!-- Groups -->
@@ -65,13 +65,13 @@
                                 </div>
                             </div>
                             <label class="flex items-center gap-2 text-xs">
-                                <a-switch
+                                <i-switch
                                     size="small"
-                                    :checked="!!group.enabled && group.source_available"
+                                    :modelValue="!!group.enabled && group.source_available"
                                     :disabled="!canUpdate || !!busy || !group.source_available"
                                     :loading="busy === `toggle:${group.uuid}`"
                                     :data-testid="`sitemap-toggle-${group.uuid}`"
-                                    @change="(value) => toggle(group, value)"
+                                    @change="(_, value) => toggle(group, value)"
                                 />
                                 <span>{{ t('text.sitemap.enabled_label') }}</span>
                             </label>
@@ -79,10 +79,10 @@
 
                         <div class="flex flex-wrap items-center gap-2" data-testid="sitemap-group-status">
                             <!-- A source the site switched off is not an error: the group is simply not used here. -->
-                            <a-tag v-if="!group.source_available" class="m-0">{{ t('text.sitemap.status_unavailable') }}</a-tag>
-                            <a-tag v-else-if="group.last_error" color="red" class="m-0">{{ t('text.sitemap.status_error') }}</a-tag>
-                            <a-tag v-else-if="group.pending" color="orange" class="m-0">{{ t('text.sitemap.status_pending') }}</a-tag>
-                            <a-tag v-else color="green" class="m-0">{{ t('text.sitemap.status_ok') }}</a-tag>
+                            <i-tag v-if="!group.source_available" class="m-0">{{ t('text.sitemap.status_unavailable') }}</i-tag>
+                            <i-tag v-else-if="group.last_error" color="red" class="m-0">{{ t('text.sitemap.status_error') }}</i-tag>
+                            <i-tag v-else-if="group.pending" color="orange" class="m-0">{{ t('text.sitemap.status_pending') }}</i-tag>
+                            <i-tag v-else color="green" class="m-0">{{ t('text.sitemap.status_ok') }}</i-tag>
                             <span v-if="group.source_available && group.last_error" class="min-w-0 break-words text-xs text-danger-ink">{{ group.last_error }}</span>
                         </div>
                         <p v-if="!group.source_available" class="m-0 text-xs text-ink-muted" data-testid="sitemap-source-missing">
@@ -110,11 +110,11 @@
                             <i-button v-if="group.source_available" size="sm" variant="default" :disabled="!!busy" :data-testid="`sitemap-edit-${group.uuid}`" @click="openGroup(group)">
                                 {{ t('text.sitemap.edit') }}
                             </i-button>
-                            <a-popconfirm v-if="!group.is_auto" :title="t('text.sitemap.delete_confirm')" @confirm="removeGroup(group)">
+                            <i-popconfirm v-if="!group.is_auto" :title="t('text.sitemap.delete_confirm')" @confirm="removeGroup(group)">
                                 <i-button size="sm" variant="tone-danger" :disabled="!!busy" :data-testid="`sitemap-delete-${group.uuid}`">
                                     {{ t('text.sitemap.delete') }}
                                 </i-button>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </div>
                     </li>
                 </ul>
@@ -139,22 +139,22 @@
                             <div class="break-all text-sm">{{ item.url }}</div>
                             <div v-if="item.note" class="break-words text-xs text-ink-muted">{{ item.note }}</div>
                         </div>
-                        <a-popconfirm v-if="canUpdate" :title="t('text.sitemap.remove_confirm')" @confirm="removeLink(item)">
+                        <i-popconfirm v-if="canUpdate" :title="t('text.sitemap.remove_confirm')" @confirm="removeLink(item)">
                             <i-button size="sm" variant="tone-danger" :disabled="!!busy" :data-testid="`sitemap-remove-${item.uuid}`">
                                 {{ t('text.sitemap.remove') }}
                             </i-button>
-                        </a-popconfirm>
+                        </i-popconfirm>
                     </li>
                 </ul>
                 <form v-if="canUpdate" class="space-y-2" :data-testid="`sitemap-${action}-form`" @submit.prevent="addLink(action)">
                     <div class="grid gap-2 sm:grid-cols-2">
                         <div class="space-y-1">
                             <label :for="`sitemap-${action}-url`" class="block text-sm font-medium">{{ t('text.sitemap.url') }}</label>
-                            <a-input :id="`sitemap-${action}-url`" v-model:value="linkForms[action].url" maxlength="2000" autocomplete="off" />
+                            <i-input :id="`sitemap-${action}-url`" v-model="linkForms[action].url" maxlength="2000" autocomplete="off" />
                         </div>
                         <div class="space-y-1">
                             <label :for="`sitemap-${action}-note`" class="block text-sm font-medium">{{ t('text.sitemap.note') }}</label>
-                            <a-input :id="`sitemap-${action}-note`" v-model:value="linkForms[action].note" maxlength="255" autocomplete="off" />
+                            <i-input :id="`sitemap-${action}-note`" v-model="linkForms[action].note" maxlength="255" autocomplete="off" />
                         </div>
                     </div>
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.sitemap.url_help') }}</p>
@@ -171,7 +171,7 @@
                 <form class="space-y-2 pt-3" data-testid="sitemap-robots-form" @submit.prevent="saveRobotsLines">
                     <label for="sitemap-robots" class="block text-sm font-medium">{{ t('text.sitemap.robots_title') }}</label>
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.sitemap.robots_help') }}</p>
-                    <a-textarea id="sitemap-robots" v-model:value="robots" :rows="6" maxlength="5000" :disabled="!canUpdate" class="font-mono" />
+                    <i-textarea id="sitemap-robots" v-model="robots" :rows="6" maxlength="5000" :disabled="!canUpdate" class="font-mono" />
                     <i-button v-if="canUpdate" variant="primary" native-type="submit" :disabled="!!busy" :loading="busy === 'robots'">
                         {{ t('text.sitemap.robots_save') }}
                     </i-button>
@@ -179,8 +179,8 @@
             </details>
         </template>
 
-        <a-drawer
-            :open="groupOpen"
+        <i-drawer
+            :modelValue="groupOpen"
             :title="editing ? t('text.sitemap.edit_title') : t('text.sitemap.add_title')"
             :width="drawerWidth"
             destroy-on-close
@@ -189,14 +189,14 @@
             <form class="space-y-3" data-testid="sitemap-group-form" @submit.prevent="saveGroup">
                 <div class="space-y-1">
                     <label for="sitemap-g-name" class="block text-sm font-medium">{{ t('text.sitemap.name') }}</label>
-                    <a-input id="sitemap-g-name" v-model:value="form.label" maxlength="191" :placeholder="editing ? editing.label : ''" />
+                    <i-input id="sitemap-g-name" v-model="form.label" maxlength="191" :placeholder="editing ? editing.label : ''" />
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.sitemap.name_help') }}</p>
                 </div>
                 <div v-if="!editing" class="space-y-1">
                     <label for="sitemap-g-source" class="block text-sm font-medium">{{ t('text.sitemap.source') }}</label>
-                    <a-select
+                    <i-select
                         id="sitemap-g-source"
-                        v-model:value="form.source_key"
+                        v-model="form.source_key"
                         class="w-full"
                         :options="sourceOptions"
                         data-testid="sitemap-g-source"
@@ -206,9 +206,9 @@
                 </div>
                 <div v-for="filter in formFilters" :key="filter.key" class="space-y-1">
                     <label :for="`sitemap-g-f-${filter.key}`" class="block text-sm font-medium">{{ filter.label }}</label>
-                    <a-select
+                    <i-select
                         :id="`sitemap-g-f-${filter.key}`"
-                        v-model:value="form.filters[filter.key]"
+                        v-model="form.filters[filter.key]"
                         class="w-full"
                         allow-clear
                         :mode="filter.multiple ? 'multiple' : undefined"
@@ -220,9 +220,9 @@
                 </div>
                 <div class="space-y-1">
                     <label for="sitemap-g-changefreq" class="block text-sm font-medium">{{ t('text.sitemap.changefreq') }}</label>
-                    <a-select
+                    <i-select
                         id="sitemap-g-changefreq"
-                        v-model:value="form.changefreq"
+                        v-model="form.changefreq"
                         class="w-full"
                         allow-clear
                         :options="changefreqOptions"
@@ -232,9 +232,9 @@
                 </div>
                 <div class="space-y-1">
                     <label for="sitemap-g-importance" class="block text-sm font-medium">{{ t('text.sitemap.importance') }}</label>
-                    <a-select
+                    <i-select
                         id="sitemap-g-importance"
-                        v-model:value="form.importance"
+                        v-model="form.importance"
                         class="w-full"
                         allow-clear
                         :options="importanceOptions"
@@ -244,11 +244,11 @@
                 </div>
                 <div class="space-y-1">
                     <label for="sitemap-g-refresh" class="block text-sm font-medium">{{ t('text.sitemap.refresh') }}</label>
-                    <a-select id="sitemap-g-refresh" v-model:value="form.refresh" class="w-full" :options="refreshOptions" data-testid="sitemap-g-refresh" />
+                    <i-select id="sitemap-g-refresh" v-model="form.refresh" class="w-full" :options="refreshOptions" data-testid="sitemap-g-refresh" />
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.sitemap.refresh_help') }}</p>
                 </div>
                 <label class="flex items-center gap-2 text-sm">
-                    <a-switch v-model:checked="form.enabled" size="small" />
+                    <i-switch v-model="form.enabled" size="small" />
                     <span>{{ t('text.sitemap.enabled_label') }}</span>
                 </label>
                 <div class="flex flex-wrap justify-end gap-2 pt-2">
@@ -256,7 +256,7 @@
                     <i-button variant="primary" native-type="submit" :disabled="saving" :loading="saving">{{ t('text.sitemap.save') }}</i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
@@ -272,7 +272,7 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import 'dayjs/locale/vi'
-import { iAlert, rule } from '@/mixins'
+import { iAlert as notifyAlert, rule } from '@/mixins'
 import {
     CHANGEFREQ_VALUES,
     PRIORITY_LEVELS,
@@ -358,12 +358,12 @@ async function run(name, request, doneKey) {
     busy.value = name
     try {
         await request()
-        iAlert({ message: t(doneKey) })
+        notifyAlert({ message: t(doneKey) })
         busy.value = ''
         await load()
         return true
     } catch (e) {
-        iAlert(e, true)
+        notifyAlert(e, true)
         busy.value = ''
         return false
     }
@@ -413,12 +413,12 @@ async function saveGroup() {
     try {
         if (target) await updateGroup(target.uuid, body)
         else await createGroup(body)
-        iAlert({ message: t('text.sitemap.saved') })
+        notifyAlert({ message: t('text.sitemap.saved') })
         closeGroup()
         saving.value = false
         await load()
     } catch (e) {
-        iAlert(e, true)
+        notifyAlert(e, true)
         saving.value = false
     }
 }

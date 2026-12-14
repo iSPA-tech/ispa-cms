@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ScopeNodePicker from '@/components/data-scope/scope-node-picker.vue'
+import { asElementButton, asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 const searchMock = vi.hoisted(() => vi.fn())
 
@@ -18,7 +19,7 @@ const AButton = { name: 'AButton', emits: ['click'], template: '<button @click="
 const mountPicker = () =>
     mount(ScopeNodePicker, {
         props: { dimension: 'organization' },
-        global: { stubs: { 'a-select': ASelect, 'a-button': AButton } },
+        global: { stubs: { 'a-select': ASelect, 'i-select': asElementField(ASelect, 'a-select'), 'a-button': AButton, 'i-button': asElementButton(AButton) } },
     })
 
 const nodes = [{ key: 'org-1', label: 'Hà Nội', trail: ['Việt Nam', 'Hà Nội'] }]
@@ -33,7 +34,7 @@ describe('scope-node-picker', () => {
 
     it('sends one request 300 ms after several keystrokes', async () => {
         const w = mountPicker()
-        const select = w.findComponent({ name: 'ASelect' })
+        const select = componentsOf(w, 'Select')[0]
         select.vm.$emit('search', 'h')
         select.vm.$emit('search', 'hà')
         select.vm.$emit('search', 'hà n')
@@ -49,7 +50,7 @@ describe('scope-node-picker', () => {
         let resolve: (v: unknown) => void = () => {}
         searchMock.mockReturnValue(new Promise((r) => (resolve = r)))
         const w = mountPicker()
-        w.findComponent({ name: 'ASelect' }).vm.$emit('focus')
+        componentsOf(w, 'Select')[0].vm.$emit('focus')
         await flushPromises()
         expect(w.find('[data-testid="picker-loading"]').exists()).toBe(true)
         resolve(nodes)
@@ -59,9 +60,9 @@ describe('scope-node-picker', () => {
 
     it('passes the results, with trail, as options', async () => {
         const w = mountPicker()
-        w.findComponent({ name: 'ASelect' }).vm.$emit('focus')
+        componentsOf(w, 'Select')[0].vm.$emit('focus')
         await flushPromises()
-        expect(w.findComponent({ name: 'ASelect' }).props('options')).toEqual([
+        expect(componentsOf(w, 'Select')[0].props('options')).toEqual([
             { value: 'org-1', label: 'Hà Nội', trail: ['Việt Nam', 'Hà Nội'] },
         ])
     })
@@ -69,7 +70,7 @@ describe('scope-node-picker', () => {
     it('shows an empty state when nothing matches', async () => {
         searchMock.mockResolvedValue([])
         const w = mountPicker()
-        w.findComponent({ name: 'ASelect' }).vm.$emit('focus')
+        componentsOf(w, 'Select')[0].vm.$emit('focus')
         await flushPromises()
         expect(w.find('[data-testid="picker-empty"]').text()).toContain('no_nodes_found')
     })
@@ -77,7 +78,7 @@ describe('scope-node-picker', () => {
     it('shows an error with a retry that searches again', async () => {
         searchMock.mockRejectedValueOnce(new Error('boom'))
         const w = mountPicker()
-        w.findComponent({ name: 'ASelect' }).vm.$emit('focus')
+        componentsOf(w, 'Select')[0].vm.$emit('focus')
         await flushPromises()
         expect(w.find('[data-testid="picker-error"]').exists()).toBe(true)
         await w.find('[data-testid="picker-retry"]').trigger('click')
@@ -88,7 +89,7 @@ describe('scope-node-picker', () => {
 
     it('emits { key, label, trail } for the chosen node', async () => {
         const w = mountPicker()
-        const select = w.findComponent({ name: 'ASelect' })
+        const select = componentsOf(w, 'Select')[0]
         select.vm.$emit('focus')
         await flushPromises()
         select.vm.$emit('select', 'org-1')

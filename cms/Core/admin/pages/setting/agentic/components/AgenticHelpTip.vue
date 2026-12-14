@@ -1,7 +1,7 @@
 <template>
     <span class="inline-flex items-center gap-1">
         <slot />
-        <a-popover v-if="explanation" placement="top">
+        <i-popover v-if="explanation" placement="top">
             <template #content>
                 <div class="max-w-xs text-sm text-ink">
                     {{ explanation }}
@@ -13,7 +13,7 @@
             >
                 &#9432;
             </span>
-        </a-popover>
+        </i-popover>
     </span>
 </template>
 

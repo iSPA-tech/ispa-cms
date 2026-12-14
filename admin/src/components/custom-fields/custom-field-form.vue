@@ -1,15 +1,15 @@
 <template>
-    <a-drawer
-        :open="open"
+    <i-drawer
+        :modelValue="open"
         width="min(560px, 100vw)"
         :title="isEdit ? t('text.custom_fields.form_edit_title') : t('text.custom_fields.form_add_title')"
         data-testid="cf-form-drawer"
         @close="close"
     >
         <form class="space-y-4" novalidate data-testid="cf-form" @submit.prevent="submit">
-            <a-alert
+            <i-alert
                 v-if="saveError"
-                type="error"
+                variant="error"
                 show-icon
                 :message="saveError"
                 data-testid="cf-form-error"
@@ -60,11 +60,11 @@
             <section v-show="step === 2" class="space-y-3" data-testid="cf-step-details">
                 <div class="space-y-1">
                     <label for="cf-label-vi" class="block text-sm font-medium">{{ t('text.custom_fields.form_label_vi') }}</label>
-                    <a-input id="cf-label-vi" v-model:value="form.labelVi" :maxlength="120" data-testid="cf-label-vi" />
+                    <i-input id="cf-label-vi" v-model="form.labelVi" :maxlength="120" data-testid="cf-label-vi" />
                 </div>
                 <div class="space-y-1">
                     <label for="cf-label-en" class="block text-sm font-medium">{{ t('text.custom_fields.form_label_en') }}</label>
-                    <a-input id="cf-label-en" v-model:value="form.labelEn" :maxlength="120" data-testid="cf-label-en" />
+                    <i-input id="cf-label-en" v-model="form.labelEn" :maxlength="120" data-testid="cf-label-en" />
                     <p v-if="isEdit" class="m-0 text-xs text-ink-muted" data-testid="cf-key-note">
                         {{ t('text.custom_fields.form_key_note', { key: field.key }) }}
                     </p>
@@ -75,16 +75,16 @@
 
                 <div class="space-y-1">
                     <label for="cf-help-vi" class="block text-sm font-medium">{{ t('text.custom_fields.form_help_vi') }}</label>
-                    <a-input id="cf-help-vi" v-model:value="form.helpVi" :maxlength="200" data-testid="cf-help-vi" />
+                    <i-input id="cf-help-vi" v-model="form.helpVi" :maxlength="200" data-testid="cf-help-vi" />
                 </div>
                 <div class="space-y-1">
                     <label for="cf-help-en" class="block text-sm font-medium">{{ t('text.custom_fields.form_help_en') }}</label>
-                    <a-input id="cf-help-en" v-model:value="form.helpEn" :maxlength="200" data-testid="cf-help-en" />
+                    <i-input id="cf-help-en" v-model="form.helpEn" :maxlength="200" data-testid="cf-help-en" />
                 </div>
                 <p v-if="errors.help" class="m-0 text-xs text-danger" data-testid="cf-err-help">{{ t('text.custom_fields.form_err_help') }}</p>
 
                 <div class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.isRequired" data-testid="cf-required" aria-labelledby="cf-required-label" />
+                    <i-switch v-model="form.isRequired" data-testid="cf-required" aria-labelledby="cf-required-label" />
                     <span id="cf-required-label" class="text-sm">{{ t('text.custom_fields.form_required') }}</span>
                 </div>
 
@@ -92,23 +92,23 @@
                 <div v-if="form.type === 'text' || form.type === 'textarea'" class="grid gap-3 sm:grid-cols-2" data-testid="cf-controls-length">
                     <div class="space-y-1">
                         <label for="cf-min" class="block text-sm font-medium">{{ t('text.custom_fields.form_text_min') }}</label>
-                        <a-input-number id="cf-min" v-model:value="form.min" :min="0" :max="form.type === 'text' ? 500 : 20000" class="w-full" data-testid="cf-min" />
+                        <i-input-number id="cf-min" v-model="form.min" :min="0" :max="form.type === 'text' ? 500 : 20000" class="w-full" data-testid="cf-min" />
                     </div>
                     <div class="space-y-1">
                         <label for="cf-max" class="block text-sm font-medium">{{ t('text.custom_fields.form_text_max') }}</label>
-                        <a-input-number id="cf-max" v-model:value="form.max" :min="1" :max="form.type === 'text' ? 500 : 20000" class="w-full" data-testid="cf-max" />
+                        <i-input-number id="cf-max" v-model="form.max" :min="1" :max="form.type === 'text' ? 500 : 20000" class="w-full" data-testid="cf-max" />
                     </div>
                 </div>
                 <div v-if="form.type === 'text'" class="space-y-2" data-testid="cf-controls-format">
                     <div class="space-y-1">
                         <label for="cf-format" class="block text-sm font-medium">{{ t('text.custom_fields.form_format') }}</label>
-                        <a-select id="cf-format" v-model:value="form.format" :options="formatOptions" class="w-full sm:max-w-xs" data-testid="cf-format" />
+                        <i-select id="cf-format" v-model="form.format" :options="formatOptions" class="w-full sm:max-w-xs" data-testid="cf-format" />
                     </div>
                     <details class="text-sm" :open="Boolean(form.pattern)" data-testid="cf-advanced">
                         <summary class="cursor-pointer">{{ t('text.custom_fields.form_advanced') }}</summary>
                         <div class="mt-2 space-y-1">
                             <label for="cf-pattern" class="block text-sm font-medium">{{ t('text.custom_fields.form_pattern') }}</label>
-                            <a-input id="cf-pattern" v-model:value="form.pattern" :maxlength="200" data-testid="cf-pattern" />
+                            <i-input id="cf-pattern" v-model="form.pattern" :maxlength="200" data-testid="cf-pattern" />
                             <p class="m-0 text-xs text-ink-muted">{{ t('text.custom_fields.form_pattern_hint') }}</p>
                         </div>
                     </details>
@@ -117,26 +117,26 @@
                 <div v-if="form.type === 'integer'" class="grid gap-3 sm:grid-cols-2" data-testid="cf-controls-integer">
                     <div class="space-y-1">
                         <label for="cf-int-min" class="block text-sm font-medium">{{ t('text.custom_fields.form_int_min') }}</label>
-                        <a-input-number id="cf-int-min" v-model:value="form.min" :precision="0" class="w-full" data-testid="cf-int-min" />
+                        <i-input-number id="cf-int-min" v-model="form.min" :precision="0" class="w-full" data-testid="cf-int-min" />
                     </div>
                     <div class="space-y-1">
                         <label for="cf-int-max" class="block text-sm font-medium">{{ t('text.custom_fields.form_int_max') }}</label>
-                        <a-input-number id="cf-int-max" v-model:value="form.max" :precision="0" class="w-full" data-testid="cf-int-max" />
+                        <i-input-number id="cf-int-max" v-model="form.max" :precision="0" class="w-full" data-testid="cf-int-max" />
                     </div>
                 </div>
                 <div v-if="form.type === 'date'" class="grid gap-3 sm:grid-cols-2" data-testid="cf-controls-date">
                     <div class="space-y-1">
                         <label for="cf-date-min" class="block text-sm font-medium">{{ t('text.custom_fields.form_date_min') }}</label>
-                        <a-input id="cf-date-min" v-model:value="form.dateMin" type="date" data-testid="cf-date-min" />
+                        <i-input id="cf-date-min" v-model="form.dateMin" type="date" data-testid="cf-date-min" />
                     </div>
                     <div class="space-y-1">
                         <label for="cf-date-max" class="block text-sm font-medium">{{ t('text.custom_fields.form_date_max') }}</label>
-                        <a-input id="cf-date-max" v-model:value="form.dateMax" type="date" data-testid="cf-date-max" />
+                        <i-input id="cf-date-max" v-model="form.dateMax" type="date" data-testid="cf-date-max" />
                     </div>
                 </div>
                 <div v-if="form.type === 'multiselect'" class="space-y-1" data-testid="cf-controls-multi">
                     <label for="cf-multi-max" class="block text-sm font-medium">{{ t('text.custom_fields.form_multi_max') }}</label>
-                    <a-input-number id="cf-multi-max" v-model:value="form.max" :min="1" :max="50" :precision="0" class="w-full sm:max-w-xs" data-testid="cf-multi-max" />
+                    <i-input-number id="cf-multi-max" v-model="form.max" :min="1" :max="50" :precision="0" class="w-full sm:max-w-xs" data-testid="cf-multi-max" />
                 </div>
                 <p v-if="errors.limits" class="m-0 text-xs text-danger" data-testid="cf-err-limits">{{ t('text.custom_fields.form_err_limits') }}</p>
 
@@ -152,15 +152,15 @@
                         class="grid gap-2 rounded-md bg-surface-sunken p-2 sm:grid-cols-[1fr_1fr_auto]"
                         :data-testid="`cf-option-${index}`"
                     >
-                        <a-input
-                            v-model:value="option.vi"
+                        <i-input
+                            v-model="option.vi"
                             :maxlength="120"
                             :aria-label="t('text.custom_fields.form_option_vi')"
                             :placeholder="t('text.custom_fields.form_option_vi')"
                             :data-testid="`cf-option-vi-${index}`"
                         />
-                        <a-input
-                            v-model:value="option.en"
+                        <i-input
+                            v-model="option.en"
                             :maxlength="120"
                             :aria-label="t('text.custom_fields.form_option_en')"
                             :placeholder="t('text.custom_fields.form_option_en')"
@@ -188,16 +188,16 @@
             <!-- Step 3: where it shows -->
             <section v-show="step === 3" class="space-y-3" data-testid="cf-step-show">
                 <div class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.showInList" data-testid="cf-show-in-list" aria-labelledby="cf-show-label" />
+                    <i-switch v-model="form.showInList" data-testid="cf-show-in-list" aria-labelledby="cf-show-label" />
                     <span id="cf-show-label" class="text-sm">{{ t('text.custom_fields.form_show_in_list') }}</span>
                 </div>
                 <p v-if="FILTERED_BY_TYPE.includes(form.type)" class="m-0 pb-2 text-xs text-ink-muted" data-testid="cf-filter-auto">{{ t('text.custom_fields.form_filter_auto') }}</p>
                 <div v-else-if="form.type !== 'textarea'" class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.isFilterable" data-testid="cf-filterable" aria-labelledby="cf-filter-label" />
+                    <i-switch v-model="form.isFilterable" data-testid="cf-filterable" aria-labelledby="cf-filter-label" />
                     <span id="cf-filter-label" class="text-sm">{{ t('text.custom_fields.form_filterable') }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a-switch v-model:checked="form.isSearchable" data-testid="cf-searchable" aria-labelledby="cf-search-label" />
+                    <i-switch v-model="form.isSearchable" data-testid="cf-searchable" aria-labelledby="cf-search-label" />
                     <span id="cf-search-label" class="text-sm">{{ t('text.custom_fields.form_searchable') }}</span>
                 </div>
             </section>
@@ -211,9 +211,9 @@
                     <label class="block text-sm font-medium">
                         {{ previewLabel }}<span v-if="preview.rules?.required" class="text-danger" aria-hidden="true"> *</span>
                     </label>
-                    <a-switch v-if="preview.type === 'boolean'" disabled data-testid="cf-preview-input" />
-                    <a-textarea v-else-if="preview.type === 'textarea'" disabled :rows="3" data-testid="cf-preview-input" />
-                    <a-select
+                    <i-switch v-if="preview.type === 'boolean'" disabled data-testid="cf-preview-input" />
+                    <i-textarea v-else-if="preview.type === 'textarea'" disabled :rows="3" data-testid="cf-preview-input" />
+                    <i-select
                         v-else-if="preview.type === 'enum'"
                         disabled
                         class="w-full"
@@ -221,7 +221,7 @@
                         :options="previewOptions"
                         data-testid="cf-preview-input"
                     />
-                    <a-input v-else disabled :type="preview.type === 'date' ? 'date' : preview.type === 'number' ? 'number' : 'text'" data-testid="cf-preview-input" />
+                    <i-input v-else disabled :type="preview.type === 'date' ? 'date' : preview.type === 'number' ? 'number' : 'text'" data-testid="cf-preview-input" />
                     <p v-if="previewHelp" class="m-0 text-xs text-ink-muted" data-testid="cf-preview-help">{{ previewHelp }}</p>
                 </div>
             </section>
@@ -254,7 +254,7 @@
             :backup-ready="backupReady"
             @purged="(count) => emit('purged', count)"
         />
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

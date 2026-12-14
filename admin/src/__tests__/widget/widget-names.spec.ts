@@ -19,6 +19,7 @@ import LibraryCard from '../../../../cms/Core/admin/pages/widget-library/compone
 import NameTranslations from '../../../../cms/Core/admin/components/widget-source/widget-name-translations.vue'
 import SelectInputWidget from '@/components/select-input-widget.vue'
 import { widgetDisplayName } from '../../../../cms/Widget/admin/area-format'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const { buildWidgetSavePayload } = await vi.importActual<typeof import('@/libs/widget')>('@/libs/widget')
 
@@ -75,7 +76,7 @@ describe('page editor widget picker', () => {
         ]
         const wrapper = mount(SelectInputWidget as never, {
             global: {
-                stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-select': { name: 'ASelect', props: ['options'], template: '<div />' } },
+                stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-select': { name: 'ASelect', props: ['options'], template: '<div />' }, 'i-select': asElementField({ name: 'ASelect', props: ['options'], template: '<div />' }, 'a-select') },
                 mocks: { $t },
             },
         })
@@ -98,7 +99,7 @@ describe('name fields of the design editor', () => {
         mount(NameTranslations as never, {
             props,
             global: {
-                stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-input': InputStub, 'a-textarea': InputStub },
+                stubs: { 'a-form-item': { template: '<div><slot /></div>' }, 'a-input': InputStub, 'i-input': asElementField(InputStub, 'a-input'), 'a-textarea': InputStub, 'i-textarea': asElementField(InputStub, 'a-textarea') },
                 mocks: { $t },
             },
         })

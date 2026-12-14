@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-2" data-testid="advanced-config">
-        <a-alert type="warning" show-icon :message="t('text.workflow.advanced.warning')" />
-        <a-textarea
-            v-model:value="text"
+        <i-alert variant="warning" show-icon :message="t('text.workflow.advanced.warning')" />
+        <i-textarea
+            v-model="text"
             :disabled="readOnly"
             :auto-size="{ minRows: 6, maxRows: 18 }"
             :aria-label="t('text.workflow.advanced.title')"

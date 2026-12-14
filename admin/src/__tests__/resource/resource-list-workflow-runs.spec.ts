@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const push = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
@@ -9,18 +10,24 @@ vi.mock('vue-router', () => ({
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
 const message = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('ant-design-vue', () => ({ message, Modal: { confirm: vi.fn(), warning: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message, Modal: { confirm: vi.fn(), warning: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string, params?: any) => (params ? `${key} ${JSON.stringify(params)}` : key) }) }))
 
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" class="ibtn" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { template: '<div role="alert" />' },
+    'i-alert': asElementAlert({ template: '<div role="alert" />' }),
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-input-search': { template: '<input />' },
+    'i-input': asElementField({ template: '<input />' }, 'a-input-search'),
     'a-table': { template: '<table class="tbl" />' },
     'a-pagination': { template: '<nav />' },
+    'i-pagination': asElementField({ template: '<nav />' }, 'a-pagination', 'current'),
     'a-popover': { template: '<span class="popover"><slot /><span class="popover-body"><slot name="content" /></span></span>' },
+    'i-popover': asElementField({ template: '<span class="popover"><slot /><span class="popover-body"><slot name="content" /></span></span>' }, 'a-popover', 'open'),
     'a-popconfirm': { emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
+    'i-popconfirm': { emits: ['confirm'], template: '<span class="pop"><slot /><button type="button" class="pop-ok" @click="$emit(\'confirm\')" /></span>' },
     'router-link': { props: ['to'], template: '<a class="rl" :data-to="JSON.stringify(to)"><slot /></a>' },
 }
 const RUN = 'workflow:p-1'

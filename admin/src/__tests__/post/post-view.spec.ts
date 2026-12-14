@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import PostView from '../../../../cms/Content/admin/pages/view.vue'
+import { asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 const mocks = vi.hoisted(() => ({ usePost: vi.fn(), useEnumerates: vi.fn() }))
 
@@ -31,8 +32,11 @@ const mountView = (post: Record<string, unknown>) => {
                 breadcrumbs: { template: '<nav><slot /></nav>' },
                 'router-link': { template: '<a><slot /></a>' },
                 'a-tag': { template: '<span><slot /></span>' },
+                'i-tag': { template: '<span><slot /></span>' },
                 'a-skeleton': true,
+                'i-skeleton': true,
                 'a-empty': true,
+                'i-empty': asElementEmpty(true),
                 'i-icon': true,
                 AppStatPill: {
                     props: ['label', 'value'],

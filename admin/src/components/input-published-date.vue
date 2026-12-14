@@ -1,5 +1,5 @@
 <template>
-    <a-tooltip v-if="!isEdit" :title="$t('nav.b.set_published_date')">
+    <i-tooltip v-if="!isEdit" :title="$t('nav.b.set_published_date')">
         <span
             @click="openModal"
             role="button"
@@ -10,8 +10,8 @@
                 class="size-4 text-slate-600 hover:text-slate-800"
             />
         </span>
-    </a-tooltip>
-    <a-tooltip v-else :title="`${$t('nav.b.update')} ${$t('validation.attributes.published_at')}`">
+    </i-tooltip>
+    <i-tooltip v-else :title="`${$t('nav.b.update')} ${$t('validation.attributes.published_at')}`">
         <span
             @click="openModal"
             role="button"
@@ -19,10 +19,10 @@
         >
             <i-icon icon="pencil-outline" class="size-4 text-slate-600 hover:text-slate-800" />
         </span>
-    </a-tooltip>
+    </i-tooltip>
 
-    <a-modal
-        v-model:open="modalState"
+    <i-modal
+        v-model="modalState"
         :title="$t('validation.attributes.published_at')"
         @ok="updateValue"
         @cancel="closeModal"
@@ -33,9 +33,9 @@
                 {{ $t('text.form.published_at').replace(':name', type) }}
             </div>
 
-            <a-date-picker
+            <i-date-picker
                 class="w-full"
-                v-model:value="innerValue"
+                v-model="innerValue"
                 :show-time="{ defaultValue: dayjs().hour(0).minute(0) }"
                 format="YYYY-MM-DD HH:mm:ss"
                 :placeholder="$t('text.form.select_published_date')"
@@ -44,22 +44,22 @@
         </div>
         <template #footer>
             <div class="flex flex-nowrap justify-end gap-x-2 px-3 py-2">
-                <a-button @click="closeModal" type="default" class="rounded-lg">
+                <i-button size="base" @click="closeModal" variant="default" class="rounded-lg">
                     <i-icon icon="close" class="size-4" />
                     <span class="pl-1.5">{{ $t('nav.b.cancel') }}</span>
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     @click="updateValue"
                     :disabled="!innerValue"
-                    type="primary"
+                    variant="primary"
                     class="rounded-lg bg-blk-600 hover:bg-blk-700 disabled:bg-blk-100 disabled:text-blk-500"
                 >
                     <i-icon icon="content-save" class="size-4" />
                     <span class="pl-1.5">{{ $t('nav.b.set_published_date') }}</span>
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

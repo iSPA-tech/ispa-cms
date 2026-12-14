@@ -6,9 +6,9 @@
 -->
 
 <template>
-    <a-spin :spinning="loading">
+    <i-spin :spinning="loading">
         <div v-if="workflows.length" class="space-y-3">
-            <a-card
+            <i-card
                 v-for="workflow in workflows"
                 :key="workflow.id"
                 class="transition-all border border-transparent hover:border-cyan-400/60 hover:shadow-sm"
@@ -23,32 +23,32 @@
                             <span class="font-medium text-gray-800 truncate">
                                 {{ workflow.name }}
                             </span>
-                            <a-tag
+                            <i-tag
                                 v-if="workflow.system_managed"
                                 color="orange"
                                 class="uppercase tracking-wide text-[10px]"
                             >
                                 {{ t('text.workflow.list.system_managed') }}
-                            </a-tag>
-                            <a-tag
+                            </i-tag>
+                            <i-tag
                                 :color="activationState[workflow.id] ? 'green' : 'default'"
                                 class="uppercase tracking-wide text-[10px]"
                             >
                                 {{ activationState[workflow.id] ? t('text.workflow.list.active') : t('text.workflow.list.inactive') }}
-                            </a-tag>
+                            </i-tag>
                             <!-- Guardrails: paused, never published, draft ahead of what runs, changes waiting. -->
-                            <a-tag v-if="pausedInfo(workflow)" :color="pausedInfo(workflow).kind === 'integrity' ? 'red' : 'orange'" data-testid="list-paused">
+                            <i-tag v-if="pausedInfo(workflow)" :color="pausedInfo(workflow).kind === 'integrity' ? 'red' : 'orange'" data-testid="list-paused">
                                 {{ t('text.workflow.guard.paused.tag') }}
-                            </a-tag>
+                            </i-tag>
                             <template v-if="versionState(workflow).known">
-                                <a-tag v-if="!versionState(workflow).published" data-testid="list-never-published">
+                                <i-tag v-if="!versionState(workflow).published" data-testid="list-never-published">
                                     {{ t('text.workflow.guard.draft.never_published_tag') }}
-                                </a-tag>
-                                <a-tag v-else-if="versionState(workflow).draftDiffers" color="gold" data-testid="list-draft-differs">
+                                </i-tag>
+                                <i-tag v-else-if="versionState(workflow).draftDiffers" color="gold" data-testid="list-draft-differs">
                                     {{ t('text.workflow.guard.draft.differs') }}
-                                </a-tag>
+                                </i-tag>
                             </template>
-                            <a-tag
+                            <i-tag
                                 v-if="setupCounts[workflow.id] > 0"
                                 color="gold"
                                 class="cursor-pointer"
@@ -59,10 +59,10 @@
                                 @keydown.enter.stop="$emit('setup', workflow)"
                             >
                                 {{ t('text.workflow.setup.list_badge', { count: setupCounts[workflow.id] }) }}
-                            </a-tag>
-                            <a-tag v-if="versionState(workflow).pending" color="orange" data-testid="list-pending">
+                            </i-tag>
+                            <i-tag v-if="versionState(workflow).pending" color="orange" data-testid="list-pending">
                                 {{ t('text.workflow.guard.pending.count_tag', { count: versionState(workflow).pending }) }}
-                            </a-tag>
+                            </i-tag>
                         </div>
                         <p v-if="pausedInfo(workflow)" class="m-0 text-xs text-amber-700" data-testid="list-paused-reason">
                             {{ t(pausedInfo(workflow).reasonKey) }}
@@ -74,58 +74,58 @@
                     <div class="flex items-center gap-1">
                         <!-- The switch hands its click handler the new state, not the event: the card click is stopped one level up. -->
                         <span v-if="canUpdate" class="inline-flex" @click.stop>
-                            <a-switch
-                                v-model:checked="activationState[workflow.id]"
+                            <i-switch
+                                v-model="activationState[workflow.id]"
                                 size="small"
                                 :disabled="workflow.system_managed"
                                 :loading="togglingId === workflow.id"
-                                @change="(value) => $emit('toggle-active', workflow, value)"
+                                @change="(_, value) => $emit('toggle-active', workflow, value)"
                             />
                         </span>
-                        <a-tooltip>
+                        <i-tooltip>
                             <template #title>{{ workflow.system_managed ? t('text.workflow.list.managed_tooltip') : t('text.workflow.list.design_tooltip') }}</template>
-                            <a-button
-                                size="small"
-                                type="text"
+                            <i-button
+                                size="xs"
+                                variant="text"
                                 :disabled="workflow.system_managed"
-                                :icon="h(BranchesOutlined)"
+                                :icon="h(IIcon, { icon: 'source-branch', class: 'size-4' })"
                                 @click.stop="$emit('open-builder', workflow)"
                             />
-                        </a-tooltip>
-                        <a-tooltip v-if="canUpdate && !workflow.system_managed && setupTotals[workflow.id] > 0">
+                        </i-tooltip>
+                        <i-tooltip v-if="canUpdate && !workflow.system_managed && setupTotals[workflow.id] > 0">
                             <template #title>{{ t('text.workflow.setup.nav') }}</template>
-                            <a-button
-                                size="small"
-                                type="text"
+                            <i-button
+                                size="xs"
+                                variant="text"
                                 :aria-label="t('text.workflow.setup.nav')"
-                                :icon="h(ControlOutlined)"
+                                :icon="h(IIcon, { icon: 'tune', class: 'size-4' })"
                                 data-testid="workflow-setup-open"
                                 @click.stop="$emit('setup', workflow)"
                             />
-                        </a-tooltip>
-                        <a-tooltip v-if="canExport">
+                        </i-tooltip>
+                        <i-tooltip v-if="canExport">
                             <template #title>{{ t('text.workflow.package.export_action') }}</template>
-                            <a-button
-                                size="small"
-                                type="text"
+                            <i-button
+                                size="xs"
+                                variant="text"
                                 :aria-label="t('text.workflow.package.export_action')"
-                                :icon="h(DownloadOutlined)"
+                                :icon="h(IIcon, { icon: 'download-outline', class: 'size-4' })"
                                 :loading="exportingSlug === workflow.slug"
                                 data-testid="workflow-export"
                                 @click.stop="$emit('export', workflow)"
                             />
-                        </a-tooltip>
-                        <a-tooltip v-if="canUpdate">
+                        </i-tooltip>
+                        <i-tooltip v-if="canUpdate">
                             <template #title>{{ $t('nav.b.edit') }}</template>
-                            <a-button
-                                size="small"
-                                type="text"
+                            <i-button
+                                size="xs"
+                                variant="text"
                                 :disabled="workflow.system_managed"
-                                :icon="h(EditOutlined)"
+                                :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
                                 @click.stop="$emit('edit', workflow)"
                             />
-                        </a-tooltip>
-                        <a-popconfirm
+                        </i-tooltip>
+                        <i-popconfirm
                             v-if="canDelete && !workflow.system_managed"
                             :title="$t('text.del-confirm')"
                             :ok-text="$t('nav.b.delete')"
@@ -133,21 +133,21 @@
                             ok-type="danger"
                             @confirm="$emit('delete', workflow)"
                         >
-                            <a-button
-                                size="small"
-                                type="text"
-                                :icon="h(DeleteOutlined)"
+                            <i-button
+                                size="xs"
+                                variant="text"
+                                :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
                                 danger
                                 :loading="deletingId === workflow.id"
                                 @click.stop
                             />
-                        </a-popconfirm>
+                        </i-popconfirm>
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
-                    <a-tag v-for="tag in workflow.tags" :key="tag" color="blue">
+                    <i-tag v-for="tag in workflow.tags" :key="tag" color="blue">
                         {{ tag }}
-                    </a-tag>
+                    </i-tag>
                     <span class="truncate">{{ `${t('text.workflow.list.trigger')}:` }} {{ workflow.trigger_event || '—' }}</span>
                     <span class="truncate">{{ `${t('text.workflow.list.target')}:` }} {{ workflow.target_entity_type || '—' }}</span>
                     <span class="truncate">{{ `${t('text.workflow.list.steps')}:` }} {{ workflow.nodes?.length || 0 }}</span>
@@ -175,18 +175,18 @@
                     <span>{{ t('text.workflow.list.updated') }} {{ formatDate(workflow.updated_at) }}</span>
                     <span class="font-mono text-gray-500">#{{ workflow.id }}</span>
                 </div>
-            </a-card>
+            </i-card>
         </div>
-        <a-empty
+        <i-empty
             v-else
-            :description="t('text.workflow.list.empty')"
+            :title="t('text.workflow.list.empty')"
         />
-    </a-spin>
+    </i-spin>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
-import { BranchesOutlined, ControlOutlined, DeleteOutlined, DownloadOutlined, EditOutlined } from '@ant-design/icons-vue'
 import { h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { pausedInfo, versionState } from '../../../../workflow-guard-report'

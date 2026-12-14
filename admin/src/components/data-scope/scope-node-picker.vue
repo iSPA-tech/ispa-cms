@@ -8,8 +8,8 @@
 -->
 <template>
     <div class="space-y-1" data-testid="scope-node-picker">
-        <a-select
-            :value="undefined"
+        <i-select
+            :modelValue="undefined"
             :filter-option="false"
             :loading="loading"
             :not-found-content="null"
@@ -29,16 +29,16 @@
                     </div>
                 </div>
             </template>
-        </a-select>
+        </i-select>
 
         <div v-if="loading" class="text-xs text-ink-muted" data-testid="picker-loading">
             {{ t('text.loading') }}
         </div>
         <div v-else-if="failed" class="flex items-center gap-2 text-xs text-red-600" data-testid="picker-error">
             <span>{{ t('text.data_scope.load_failed') }}</span>
-            <a-button size="small" type="link" data-testid="picker-retry" @click="runSearch(query)">
+            <i-button size="xs" variant="link" data-testid="picker-retry" @click="runSearch(query)">
                 {{ t('text.data_scope.retry') }}
-            </a-button>
+            </i-button>
         </div>
         <div v-else-if="searched && results.length === 0" class="text-xs text-ink-muted" data-testid="picker-empty">
             {{ t('text.data_scope.no_nodes_found') }}

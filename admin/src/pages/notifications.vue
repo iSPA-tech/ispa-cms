@@ -4,24 +4,24 @@
     <div class="w-full pb-6">
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <a-radio-group :value="state.filter || 'all'" button-style="solid" @change="changeFilter">
-                    <a-radio-button value="all" data-testid="filter-all">{{ t('text.notifications.filter_all') }}</a-radio-button>
-                    <a-radio-button value="unread" data-testid="filter-unread">{{ t('text.notifications.filter_unread') }}</a-radio-button>
-                </a-radio-group>
+                <i-radio-group :modelValue="state.filter || 'all'" button-style="solid" @change="changeFilter">
+                    <i-radio-button value="all" data-testid="filter-all">{{ t('text.notifications.filter_all') }}</i-radio-button>
+                    <i-radio-button value="unread" data-testid="filter-unread">{{ t('text.notifications.filter_unread') }}</i-radio-button>
+                </i-radio-group>
                 <i-button v-if="unreadCount > 0" variant="default" data-testid="mark-all" @click="markAll">
                     {{ t('text.notifications.mark_all_read') }}
                 </i-button>
             </div>
 
-            <a-alert v-if="error" type="error" show-icon :message="t('text.notifications.load_failed')">
+            <i-alert v-if="error" variant="error" show-icon :message="t('text.notifications.load_failed')">
                 <template #action>
                     <i-button variant="default" size="sm" data-testid="retry" @click="load">
                         {{ t('text.profile.retry') }}
                     </i-button>
                 </template>
-            </a-alert>
+            </i-alert>
 
-            <a-skeleton v-if="loading && !items.length" active :paragraph="{ rows: 5 }" />
+            <i-skeleton v-if="loading && !items.length" active :paragraph="{ rows: 5 }" />
 
             <p
                 v-else-if="!error && !items.length"
@@ -32,7 +32,7 @@
             </p>
 
             <div v-else-if="items.length" class="overflow-x-auto">
-                <a-table
+                <i-table
                     :columns="columns"
                     :data-source="rows"
                     :loading="loading"
@@ -45,14 +45,14 @@
                     <template #bodyCell="{ column, record }">
                         <template v-if="column.key === 'type'">
                             <span :class="record.read_at ? 'text-ink-muted' : 'font-semibold text-ink'">{{ record.label }}</span>
-                            <a-tag v-if="!record.read_at" color="blue" class="ml-2">{{ t('text.notifications.filter_unread') }}</a-tag>
+                            <i-tag v-if="!record.read_at" color="blue" class="ml-2">{{ t('text.notifications.filter_unread') }}</i-tag>
                             <div v-if="record.detail" class="mt-1 text-sm text-ink-muted" data-testid="notification-detail">{{ record.detail }}</div>
                         </template>
                         <template v-else-if="column.key === 'time'">
                             <span class="whitespace-nowrap text-ink-muted">{{ record.time }}</span>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </div>
     </div>

@@ -1,12 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerActionHook, unregisterActionHook } from '@/utils/resource/action-hooks'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const widget = vi.hoisted(() => ({ props: null as any }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/components/resource/widgets', async () => {
     const { h } = await import('vue')
@@ -34,10 +35,15 @@ vi.mock('@/components/resource/resource-form.vue', () => ({
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-popconfirm': { props: ['title', 'okText', 'cancelText'], emits: ['confirm'], template: '<div class="pop" :data-title="title" :data-ok="okText" :data-cancel="cancelText"><slot /><button class="pop-ok" @click="$emit(\'confirm\')" /></div>' },
+    'i-popconfirm': { props: ['title', 'okText', 'cancelText'], emits: ['confirm'], template: '<div class="pop" :data-title="title" :data-ok="okText" :data-cancel="cancelText"><slot /><button class="pop-ok" @click="$emit(\'confirm\')" /></div>' },
     'a-tabs': { template: '<div><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { props: ['tab'], template: '<section :data-tab="tab"><slot /></section>' },
+    'i-tab-panel': { props: ['tab'], template: '<section :data-tab="tab"><slot /></section>' },
 }
 
 const makeSchema = (over: Record<string, unknown> = {}) => ({

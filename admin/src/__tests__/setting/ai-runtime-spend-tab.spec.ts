@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 import ajax from '@/ajax'
 import AiRuntimeSpendTab from '../../../../cms/Core/admin/pages/setting/ai-runtime/AiRuntimeSpendTab.vue'
 import { provideAiRuntime } from '../../../../cms/Core/admin/pages/setting/ai-runtime/useAiRuntime'
+import { asElementAlert, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 // Renders a key with its params so assertions see both: "text.ai_runtime.x(a=1, b=2)".
 const translate = vi.hoisted(
@@ -59,7 +60,9 @@ const stubs = {
     'i-chart': { props: ['series', 'categories', 'type'], template: '<div data-testid="chart" :data-type="type" :data-categories="categories.join()" :data-values="series[0].data.join()"></div>' },
     'i-button': { props: ['disabled', 'loading'], emits: ['click'], template: '<button :disabled="disabled" type="button" @click="$emit(\'click\')"><slot /></button>' },
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="message" /><slot name="description" /><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="message" /><slot name="description" /><slot name="action" /></div>' }),
     'a-segmented': {
         props: ['value', 'options', 'disabled'],
         emits: ['update:value', 'change'],
@@ -67,6 +70,13 @@ const stubs = {
             '<div><button v-for="o in options" :key="o.value" :data-period="o.value" :disabled="disabled" type="button" ' +
             '@click="$emit(\'update:value\', o.value); $emit(\'change\', o.value)">{{ o.label }}</button></div>',
     },
+    'i-segmented': asElementSegmented({
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value', 'change'],
+        template:
+            '<div><button v-for="o in options" :key="o.value" :data-period="o.value" :disabled="disabled" type="button" ' +
+            '@click="$emit(\'update:value\', o.value); $emit(\'change\', o.value)">{{ o.label }}</button></div>',
+    }),
     'a-table': {
         props: ['columns', 'dataSource'],
         template:

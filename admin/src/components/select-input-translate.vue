@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,8 +22,8 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :placeholder="$t('text.f.search')"
@@ -32,7 +32,7 @@
             show-search
             @search="fetchTranslateDebounce"
         >
-            <a-select-option
+            <i-select-option
                 v-for="(trans, ind) in translates?.data || []"
                 :key="ind"
                 :value="
@@ -51,9 +51,9 @@
                         {{ (isVi ? trans.text.vi : trans.text.en) || '' }}
                     </span>
                 </div>
-            </a-select-option>
-        </a-select>
-    </a-form-item>
+            </i-select-option>
+        </i-select>
+    </i-form-item>
 </template>
 
 <script setup>

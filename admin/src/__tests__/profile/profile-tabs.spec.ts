@@ -31,6 +31,7 @@ vi.mock('vue-router', async () => {
 })
 
 import ProfileTabs from '@/components/profile/profile-tabs.vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'i-button': {
@@ -42,13 +43,28 @@ const stubs = {
         props: ['message'],
         template: '<div role="alert">{{ message }}<slot name="action" /></div>',
     },
+    'i-alert': asElementAlert({
+        props: ['message'],
+        template: '<div role="alert">{{ message }}<slot name="action" /></div>',
+    }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-tabs': {
         props: ['activeKey'],
         emits: ['change'],
         template: '<div class="tabs" :data-active="activeKey"><slot /></div>',
     },
+    'i-tabs': asElementField({
+        props: ['activeKey'],
+        emits: ['change'],
+        template: '<div class="tabs" :data-active="activeKey"><slot /></div>',
+    }, 'a-tabs', 'activeKey'),
     'a-tab-pane': {
+        props: ['tab'],
+        template:
+            '<button class="tab" type="button" :data-tab="tab" @click="$parent.$emit(\'change\', $attrs[\'data-key\'])"><slot /></button>',
+    },
+    'i-tab-panel': {
         props: ['tab'],
         template:
             '<button class="tab" type="button" :data-tab="tab" @click="$parent.$emit(\'change\', $attrs[\'data-key\'])"><slot /></button>',

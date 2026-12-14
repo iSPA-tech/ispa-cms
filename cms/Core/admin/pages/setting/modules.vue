@@ -8,8 +8,8 @@
 <template>
     <div class="max-w-5xl mx-auto" data-testid="modules-page">
         <div class="flex flex-wrap items-center pb-4 gap-2">
-            <a-input
-                v-model:value="search"
+            <i-input
+                v-model="search"
                 data-testid="modules-search"
                 allow-clear
                 :placeholder="$t('nav.b.search')"
@@ -28,15 +28,14 @@
             >
                 {{ $t('text.modules.integrity.check_now') }}
             </i-button>
-            <a-button
-                :icon="h(SyncOutlined)"
+            <i-button variant="solid-yellow" size="base"
+                :icon="h(IIcon, { icon: 'sync', class: 'size-4' })"
                 :loading="isRefetching"
-                class="btn-warning"
                 data-testid="modules-reload"
                 @click="reloadAll"
             >
                 {{ $t('nav.b.reload') }}
-            </a-button>
+            </i-button>
         </div>
 
         <!-- Core update: installed and latest iSPA CMS core, preflight, queued upgrade (Webmaster only) -->
@@ -65,19 +64,19 @@
         <!-- "Cho phép cài module": the Webmaster switches installs on here; read-only when the server or iSPA Hub decides -->
         <install-switch v-if="webmaster" ref="installSwitch" class="mb-4" @change="installSetting = $event" />
 
-        <a-tabs v-if="webmaster" v-model:activeKey="tab" data-testid="modules-tabs" @change="onTabChange">
-            <a-tab-pane key="installed" :tab="$t('text.modules.install.tab.installed')" />
-            <a-tab-pane key="available" :tab="$t('text.modules.install.tab.available')" />
-            <a-tab-pane key="history" :tab="$t('text.modules.install.tab.history')" />
-            <a-tab-pane key="requests" :tab="$t('text.modules.support.requests.tab')" />
-            <a-tab-pane key="report" :tab="$t('text.modules.report.tab')" />
-        </a-tabs>
+        <i-tabs v-if="webmaster" v-model="tab" data-testid="modules-tabs" @change="onTabChange">
+            <i-tab-panel key="installed" :tab="$t('text.modules.install.tab.installed')" />
+            <i-tab-panel key="available" :tab="$t('text.modules.install.tab.available')" />
+            <i-tab-panel key="history" :tab="$t('text.modules.install.tab.history')" />
+            <i-tab-panel key="requests" :tab="$t('text.modules.support.requests.tab')" />
+            <i-tab-panel key="report" :tab="$t('text.modules.report.tab')" />
+        </i-tabs>
 
         <!-- Integrity report: when the files were last compared with the signed packages -->
         <div v-if="webmaster && tab === 'installed'" class="pb-3 text-xs text-ink-faint" data-testid="module-integrity-status">
-            <a-alert
+            <i-alert
                 v-if="integrity.error"
-                type="error"
+                variant="error"
                 show-icon
                 :message="integrity.error"
                 data-testid="module-integrity-error"
@@ -89,12 +88,12 @@
         </div>
 
         <!-- Installed modules -->
-        <a-spin v-show="tab === 'installed' || !webmaster" :spinning="isLoading || isRefetching">
-            <a-empty v-if="!moduleList.length" :description="$t('text.no-data')" />
-            <a-empty v-else-if="!filteredList.length" :description="$t('text.not-found')" />
-            <a-row v-else :gutter="[16, 16]">
-                <a-col :span="24" v-for="module in filteredList" :key="module.name">
-                    <a-card class="shadow-sm rounded-lg" data-testid="module-row">
+        <i-spin v-show="tab === 'installed' || !webmaster" :spinning="isLoading || isRefetching">
+            <i-empty v-if="!moduleList.length" :title="$t('text.no-data')" />
+            <i-empty v-else-if="!filteredList.length" :title="$t('text.not-found')" />
+            <div class="grid grid-cols-24 gap-x-4 gap-y-4" v-else>
+                <div class="col-span-24" v-for="module in filteredList" :key="module.name">
+                    <i-card class="shadow-sm rounded-lg" data-testid="module-row">
                         <div class="flex flex-col gap-4 md:flex-row md:items-center">
                             <div class="flex-1 space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -104,48 +103,48 @@
                                     <span v-if="module.label !== module.name" class="text-xs text-ink-faint">
                                         {{ module.name }}
                                     </span>
-                                    <a-tag :color="module.enabled ? 'success' : 'default'">
+                                    <i-tag :color="module.enabled ? 'success' : 'default'">
                                         {{
                                             module.enabled
                                                 ? $t('text.modules.active')
                                                 : $t('text.modules.inactive')
                                         }}
-                                    </a-tag>
-                                    <a-tag v-if="!module.switchable">
-                                        <LockOutlined />
+                                    </i-tag>
+                                    <i-tag v-if="!module.switchable">
+                                        <i-icon icon="lock-outline" class="size-4"/>
                                         {{ $t('text.modules.core_locked') }}
-                                    </a-tag>
-                                    <a-tag
+                                    </i-tag>
+                                    <i-tag
                                         v-if="module.quarantine?.kind === 'off'"
                                         color="error"
                                         class="max-w-full whitespace-normal"
                                         data-testid="module-quarantine-tag"
                                     >
                                         {{ $t('text.modules.quarantine.tag') }}
-                                    </a-tag>
-                                    <a-tag
+                                    </i-tag>
+                                    <i-tag
                                         v-else-if="module.quarantine?.kind === 'shadow'"
                                         color="processing"
                                         class="max-w-full whitespace-normal"
                                         data-testid="module-quarantine-shadow"
                                     >
                                         {{ $t(module.quarantine.tagKey) }}
-                                    </a-tag>
-                                    <a-tag v-if="!isCore(module)" :color="module.source === 'runtime' ? 'blue' : 'default'" data-testid="module-source">
+                                    </i-tag>
+                                    <i-tag v-if="!isCore(module)" :color="module.source === 'runtime' ? 'blue' : 'default'" data-testid="module-source">
                                         {{ $t('text.modules.install.source.' + module.source) }}
-                                    </a-tag>
-                                    <a-tooltip v-if="module.entitlement" :title="entitlementTooltip(module.entitlement)">
-                                        <a-tag
+                                    </i-tag>
+                                    <i-tooltip v-if="module.entitlement" :title="entitlementTooltip(module.entitlement)">
+                                        <i-tag
                                             :color="entitlementColor(module.entitlement.state)"
                                             class="max-w-full whitespace-normal"
                                             data-testid="module-entitlement"
                                         >
                                             {{ entitlementLabel(module.entitlement) }}
-                                        </a-tag>
-                                    </a-tooltip>
-                                    <a-tag v-if="updatesUnavailable(module)" data-testid="module-updates-unavailable">
+                                        </i-tag>
+                                    </i-tooltip>
+                                    <i-tag v-if="updatesUnavailable(module)" data-testid="module-updates-unavailable">
                                         {{ $t('text.modules.install.updates_unavailable') }}
-                                    </a-tag>
+                                    </i-tag>
                                 </div>
                                 <p v-if="module.description" class="text-sm text-ink-muted m-0">
                                     {{ module.description }}
@@ -158,14 +157,14 @@
                                     <span>
                                         {{ $t('text.modules.version') }}: {{ module.version }}
                                     </span>
-                                    <a-tag
+                                    <i-tag
                                         v-if="upgradeFor(module.name)"
                                         color="processing"
                                         class="m-0"
                                         data-testid="module-upgrade-available"
                                     >
                                         {{ $t('text.modules.install.upgrade.available', { version: upgradeFor(module.name).version }) }}
-                                    </a-tag>
+                                    </i-tag>
                                 </div>
                                 <div
                                     v-if="module.requires && module.requires.length"
@@ -174,35 +173,35 @@
                                     <span class="text-ink-muted"
                                         >{{ $t('text.modules.depends_on') }}:</span
                                     >
-                                    <a-tag
+                                    <i-tag
                                         v-for="dep in module.requires"
                                         :key="`${module.name}-${dep}`"
                                         color="blue"
                                     >
                                         {{ labelFor(dep) }}
-                                    </a-tag>
+                                    </i-tag>
                                 </div>
-                                <a-alert
+                                <i-alert
                                     v-if="module.quarantine"
-                                    :type="module.quarantine.kind === 'off' ? 'warning' : 'info'"
+                                    :variant="module.quarantine.kind === 'off' ? 'warning' : 'info'"
                                     show-icon
                                     class="mt-2"
                                     data-testid="module-quarantine-note"
                                     :message="$t(module.quarantine.messageKey)"
                                     :description="$t(module.quarantine.actionKey)"
                                 />
-                                <a-alert
+                                <i-alert
                                     v-if="module.revoked"
-                                    type="warning"
+                                    variant="warning"
                                     show-icon
                                     class="mt-2"
                                     data-testid="module-revoked"
                                     :message="$t('text.modules.install.revoked_installed')"
                                     :description="module.revoked_reason || undefined"
                                 />
-                                <a-alert
+                                <i-alert
                                     v-if="entitlementNote(module)"
-                                    :type="module.entitlement.state === 'grace' ? 'info' : 'warning'"
+                                    :variant="module.entitlement.state === 'grace' ? 'info' : 'warning'"
                                     show-icon
                                     class="mt-2"
                                     data-testid="module-entitlement-note"
@@ -239,31 +238,29 @@
                                     {{ $t('text.modules.install.action.uninstall') }}
                                 </i-button>
                                 <template v-if="switchMeta(module).reason">
-                                    <a-tooltip :title="switchMeta(module).reason">
-                                        <a-switch
-                                            :checked="module.enabled"
+                                    <i-tooltip :title="switchMeta(module).reason">
+                                        <i-switch
+                                            :modelValue="module.enabled"
                                             :disabled="true"
-                                            size="large"
                                             data-testid="module-switch"
                                         />
-                                    </a-tooltip>
+                                    </i-tooltip>
                                 </template>
                                 <template v-else>
-                                    <a-switch
-                                        :checked="module.enabled"
+                                    <i-switch
+                                        :modelValue="module.enabled"
                                         :disabled="switchMeta(module).disabled"
                                         :loading="Boolean(switching[module.name])"
-                                        size="large"
                                         data-testid="module-switch"
-                                        @change="(checked) => toggleModule(module, checked)"
+                                        @change="(_, checked) => toggleModule(module, checked)"
                                     />
                                 </template>
                             </div>
                         </div>
-                    </a-card>
-                </a-col>
-            </a-row>
-        </a-spin>
+                    </i-card>
+                </div>
+            </div>
+        </i-spin>
 
         <!-- Modules that can be installed -->
         <section v-if="webmaster" v-show="tab === 'available'" class="space-y-3" data-testid="modules-available">
@@ -284,18 +281,18 @@
                     {{ $t('text.modules.install.hub_not_connected') }}
                 </p>
                 <!-- One tap: the browser goes straight to ispa.tech; the drawer opens only when something needs reading. -->
-                <a-button :loading="hubDrawer?.starting" type="primary" data-testid="hub-connect-open" @click="hubDrawer?.start()">
+                <i-button size="base" :loading="hubDrawer?.starting" variant="primary" data-testid="hub-connect-open" @click="hubDrawer?.start()">
                     {{ $t('text.site_connect.title') }}
-                </a-button>
-                <a-button :disabled="hubDrawer?.starting" class="px-0" type="link" data-testid="hub-connect-manual-open" @click="openHubConnect(true)">
+                </i-button>
+                <i-button size="base" :disabled="hubDrawer?.starting" class="px-0" variant="link" data-testid="hub-connect-manual-open" @click="openHubConnect(true)">
                     {{ $t('text.hub_connect.manual_link') }}
-                </a-button>
+                </i-button>
                 <p v-if="hubDrawer?.waiting" class="m-0 w-full text-sm text-ink-muted" data-testid="hub-connect-waiting" role="status">
                     {{ $t('text.hub_connect.waiting') }}
                 </p>
             </div>
             <div v-else-if="catalog.loading && !catalog.loaded" aria-busy="true" data-testid="catalog-loading">
-                <a-skeleton active :paragraph="{ rows: 4 }" />
+                <i-skeleton active :paragraph="{ rows: 4 }" />
             </div>
             <div v-else-if="catalog.error" role="alert" class="i-box space-y-2" data-testid="catalog-error">
                 <p class="m-0 text-sm text-danger">{{ catalog.error }}</p>
@@ -303,12 +300,12 @@
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
             </div>
-            <a-empty
+            <i-empty
                 v-else-if="!catalogRows.length"
-                :description="$t('text.modules.install.available_empty')"
+                :title="$t('text.modules.install.available_empty')"
                 data-testid="catalog-empty"
             />
-            <a-empty v-else-if="!filteredCatalog.length" :description="$t('text.not-found')" />
+            <i-empty v-else-if="!filteredCatalog.length" :title="$t('text.not-found')" />
             <store-tab
                 :rows="filteredCatalog"
                 :locale="locale"
@@ -330,7 +327,7 @@
         <!-- Install history -->
         <section v-if="webmaster" v-show="tab === 'history'" class="i-box space-y-3" data-testid="modules-history">
             <div v-if="installs.loading && !installs.loaded" aria-busy="true" data-testid="history-loading">
-                <a-skeleton active :paragraph="{ rows: 3 }" />
+                <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="installs.error" role="alert" class="space-y-2" data-testid="history-error">
                 <p class="m-0 text-sm text-danger">{{ installs.error }}</p>
@@ -362,10 +359,10 @@
                             <td class="py-2 pr-3">
                                 {{ readableLabel(row.name) }}
                                 <div v-if="row.kind === 'upgrade'" data-testid="history-kind">
-                                    <a-tag color="processing" class="m-0">{{ $t('text.modules.install.history.kind_upgrade') }}</a-tag>
+                                    <i-tag color="processing" class="m-0">{{ $t('text.modules.install.history.kind_upgrade') }}</i-tag>
                                 </div>
                                 <div v-else-if="row.kind === 'uninstall'" data-testid="history-kind">
-                                    <a-tag color="error" class="m-0">{{ $t('text.modules.install.history.kind_uninstall') }}</a-tag>
+                                    <i-tag color="error" class="m-0">{{ $t('text.modules.install.history.kind_uninstall') }}</i-tag>
                                 </div>
                             </td>
                             <td class="py-2 pr-3">
@@ -377,7 +374,7 @@
                                 <template v-else>{{ row.version }}</template>
                             </td>
                             <td class="py-2 pr-3">
-                                <a-tag :color="installColor(row.status)">{{ installStatusText(row.status) }}</a-tag>
+                                <i-tag :color="installColor(row.status)">{{ installStatusText(row.status) }}</i-tag>
                                 <div v-if="waitingForScheduler(row)" class="text-xs text-ink-muted" data-testid="history-waiting-scheduler">
                                     {{ $t('text.modules.install.status.waiting_scheduler') }}
                                 </div>
@@ -442,9 +439,9 @@
         <!-- Bug report / support request with the masked bundle -->
         <support-dialog v-if="webmaster" :open="support.open" :entry="support.entry" @close="support.open = false" />
 
-        <a-drawer
+        <i-drawer
             v-if="webmaster"
-            :open="drawer.open"
+            :modelValue="drawer.open"
             width="min(480px, 100vw)"
             :title="
                 isUpgrade
@@ -459,7 +456,7 @@
                 </h3>
                 <publisher-badge v-if="drawerPublisher" :publisher="drawerPublisher" />
                 <div v-if="drawer.loading" aria-busy="true" data-testid="preflight-loading">
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                    <i-skeleton active :paragraph="{ rows: 4 }" />
                 </div>
                 <div v-else-if="drawer.loadError" role="alert" class="space-y-2" data-testid="preflight-error">
                     <p class="m-0 text-sm text-danger">{{ drawer.loadError }}</p>
@@ -469,8 +466,8 @@
                 </div>
                 <!-- The website itself cannot install right now: one plain reason, nothing else to read or tick -->
                 <div v-else-if="siteBlock" class="space-y-3" data-testid="install-site-blocked">
-                    <a-alert
-                        type="warning"
+                    <i-alert
+                        variant="warning"
                         show-icon
                         :message="$t('text.modules.install.blocked.title')"
                         :description="siteBlock.text"
@@ -492,19 +489,19 @@
                     </div>
                 </div>
                 <template v-else-if="drawer.result">
-                    <a-alert
+                    <i-alert
                         v-if="drawer.submitError"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="drawer.submitError"
                         data-testid="install-submit-error"
                     />
 
                     <div v-if="blockingItems.length" class="space-y-2" data-testid="preflight-blocking">
-                        <a-alert
+                        <i-alert
                             v-for="item in blockingItems"
                             :key="item.code"
-                            type="error"
+                            variant="error"
                             show-icon
                             :message="item.text"
                             data-testid="preflight-blocking-item"
@@ -537,18 +534,18 @@
                     </section>
 
                     <div v-if="otherWarnings.length" class="space-y-2" data-testid="preflight-warnings">
-                        <a-alert
+                        <i-alert
                             v-for="item in otherWarnings"
                             :key="item.code"
-                            type="info"
+                            variant="info"
                             show-icon
                             :message="item.text"
                         />
                     </div>
 
                     <section v-if="dbWarning" class="space-y-2" data-testid="preflight-db-warning">
-                        <a-alert
-                            type="warning"
+                        <i-alert
+                            variant="warning"
                             show-icon
                             :message="dbWarning.title"
                             :description="dbWarning.advice"
@@ -560,8 +557,8 @@
                     </section>
 
                     <div v-if="irreversible" class="space-y-2" data-testid="preflight-irreversible">
-                        <a-alert
-                            type="warning"
+                        <i-alert
+                            variant="warning"
                             show-icon
                             :message="$t('text.modules.install.drawer.irreversible_title')"
                             :description="
@@ -616,8 +613,8 @@
                         <span class="text-sm font-medium">
                             {{ $t('text.modules.install.drawer.confirm_label', { name: drawer.name }) }}
                         </span>
-                        <a-input
-                            v-model:value="drawer.typed"
+                        <i-input
+                            v-model="drawer.typed"
                             :maxlength="64"
                             autocomplete="off"
                             data-testid="install-confirm-name"
@@ -641,19 +638,19 @@
                     </div>
                 </template>
             </form>
-        </a-drawer>
+        </i-drawer>
 
         <!-- Uninstall drawer -->
-        <a-drawer
+        <i-drawer
             v-if="webmaster"
-            :open="uninstall.open"
+            :modelValue="uninstall.open"
             width="min(480px, 100vw)"
             :title="$t('text.modules.install.uninstall.title', { module: uninstall.label })"
             @close="closeUninstall"
         >
             <form class="flex flex-col gap-4" data-testid="uninstall-form" novalidate @submit.prevent="submitUninstall">
                 <div v-if="uninstall.loading" aria-busy="true" data-testid="uninstall-loading">
-                    <a-skeleton active :paragraph="{ rows: 4 }" />
+                    <i-skeleton active :paragraph="{ rows: 4 }" />
                 </div>
                 <div v-else-if="uninstall.loadError" role="alert" class="space-y-2" data-testid="uninstall-load-error">
                     <p class="m-0 text-sm text-danger">{{ uninstall.loadError }}</p>
@@ -662,16 +659,16 @@
                     </i-button>
                 </div>
                 <template v-else-if="uninstall.info">
-                    <a-alert
+                    <i-alert
                         v-if="uninstall.submitError"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="uninstall.submitError"
                         data-testid="uninstall-submit-error"
                     />
-                    <a-alert
+                    <i-alert
                         v-if="uninstallDependents.length"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="$t('text.modules.install.uninstall.dependents', { modules: uninstallDependents.map(labelFor).join(', ') })"
                         data-testid="uninstall-dependents"
@@ -717,8 +714,8 @@
                         <span class="text-sm font-medium">
                             {{ $t('text.modules.install.uninstall.confirm_label', { name: uninstall.name }) }}
                         </span>
-                        <a-input
-                            v-model:value="uninstall.typed"
+                        <i-input
+                            v-model="uninstall.typed"
                             :maxlength="64"
                             autocomplete="off"
                             data-testid="uninstall-confirm-name"
@@ -742,12 +739,12 @@
                     </div>
                 </template>
             </form>
-        </a-drawer>
+        </i-drawer>
 
         <!-- Upload drawer -->
-        <a-drawer
+        <i-drawer
             v-if="webmaster"
-            :open="upload.open"
+            :modelValue="upload.open"
             width="min(480px, 100vw)"
             :title="
                 upload.upgradeTo
@@ -762,7 +759,7 @@
                 </h3>
                 <p class="m-0 text-sm text-ink-muted">{{ $t('text.modules.install.upload.hint') }}</p>
                 <p class="m-0 text-sm text-ink-muted" data-testid="upload-upgrade-hint">{{ $t('text.modules.install.upload.upgrade_hint') }}</p>
-                <a-alert v-if="upload.error" type="error" show-icon :message="upload.error" data-testid="upload-error" />
+                <i-alert v-if="upload.error" variant="error" show-icon :message="upload.error" data-testid="upload-error" />
 
                 <div class="block space-y-1">
                     <span class="text-sm font-medium">{{ $t('text.modules.install.upload.zip_label') }}</span>
@@ -813,16 +810,16 @@
                     {{ $t('text.modules.install.drawer.backup_off_notice') }}
                 </p>
                 <div v-if="upload.needConfirm" class="space-y-2" data-testid="upload-confirm">
-                    <a-alert
-                        type="warning"
+                    <i-alert
+                        variant="warning"
                         show-icon
                         :message="$t('text.modules.install.drawer.irreversible_title')"
                         :description="$t('text.modules.install.upload.confirm_text')"
                     />
                     <label class="block space-y-1">
                         <span class="text-sm font-medium">{{ $t('text.modules.install.upload.confirm_label') }}</span>
-                        <a-input
-                            v-model:value="upload.typed"
+                        <i-input
+                            v-model="upload.typed"
                             :maxlength="64"
                             autocomplete="off"
                             data-testid="upload-confirm-name"
@@ -848,16 +845,16 @@
                     </i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { LockOutlined, SyncOutlined } from '@ant-design/icons-vue'
-import { iAlert } from '@/mixins'
+import { iAlert as notifyAlert } from '@/mixins'
 import { useModules } from '@/hooks'
 import { isWebmaster } from '@/hooks/useCan'
 import {
@@ -1186,10 +1183,10 @@ const toggleModule = async (module, enabled) => {
     try {
         const response = await updateModuleStatus(module.name, { enabled })
         if (response?.message) {
-            iAlert(response)
+            notifyAlert(response)
         }
     } catch (error) {
-        iAlert(error, true)
+        notifyAlert(error, true)
     } finally {
         switching.value = { ...switching.value, [module.name]: false }
         await refetch()
@@ -2001,7 +1998,7 @@ const submitInstall = async () => {
         return
     }
 
-    iAlert({
+    notifyAlert({
         message: t(isUpgrade.value ? 'text.modules.install.started_upgrade' : 'text.modules.install.started', { module: drawer.label }),
         type: 'success',
     })
@@ -2106,7 +2103,7 @@ const submitUninstall = async () => {
         return
     }
 
-    iAlert({ message: t('text.modules.install.uninstall.started', { module: uninstall.label }), type: 'success' })
+    notifyAlert({ message: t('text.modules.install.uninstall.started', { module: uninstall.label }), type: 'success' })
     closeUninstall()
     tab.value = 'history'
     loadInstalls()
@@ -2244,7 +2241,7 @@ const submitUpload = async () => {
                   to: row.version || upload.upgradeTo,
               })
             : t('text.modules.install.upload.started')
-    iAlert({ message, type: 'success' })
+    notifyAlert({ message, type: 'success' })
     closeUpload()
     tab.value = 'history'
     loadInstalls()

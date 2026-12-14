@@ -1,6 +1,6 @@
 <template>
-    <a-modal
-        v-model:open="showWizard"
+    <i-modal
+        v-model="showWizard"
         :title="null"
         :footer="null"
         :closable="true"
@@ -55,37 +55,37 @@
         <!-- Custom footer -->
         <div class="flex items-center justify-between border-t border-border px-2 pt-4">
             <div>
-                <a-button
+                <i-button
                     v-if="currentStep === 1"
-                    type="text"
-                    size="small"
+                    variant="text"
+                    size="xs"
                     @click="skipWizard"
                 >
                     {{ t('text.agentic.onboarding.skip') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button
                     v-else
-                    size="small"
+                    size="xs"
                     @click="currentStep--"
                 >
                     {{ t('text.agentic.onboarding.back') }}
-                </a-button>
+                </i-button>
             </div>
 
             <span class="text-xs text-ink-faint">{{ currentStep }}/3</span>
 
-            <a-button
-                type="primary"
-                size="small"
+            <i-button
+                variant="primary"
+                size="xs"
                 @click="nextStep"
             >
                 {{ currentStep === 3
                     ? t('text.agentic.onboarding.get_started')
                     : t('text.agentic.onboarding.next')
                 }}
-            </a-button>
+            </i-button>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

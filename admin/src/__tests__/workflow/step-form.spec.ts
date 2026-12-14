@@ -47,6 +47,7 @@ import { errorModeOf, offersOnError, planErrorMode } from '@/components/workflow
 import { applyNodeCatalog } from '@/components/workflows/nodeCatalog'
 import { antdStubs } from './antd-stubs'
 import { coreDefaultConfigs, storySplitGraph, storySplitSteps } from './story-split-fixture'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const expr = { type: ['string', 'number', 'integer', 'boolean', 'array', 'object', 'null'], 'x-expr': true }
 const str = { type: ['string', 'null'] }
@@ -92,7 +93,20 @@ const radioStubs = {
         },
         template: '<div role="radiogroup" :data-value="value"><slot /></div>',
     },
+    'i-radio-group': asElementField({
+        props: ['value', 'disabled'],
+        emits: ['update:value'],
+        provide() {
+            return { pick: (value: string) => this.$emit('update:value', value) }
+        },
+        template: '<div role="radiogroup" :data-value="value"><slot /></div>',
+    }, 'a-radio-group'),
     'a-radio': {
+        props: ['value', 'disabled'],
+        inject: ['pick'],
+        template: '<button type="button" :data-radio="value" :disabled="disabled" @click="pick(value)"><slot /></button>',
+    },
+    'i-radio': {
         props: ['value', 'disabled'],
         inject: ['pick'],
         template: '<button type="button" :data-radio="value" :disabled="disabled" @click="pick(value)"><slot /></button>',

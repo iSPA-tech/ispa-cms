@@ -4,15 +4,14 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import ajax from '@/ajax'
 import { renderWithApp } from '@/test-utils/renderWithApp'
 import CommentPage from '../../../../cms/Content/admin/pages/comment.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
-vi.mock('ant-design-vue', () => ({
-    notification: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), notification: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
     message: {
         error: vi.fn(),
         success: vi.fn(),
         warning: vi.fn(),
-    },
-}))
+    } }))
 
 vi.mock('@/config', () => ({
     commentItemFilter: { page: 1, pageSize: 20, keywords: '', status: 'all', itemId: null },
@@ -91,12 +90,25 @@ const renderComments = async (query = {}) => {
                     <button class="popconfirm-ok" type="button" @click="$emit('confirm')">{{ title }}</button>
                 </span>`,
             },
+            'i-popconfirm': {
+                props: ['title'],
+                emits: ['confirm'],
+                template: `<span class="popconfirm"><slot />
+                    <button class="popconfirm-ok" type="button" @click="$emit('confirm')">{{ title }}</button>
+                </span>`,
+            },
             'a-textarea': {
                 props: ['value'],
                 emits: ['update:value'],
                 template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
             },
+            'i-textarea': asElementField({
+                props: ['value'],
+                emits: ['update:value'],
+                template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+            }, 'a-textarea'),
             'a-skeleton': { template: '<div class="skeleton" />' },
+            'i-skeleton': { template: '<div class="skeleton" />' },
             'i-icon': { props: ['icon'], template: '<i :data-icon="icon" />' },
             'i-filter': { template: '<div />' },
             'i-bulk-action': { template: '<div />' },
@@ -105,11 +117,20 @@ const renderComments = async (query = {}) => {
                 props: ['open'],
                 template: '<aside v-if="open"><slot /><footer><slot name="footer" /></footer></aside>',
             },
+            'i-drawer': asElementField({
+                props: ['open'],
+                template: '<aside v-if="open"><slot /><footer><slot name="footer" /></footer></aside>',
+            }, 'a-drawer', 'open'),
             'a-tabs': {
                 props: ['activeKey'],
                 template: '<div :data-active="activeKey"><slot /></div>',
             },
+            'i-tabs': asElementField({
+                props: ['activeKey'],
+                template: '<div :data-active="activeKey"><slot /></div>',
+            }, 'a-tabs', 'activeKey'),
             'a-tab-pane': { props: ['tab'], template: '<span class="tab">{{ tab }}</span>' },
+            'i-tab-panel': { props: ['tab'], template: '<span class="tab">{{ tab }}</span>' },
             'a-table': {
                 props: ['columns', 'dataSource'],
                 template: `<table>

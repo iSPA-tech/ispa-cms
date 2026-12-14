@@ -121,10 +121,7 @@ vi.mock('@/mixins', () => {
 })
 
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() }))
-vi.mock('ant-design-vue', async (importOriginal) => ({
-    ...(await importOriginal<Record<string, unknown>>()),
-    message: messageMock,
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 
 const pushMock = vi.hoisted(() => vi.fn())
 const routeState = vi.hoisted(() => ({ query: {} as Record<string, unknown> }))
@@ -141,6 +138,7 @@ import { coreWidgetLibraryNavigationConfig } from '../../../../cms/Core/admin/na
 import { siteLayoutRouteConfig } from '../../../../cms/Widget/admin/route-config'
 import { siteLayoutNavigationConfig } from '../../../../cms/Widget/admin/navigation-config'
 import * as widgetPageLoaders from '../../../../cms/Widget/admin/page-loaders'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 /** Renders the default and footer slots only while `open`, like the real modal and drawer. */
 const OverlayStub = defineComponent({
@@ -162,23 +160,37 @@ const FormStub = defineComponent({
 const PassThrough = { template: '<div><slot /></div>' }
 const stubs = {
     'a-modal': OverlayStub,
+    'i-modal': asElementField(OverlayStub, 'a-modal', 'open'),
     'a-drawer': OverlayStub,
+    'i-drawer': asElementField(OverlayStub, 'a-drawer', 'open'),
     'a-form': FormStub,
     'a-form-item': PassThrough,
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' }),
     'a-select': true,
+    'i-select': asElementField(true, 'a-select'),
     'a-table': true,
     // The card menu renders in place: trigger, then its items, like the opened dropdown.
     'a-dropdown': { template: '<div><slot /><div data-menu><slot name="overlay" /></div></div>' },
+    'i-dropdown': asElementField({ template: '<div><slot /><div data-menu><slot name="overlay" /></div></div>' }, 'a-dropdown', 'open'),
     'a-menu': { template: '<ul role="menu"><slot /></ul>' },
+    'i-menu': { template: '<ul role="menu"><slot /></ul>' },
     'a-menu-item': {
         props: ['danger'],
         template: '<li role="menuitem" :data-danger="danger ? \'yes\' : \'no\'"><slot name="icon" /><slot /></li>',
     },
+    'i-menu-item': {
+        props: ['danger'],
+        template: '<li role="menuitem" :data-danger="danger ? \'yes\' : \'no\'"><slot name="icon" /><slot /></li>',
+    },
     'a-menu-divider': { template: '<li role="separator" />' },
+    'i-menu-divider': { template: '<li role="separator" />' },
     'a-textarea': true,
+    'i-textarea': asElementField(true, 'a-textarea'),
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     'a-spin': PassThrough,
+    'i-spin': PassThrough,
     'a-button': { template: '<button><slot /></button>' },
     'i-button': { template: '<button><slot name="icon" /><slot /></button>' },
     'i-icon': true,
@@ -502,7 +514,7 @@ describe('Thư viện widget', () => {
             template: '<select><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
         }
         const wrapper = mount(WidgetLibrary as never, {
-            global: { stubs: { ...stubs, 'a-select': SelectStub }, mocks: { $t: copy.t } },
+            global: { stubs: { ...stubs, 'a-select': SelectStub, 'i-select': asElementField(SelectStub, 'a-select') }, mocks: { $t: copy.t } },
         })
         await flushPromises()
 

@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import EmailTemplateForm from '@/components/email-template/EmailTemplateForm.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 describe('EmailTemplateForm', () => {
     it('shows required language selector for template creation', () => {
@@ -32,9 +33,13 @@ describe('EmailTemplateForm', () => {
                     'a-form': { template: '<form><slot /></form>' },
                     'a-form-item': { template: '<div><slot /></div>' },
                     'a-input': { template: '<input />' },
+                    'i-input': asElementField({ template: '<input />' }, 'a-input'),
                     'a-textarea': { template: '<textarea />' },
+                    'i-textarea': asElementField({ template: '<textarea />' }, 'a-textarea'),
                     'a-button': { template: '<button><slot /></button>' },
+                    'i-button': asElementButton({ template: '<button><slot /></button>' }),
                     'a-tooltip': { template: '<span><slot /></span>' },
+                    'i-tooltip': { template: '<span><slot /></span>' },
                     'select-input-language': {
                         props: ['modelValue', 'label', 'name', 'required'],
                         template: '<div data-testid="language" :data-model-value="modelValue" :data-label="label" :data-name="name" :data-required="required" />',
@@ -70,14 +75,23 @@ describe('EmailTemplateForm', () => {
         'a-form': { template: '<form><slot /></form>' },
         'a-form-item': { props: ['label'], template: '<div :data-item="label"><slot /><slot name="extra" /></div>' },
         'a-input': { props: ['value'], template: '<input :value="value" />' },
+        'i-input': asElementField({ props: ['value'], template: '<input :value="value" />' }, 'a-input'),
         'a-textarea': { props: ['value'], emits: ['update:value'], template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+        'i-textarea': asElementField({ props: ['value'], emits: ['update:value'], template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-textarea'),
         'a-button': { template: '<button type="button"><slot /></button>' },
+        'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
         'a-tooltip': { template: '<span><slot /></span>' },
+        'i-tooltip': { template: '<span><slot /></span>' },
         'a-select': {
             props: ['value', 'options'],
             emits: ['update:value'],
             template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
         },
+        'i-select': asElementField({
+            props: ['value', 'options'],
+            emits: ['update:value'],
+            template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+        }, 'a-select'),
         'a-radio-group': {
             props: ['value'],
             emits: ['update:value'],
@@ -86,7 +100,16 @@ describe('EmailTemplateForm', () => {
             },
             template: '<div role="radiogroup" :data-value="value"><slot /></div>',
         },
+        'i-radio-group': asElementField({
+            props: ['value'],
+            emits: ['update:value'],
+            provide() {
+                return { pick: (value: string) => (this as any).$emit('update:value', value) }
+            },
+            template: '<div role="radiogroup" :data-value="value"><slot /></div>',
+        }, 'a-radio-group'),
         'a-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
+        'i-radio': { props: ['value'], inject: ['pick'], template: '<button type="button" :data-radio="value" @click="pick(value)"><slot /></button>' },
         'select-input-language': true,
         SafeHtml: { props: ['html'], template: '<div data-testid="quick-preview" />' },
         'i-icon': true,

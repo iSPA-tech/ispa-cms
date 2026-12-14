@@ -1,11 +1,11 @@
 <template>
     <div class="space-y-2" data-testid="switch-cases-picker">
         <div class="flex flex-wrap gap-1.5">
-            <a-button
+            <i-button
                 v-for="row in chips"
                 :key="row.id"
-                size="small"
-                :type="row.on ? 'primary' : 'default'"
+                size="xs"
+                :variant="row.on ? 'primary' : 'default'"
                 :ghost="row.on"
                 :aria-pressed="row.on ? 'true' : 'false'"
                 :disabled="readOnly || row.own"
@@ -14,7 +14,7 @@
                 @click="toggle(row)"
             >
                 {{ row.on ? '✓ ' : '' }}{{ row.label }}
-            </a-button>
+            </i-button>
         </div>
         <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pick.cases_hint') }}</p>
     </div>

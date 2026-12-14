@@ -33,7 +33,6 @@ const PSS_BASELINE = [
         'network Http app/Services/TelegramBotClient.php' => 5,
         'shell Process app/Services/AutomationChatResponder.php' => 1,
         'shell Process app/Services/AutomationExecutor.php' => 5,
-        'shell Process app/Services/AutomationOpsCoordinator.php' => 1,
         'shell Process app/Services/StocksAnalysisRunner.php' => 1,
     ],
     'ClassOnline' => [],

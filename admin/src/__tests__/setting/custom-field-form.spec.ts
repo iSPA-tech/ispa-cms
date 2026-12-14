@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 import CustomFieldForm from '@/components/custom-fields/custom-field-form.vue'
 import CustomFieldPurge from '@/components/custom-fields/custom-field-purge.vue'
 import { buildPayload, emptyForm, fieldErrorCodes, formFromField, keyFromLabel, optionValueFromLabel } from '@/libs/custom-fields'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
@@ -30,21 +31,37 @@ const input = (tag = 'input') =>
     })
 const stubs = {
     'a-drawer': defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', slots.default?.()) : null) }),
+    'i-drawer': asElementField(defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', slots.default?.()) : null) }), 'a-drawer', 'open'),
     'a-alert': defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.message) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.message) })),
     'a-input': input(),
+    'i-input': asElementField(input(), 'a-input'),
     'a-textarea': input('textarea'),
+    'i-textarea': asElementField(input('textarea'), 'a-textarea'),
     'a-input-number': defineComponent({
         props: ['value'],
         emits: ['update:value'],
         setup: (p, { attrs, emit }) => () =>
             h('input', { 'data-testid': attrs['data-testid'], value: p.value ?? '', onInput: (e: Event) => emit('update:value', Number((e.target as HTMLInputElement).value)) }),
     }),
+    'i-input-number': asElementField(defineComponent({
+        props: ['value'],
+        emits: ['update:value'],
+        setup: (p, { attrs, emit }) => () =>
+            h('input', { 'data-testid': attrs['data-testid'], value: p.value ?? '', onInput: (e: Event) => emit('update:value', Number((e.target as HTMLInputElement).value)) }),
+    }), 'a-input-number'),
     'a-select': defineComponent({ props: ['value', 'options'], setup: (_p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }),
+    'i-select': asElementField(defineComponent({ props: ['value', 'options'], setup: (_p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }) }), 'a-select'),
     'a-switch': defineComponent({
         props: ['checked', 'disabled'],
         emits: ['update:checked'],
         setup: (p, { attrs, emit }) => () => h('button', { type: 'button', 'data-testid': attrs['data-testid'], onClick: () => emit('update:checked', !p.checked) }),
     }),
+    'i-switch': asElementSwitch(defineComponent({
+        props: ['checked', 'disabled'],
+        emits: ['update:checked'],
+        setup: (p, { attrs, emit }) => () => h('button', { type: 'button', 'data-testid': attrs['data-testid'], onClick: () => emit('update:checked', !p.checked) }),
+    })),
     'i-button': defineComponent({
         props: ['disabled', 'nativeType'],
         emits: ['click'],

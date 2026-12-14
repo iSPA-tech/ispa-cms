@@ -2,6 +2,7 @@ import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FormResponsiveLayout from '@/components/form-responsive-layout.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const FormItemStub = defineComponent({
     name: 'AFormItem',
@@ -30,7 +31,9 @@ const mountLayout = (form: Record<string, any>, item?: Record<string, any>) =>
             stubs: {
                 'a-form-item': FormItemStub,
                 'a-select': SelectStub,
+                'i-select': asElementField(SelectStub, 'a-select'),
                 'a-select-option': SelectOptionStub,
+                'i-select-option': SelectOptionStub,
             },
         },
     })

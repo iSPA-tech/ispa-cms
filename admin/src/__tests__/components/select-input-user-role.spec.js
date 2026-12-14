@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SelectInputUserRole from '@/components/select-input-user-role.vue'
+import { asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/libs', () => ({
     searchFilterUserRoles: vi.fn().mockResolvedValue([{ id: 1, name: 'Admin' }]),
@@ -37,6 +38,21 @@ const mountComponent = (props = {}) =>
                     ],
                     emits: ['update:value', 'search'],
                 },
+                'i-select': asElementField({
+                    name: 'ASelect',
+                    template: '<select />',
+                    props: [
+                        'value',
+                        'filterOption',
+                        'mode',
+                        'notFoundContent',
+                        'options',
+                        'placeholder',
+                        'allowClear',
+                        'showSearch',
+                    ],
+                    emits: ['update:value', 'search'],
+                }, 'a-select'),
             },
         },
     })
@@ -47,7 +63,7 @@ describe('SelectInputUserRole', () => {
 
         await flushPromises()
 
-        expect(wrapper.findComponent({ name: 'ASelect' }).props('mode')).toBe('multiple')
+        expect(componentsOf(wrapper, 'Select')[0].props('mode')).toBe('multiple')
     })
 
     it('does not enable free-form tags for single role selection', async () => {
@@ -55,6 +71,6 @@ describe('SelectInputUserRole', () => {
 
         await flushPromises()
 
-        expect(wrapper.findComponent({ name: 'ASelect' }).props('mode')).toBeUndefined()
+        expect(componentsOf(wrapper, 'Select')[0].props('mode')).toBeUndefined()
     })
 })

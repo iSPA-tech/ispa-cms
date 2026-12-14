@@ -21,6 +21,7 @@ vi.mock('vue-i18n', () => ({
 
 import LibraryPage from '@core-admin/pages/setting/workflow-library.vue'
 import WorkflowsToolbar from '@core-admin/pages/setting/workflows-manage/components/workflows-toolbar.vue'
+import { asElementAlert, asElementButton, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const real = await vi.importActual<typeof import('@core-admin/workflow-library-api')>('@core-admin/workflow-library-api')
 const { copyNote, filterTemplates, fold, groupsOf, humanize, libraryError, mainAction, moduleKey, reportRows, shapeTemplate, stepNamesOf, tagColor, versionParts } = real
@@ -29,16 +30,27 @@ const stubs = {
     'no-permission-error': { template: '<div data-testid="no-permission" />' },
     'router-link': { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' },
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="description" /><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="description" /><slot name="action" /></div>' }),
     'a-spin': true,
+    'i-spin': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-checkbox': { props: ['checked'], emits: ['update:checked'], template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>' },
+    'i-checkbox': asElementField({ props: ['checked'], emits: ['update:checked'], template: '<label><input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>' }, 'a-checkbox'),
     'a-drawer': {
         props: ['open', 'title'],
         emits: ['close', 'afterOpenChange'],
         template: '<aside v-if="open" role="dialog"><h2 data-testid="drawer-title">{{ title }}</h2><button data-testid="drawer-close" @click="$emit(\'close\'); $emit(\'afterOpenChange\', false)">x</button><slot /></aside>',
     },
+    'i-drawer': asElementField({
+        props: ['open', 'title'],
+        emits: ['close', 'afterOpenChange'],
+        template: '<aside v-if="open" role="dialog"><h2 data-testid="drawer-title">{{ title }}</h2><button data-testid="drawer-close" @click="$emit(\'close\'); $emit(\'afterOpenChange\', false)">x</button><slot /></aside>',
+    }, 'a-drawer', 'open'),
 }
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -471,7 +483,7 @@ describe('workflows list toolbar', () => {
     it('opens the template library for anyone who sees the list, and no longer offers the file import itself', async () => {
         const wrapper = mount(WorkflowsToolbar, {
             props: { filters: { search: '', status: 'all', tags: [] }, statusOptions: [], tagOptions: [], stats: { total: 0, active: 0, inactive: 0 } },
-            global: { stubs: { ...stubs, 'a-input-search': true, 'a-select': true, 'a-switch': true, 'a-badge': true, 'a-card': true }, mocks: { $t: (key: string) => key } },
+            global: { stubs: { ...stubs, 'a-input-search': true, 'i-input': asElementField(true, 'a-input-search'), 'a-select': true, 'i-select': asElementField(true, 'a-select'), 'a-switch': true, 'i-switch': asElementSwitch(true), 'a-badge': true, 'i-badge-count': true, 'a-card': true, 'i-card': true }, mocks: { $t: (key: string) => key } },
         })
         const button = wrapper.find('[data-testid="workflow-library"]')
         expect(button.text()).toBe('text.workflow.library.open_action')

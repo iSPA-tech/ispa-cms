@@ -22,12 +22,11 @@ vi.mock('@/mixins', () => ({
 vi.mock('@/mixins/types', () => ({
     contentWidgetObjectDefault: () => ({ widget_id: 0, template_id: 0, value: {}, inputs: [] }),
 }))
-vi.mock('ant-design-vue', () => ({
-    Modal: { confirm: vi.fn((opts: any) => { confirmState.pending = opts }) },
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Modal: { confirm: vi.fn((opts: any) => { confirmState.pending = opts }) } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
 
 import IContentWidgetV2 from '@/components/i-content-widget-v2.vue'
+import { asElementField, asElementSegmented, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 const pass = (name: string) => defineComponent({ name, setup: (_p, { slots }) => () => h('div', slots.default?.()) })
 const saved = () => ({
@@ -44,11 +43,15 @@ const mountIt = () =>
                 WidgetInputFields: true,
                 SelectInputWidget: true,
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-form': pass('a-form'),
                 'a-form-item': pass('a-form-item'),
                 'a-select': defineComponent({ name: 'ASelect', emits: ['change'], setup: () => () => h('div') }),
+                'i-select': asElementField(defineComponent({ name: 'ASelect', emits: ['change'], setup: () => () => h('div') }), 'a-select'),
                 'a-modal': true,
+                'i-modal': asElementField(true, 'a-modal', 'open'),
                 'a-spin': true,
+                'i-spin': true,
             },
         },
     })
@@ -81,7 +84,7 @@ describe('i-content-widget-v2 saved identity', () => {
     it('changing only the template drops the stale theme_key', async () => {
         const w = mountIt()
         await flushPromises()
-        w.findComponent({ name: 'ASelect' }).vm.$emit('change', 3)
+        componentsOf(w, 'Select')[0].vm.$emit('change', 3)
         await flushPromises()
         confirmState.pending!.onOk()
         await flushPromises()

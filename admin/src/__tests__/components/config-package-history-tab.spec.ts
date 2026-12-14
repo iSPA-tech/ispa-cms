@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import HistoryTab from '@core-admin/components/config-package/history-tab.vue'
+import { asElementAlert, asElementButton, asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ fetchRuns: vi.fn(), downloadUrl: (uuid: string) => `config-packages/${uuid}/download` }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn() }))
@@ -17,10 +18,15 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' },
+    'i-button': asElementButton({ props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading"><slot /></button>' }),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert"><b>{{ message }}</b><i>{{ description }}</i><slot name="action" /></div>' }),
     'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+    'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
 }
 
 const counts = (o = {}) => ({ create: 0, update: 0, unchanged: 0, blocked: 0, skipped: 0, ...o })

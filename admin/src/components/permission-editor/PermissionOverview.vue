@@ -10,34 +10,34 @@
         <!-- Compact summary (always visible) -->
         <div class="flex flex-wrap gap-1 items-center">
             <!-- Stats badges -->
-            <a-tooltip :title="t('text.permission.overview.total_resources')">
+            <i-tooltip :title="t('text.permission.overview.total_resources')">
                 <span class="stat-badge">{{ resources.length }}</span>
-            </a-tooltip>
-            <a-tooltip v-if="stats.crud > 0" :title="t('text.permission.overview.full_crud_access')">
+            </i-tooltip>
+            <i-tooltip v-if="stats.crud > 0" :title="t('text.permission.overview.full_crud_access')">
                 <span class="stat-badge stat-crud">{{ stats.crud }} CRUD</span>
-            </a-tooltip>
-            <a-tooltip v-if="stats.read > 0" :title="t('text.permission.overview.read_only_access')">
+            </i-tooltip>
+            <i-tooltip v-if="stats.read > 0" :title="t('text.permission.overview.read_only_access')">
                 <span class="stat-badge stat-read">
                     {{ stats.read }} {{ t('text.permission.overview.read_badge') }}
                 </span>
-            </a-tooltip>
-            <a-tooltip v-if="stats.partial > 0" :title="t('text.permission.overview.partial_permissions')">
+            </i-tooltip>
+            <i-tooltip v-if="stats.partial > 0" :title="t('text.permission.overview.partial_permissions')">
                 <span class="stat-badge stat-partial">
                     {{ stats.partial }} {{ t('text.permission.overview.partial_badge') }}
                 </span>
-            </a-tooltip>
-            <a-tooltip
+            </i-tooltip>
+            <i-tooltip
                 v-if="stats.critical > 0"
                 :title="t('text.permission.overview.critical_irreversible')"
             >
                 <span class="stat-badge stat-critical">🔴 {{ stats.critical }}</span>
-            </a-tooltip>
-            <a-tooltip
+            </i-tooltip>
+            <i-tooltip
                 v-if="stats.sensitive > 0"
                 :title="t('text.permission.overview.sensitive_data_access')"
             >
                 <span class="stat-badge stat-sensitive">🔒 {{ stats.sensitive }}</span>
-            </a-tooltip>
+            </i-tooltip>
 
             <!-- Expand toggle -->
             <button class="expand-toggle" @click="isExpanded = !isExpanded">
@@ -54,22 +54,22 @@
         <div v-if="isExpanded" class="mt-2">
             <!-- Filter bar (sticky) -->
             <div class="filter-bar">
-                <a-input
-                    v-model:value="searchTerm"
+                <i-input
+                    v-model="searchTerm"
                     :placeholder="t('text.permission.overview.search')"
-                    size="small"
+                    size="xs"
                     class="w-24"
                     allow-clear
                 />
-                <a-checkbox v-model:checked="onlyCritical" size="small">
+                <i-checkbox v-model="onlyCritical">
                     <span class="text-red-600">{{ t('text.permission.overview.critical') }}</span>
-                </a-checkbox>
-                <a-checkbox v-model:checked="onlySensitive" size="small">
+                </i-checkbox>
+                <i-checkbox v-model="onlySensitive">
                     <span class="text-purple-600">{{ t('text.permission.overview.sensitive') }}</span>
-                </a-checkbox>
-                <a-checkbox v-model:checked="onlyPartial" size="small">
+                </i-checkbox>
+                <i-checkbox v-model="onlyPartial">
                     {{ t('text.permission.overview.partial') }}
-                </a-checkbox>
+                </i-checkbox>
                 <button class="audit-btn" @click="applyAuditPreset">
                     ⚠️ {{ t('text.permission.overview.audit_risky') }}
                 </button>
@@ -98,35 +98,35 @@
                         </span>
 
                         <!-- Resource name -->
-                        <a-tooltip :title="res.resourceKey">
+                        <i-tooltip :title="res.resourceKey">
                             <span class="resource-name">{{ resourceLabel(res.resourceKey) }}</span>
-                        </a-tooltip>
+                        </i-tooltip>
 
                         <!-- Special badges (priority order: SENS, DANG, DEL) -->
-                        <a-tooltip
+                        <i-tooltip
                             v-if="res.hasSensitive"
                             :title="t('text.permission.overview.sensitive_private_data')"
                         >
                             <span class="special-badge special-sensitive">🔒 {{ t('text.ui.permission-overview.badge_sensitive') }}</span>
-                        </a-tooltip>
-                        <a-tooltip
+                        </i-tooltip>
+                        <i-tooltip
                             v-if="res.hasCritical"
                             :title="t('text.permission.overview.critical_force_delete')"
                         >
                             <span class="special-badge special-critical">🔴 {{ t('text.ui.permission-overview.badge_critical') }}</span>
-                        </a-tooltip>
-                        <a-tooltip
+                        </i-tooltip>
+                        <i-tooltip
                             v-if="res.hasDelete && !res.hasCritical"
                             :title="t('text.permission.overview.delete_reversible')"
                         >
                             <span class="special-badge special-delete">🟠 {{ t('text.ui.permission-overview.badge_delete') }}</span>
-                        </a-tooltip>
-                        <a-tooltip
+                        </i-tooltip>
+                        <i-tooltip
                             v-if="res.hasImport"
                             :title="t('text.permission.overview.import_bulk')"
                         >
                             <span class="special-badge special-import">📥 {{ t('text.ui.permission-overview.badge_import') }}</span>
-                        </a-tooltip>
+                        </i-tooltip>
 
                         <!-- Spacer -->
                         <span class="flex-1"></span>
@@ -147,7 +147,7 @@
                     <div v-if="expandedResources.has(res.resourceKey)" class="resource-details">
                         <template v-if="res.extraActions.length">
                             <div class="extra-actions">
-                                <a-tooltip
+                                <i-tooltip
                                     v-for="action in res.extraActions"
                                     :key="action"
                                     :title="ACTION_HELP_KEY[action] ? t(ACTION_HELP_KEY[action]) : action"
@@ -165,7 +165,7 @@
                                         <span v-else-if="isActionSensitive(action)">🔒</span>
                                         {{ action }}
                                     </span>
-                                </a-tooltip>
+                                </i-tooltip>
                             </div>
                         </template>
                         <template v-else>

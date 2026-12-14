@@ -1,9 +1,9 @@
 <template>
     <div class="space-y-1" data-testid="reviewer-picker">
-        <a-select
+        <i-select
             mode="multiple"
             class="w-full"
-            :value="selected"
+            :modelValue="selected"
             :options="options"
             :filter-option="false"
             :loading="loading"
@@ -15,7 +15,7 @@
             data-testid="reviewer-picker-select"
             @search="onSearch"
             @focus="onFocus"
-            @update:value="onChange"
+            @update:modelValue="onChange"
         />
         <p v-if="failed" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="reviewer-picker-failed">
             {{ t('text.workflow.field.assignees_load_failed') }}

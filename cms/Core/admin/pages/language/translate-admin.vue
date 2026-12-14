@@ -8,7 +8,7 @@
 <template>
     <i-filter :allowedFields="[]" :schema="filterSchema" module="translate" />
 
-    <a-table
+    <i-table
         :columns="columns"
         :data-source="dataRef?.data?.data || []"
         :pagination="{
@@ -40,7 +40,7 @@
             </template>
             <template v-else-if="col.key === 'name'">
                 <p>
-                    <a-tooltip :title="$t('text.copy')" placement="right">
+                    <i-tooltip :title="$t('text.copy')" placement="right">
                         <span
                             class="font-semibold hover:text-gray-900"
                             role="button"
@@ -51,7 +51,7 @@
                         >
                         {{ row.name }}
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </p>
             </template>
             <template v-else-if="col.key === 'text'">
@@ -81,15 +81,15 @@
             <template v-else-if="col.key === 'action'">
                 <div class="flex items-center pr-3">
                     <span class="flex-1"></span>
-                    <a-tooltip :title="$t('nav.b.update')" placement="top">
+                    <i-tooltip :title="$t('nav.b.update')" placement="top">
                         <span class="text-blue-500 cursor-pointer" @click="openForm(row.id)">
                             <i-icon class="size-4" icon="edit" />
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </div>
             </template>
         </template>
-    </a-table>
+    </i-table>
 </template>
 
 <script setup>

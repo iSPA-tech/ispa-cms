@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import { reportActionFailure, runActionHook } from '@/utils/resource/action-hooks'
 import { evaluateCondition } from '@/utils/resource/conditions'
@@ -200,18 +200,18 @@ load()
 
 <template>
     <div class="space-y-4">
-        <a-skeleton v-if="loading && !record" active />
-        <a-alert v-else-if="failed && !record" type="error" show-icon :message="t('text.resource.load_failed')">
+        <i-skeleton v-if="loading && !record" active />
+        <i-alert v-else-if="failed && !record" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
-                <i-button size="small" @click="load">{{ t('text.resource.retry') }}</i-button>
+                <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <template v-else-if="record">
-            <a-alert v-if="failed" type="warning" show-icon :message="t('text.resource.load_failed')">
+            <i-alert v-if="failed" variant="warning" show-icon :message="t('text.resource.load_failed')">
                 <template #action>
-                    <i-button size="small" @click="load">{{ t('text.resource.reload') }}</i-button>
+                    <i-button size="sm" @click="load">{{ t('text.resource.reload') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <dl class="grid gap-3 sm:grid-cols-2">
                 <div v-for="s in sections" :key="s.key" class="section" :data-section="s.key">
                     <dt class="text-sm text-ink-faint">{{ s.label }}</dt>
@@ -223,7 +223,7 @@ load()
                 <i-button v-if="canDuplicate" class="action" data-test="duplicate" @click="emit('duplicate', record)">{{ t('text.resource.duplicate') }}</i-button>
                 <template v-for="action in actions" :key="action.name">
                     <resource-run-status v-if="runOf(action)" :run="runOf(action)" :name="actionLabel(action)" expanded :data-run-action="action.name" />
-                    <a-popconfirm
+                    <i-popconfirm
                         v-else-if="!action.fields?.length && needsConfirm(action)"
                         :title="confirmText(action)"
                         :ok-text="actionLabel(action)"
@@ -231,7 +231,7 @@ load()
                         @confirm="run(action)"
                     >
                         <i-button class="action" :data-action="action.name" :variant="variantOf(action)" :disabled="acting">{{ actionLabel(action) }}</i-button>
-                    </a-popconfirm>
+                    </i-popconfirm>
                     <i-button
                         v-else-if="!action.fields?.length"
                         class="action"
@@ -259,14 +259,14 @@ load()
                     @cancel="openForm = ''"
                 />
             </template>
-            <a-tabs v-if="tabs.length || timelineType">
-                <a-tab-pane v-for="tab in tabs" :key="tab.name" :tab="label(tab.label)">
+            <i-tabs v-if="tabs.length || timelineType">
+                <i-tab-panel v-for="tab in tabs" :key="tab.name" :tab="label(tab.label)">
                     <component :is="tab.component" :record="record" :can-manage="canManage" :reload="load" />
-                </a-tab-pane>
-                <a-tab-pane v-if="timelineType" key="timeline" :tab="t('text.timeline.title')">
+                </i-tab-panel>
+                <i-tab-panel v-if="timelineType" key="timeline" :tab="t('text.timeline.title')">
                     <record-timeline :type="timelineType" :uuid="record.uuid || uuid" />
-                </a-tab-pane>
-            </a-tabs>
+                </i-tab-panel>
+            </i-tabs>
         </template>
     </div>
 </template>

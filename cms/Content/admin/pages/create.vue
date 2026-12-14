@@ -34,11 +34,11 @@
             </i-button>
         </breadcrumbs>
 
-        <a-form
+        <i-form
             v-if="can('post', 'create')"
             ref="formRef"
             :model="form"
-            class="cms-form"
+            class="cms-form" label-spacing="tight"
             layout="vertical"
             @finish="submitForm"
             @finish-failed="finishFailed"
@@ -129,9 +129,9 @@
                             {{ $t('validation.attributes.enumerate_id') }}
                         </h3>
 
-                        <a-form-item v-if="postMedia().length > 1" name="type" no-style>
-                            <a-select v-model:value="form.type" :options="postMedia()" />
-                        </a-form-item>
+                        <i-form-item v-if="postMedia().length > 1" name="type" no-style>
+                            <i-select v-model="form.type" :options="postMedia()" class="w-full" />
+                        </i-form-item>
                     </div>
                     <div class="i-box">
                         <div class="flex items-center space-x-2">
@@ -148,9 +148,9 @@
                                 />
                             </div>
                         </div>
-                        <a-form-item name="status" no-style>
-                            <a-radio-group
-                                v-model:value="form.status"
+                        <i-form-item name="status" no-style>
+                            <i-radio-group
+                                v-model="form.status"
                                 class="flex flex-wrap gap-2"
                                 :options="
                                     (status || [])
@@ -161,7 +161,7 @@
                                         }))
                                 "
                             />
-                        </a-form-item>
+                        </i-form-item>
 
                         <div
                             v-if="form.published_at"
@@ -178,7 +178,7 @@
                                     :type="$t('nav.a.posts')"
                                 />
 
-                                <a-tooltip
+                                <i-tooltip
                                     :title="`${$t('nav.b.clear')}: ${$t('validation.attributes.published_at')}`"
                                 >
                                     <span
@@ -191,7 +191,7 @@
                                             class="size-4 text-slate-600 hover:text-slate-800"
                                         />
                                     </span>
-                                </a-tooltip>
+                                </i-tooltip>
                             </div>
                         </div>
                     </div>
@@ -222,30 +222,30 @@
                                 v-if="form.type === 'document'"
                                 class="pt-3 grid grid-cols-1 md:grid-cols-2 gap-x-3"
                             >
-                                <a-form-item
+                                <i-form-item
                                     :label="$t('text.author')"
                                     :name="['config', 'bookAuthor']"
                                 >
-                                    <a-input
-                                        v-model:value="form.config.bookAuthor"
+                                    <i-input
+                                        v-model="form.config.bookAuthor"
                                         :placeholder="$t('text.author')"
                                     />
-                                </a-form-item>
-                                <a-form-item
+                                </i-form-item>
+                                <i-form-item
                                     :label="$t('text.releaseDate')"
                                     :name="['config', 'bookReleaseDate']"
                                 >
-                                    <a-date-picker
-                                        v-model:value="form.published_at"
+                                    <i-date-picker
+                                        v-model="form.published_at"
                                         :placeholder="$t('text.releaseDate')"
                                         :show-time="false"
                                         class="w-full"
                                     />
-                                </a-form-item>
+                                </i-form-item>
                             </div>
                         </div>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.video_url')"
                             :rules="[
                                 {
@@ -258,11 +258,11 @@
                             ]"
                             name="video_url"
                         >
-                            <a-input
-                                v-model:value="form.video_url"
+                            <i-input
+                                v-model="form.video_url"
                                 :placeholder="$t('validation.attributes.video_url')"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                     <div class="i-box">
                         <h3 class="font-medium text-slate-800 mb-2">
@@ -290,7 +290,7 @@
                     </div>
                 </div>
             </div>
-        </a-form>
+        </i-form>
 
         <no-permission-error v-else />
 

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SignInSecurityPage from '@core-admin/pages/setting/sign-in-security.vue'
 import { stubs as shared } from './_stubs'
+import { asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
@@ -35,16 +36,31 @@ const stubs = {
         emits: ['update:value'],
         template: '<input type="number" :value="value" :min="min" :max="max" @input="$emit(\'update:value\', Number($event.target.value))" />',
     },
+    'i-input-number': asElementField({
+        props: ['value', 'min', 'max'],
+        emits: ['update:value'],
+        template: '<input type="number" :value="value" :min="min" :max="max" @input="$emit(\'update:value\', Number($event.target.value))" />',
+    }, 'a-input-number'),
     'a-switch': {
         props: ['checked'],
         emits: ['update:checked'],
         template: '<button type="button" role="switch" :aria-checked="String(!!checked)" @click="$emit(\'update:checked\', !checked)" />',
     },
+    'i-switch': asElementSwitch({
+        props: ['checked'],
+        emits: ['update:checked'],
+        template: '<button type="button" role="switch" :aria-checked="String(!!checked)" @click="$emit(\'update:checked\', !checked)" />',
+    }),
     'a-textarea': {
         props: ['value'],
         emits: ['update:value'],
         template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
     },
+    'i-textarea': asElementField({
+        props: ['value'],
+        emits: ['update:value'],
+        template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+    }, 'a-textarea'),
     'i-icon': true,
 }
 

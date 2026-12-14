@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import MenuItemV2 from '@/components/menu-item-v2.vue'
+import { asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/mixins', () => ({
     rule: () => true,
@@ -41,13 +42,21 @@ const mountItem = (custom: Record<string, unknown>) =>
             stubs: {
                 'a-form-item': { template: '<div><slot /></div>' },
                 'a-input': true,
+                'i-input': asElementField(true, 'a-input'),
                 'a-input-number': true,
+                'i-input-number': asElementField(true, 'a-input-number'),
                 'a-popconfirm': { template: '<div><slot /></div>' },
+                'i-popconfirm': { template: '<div><slot /></div>' },
                 'a-radio': { template: '<div><slot /></div>' },
+                'i-radio': { template: '<div><slot /></div>' },
                 'a-radio-group': { template: '<div><slot /></div>' },
+                'i-radio-group': asElementField({ template: '<div><slot /></div>' }, 'a-radio-group'),
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-switch': SwitchStub,
+                'i-switch': asElementSwitch(SwitchStub),
                 'a-tooltip': { template: '<div><slot /></div>' },
+                'i-tooltip': { template: '<div><slot /></div>' },
                 draggable: { template: '<div><slot name="item" /></div>' },
                 'i-icon': true,
                 'input-category': true,

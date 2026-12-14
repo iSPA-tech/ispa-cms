@@ -6,19 +6,19 @@
 -->
 
 <template>
-    <a-card v-if="workflow" size="small" :title="t('text.workflow.runs.title')" data-testid="workflow-run-panel">
+    <i-card v-if="workflow" size="small" :title="t('text.workflow.runs.title')" data-testid="workflow-run-panel">
         <div class="space-y-5">
             <!-- Run now -->
             <div v-if="canRun" class="space-y-2">
-                <a-button
-                    type="primary"
+                <i-button size="base"
+                    variant="primary"
                     data-testid="run-now"
                     :disabled="Boolean(runBlockedReason)"
                     :loading="running"
                     @click="runNow"
                 >
                     {{ t('text.workflow.runs.run_now') }}
-                </a-button>
+                </i-button>
                 <p v-if="runBlockedReason" class="m-0 text-sm text-gray-500" data-testid="run-blocked-reason">
                     {{ runBlockedReason }}
                 </p>
@@ -31,8 +31,8 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label class="block space-y-1">
                         <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.repeat') }}</span>
-                        <a-select
-                            v-model:value="form.mode"
+                        <i-select
+                            v-model="form.mode"
                             class="w-full"
                             data-testid="schedule-mode"
                             :disabled="!canUpdate || saving"
@@ -42,8 +42,8 @@
 
                     <label v-if="form.mode === 'weekly'" class="block space-y-1">
                         <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.day') }}</span>
-                        <a-select
-                            v-model:value="form.day"
+                        <i-select
+                            v-model="form.day"
                             class="w-full"
                             data-testid="schedule-day"
                             :disabled="!canUpdate || saving"
@@ -53,8 +53,8 @@
 
                     <label v-if="form.mode === 'daily' || form.mode === 'weekly'" class="block space-y-1">
                         <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.time') }}</span>
-                        <a-time-picker
-                            v-model:value="form.time"
+                        <i-time-picker
+                            v-model="form.time"
                             class="w-full"
                             format="HH:mm"
                             value-format="HH:mm"
@@ -66,8 +66,8 @@
 
                     <label v-if="form.mode === 'custom'" class="block space-y-1 sm:col-span-2">
                         <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.custom_label') }}</span>
-                        <a-input
-                            v-model:value="form.custom"
+                        <i-input
+                            v-model="form.custom"
                             data-testid="schedule-custom"
                             placeholder="0 8 * * 1-5"
                             :disabled="!canUpdate || saving"
@@ -77,8 +77,8 @@
 
                     <label v-if="form.mode !== 'off'" class="block space-y-1 sm:col-span-2">
                         <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.timezone') }}</span>
-                        <a-select
-                            v-model:value="form.timezone"
+                        <i-select
+                            v-model="form.timezone"
                             class="w-full"
                             show-search
                             data-testid="schedule-timezone"
@@ -88,10 +88,10 @@
                     </label>
                 </div>
 
-                <a-alert v-if="scheduleError" type="error" show-icon :message="scheduleError" data-testid="schedule-error" />
+                <i-alert v-if="scheduleError" variant="error" show-icon :message="scheduleError" data-testid="schedule-error" />
 
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <a-button
+                    <i-button size="base"
                         v-if="canUpdate"
                         data-testid="schedule-save"
                         :disabled="!scheduleDirty"
@@ -99,7 +99,7 @@
                         @click="saveSchedule"
                     >
                         {{ t('text.workflow.schedule.save') }}
-                    </a-button>
+                    </i-button>
                     <span class="text-xs text-gray-500" data-testid="schedule-last-run">
                         {{ lastScheduledRunText }}
                     </span>
@@ -113,14 +113,14 @@
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-sm font-medium text-gray-700">{{ t('text.workflow.runs.recent') }}</div>
-                    <a-button size="small" :loading="loadingRuns" data-testid="runs-refresh" @click="loadRuns()">
+                    <i-button size="xs" :loading="loadingRuns" data-testid="runs-refresh" @click="loadRuns()">
                         {{ t('text.workflow.runs.refresh') }}
-                    </a-button>
+                    </i-button>
                 </div>
 
-                <a-alert v-if="runsError" type="error" show-icon :message="runsError" data-testid="runs-error" />
+                <i-alert v-if="runsError" variant="error" show-icon :message="runsError" data-testid="runs-error" />
 
-                <a-table
+                <i-table
                     v-else
                     size="small"
                     row-key="id"
@@ -135,7 +135,7 @@
                 >
                     <template #bodyCell="{ column, record }">
                         <template v-if="column.key === 'status'">
-                            <a-tag :color="runStatusColor(record.status)">{{ runStatusLabel(record.status) }}</a-tag>
+                            <i-tag :color="runStatusColor(record.status)">{{ runStatusLabel(record.status) }}</i-tag>
                         </template>
                         <template v-else-if="column.key === 'source'">{{ runSourceLabel(record.source) }}</template>
                         <template v-else-if="column.key === 'started'">{{ formatDate(record.started_at || record.created_at) }}</template>
@@ -151,24 +151,24 @@
                                 >
                                     {{ t('text.workflow.runs.open_approval') }}
                                 </router-link>
-                                <a-button type="link" size="small" class="px-0" @click="openSteps(record)">
+                                <i-button variant="link" size="xs" class="px-0" @click="openSteps(record)">
                                     {{ t('text.workflow.runs.view_steps') }}
-                                </a-button>
+                                </i-button>
                             </div>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </div>
 
         <WorkflowRunStepsDrawer :open="stepsOpen" :run="stepsRun" :workflow="workflow" @close="stepsOpen = false" />
-    </a-card>
+    </i-card>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { getPendingApprovalsByRun, getWorkflowRuns, runWorkflowProject, saveWorkflowSchedule, workflowErrorCode } from '../workflow-run-api'
 import { SCHEDULE_MODES, cronFromSchedule, isRunInProgress, scheduleFromCron } from '../workflow-schedule'
 import { formatRunDate, formatRunDuration, runStatusColor, useRunLabels } from '../workflow-run-labels'

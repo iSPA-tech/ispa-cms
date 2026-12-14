@@ -1,14 +1,14 @@
 <template>
     <section v-if="!hidden" class="space-y-2" data-testid="saved-views-bar">
-        <a-alert v-if="loadError" type="error" show-icon :message="t('text.saved_views.load_failed')">
+        <i-alert v-if="loadError" variant="error" show-icon :message="t('text.saved_views.load_failed')">
             <template #action>
                 <i-button variant="default" size="sm" data-testid="views-retry" @click="load">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>
-        </a-alert>
+        </i-alert>
 
-        <a-skeleton-button v-else-if="loading" active size="small" data-testid="views-loading" />
+        <i-skeleton v-else-if="loading" :lines="1" class="w-24" data-testid="views-loading" />
 
         <div v-else class="flex flex-wrap items-center gap-2" role="group" :aria-label="t('text.saved_views.saved')">
             <i-button
@@ -32,13 +32,13 @@
                 {{ view.name }}<span v-if="view.is_shared" class="ml-1 text-xs opacity-75">· {{ t('text.saved_views.shared') }}</span>
             </i-button>
 
-            <a-popover v-model:open="formOpen" trigger="click" placement="bottomLeft">
+            <i-popover v-model="formOpen" trigger="click" placement="bottomLeft">
                 <template #content>
                     <div class="w-64 max-w-full space-y-2" data-testid="view-form">
                         <label class="block text-sm text-ink" for="saved-view-name">{{ t('text.saved_views.name') }}</label>
-                        <a-input
+                        <i-input
                             id="saved-view-name"
-                            v-model:value="name"
+                            v-model="name"
                             data-testid="view-name"
                             :maxlength="MAX_NAME"
                             :disabled="saving"
@@ -46,7 +46,7 @@
                         />
                         <p v-if="duplicate" class="m-0 text-xs text-ink-muted" data-testid="view-duplicate">{{ t('text.saved_views.duplicate_name') }}</p>
                         <label v-if="canShare && !renaming" class="flex items-center gap-2 text-sm text-ink">
-                            <a-switch v-model:checked="shareNew" size="small" data-testid="view-share-new" :disabled="saving" />
+                            <i-switch v-model="shareNew" size="small" data-testid="view-share-new" :disabled="saving" />
                             {{ t('text.saved_views.share') }}
                         </label>
                         <p v-if="formError" class="m-0 text-sm text-red-700" role="alert" data-testid="view-error">{{ formError }}</p>
@@ -63,7 +63,7 @@
                 <i-button variant="default" size="sm" data-testid="view-save" @click="openCreate">
                     {{ t('text.saved_views.save') }}
                 </i-button>
-            </a-popover>
+            </i-popover>
         </div>
 
         <div v-if="!loading && !loadError && activeView && (activeView.can_manage || activeView.can_delete)" class="flex flex-wrap items-center gap-2" data-testid="view-actions">
@@ -71,18 +71,18 @@
                 {{ t('text.saved_views.rename') }}
             </i-button>
             <label v-if="canShare && activeView.can_manage && activeView.is_mine" class="flex items-center gap-2 text-sm text-ink">
-                <a-switch
-                    :checked="activeView.is_shared"
+                <i-switch
+                    :modelValue="activeView.is_shared"
                     size="small"
                     data-testid="view-share"
                     :disabled="saving"
-                    @change="toggleShare(activeView, $event)"
+                    @change="(_, checked) => toggleShare(activeView, checked)"
                 />
                 {{ t('text.saved_views.share') }}
             </label>
-            <a-popconfirm v-if="activeView.can_delete" :title="t('text.saved_views.delete_confirm')" @confirm="remove(activeView)">
+            <i-popconfirm v-if="activeView.can_delete" :title="t('text.saved_views.delete_confirm')" @confirm="remove(activeView)">
                 <i-button variant="default" size="sm" data-testid="view-delete">{{ t('nav.b.delete') }}</i-button>
-            </a-popconfirm>
+            </i-popconfirm>
         </div>
         <p v-if="actionError" class="m-0 text-sm text-red-700" role="alert" data-testid="view-action-error">{{ actionError }}</p>
     </section>
@@ -92,7 +92,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { createSavedView, deleteSavedView, getSavedViews, updateSavedView } from '@/libs/saved-views'
 import { normaliseViewState, sameState, viewToQuery } from '@/utils/saved-views'
 

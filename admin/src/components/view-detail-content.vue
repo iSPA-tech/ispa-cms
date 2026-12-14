@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-drawer v-model:open="currentContentState" :width="$isMobile() ? '100%' : '50%'">
+    <i-drawer v-model="currentContentState" :width="$isMobile() ? '100%' : '50%'">
         <template #title>
             <div class="flex items-center space-x-2">
                 <img
@@ -20,11 +20,11 @@
         </template>
 
         <div class="text-right">
-            <a-tag :color="currentContent.is_confirmed ? '#108ee9' : '#f50'" class="text-sm">
+            <i-tag :color="currentContent.is_confirmed ? '#108ee9' : '#f50'" class="text-sm">
                 {{ currentContent.is_confirmed ? $t('text.confirm.yes') : $t('text.confirm.no') }}
-            </a-tag>
+            </i-tag>
 
-            <a-tag :color="contentStatusColor(currentContent.status)" class="m-0!">
+            <i-tag :color="contentStatusColor(currentContent.status)" class="m-0!">
                 {{
                     (currentContent.content_status
                         ? isEn
@@ -32,12 +32,12 @@
                             : currentContent.content_status.name
                         : currentContent.status) || $t('text.acc.not-set')
                 }}
-            </a-tag>
+            </i-tag>
         </div>
 
         <div v-if="currentContent.language_id !== 1" class="py-4">
-            <a-collapse>
-                <a-collapse-panel key="1" :header="$t('text.translate.status')">
+            <i-collapse>
+                <i-collapse-panel key="1" :header="$t('text.translate.status')">
                     <p class="m-0">
                         - {{ $t('text.translate.name') }}:
                         {{ $t('text.translate.status_' + currentContent.custom.name) }}
@@ -50,8 +50,8 @@
                         - {{ $t('text.translate.content') }}:
                         {{ $t('text.translate.status_' + currentContent.custom.content) }}
                     </p>
-                </a-collapse-panel>
-            </a-collapse>
+                </i-collapse-panel>
+            </i-collapse>
         </div>
 
         <div class="relative">
@@ -155,18 +155,18 @@
                     ]"
                     class="p-3 rounded-sm border border-dashed space-y-2"
                 >
-                    <a-button
+                    <i-button variant="solid-green" size="base"
                         :disabled="
                             currentContent.status !== getContentStatus('PUBLISHED') ||
                             currentContent.is_confirmed === false
                         "
                         :loading="confirmState"
-                        class="whitespace-nowrap btn-success"
+                        class="whitespace-nowrap"
                         @click="translateLanguage(false)"
                     >
                         <span><i-icon icon="translate-variant" class="size-4" /></span>
                         <span>{{ $t('nav.b.auto-translate') }}</span>
-                    </a-button>
+                    </i-button>
 
                     <p class="m-0">
                         {{
@@ -186,18 +186,18 @@
                     ]"
                     class="p-3 rounded-sm border border-dashed space-y-2"
                 >
-                    <a-button
+                    <i-button variant="primary" danger size="base"
                         :disabled="
                             currentContent.status !== getContentStatus('PUBLISHED') ||
                             currentContent.is_confirmed === false
                         "
                         :loading="confirmState"
-                        class="whitespace-nowrap btn-danger"
+                        class="whitespace-nowrap"
                         @click="translateLanguage(true)"
                     >
                         <span><i-icon icon="translate-variant" class="size-4" /></span>
                         <span>{{ $t('nav.b.auto-translate') }} {{ $t('text.override') }}</span>
-                    </a-button>
+                    </i-button>
 
                     <p
                         class="m-0"
@@ -220,19 +220,19 @@
                 ]"
                 class="p-3 rounded-sm border border-dashed space-y-2"
             >
-                <a-button
+                <i-button variant="solid-indigo" size="base"
                     :disabled="
                         ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
                             currentContent.status
                         ) || currentContent.is_confirmed === false
                     "
                     :loading="confirmState"
-                    class="whitespace-nowrap btn-help"
+                    class="whitespace-nowrap"
                     @click="cvAudio(false)"
                 >
                     <span><i-icon icon="volume-minus" class="size-4" /></span>
                     <span>{{ $t('nav.b.audio-convert') }}</span>
-                </a-button>
+                </i-button>
 
                 <p class="m-0">
                     {{
@@ -256,7 +256,7 @@
                 ]"
                 class="p-3 rounded-sm border border-dashed space-y-2"
             >
-                <a-button
+                <i-button variant="solid-indigo" size="base"
                     :disabled="
                         ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
                             currentContent.status
@@ -266,12 +266,12 @@
                         currentContent.audios.length === 0
                     "
                     :loading="confirmState"
-                    class="whitespace-nowrap btn-help"
+                    class="whitespace-nowrap"
                     @click="cvAudio(true)"
                 >
                     <span><i-icon icon="volume-plus" class="size-4" /></span>
                     <span>{{ $t('nav.b.audio-convert') }} {{ $t('text.override') }}</span>
-                </a-button>
+                </i-button>
 
                 <p class="m-0">
                     {{
@@ -298,14 +298,14 @@
                     {{ $t('text.content-review') }}
                 </div>
                 <div>
-                    <a-button :disabled="confirmState" danger type="primary" @click="cfContent">
+                    <i-button size="base" :disabled="confirmState" danger variant="primary" @click="cfContent">
                         <i-icon class="size-4" icon="check-decagram" />
                         <span class="pl-1.5">{{ $t('nav.b.confirm') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

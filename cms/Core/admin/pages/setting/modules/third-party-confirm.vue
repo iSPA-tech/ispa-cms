@@ -7,7 +7,7 @@
 
 <template>
     <section class="space-y-2" data-testid="third-party-confirm">
-        <a-alert type="warning" show-icon :message="$t('text.modules.install.third_party.title')" :description="intro" data-testid="third-party-intro" />
+        <i-alert variant="warning" show-icon :message="$t('text.modules.install.third_party.title')" :description="intro" data-testid="third-party-intro" />
         <publisher-badge v-if="showBadge && details?.publisher" :publisher="details.publisher" />
         <h4 class="m-0 text-sm font-semibold">{{ $t('text.modules.install.third_party.impact_title') }}</h4>
         <ul v-if="facts.length" class="m-0 list-disc space-y-1 pl-5 text-xs" data-testid="third-party-impact">

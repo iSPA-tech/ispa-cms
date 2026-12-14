@@ -1,6 +1,6 @@
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         :title="t('text.security_tokens.stepup.title')"
         :footer="null"
         :mask-closable="false"
@@ -10,21 +10,21 @@
         @cancel="cancel"
     >
         <div v-if="statusLoading" class="py-4" role="status" data-testid="stepup-loading">
-            <a-skeleton active :paragraph="{ rows: 2 }" />
+            <i-skeleton active :paragraph="{ rows: 2 }" />
         </div>
         <div v-else class="space-y-3">
             <p class="m-0 text-sm text-ink-muted" data-testid="stepup-intro">{{ intro || t('text.security_tokens.stepup.intro') }}</p>
 
-            <a-alert
+            <i-alert
                 v-if="lockSeconds > 0"
-                type="warning"
+                variant="warning"
                 show-icon
                 :message="t('text.security_tokens.stepup.locked', { seconds: lockSeconds })"
                 data-testid="stepup-locked"
             />
-            <a-alert
+            <i-alert
                 v-else-if="errorKey"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t(errorKey)"
                 data-testid="stepup-error"
@@ -136,7 +136,7 @@
                 <p class="m-0 text-sm">{{ t('text.security_tokens.stepup.not_possible') }}</p>
             </div>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

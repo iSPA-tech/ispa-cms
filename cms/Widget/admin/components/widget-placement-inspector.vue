@@ -50,9 +50,9 @@
 
         <div v-if="showContent" data-test="instance-fields">
             <!-- Labels above their fields, as in the page editor (the shared fields are form items). -->
-            <a-form v-if="inputs.length" layout="vertical" :model="{ value: values }">
+            <i-form v-if="inputs.length" layout="vertical" :model="{ value: values }">
                 <widget-input-fields hide-tokens :inputs="inputs" :model-value="values" @update:model-value="onValuesChange" />
-            </a-form>
+            </i-form>
             <p
                 v-else
                 class="m-0 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500"

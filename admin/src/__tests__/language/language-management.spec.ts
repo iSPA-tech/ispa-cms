@@ -5,6 +5,7 @@ import { renderWithApp } from '@/test-utils/renderWithApp'
 import { useAppRuntime } from '@/runtime'
 import { rule } from '@/mixins'
 import { useDeleteLanguage, useRestoreLanguage, useSwitchLanguage } from '@/hooks'
+import { asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/runtime', () => ({
     useAppRuntime: vi.fn(),
@@ -112,6 +113,13 @@ const renderLanguageManage = (permissions = ['language.viewAny', 'language.updat
             emits: ['update:checked', 'change'],
             template: '<button type="button" v-bind="$attrs" :disabled="disabled" />',
         },
+        'i-switch': asElementSwitch({
+            name: 'ASwitch',
+            inheritAttrs: true,
+            props: ['checked', 'disabled'],
+            emits: ['update:checked', 'change'],
+            template: '<button type="button" v-bind="$attrs" :disabled="disabled" />',
+        }),
         breadcrumbs: { template: '<div class="bc"><slot /><slot name="description" /></div>' },
         'i-box': { template: '<div><slot /></div>' },
         'i-button': {
@@ -119,7 +127,9 @@ const renderLanguageManage = (permissions = ['language.viewAny', 'language.updat
             template: '<button type="button" v-bind="$attrs"><slot name="icon" /><slot /></button>',
         },
         'a-tooltip': { template: '<span><slot /><slot name="title" /></span>' },
+        'i-tooltip': { template: '<span><slot /><slot name="title" /></span>' },
         'a-popconfirm': { name: 'APopconfirm', emits: ['confirm'], template: '<span><slot /></span>' },
+        'i-popconfirm': { name: 'APopconfirm', emits: ['confirm'], template: '<span><slot /></span>' },
         'i-icon': { template: '<span />' },
         'no-permission-error': { template: '<div />' },
     },

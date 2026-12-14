@@ -93,6 +93,7 @@ vi.mock('@/mixins', () => ({
 import { getModuleCatalog } from '@/libs/module'
 import SettingModules from '../../../../cms/Core/admin/pages/setting/modules.vue'
 import HubConnectDrawer from '../../../../cms/Core/admin/pages/setting/modules/hub-connect-drawer.vue'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const passthrough = (tag: string) => defineComponent({ setup: (_p, { slots, attrs }) => () => h(tag, attrs, slots.default?.()) })
 const AInput = defineComponent({
@@ -113,16 +114,25 @@ const mountPage = async () => {
             mocks: { $t: (k: string) => labels[k] ?? k },
             stubs: {
                 'a-button': passthrough('button'),
+                'i-button': asElementButton(passthrough('button')),
                 'a-spin': passthrough('div'),
+                'i-spin': passthrough('div'),
                 'a-empty': AEmpty,
+                'i-empty': asElementEmpty(AEmpty),
                 'a-row': passthrough('div'),
                 'a-col': passthrough('div'),
                 'a-card': passthrough('div'),
+                'i-card': passthrough('div'),
                 'a-tag': passthrough('span'),
+                'i-tag': passthrough('span'),
                 'a-alert': AAlert,
+                'i-alert': asElementAlert(AAlert),
                 'a-tooltip': passthrough('span'),
+                'i-tooltip': passthrough('span'),
                 'a-switch': passthrough('span'),
+                'i-switch': asElementSwitch(passthrough('span')),
                 'a-input': AInput,
+                'i-input': asElementField(AInput, 'a-input'),
                 'a-input-search': AInput,
             },
         },

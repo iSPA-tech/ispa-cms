@@ -26,7 +26,7 @@
                     aria-hidden="true"
                     data-testid="core-update-icon"
                 >
-                    <component :is="look.glyph" :spin="tone === 'progress'" />
+                    <i-icon :icon="look.glyph" :class="tone === 'progress' ? 'size-5 animate-spin' : 'size-5'" />
                 </span>
                 <div class="min-w-0 space-y-1.5">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -55,7 +55,7 @@
                             </dd>
                         </div>
                         <!-- The arrow only from sm up: on a phone each version keeps the full line -->
-                        <ArrowRightOutlined v-if="newer" class="hidden pb-1.5 text-ink-muted sm:inline-block" aria-hidden="true" />
+                        <i-icon icon="arrow-right" v-if="newer" class="size-4 hidden pb-1.5 text-ink-muted sm:inline-block" aria-hidden="true"/>
                         <div v-if="newer" class="min-w-0">
                             <dt class="text-xs font-normal text-ink-muted">{{ $t('text.modules.core_update.latest') }}</dt>
                             <dd
@@ -93,7 +93,7 @@
 
         <div v-if="hasBody" class="space-y-3 border-t border-border p-4" data-testid="core-update-body">
             <div v-if="state.loading && !state.loaded" aria-busy="true" data-testid="core-update-loading">
-                <a-skeleton active :paragraph="{ rows: 1 }" />
+                <i-skeleton active :paragraph="{ rows: 1 }" />
             </div>
             <div v-else-if="state.error" role="alert" class="space-y-2" data-testid="core-update-error">
                 <p class="m-0 text-sm font-medium text-danger-ink">{{ state.error }}</p>
@@ -103,9 +103,9 @@
             </div>
             <template v-else>
                 <!-- Outcome of the last update or restore followed on this page; it stays until the next action -->
-                <a-alert
+                <i-alert
                     v-if="result.text && !running"
-                    :type="result.ok ? 'success' : 'error'"
+                    :variant="result.ok ? 'success' : 'error'"
                     show-icon
                     :message="result.text"
                     data-testid="core-update-result"
@@ -176,7 +176,7 @@
                     >
                         <div class="h-2 w-1/3 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
                     </div>
-                    <a-progress v-else :percent="running.progress" status="active" data-testid="core-update-progress" />
+                    <i-progress v-else :percent="running.progress" status="active" data-testid="core-update-progress" />
                     <p class="m-0 text-sm text-ink-muted" data-testid="core-update-auto-refresh">
                         {{ $t('text.modules.core_update.auto_refresh') }}
                     </p>
@@ -303,16 +303,16 @@
         </div>
 
         <!-- Confirmation: an upgrade only starts after the person confirms there is a backup -->
-        <a-drawer
-            :open="confirm.open"
+        <i-drawer
+            :modelValue="confirm.open"
             width="min(480px, 100vw)"
             :title="confirm.repair ? $t('text.modules.core_update.confirm.repair_title', { version: state.info.installed }) : $t('text.modules.core_update.confirm.title', { version: state.info.latest })"
             @close="closeConfirm"
         >
             <form class="space-y-4" data-testid="core-update-form" novalidate @submit.prevent="submit">
-                <a-alert
+                <i-alert
                     v-if="confirm.error"
-                    type="error"
+                    variant="error"
                     show-icon
                     :message="confirm.error"
                     data-testid="core-update-submit-error"
@@ -348,19 +348,19 @@
                     </i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
 
         <!-- Restore: the old files are only put back after the person confirms -->
-        <a-drawer
-            :open="restore.open"
+        <i-drawer
+            :modelValue="restore.open"
             width="min(480px, 100vw)"
             :title="$t('text.modules.core_update.restore_confirm.title')"
             @close="closeRestore"
         >
             <form class="space-y-4" data-testid="core-update-restore-form" novalidate @submit.prevent="submitRestore">
-                <a-alert
+                <i-alert
                     v-if="restore.error"
-                    type="error"
+                    variant="error"
                     show-icon
                     :message="restore.error"
                     data-testid="core-update-restore-error"
@@ -386,24 +386,13 @@
                     </i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
     </section>
 </template>
 
 <script setup>
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-    ArrowRightOutlined,
-    ArrowUpOutlined,
-    CheckCircleFilled,
-    CheckOutlined,
-    CloseCircleFilled,
-    ExclamationCircleFilled,
-    InfoCircleOutlined,
-    LockOutlined,
-    SyncOutlined,
-} from '@ant-design/icons-vue'
 import ajax from '@/ajax'
 import { reloadAdminBuild } from './admin-reload'
 
@@ -579,17 +568,17 @@ const tone = computed(() => {
 })
 /** Classes and icon per state; only colour tokens the admin already has. */
 const LOOKS = {
-    available: { border: 'border-primary', band: 'bg-primary-soft', icon: 'bg-primary text-white', badge: 'bg-primary text-white', glyph: ArrowUpOutlined },
-    progress: { border: 'border-primary', band: 'bg-primary-soft', icon: 'bg-primary text-white', badge: 'bg-primary text-white', glyph: SyncOutlined },
-    success: { border: 'border-success', band: 'bg-success-soft', icon: 'bg-success text-white', badge: 'bg-success text-white', glyph: CheckCircleFilled },
-    danger: { border: 'border-danger', band: 'bg-danger-soft', icon: 'bg-danger text-white', badge: 'bg-danger text-white', glyph: CloseCircleFilled },
-    warning: { border: 'border-warning', band: 'bg-warning-soft', icon: 'bg-warning text-white', badge: 'bg-warning text-white', glyph: ExclamationCircleFilled },
-    neutral: { border: 'border-border', band: '', icon: 'bg-surface-sunken text-ink-muted', badge: 'bg-surface-sunken text-ink-muted', glyph: InfoCircleOutlined },
+    available: { border: 'border-primary', band: 'bg-primary-soft', icon: 'bg-primary text-white', badge: 'bg-primary text-white', glyph: 'arrow-up' },
+    progress: { border: 'border-primary', band: 'bg-primary-soft', icon: 'bg-primary text-white', badge: 'bg-primary text-white', glyph: 'sync' },
+    success: { border: 'border-success', band: 'bg-success-soft', icon: 'bg-success text-white', badge: 'bg-success text-white', glyph: 'check-circle' },
+    danger: { border: 'border-danger', band: 'bg-danger-soft', icon: 'bg-danger text-white', badge: 'bg-danger text-white', glyph: 'close-circle' },
+    warning: { border: 'border-warning', band: 'bg-warning-soft', icon: 'bg-warning text-white', badge: 'bg-warning text-white', glyph: 'alert-circle' },
+    neutral: { border: 'border-border', band: '', icon: 'bg-surface-sunken text-ink-muted', badge: 'bg-surface-sunken text-ink-muted', glyph: 'information-outline' },
 }
 const look = computed(() => {
     if (tone.value !== 'neutral') return LOOKS[tone.value]
-    if (managed.value) return { ...LOOKS.neutral, glyph: LockOutlined }
-    if (showVersion.value && upToDate.value) return { ...LOOKS.neutral, icon: 'bg-success-soft text-success-ink', glyph: CheckOutlined }
+    if (managed.value) return { ...LOOKS.neutral, glyph: 'lock-outline' }
+    if (showVersion.value && upToDate.value) return { ...LOOKS.neutral, icon: 'bg-success-soft text-success-ink', glyph: 'check' }
     return LOOKS.neutral
 })
 /** The short text beside the title that names the state; none while loading, for a managed site or an unknown newest version. */

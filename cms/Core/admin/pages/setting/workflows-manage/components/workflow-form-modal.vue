@@ -6,8 +6,8 @@
 -->
 
 <template>
-    <a-modal
-        v-model:open="state.open"
+    <i-modal
+        v-model="state.open"
         :title="
             $t(state.isEdit ? 'text.workflow.form.update_title' : 'text.workflow.form.create_title')
         "
@@ -18,7 +18,7 @@
         width="640px"
         @cancel="closeForm"
     >
-        <a-form
+        <i-form
             id="workflowForm"
             ref="formRef"
             :model="form"
@@ -28,87 +28,87 @@
             @finish-failed="finishFailed"
         >
             <div class="grid gap-4 md:grid-cols-2">
-                <a-form-item :label="$t('validation.attributes.name')" name="name">
-                    <a-input v-model:value="form.name" :placeholder="$t('validation.attributes.name')" />
-                </a-form-item>
-                <a-form-item :label="$t('validation.attributes.slug')" name="slug">
-                    <a-input
-                        v-model:value="form.slug"
+                <i-form-item :label="$t('validation.attributes.name')" name="name">
+                    <i-input v-model="form.name" :placeholder="$t('validation.attributes.name')" />
+                </i-form-item>
+                <i-form-item :label="$t('validation.attributes.slug')" name="slug">
+                    <i-input
+                        v-model="form.slug"
                         :placeholder="$t('validation.attributes.slug')"
                         @focus="slugTouched = true"
                     />
-                </a-form-item>
+                </i-form-item>
             </div>
 
-            <a-form-item :label="$t('validation.attributes.tags')">
-                <a-select
-                    v-model:value="form.tags"
+            <i-form-item :label="$t('validation.attributes.tags')">
+                <i-select
+                    v-model="form.tags"
                     mode="tags"
                     :options="tagOptions"
                     allow-clear
                     :placeholder="$t('text.workflow.form.tags_placeholder')"
                 />
-            </a-form-item>
+            </i-form-item>
 
             <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                <a-form-item :label="$t('validation.attributes.description')" class="mb-0 md:mb-4">
-                    <a-textarea
-                        v-model:value="form.description"
+                <i-form-item :label="$t('validation.attributes.description')" class="mb-0 md:mb-4">
+                    <i-textarea
+                        v-model="form.description"
                         :rows="3"
                         :placeholder="$t('text.workflow.form.description_placeholder')"
                     />
-                </a-form-item>
-                <a-form-item :label="$t('text.workflow.form.active')" class="mb-0 md:text-center">
-                    <a-switch v-model:checked="form.is_active" />
-                </a-form-item>
+                </i-form-item>
+                <i-form-item :label="$t('text.workflow.form.active')" class="mb-0 md:text-center">
+                    <i-switch v-model="form.is_active" />
+                </i-form-item>
             </div>
-            <a-collapse :bordered="false" class="mt-2 bg-transparent" data-testid="workflow-form-advanced">
-                <a-collapse-panel key="advanced" :header="$t('text.workflow.form.advanced')" force-render>
+            <i-collapse :bordered="false" class="mt-2 bg-transparent" data-testid="workflow-form-advanced">
+                <i-collapse-panel key="advanced" :header="$t('text.workflow.form.advanced')" force-render>
                     <p class="mb-3 text-xs text-gray-500">{{ $t('text.workflow.form.advanced_hint') }}</p>
                     <div class="grid gap-4 md:grid-cols-2">
-                        <a-form-item :label="$t('text.workflow.form.trigger_event')" name="trigger_event">
-                            <a-auto-complete
-                                v-model:value="form.trigger_event"
+                        <i-form-item :label="$t('text.workflow.form.trigger_event')" name="trigger_event">
+                            <i-auto-complete
+                                v-model="form.trigger_event"
                                 :options="triggerOptions"
                                 :placeholder="'order.created'"
                                 allow-clear
                             />
-                        </a-form-item>
-                        <a-form-item :label="$t('text.workflow.form.target_entity')" name="target_entity_type">
-                            <a-auto-complete
-                                v-model:value="form.target_entity_type"
+                        </i-form-item>
+                        <i-form-item :label="$t('text.workflow.form.target_entity')" name="target_entity_type">
+                            <i-auto-complete
+                                v-model="form.target_entity_type"
                                 :options="targetOptions"
                                 :placeholder="'App\\\\Models\\\\Order'"
                                 allow-clear
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
-                </a-collapse-panel>
-            </a-collapse>
-        </a-form>
+                </i-collapse-panel>
+            </i-collapse>
+        </i-form>
 
         <template #footer>
             <div class="flex flex-nowrap items-center justify-end gap-2">
-                <a-button :icon="h(CloseCircleOutlined)" @click="closeForm">
+                <i-button size="base" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })" @click="closeForm">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
-                    type="primary"
-                    :icon="h(SaveOutlined)"
+                </i-button>
+                <i-button size="base"
+                    variant="primary"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                     form="workflowForm"
-                    html-type="submit"
+                    native-type="submit"
                     :loading="state.loading"
                     :disabled="state.loading"
                 >
                     {{ state.isEdit ? $t('nav.b.save') : $t('nav.b.create') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
-import { CloseCircleOutlined, SaveOutlined } from '@ant-design/icons-vue'
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, h, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { finishFailed, iAlert } from '@/mixins'

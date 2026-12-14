@@ -56,6 +56,7 @@ import { planRelink } from '@/components/workflows/graphRules.js'
 import { applyNodeCatalog } from '@/components/workflows/nodeCatalog'
 import { antdStubs } from './antd-stubs'
 import { coreDefaultConfigs, storySplitGraph, storySplitSteps } from './story-split-fixture'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Catalog rows, copied from GET workflow/node-catalog (result fields, values, setup marks)
@@ -180,7 +181,7 @@ const checkbox = defineComponent({
         return () => h('label', {}, [h('input', { type: 'checkbox', checked: props.checked, disabled: props.disabled, onChange: (event: Event) => emit('update:checked', (event.target as HTMLInputElement).checked) }), slots.default?.()])
     },
 })
-const stubs = { ...antdStubs, 'a-checkbox': checkbox, 'a-auto-complete': antdStubs['a-input'] }
+const stubs = { ...antdStubs, 'a-checkbox': checkbox, 'i-checkbox': asElementField(checkbox, 'a-checkbox'), 'a-auto-complete': antdStubs['a-input'], 'i-auto-complete': asElementField(antdStubs['a-input'], 'a-auto-complete') }
 
 const mountForm = (modelValue: Record<string, unknown>, stepType: string) =>
     mount(SchemaFormEditor, { props: { stepType, modelValue: JSON.parse(JSON.stringify(modelValue)) }, global: { stubs }, attachTo: document.body })

@@ -30,8 +30,8 @@
             </div>
         </article>
 
-        <a-spin :spinning="loadingSettings || loadingMfa || loadingPasskeys" class="block">
-            <a-form layout="vertical">
+        <i-spin :spinning="loadingSettings || loadingMfa || loadingPasskeys" class="block">
+            <i-form layout="vertical">
                 <div class="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
                     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                         <div>
@@ -45,24 +45,24 @@
 
                         <div class="mt-6 space-y-4">
                             <div class="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                                <a-form-item class="mb-0" :label="$t('text.acc.sign-in-policy')">
-                                    <a-select
-                                        v-model:value="form.security.mfa_mode.value"
+                                <i-form-item class="mb-0" :label="$t('text.acc.sign-in-policy')">
+                                    <i-select
+                                        v-model="form.security.mfa_mode.value"
                                         :options="mfaModeOptions"
                                         option-filter-prop="label"
                                         :placeholder="$t('text.acc.select-sign-in-policy')"
                                         show-search
                                     />
-                                </a-form-item>
+                                </i-form-item>
                                 <p class="mt-2 text-sm text-slate-500">
                                     {{ $t('text.acc.sign-in-policy-desc') }}
                                 </p>
-                                <a-alert
+                                <i-alert
                                     v-if="requiresAuthenticatorMode && !mfaStatus.authenticator?.enabled"
                                     class="mt-4"
                                     :message="$t('text.acc.warn-authenticator-required')"
                                     show-icon
-                                    type="warning"
+                                    variant="warning"
                                 />
                             </div>
 
@@ -171,22 +171,22 @@
                                             </div>
 
                                             <div class="rounded-xl border border-slate-200 bg-white p-4">
-                                                <a-form-item class="mb-0" :label="$t('text.mfa.authenticator-code')">
-                                                    <a-input
-                                                        v-model:value="authenticatorCode"
+                                                <i-form-item class="mb-0" :label="$t('text.mfa.authenticator-code')">
+                                                    <i-input
+                                                        v-model="authenticatorCode"
                                                         :maxlength="6"
                                                         :placeholder="$t('text.mfa.authenticator-code-placeholder')"
                                                     />
-                                                </a-form-item>
+                                                </i-form-item>
                                                 <div class="mt-3 flex justify-end">
-                                                    <a-button
+                                                    <i-button size="base"
                                                         :loading="confirmingAuthenticator"
                                                         danger
-                                                        type="primary"
+                                                        variant="primary"
                                                         @click="confirmAuthenticatorSetup"
                                                     >
                                                         {{ $t('text.mfa.confirm-authenticator') }}
-                                                    </a-button>
+                                                    </i-button>
                                                 </div>
                                             </div>
                                         </div>
@@ -194,63 +194,63 @@
                                 </div>
 
                                 <div v-else class="mt-4 flex flex-wrap gap-2">
-                                    <a-button
+                                    <i-button size="base"
                                         v-if="!mfaStatus.authenticator?.enabled"
                                         :loading="startingAuthenticator"
-                                        type="primary"
+                                        variant="primary"
                                         @click="beginAuthenticatorSetup"
                                     >
                                         {{ $t('text.mfa.set-up-authenticator') }}
-                                    </a-button>
-                                    <a-button
+                                    </i-button>
+                                    <i-button size="base"
                                         v-if="mfaStatus.authenticator?.enabled"
                                         @click="toggleRecoveryRegeneration"
                                     >
                                         {{ $t('text.mfa.regenerate-recovery-codes') }}
-                                    </a-button>
-                                    <a-button
+                                    </i-button>
+                                    <i-button size="base"
                                         v-if="mfaStatus.authenticator?.enabled"
                                         danger
                                         @click="toggleAuthenticatorDisable"
                                     >
                                         {{ $t('text.mfa.disable-authenticator') }}
-                                    </a-button>
+                                    </i-button>
                                 </div>
 
                                 <div
                                     v-if="showRecoveryRegeneration || showAuthenticatorDisable"
                                     class="mt-4 rounded-2xl border border-slate-200 bg-white p-4"
                                 >
-                                    <a-form-item class="mb-0" :label="$t('text.acc.current-password')">
-                                        <a-input
-                                            v-model:value="securityActionPassword"
+                                    <i-form-item class="mb-0" :label="$t('text.acc.current-password')">
+                                        <i-input
+                                            v-model="securityActionPassword"
                                             :placeholder="$t('text.acc.current-password-placeholder')"
-                                            show-password
+                                            visibility-toggle
                                             type="password"
                                         />
-                                    </a-form-item>
+                                    </i-form-item>
 
                                     <div class="mt-3 flex flex-wrap justify-end gap-2">
-                                        <a-button @click="resetSecurityActionState">
+                                        <i-button size="base" @click="resetSecurityActionState">
                                             {{ $t('nav.b.cancel') }}
-                                        </a-button>
-                                        <a-button
+                                        </i-button>
+                                        <i-button size="base"
                                             v-if="showRecoveryRegeneration"
                                             :loading="regeneratingCodes"
-                                            type="primary"
+                                            variant="primary"
                                             @click="regenerateRecoveryCodes"
                                         >
                                             {{ $t('text.mfa.generate-new-recovery-codes') }}
-                                        </a-button>
-                                        <a-button
+                                        </i-button>
+                                        <i-button size="base"
                                             v-if="showAuthenticatorDisable"
                                             :loading="disablingAuthenticator"
                                             danger
-                                            type="primary"
+                                            variant="primary"
                                             @click="disableAuthenticator"
                                         >
                                             {{ $t('text.mfa.disable-authenticator') }}
-                                        </a-button>
+                                        </i-button>
                                     </div>
                                 </div>
 
@@ -319,22 +319,22 @@
                                     </span>
                                 </div>
 
-                                <a-alert
+                                <i-alert
                                     v-if="!passkeySupported"
                                     class="mt-4"
                                     :message="$t('text.profile.passkey.unsupported')"
                                     show-icon
-                                    type="warning"
+                                    variant="warning"
                                 />
 
                                 <template v-else>
                                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                                        <a-button :loading="registeringPasskey" type="primary" @click="beginPasskeyRegistration">
+                                        <i-button size="base" :loading="registeringPasskey" variant="primary" @click="beginPasskeyRegistration">
                                             <span class="inline-flex items-center gap-2">
                                                 <i-icon icon="fingerprint" class="size-4" />
                                                 <span>{{ $t('text.profile.passkey.add') }}</span>
                                             </span>
-                                        </a-button>
+                                        </i-button>
                                         <span class="text-xs text-slate-500">
                                             {{ $t('text.profile.passkey.add_hint') }}
                                         </span>
@@ -360,20 +360,20 @@
                                                     }}
                                                 </p>
                                             </div>
-                                            <a-popconfirm
+                                            <i-popconfirm
                                                 :cancel-text="$t('nav.b.cancel')"
                                                 :ok-text="$t('nav.b.delete')"
                                                 :title="$t('text.profile.passkey.remove_confirm', { name: passkey.name })"
                                                 @confirm="removePasskey(passkey.id)"
                                             >
-                                                <a-button
+                                                <i-button
                                                     :loading="removingPasskeyId === passkey.id"
                                                     danger
-                                                    size="small"
+                                                    size="xs"
                                                 >
                                                     {{ $t('nav.b.delete') }}
-                                                </a-button>
-                                            </a-popconfirm>
+                                                </i-button>
+                                            </i-popconfirm>
                                         </div>
                                     </div>
 
@@ -393,10 +393,10 @@
                                             {{ $t('text.acc.email-change-password-desc') }}
                                         </p>
                                     </div>
-                                    <a-switch
-                                        v-model:checked="form.security.email_change_password.value"
-                                        :checked-children="$t('text.turn-on')"
-                                        :un-checked-children="$t('text.turn-off')"
+                                    <i-switch
+                                        v-model="form.security.email_change_password.value"
+                                        :text-on="$t('text.turn-on')"
+                                        :text-off="$t('text.turn-off')"
                                     />
                                 </div>
                             </div>
@@ -414,31 +414,30 @@
                         </div>
 
                         <div class="mt-6 space-y-5">
-                            <a-form-item :label="$t('text.acc.localization-language')">
-                                <a-select
-                                    v-model:value="form.localization.language.value"
+                            <i-form-item :label="$t('text.acc.localization-language')">
+                                <i-select
+                                    v-model="form.localization.language.value"
                                     :options="languageOptions"
-                                    :virtual="false"
                                     option-filter-prop="label"
                                     :placeholder="$t('text.acc.select-language')"
                                     show-search
                                 />
-                            </a-form-item>
+                            </i-form-item>
 
-                            <a-form-item :label="$t('text.acc.localization-timezone')">
-                                <a-select
-                                    v-model:value="form.localization.timezone.value"
+                            <i-form-item :label="$t('text.acc.localization-timezone')">
+                                <i-select
+                                    v-model="form.localization.timezone.value"
                                     :options="timezoneOptions"
                                     option-filter-prop="label"
                                     :placeholder="$t('text.acc.select-timezone')"
                                     show-search
                                 />
-                            </a-form-item>
+                            </i-form-item>
 
-                            <a-alert
+                            <i-alert
                                 :message="$t('text.acc.locale-save-info')"
                                 show-icon
-                                type="info"
+                                variant="info"
                             />
                         </div>
                     </section>
@@ -446,22 +445,22 @@
 
                 <div class="flex justify-end gap-2 pt-4">
                     <router-link :to="{ name: 'account-dashboard' }">
-                        <a-button>
+                        <i-button size="base">
                             <span class="inline-flex items-center gap-2">
                                 <i-icon icon="close" class="size-4" />
                                 <span>{{ $t('nav.b.cancel') }}</span>
                             </span>
-                        </a-button>
+                        </i-button>
                     </router-link>
-                    <a-button :loading="savingSettings" danger type="primary" @click="submitForm">
+                    <i-button size="base" :loading="savingSettings" danger variant="primary" @click="submitForm">
                         <span class="inline-flex items-center gap-2">
                             <i-icon icon="content-save" class="size-4" />
                             <span>{{ $t('nav.b.save') }}</span>
                         </span>
-                    </a-button>
+                    </i-button>
                 </div>
-            </a-form>
-        </a-spin>
+            </i-form>
+        </i-spin>
 
     </div>
 </template>
@@ -471,7 +470,7 @@ import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useStorage } from '@vueuse/core'
 import ajax from '@/ajax'
 import { can } from '@/hooks/useCan'
-import { iAlert, iCopy } from '@/mixins'
+import { iAlert as notifyAlert, iCopy } from '@/mixins'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config'
 import { useAppRuntime } from '@/runtime'
 import { useI18n } from 'vue-i18n'
@@ -643,7 +642,7 @@ function getSettings(uuid) {
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             loadingSettings.value = false
@@ -666,7 +665,7 @@ function getMfaStatus() {
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             loadingMfa.value = false
@@ -679,7 +678,7 @@ function submitForm() {
     }
 
     if (requiresAuthenticatorMode.value && !mfaStatus.value.authenticator?.enabled) {
-        iAlert({
+        notifyAlert({
             type: 'warning',
             message: t('text.acc.warn-authenticator-setup-before-policy'),
         })
@@ -697,10 +696,10 @@ function submitForm() {
                 }
             }
 
-            iAlert(res.data.message)
+            notifyAlert(res.data.message)
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             savingSettings.value = false
@@ -718,11 +717,11 @@ function beginAuthenticatorSetup() {
                 recoveryCodeList.value = []
                 resetSecurityActionState()
             } else {
-                iAlert(res.data, true)
+                notifyAlert(res.data, true)
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             startingAuthenticator.value = false
@@ -731,7 +730,7 @@ function beginAuthenticatorSetup() {
 
 function confirmAuthenticatorSetup() {
     if (!authenticatorCode.value) {
-        iAlert({
+        notifyAlert({
             type: 'warning',
             message: t('text.acc.warn-confirm-authenticator-code'),
         })
@@ -753,13 +752,13 @@ function confirmAuthenticatorSetup() {
                     ...res.data.data.summary,
                 }
             }
-            iAlert(res.data.message)
+            notifyAlert(res.data.message)
             getMfaStatus()
         } else {
-            iAlert(res.data, true)
+            notifyAlert(res.data, true)
         }
     }).catch((err) => {
-        iAlert(err, true)
+        notifyAlert(err, true)
     }).finally(() => {
         confirmingAuthenticator.value = false
     })
@@ -791,7 +790,7 @@ function resetSecurityActionState() {
 
 function disableAuthenticator() {
     if (!securityActionPassword.value) {
-        iAlert({
+        notifyAlert({
             type: 'warning',
             message: t('text.acc.warn-current-password-disable-authenticator'),
         })
@@ -809,13 +808,13 @@ function disableAuthenticator() {
             resetSecurityActionState()
             authenticatorSetup.value = null
             clearAuthenticatorQr()
-            iAlert(res.data.message)
+            notifyAlert(res.data.message)
             getMfaStatus()
         } else {
-            iAlert(res.data, true)
+            notifyAlert(res.data, true)
         }
     }).catch((err) => {
-        iAlert(err, true)
+        notifyAlert(err, true)
     }).finally(() => {
         disablingAuthenticator.value = false
     })
@@ -823,7 +822,7 @@ function disableAuthenticator() {
 
 function regenerateRecoveryCodes() {
     if (!securityActionPassword.value) {
-        iAlert({
+        notifyAlert({
             type: 'warning',
             message: t('text.acc.warn-current-password-regenerate-recovery'),
         })
@@ -837,13 +836,13 @@ function regenerateRecoveryCodes() {
         if (res.data.status === 'success') {
             recoveryCodeList.value = res.data.data?.recovery_codes || []
             resetSecurityActionState()
-            iAlert(res.data.message)
+            notifyAlert(res.data.message)
             getMfaStatus()
         } else {
-            iAlert(res.data, true)
+            notifyAlert(res.data, true)
         }
     }).catch((err) => {
-        iAlert(err, true)
+        notifyAlert(err, true)
     }).finally(() => {
         regeneratingCodes.value = false
     })
@@ -870,7 +869,7 @@ function getPasskeyList() {
             passkeys.value = items
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             loadingPasskeys.value = false
@@ -884,23 +883,23 @@ async function beginPasskeyRegistration() {
         const response = await registerPasskey(suggestPasskeyName(undefined, t))
 
         if (response.data?.status !== 'success') {
-            iAlert(response.data, true)
+            notifyAlert(response.data, true)
             return
         }
 
-        iAlert(response.data.message || t('text.profile.passkey.added'))
+        notifyAlert(response.data.message || t('text.profile.passkey.added'))
         await getPasskeyList()
     } catch (err) {
         if (err?.name === 'AbortError' || err?.name === 'NotAllowedError') {
-            iAlert({
+            notifyAlert({
                 type: 'warning',
                 message: t('text.passkey.cancelled'),
             })
         } else if (err?.key) {
             // PasskeyError carries an i18n key instead of display text.
-            iAlert({ type: 'error', message: t(err.key) })
+            notifyAlert({ type: 'error', message: t(err.key) })
         } else {
-            iAlert(err, true)
+            notifyAlert(err, true)
         }
     } finally {
         registeringPasskey.value = false
@@ -914,14 +913,14 @@ async function removePasskey(passkeyId) {
         const response = await deletePasskey(passkeyId)
 
         if (response.data?.status !== 'success') {
-            iAlert(response.data, true)
+            notifyAlert(response.data, true)
             return
         }
 
-        iAlert(response.data.message || t('text.profile.passkey.removed'))
+        notifyAlert(response.data.message || t('text.profile.passkey.removed'))
         await getPasskeyList()
     } catch (err) {
-        iAlert(err, true)
+        notifyAlert(err, true)
     } finally {
         removingPasskeyId.value = null
     }

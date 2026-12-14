@@ -13,7 +13,7 @@
             >
                 <template #description>{{ t('text.agentic.sla.summary_description') }}</template>
                 <router-link :to="{ name: 'approvals' }" data-testid="sla-back">
-                    <a-button>{{ t('text.agentic.approval.back_to_list') }}</a-button>
+                    <i-button size="base">{{ t('text.agentic.approval.back_to_list') }}</i-button>
                 </router-link>
             </breadcrumbs>
 
@@ -21,8 +21,8 @@
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="sla-range">
                 <label class="block min-w-0">
                     <span class="mb-1 block text-xs font-medium text-ink-muted">{{ t('text.agentic.sla.from') }}</span>
-                    <a-date-picker
-                        v-model:value="range.from"
+                    <i-date-picker
+                        v-model="range.from"
                         value-format="YYYY-MM-DD"
                         format="DD/MM/YYYY"
                         :allow-clear="false"
@@ -33,8 +33,8 @@
                 </label>
                 <label class="block min-w-0">
                     <span class="mb-1 block text-xs font-medium text-ink-muted">{{ t('text.agentic.sla.to') }}</span>
-                    <a-date-picker
-                        v-model:value="range.to"
+                    <i-date-picker
+                        v-model="range.to"
                         value-format="YYYY-MM-DD"
                         format="DD/MM/YYYY"
                         :allow-clear="false"
@@ -45,10 +45,10 @@
                 </label>
             </div>
 
-            <a-alert v-if="isError" type="error" show-icon :message="t('text.agentic.sla.load_failed')" data-testid="sla-error" />
+            <i-alert v-if="isError" variant="error" show-icon :message="t('text.agentic.sla.load_failed')" data-testid="sla-error" />
 
             <template v-else>
-                <a-alert v-if="summary.truncated" type="warning" show-icon :message="t('text.agentic.sla.truncated')" data-testid="sla-truncated" />
+                <i-alert v-if="summary.truncated" variant="warning" show-icon :message="t('text.agentic.sla.truncated')" data-testid="sla-truncated" />
 
                 <!-- Totals of the period -->
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" data-testid="sla-totals">
@@ -67,7 +67,7 @@
                 <!-- One row per reviewer -->
                 <section class="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-4">
                     <h3 class="m-0 text-sm font-semibold text-ink">{{ t('text.agentic.sla.reviewers_title') }}</h3>
-                    <div v-if="isLoading" class="py-6 text-center"><a-spin /></div>
+                    <div v-if="isLoading" class="py-6 text-center"><i-spin /></div>
                     <div
                         v-else-if="reviewers.length === 0"
                         class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-ink-muted"

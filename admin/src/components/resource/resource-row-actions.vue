@@ -14,7 +14,7 @@
  * closes, and focus then returns to the menu button.
  */
 import { computed, getCurrentInstance, nextTick, ref } from 'vue'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { actionLabel, confirmText, hasFields, needsConfirm, variantOf } from '@/utils/resource/actions'
 import ResourceRunStatus from './resource-run-status.vue'
@@ -130,7 +130,7 @@ function choose(action) {
             :data-run-action="action.name"
         />
         <template v-for="action in inline" :key="action.name">
-            <a-popconfirm
+            <i-popconfirm
                 v-if="needsConfirm(action) && !hasFields(action)"
                 :title="confirmText(action, record, t)"
                 :ok-text="label(action)"
@@ -138,12 +138,12 @@ function choose(action) {
                 @confirm="emit('run', action)"
             >
                 <i-button size="sm" :data-action="action.name" :variant="variantOf(action)" :disabled="acting">{{ label(action) }}</i-button>
-            </a-popconfirm>
+            </i-popconfirm>
             <i-button v-else size="sm" :data-action="action.name" :variant="variantOf(action)" :disabled="acting" @click="emit('start', action)">
                 {{ label(action) }}
             </i-button>
         </template>
-        <a-dropdown v-if="menu.length" :open="menuOpen" :trigger="['click']" placement="bottomRight" :disabled="acting" @open-change="onOpenChange">
+        <i-dropdown v-if="menu.length" :modelValue="menuOpen" :trigger="['click']" placement="bottomRight" :disabled="acting" @open-change="onOpenChange">
             <i-button
                 ref="more"
                 size="sm"
@@ -157,13 +157,13 @@ function choose(action) {
                 <i-icon class="size-3" icon="chevron-down" aria-hidden="true" />
             </i-button>
             <template #overlay>
-                <a-menu data-test="row-menu" :data-menu-id="menuId" :selectable="false" @keydown="onMenuKey">
+                <i-menu data-test="row-menu" :data-menu-id="menuId" :selectable="false" @keydown="onMenuKey">
                     <template v-for="(action, index) in menu" :key="action.name">
-                        <a-menu-divider v-if="dividerBefore(index)" />
-                        <a-menu-item :danger="Boolean(action.danger)" :data-action="action.name" @click="choose(action)">{{ label(action) }}</a-menu-item>
+                        <i-menu-divider v-if="dividerBefore(index)" />
+                        <i-menu-item :danger="Boolean(action.danger)" :data-action="action.name" @click="choose(action)">{{ label(action) }}</i-menu-item>
                     </template>
-                </a-menu>
+                </i-menu>
             </template>
-        </a-dropdown>
+        </i-dropdown>
     </div>
 </template>

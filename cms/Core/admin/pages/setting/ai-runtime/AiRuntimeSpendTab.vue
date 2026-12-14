@@ -9,11 +9,10 @@
             <div class="flex flex-wrap items-center gap-2">
                 <!-- The three period names are wider than a 320 px screen: the control scrolls inside its own box. -->
                 <div class="max-w-full overflow-x-auto">
-                    <a-segmented
-                        v-model:value="period"
+                    <i-segmented
+                        v-model="period"
                         :aria-label="$t('text.ai_runtime.daily.period_label')"
-                        :disabled="loading"
-                        :options="periodOptions"
+                        :options="loading ? periodOptions.map((option) => ({ ...option, disabled: true })) : periodOptions"
                         data-testid="ai-spend-period"
                         @change="load"
                     />
@@ -29,11 +28,11 @@
         </i-box>
 
         <div v-if="loading && !data" class="text-xs text-ink-muted" role="status">{{ $t('text.ai_runtime.usage.loading') }}</div>
-        <a-alert v-else-if="error" :message="error" data-testid="ai-spend-error" show-icon type="error">
+        <i-alert v-else-if="error" :message="error" data-testid="ai-spend-error" show-icon variant="error">
             <template #action>
                 <i-button size="sm" @click="load">{{ $t('text.ai_runtime.common.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <template v-else-if="data">
             <i-stat-strip :cols="4">
                 <i-stat-tile
@@ -58,9 +57,9 @@
                 {{ $t(rt.paused.value ? 'text.ai_runtime.daily.empty_paused' : 'text.ai_runtime.daily.empty') }}
             </div>
             <template v-else>
-                <a-alert v-if="spikes.length" data-testid="ai-spend-spikes" show-icon type="warning">
-                    <template #message>{{ $t('text.ai_runtime.daily.spike_title') }}</template>
-                    <template #description>
+                <i-alert v-if="spikes.length" data-testid="ai-spend-spikes" show-icon variant="warning">
+                    <template #title>{{ $t('text.ai_runtime.daily.spike_title') }}</template>
+                    <template #default>
                         <ul class="m-0 list-none space-y-0.5 p-0 text-sm">
                             <li v-for="spike in spikes" :key="spike.date" class="break-words tabular-nums">
                                 {{
@@ -74,7 +73,7 @@
                         </ul>
                         <p class="m-0 mt-1 text-xs text-ink-muted">{{ $t('text.ai_runtime.daily.spike_note') }}</p>
                     </template>
-                </a-alert>
+                </i-alert>
 
                 <i-box>
                     <h3 class="m-0 mb-2 text-sm font-semibold text-ink">{{ $t('text.ai_runtime.daily.chart_title') }}</h3>
@@ -88,7 +87,7 @@
 
                 <i-box>
                     <h3 class="m-0 mb-2 text-sm font-semibold text-ink">{{ $t('text.ai_runtime.daily.days_title') }}</h3>
-                    <a-table
+                    <i-table
                         :columns="dayColumns"
                         :data-source="activeDays"
                         :pagination="false"
@@ -100,19 +99,19 @@
                         <template #bodyCell="{ column, record }">
                             <template v-if="column.key === 'date'">
                                 <span class="tabular-nums">{{ formatDay(record.date) }}</span>
-                                <a-tag v-if="spikeDates.has(record.date)" class="ml-2 whitespace-normal" color="orange" data-testid="ai-spend-spike-tag">
+                                <i-tag v-if="spikeDates.has(record.date)" class="ml-2 whitespace-normal" color="orange" data-testid="ai-spend-spike-tag">
                                     {{ $t('text.ai_runtime.daily.spike_tag') }}
-                                </a-tag>
+                                </i-tag>
                             </template>
                             <template v-else-if="column.key === 'cost'">{{ formatUsd(record.estimated_cost_usd) }}</template>
                             <template v-else>{{ formatInt(record[column.dataIndex]) }}</template>
                         </template>
-                    </a-table>
+                    </i-table>
                 </i-box>
 
                 <i-box v-for="split in splits" :key="split.key" :data-testid="`ai-spend-by-${split.key}`">
                     <h3 class="m-0 mb-2 text-sm font-semibold text-ink">{{ split.title }}</h3>
-                    <a-table
+                    <i-table
                         :columns="split.columns"
                         :data-source="split.rows"
                         :pagination="false"
@@ -124,13 +123,13 @@
                             <template v-if="column.key === 'name'">
                                 <span class="break-words font-medium">{{ record.name }}</span>
                                 <span v-if="record.hint" class="block text-xs text-ink-muted">{{ record.hint }}</span>
-                                <a-tag v-if="record.priced === false" class="whitespace-normal" color="orange">{{ $t('text.ai_runtime.models.unpriced') }}</a-tag>
+                                <i-tag v-if="record.priced === false" class="whitespace-normal" color="orange">{{ $t('text.ai_runtime.models.unpriced') }}</i-tag>
                             </template>
                             <template v-else-if="column.key === 'cost'">{{ formatUsd(record.estimated_cost_usd) }}</template>
                             <template v-else-if="column.key === 'share'">{{ percent(record.estimated_cost_usd, data.estimated_spent_usd) }}%</template>
                             <template v-else>{{ formatInt(record[column.dataIndex]) }}</template>
                         </template>
-                    </a-table>
+                    </i-table>
                 </i-box>
             </template>
         </template>

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
+import { IspaElementResolver } from '@ispa-tech/element-vue/resolver'
 import fs from 'fs'
 import { adminI18nFallbackPlugin } from './src/config/admin-i18n-fallback.js'
 import * as path from 'path'
@@ -44,8 +45,12 @@ const nodeModulePath = (name) => path.resolve(__dirname, 'node_modules', name)
 const sharedPackages = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, 'src/config/shared-packages.json'), 'utf8')
 )
+// A package listed with `"alias": false` is shared without an alias: it resolves through `resolve.dedupe` below,
+// because an alias to its folder would bypass the `exports` of its package.json.
 const sharedPackageAliases = Object.fromEntries(
-    Object.keys(sharedPackages.packages).map((name) => [name, nodeModulePath(name)])
+    Object.entries(sharedPackages.packages)
+        .filter(([, entry]) => entry.alias !== false)
+        .map(([name]) => [name, nodeModulePath(name)])
 )
 // Temml keeps lone UTF-16 surrogate escapes (`\uD800-\uDBFF`) inside its tokenizer regex strings.
 // Vite 8's bundler re-emits those escapes as U+FFFD, which corrupts the tokenizer so every LaTeX
@@ -107,6 +112,9 @@ export default defineConfig({
         allowedHosts: ['admin.local'],
     },
     optimizeDeps: {
+        // The admin entry only: a scan that reaches a stray HTML entry with unresolvable imports fails and turns
+        // pre-bundling off for the whole dev server.
+        entries: ['index.html'],
         rolldownOptions: {
             plugins: [temmlSurrogateEscapeFix],
         },
@@ -117,7 +125,12 @@ export default defineConfig({
         adminI18nFallbackPlugin(coreAdminPath),
         vue({ include: [/\.vue$/] }),
         Components({
-            resolvers: [AntDesignVueResolver({ importStyle: false })],
+            // Compat bridge: the admin's own sources use iSPA Element only (`pnpm antd:check` is 0). A deployed site also builds
+            // the modules it installed from the hub (runtime/admin-workspace links their `.versions/<Module>-<version>`), and
+            // versions published before wave A5 still use Ant Design tags and imports. Keep ant-design-vue, the icons package
+            // and this resolver until every hub module has an element release, then remove all three (and the
+            // `vendor-antdv` chunk rule below).
+            resolvers: [IspaElementResolver(), AntDesignVueResolver({ importStyle: false })],
         }),
     ],
     resolve: {
@@ -132,6 +145,9 @@ export default defineConfig({
             // Legacy alias kept as it was; vue-material-design-icons is not installed and no admin code imports it.
             icons: path.resolve(__dirname, 'node_modules/vue-material-design-icons'),
         },
+        // Module admin code outside base-admin gets its <i-*> imports from the resolver: they resolve from here.
+        // (Not an alias: an alias to the folder would bypass the package's `exports`, which `/antd-theme` needs.)
+        dedupe: ['@ispa-tech/element-vue'],
         extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
     },
     build: {
@@ -153,7 +169,6 @@ export default defineConfig({
                 manualChunks(id) {
                     if (id.includes('node_modules')) {
                         if (id.includes('ant-design-vue')) return 'vendor-antdv'
-                        if (id.includes('ispa-element')) return 'vendor-ispa'
                         if (id.includes('@tiptap')) return 'vendor-tiptap'
                         if (id.includes('apexcharts') || id.includes('vue3-apexcharts'))
                             return 'vendor-charts'
@@ -163,7 +178,6 @@ export default defineConfig({
                     }
                 },
             },
-            external: ['ant-design-vue/es/config-provider/style/css'],
         },
         // Vite 8 (rolldown) honours build.outDir, not rolldownOptions.output.dir: the deploy hook sets
         // ADMIN_BUILD_OUTPUT_DIR and reads the build from there (build-admin.sh), so the output dir must be set here.

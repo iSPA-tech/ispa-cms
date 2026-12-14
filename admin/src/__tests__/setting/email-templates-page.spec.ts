@@ -33,21 +33,34 @@ vi.mock('@/components/email-template/EmailTemplateForm.vue', () => ({
 
 import Page from '@core-admin/pages/setting/email-templates.vue'
 import { changedFields, groupTemplates, humanizeGroup, refusal, sampleValues } from '@core-admin/email-template-api'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'i-button': { props: ['disabled', 'loading'], template: '<button :disabled="disabled || loading" v-bind="$attrs"><slot /></button>' },
     'a-alert': { props: ['message'], template: '<div role="alert"><b>{{ message }}</b><slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert"><b>{{ message }}</b><slot name="action" /></div>' }),
     'a-skeleton': { template: '<div data-testid="skeleton" />' },
+    'i-skeleton': { template: '<div data-testid="skeleton" />' },
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-tooltip': { template: '<span><slot /></span>' },
+    'i-tooltip': { template: '<span><slot /></span>' },
     'a-pagination': true,
+    'i-pagination': asElementField(true, 'a-pagination', 'current'),
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-select': {
         props: ['value', 'options'],
         emits: ['update:value', 'change'],
         template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options'],
+        emits: ['update:value', 'change'],
+        template: '<select :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-drawer': { props: ['open', 'title'], template: '<aside v-if="open" data-testid="drawer"><h2>{{ title }}</h2><slot /><footer><slot name="footer" /></footer></aside>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<aside v-if="open" data-testid="drawer"><h2>{{ title }}</h2><slot /><footer><slot name="footer" /></footer></aside>' }, 'a-drawer', 'open'),
 }
 
 const vi_ = { id: 1, name: 'Tiếng Việt', code: 'vi' }

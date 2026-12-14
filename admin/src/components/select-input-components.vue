@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,8 +22,8 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :options="
                 components.map((e) => {
                     return {
@@ -37,7 +37,7 @@
             @change="updateModelValue"
             show-search
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

@@ -4,7 +4,7 @@ import { useAgenticMutations } from '../../../../cms/Core/admin/pages/setting/ag
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), requestChanges: vi.fn(), reject: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 
-vi.mock('ant-design-vue', () => ({ message: toast }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: toast }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('@/hooks', () => {
     const idle = () => ({ mutateAsync: vi.fn(), isPending: { value: false } })
@@ -111,5 +111,14 @@ describe('Reject handler', () => {
         // Approvals without declared reasons keep the old request: the server refuses a `reason` there.
         await handleReject(5, 'Not this one')
         expect(mocks.reject).toHaveBeenLastCalledWith({ approvalId: 5, reviewerNote: 'Not this one' })
+    })
+
+    // The detail page closes its dialog and may open the next approval only when the handler says it went through.
+    it('resolves with the response when it went through, and with nothing when it failed', async () => {
+        mocks.reject.mockResolvedValue({ message: 'ok' })
+        expect(await useAgenticMutations().handleReject(5, 'Not this one')).toEqual({ message: 'ok' })
+
+        mocks.reject.mockRejectedValue({ response: { data: { message: 'Not pending' } } })
+        expect(await useAgenticMutations().handleReject(5, 'Not this one')).toBeUndefined()
     })
 })

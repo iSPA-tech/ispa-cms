@@ -15,8 +15,8 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.operation') }}</p>
-                <a-select
-                    v-model:value="config.operation"
+                <i-select
+                    v-model="config.operation"
                     :options="operationOptions"
                     :placeholder="t('nav.b.filter')"
                     @change="emitConfig"
@@ -25,8 +25,8 @@
             </div>
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
-                <a-input
-                    v-model:value="config.storeAs"
+                <i-input
+                    v-model="config.storeAs"
                     placeholder="vars.result"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -60,8 +60,8 @@
         <div v-if="config.operation === 'sort'" class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.sort_field') }}</p>
-                <a-input
-                    v-model:value="config.sortField"
+                <i-input
+                    v-model="config.sortField"
                     placeholder="total"
                     @change="emitConfig"
                     :disabled="readOnly"
@@ -69,8 +69,8 @@
             </div>
             <div>
                 <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.direction') }}</p>
-                <a-select
-                    v-model:value="config.sortDir"
+                <i-select
+                    v-model="config.sortDir"
                     :options="dirOptions"
                     :placeholder="t('text.workflow.editor.retrieve.direction.asc')"
                     @change="emitConfig"
@@ -81,8 +81,8 @@
 
         <div v-if="config.operation === 'take'" class="space-y-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.take') }}</p>
-            <a-input-number
-                v-model:value="config.take"
+            <i-input-number
+                v-model="config.take"
                 :min="1"
                 style="width: 160px"
                 @change="emitConfig"

@@ -10,15 +10,15 @@
         </breadcrumbs>
 
         <div class="i-box space-y-3">
-            <a-input-search
-                v-model:value="search"
+            <i-input type="search"
+                v-model="search"
                 :placeholder="$t('text.skeleton.things.search')"
                 allow-clear
                 class="max-w-sm"
                 data-test="search"
                 @search="load(1)"
             />
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="rows"
                 :loading="loading"
@@ -32,20 +32,20 @@
                 <template #bodyCell="{ column, record }">
                     <template v-if="column.key === 'status'">
                         <!-- @mode lite,normal -->
-                        <a-tag :color="record.status === 'published' ? 'green' : 'default'">
+                        <i-tag :color="record.status === 'published' ? 'green' : 'default'">
                             {{ $t(`text.skeleton.things.status_${record.status}`) }}
-                        </a-tag>
+                        </i-tag>
                         <!-- @endmode -->
                         <!-- @mode full -->
                         <SkeletonThingStatusTag :status="record.status" />
                         <!-- @endmode -->
                     </template>
                     <template v-else-if="column.key === 'actions'">
-                        <a-space>
-                            <a-button v-if="rule('skeleton.skeleton_thing.update')" :data-test="`edit-${record.uuid}`" size="small" @click="openEdit(record)">
+                        <div class="inline-flex items-center gap-2">
+                            <i-button v-if="rule('skeleton.skeleton_thing.update')" :data-test="`edit-${record.uuid}`" size="xs" @click="openEdit(record)">
                                 {{ $t('nav.b.update') }}
-                            </a-button>
-                            <a-popconfirm
+                            </i-button>
+                            <i-popconfirm
                                 v-if="rule('skeleton.skeleton_thing.delete')"
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.delete')"
@@ -53,33 +53,33 @@
                                 ok-type="danger"
                                 @confirm="remove(record)"
                             >
-                                <a-button danger size="small">{{ $t('nav.b.delete') }}</a-button>
-                            </a-popconfirm>
-                        </a-space>
+                                <i-button danger size="xs">{{ $t('nav.b.delete') }}</i-button>
+                            </i-popconfirm>
+                        </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
 
-        <a-modal
-            v-model:open="showForm"
+        <i-modal
+            v-model="showForm"
             :footer="null"
             :title="editingUuid ? $t('text.skeleton.things.edit_title') : $t('text.skeleton.things.create_title')"
             destroy-on-close
         >
-            <a-form ref="formRef" :model="form" :rules="formRules" layout="vertical">
-                <a-form-item :label="$t('text.skeleton.things.name')" name="name">
-                    <a-input v-model:value="form.name" data-test="name" />
-                </a-form-item>
-                <a-form-item :label="$t('text.skeleton.things.description')" name="description">
-                    <a-textarea v-model:value="form.description" :rows="4" />
-                </a-form-item>
-                <a-form-item name="published">
-                    <a-checkbox v-model:checked="form.published">{{ $t('text.skeleton.things.publish_now') }}</a-checkbox>
-                </a-form-item>
+            <i-form ref="formRef" :model="form" :rules="formRules" layout="vertical">
+                <i-form-item :label="$t('text.skeleton.things.name')" name="name">
+                    <i-input v-model="form.name" data-test="name" />
+                </i-form-item>
+                <i-form-item :label="$t('text.skeleton.things.description')" name="description">
+                    <i-textarea v-model="form.description" :rows="4" />
+                </i-form-item>
+                <i-form-item name="published">
+                    <i-checkbox v-model="form.published">{{ $t('text.skeleton.things.publish_now') }}</i-checkbox>
+                </i-form-item>
                 <AppModalFooter :dangerSubmit="false" :loading="saving" @cancel="showForm = false" @submit="submit" />
-            </a-form>
-        </a-modal>
+            </i-form>
+        </i-modal>
     </div>
     <no-permission-error v-else />
 </template>

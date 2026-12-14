@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-tooltip :title="!available ? t('text.agentic.task.needs_admin_setup') : ''" placement="top">
+    <i-tooltip :title="!available ? t('text.agentic.task.needs_admin_setup') : ''" placement="top">
         <div
             class="relative cursor-pointer rounded-xl border border-border bg-surface p-4 transition-all duration-150"
             :class="{
@@ -20,7 +20,7 @@
                 v-if="loading"
                 class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface"
             >
-                <a-spin />
+                <i-spin />
             </div>
 
             <!-- Icon -->
@@ -45,7 +45,7 @@
                 </span>
             </div>
         </div>
-    </a-tooltip>
+    </i-tooltip>
 </template>
 
 <script setup>

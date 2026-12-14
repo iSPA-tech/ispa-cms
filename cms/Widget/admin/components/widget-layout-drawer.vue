@@ -11,13 +11,13 @@
     on narrow viewports (plan DoD 1541: "Narrow: Canvas primary with Catalog/
     Inspector as explicit drawers").
 
-    Hand-rolled rather than ant-design-vue's `<a-drawer>` -- the SAME
+    Hand-rolled rather than an Ant Design drawer -- the SAME
     reasoning widget-target-picker.vue's own docblock already gives for
-    hand-rolling its combobox instead of `<a-select>`: this module
+    hand-rolling its combobox instead of an Ant Design select: this module
     consistently prefers a directly-implemented, deterministic, testable
     control over delegating focus/dismiss behavior to a third-party
     component's internals. It also sidesteps a real environment gap:
-    vitest.config.ts does not load unplugin-vue-components, so `<a-drawer>`
+    vitest.config.ts does not load unplugin-vue-components, so an Ant Design drawer tag
     never resolves to the real component under this project's OWN test
     harness anyway (see widget-placement-inspector.spec.ts's file docblock).
 

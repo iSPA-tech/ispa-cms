@@ -125,7 +125,7 @@
 import { computed, h, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { message, Modal } from 'ant-design-vue'
+import { message, Modal } from '@ispa-tech/element-vue'
 import { iAlert, rule } from '@/mixins'
 import { useWorkflowFunctions, useWorkflows } from '@/hooks'
 import { deleteWorkflow, updateWorkflow } from '@/libs'

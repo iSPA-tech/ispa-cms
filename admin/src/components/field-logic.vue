@@ -73,55 +73,54 @@
                             {{ $t('text.form_builder.workspace_content') }}
                         </summary>
                     <div :class="workspace ? 'fw-settings-grid' : null">
-                    <a-form-item :label="$t('text.form_builder.item_kind')" :name="[name, index, 'type']">
-                        <a-select
-                            v-model:value="form[name][index].type"
+                    <i-form-item :label="$t('text.form_builder.item_kind')" :name="[name, index, 'type']">
+                        <i-select
+                            v-model="form[name][index].type"
                             :placeholder="$t('text.select')"
-                            :virtual="false"
                             class="w-full"
                         >
-                            <a-select-opt-group
+                            <i-select-opt-group
                                 v-for="group in typeOption"
                                 :key="group.text"
                                 :label="friendlyGroupLabel(group)"
                             >
-                                <a-select-option
+                                <i-select-option
                                     v-for="item in group.options"
                                     :key="item.value"
                                     :label="friendlyTypeLabel(item.value)"
                                     :value="item.value"
-                                >{{ friendlyTypeLabel(item.value) }}</a-select-option>
-                            </a-select-opt-group>
-                        </a-select>
-                    </a-form-item>
+                                >{{ friendlyTypeLabel(item.value) }}</i-select-option>
+                            </i-select-opt-group>
+                        </i-select>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         :label="$t('text.form_builder.item_name')"
                         :name="[name, index, 'name']"
                     >
-                        <a-input
-                            v-model:value="form[name][index].name"
+                        <i-input
+                            v-model="form[name][index].name"
                             :placeholder="$t('text.form_builder.item_name')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         :label="$t('text.form_builder.placeholder')"
                         :name="[name, index, 'custom', 'placeholder']"
                     >
-                        <a-input v-model:value="form[name][index].custom.placeholder" />
-                    </a-form-item>
+                        <i-input v-model="form[name][index].custom.placeholder" />
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         :label="$t('text.form_builder.guidance')"
                         :name="[name, index, 'description']"
                         :class="workspace ? 'fw-field-span-full' : null"
                     >
-                        <a-textarea
-                            v-model:value="form[name][index].description"
+                        <i-textarea
+                            v-model="form[name][index].description"
                             :rows="3"
                         />
-                    </a-form-item>
+                    </i-form-item>
                     </div>
                     </component>
 
@@ -135,29 +134,29 @@
                             {{ $t('text.form_builder.workspace_choices') }}
                         </summary>
                         <div :class="workspace ? 'fw-settings-grid' : null">
-                        <a-form-item
+                        <i-form-item
                             v-if="form[name][index].type === 'radio'"
                             :label="$t('text.form_builder.choice_layout')"
                             :name="[name, index, 'custom', 'choiceLayout']"
                         >
-                            <a-select v-model:value="form[name][index].custom.choiceLayout">
-                                <a-select-option value="auto">{{ $t('text.form_builder.layout_auto') }}</a-select-option>
-                                <a-select-option value="inline">{{ $t('text.form_builder.layout_inline') }}</a-select-option>
-                                <a-select-option value="stacked">{{ $t('text.form_builder.layout_stacked') }}</a-select-option>
-                            </a-select>
-                        </a-form-item>
-                        <a-form-item
+                            <i-select v-model="form[name][index].custom.choiceLayout">
+                                <i-select-option value="auto">{{ $t('text.form_builder.layout_auto') }}</i-select-option>
+                                <i-select-option value="inline">{{ $t('text.form_builder.layout_inline') }}</i-select-option>
+                                <i-select-option value="stacked">{{ $t('text.form_builder.layout_stacked') }}</i-select-option>
+                            </i-select>
+                        </i-form-item>
+                        <i-form-item
                             v-if="form[name][index].type === 'select'"
                             :label="$t('text.multiple')"
                             :name="[name, index, 'custom', 'multiple']"
                         >
-                            <a-switch
-                                v-model:checked="form[name][index].custom.multiple"
-                                :checked-children="$t('text.form_builder.yes')"
-                                :un-checked-children="$t('text.form_builder.no')"
+                            <i-switch
+                                v-model="form[name][index].custom.multiple"
+                                :text-on="$t('text.form_builder.yes')"
+                                :text-off="$t('text.form_builder.no')"
                                 size="small"
                             />
-                        </a-form-item>
+                        </i-form-item>
                         <div data-field-setting="custom.optionsSource">
                             <form-option-source
                                 :item="form[name][index]"
@@ -175,10 +174,10 @@
                             <div class="flex flex-col w-full">
                                 <div class="flex">
                                     <div class="flex-1"></div>
-                                    <a-button class="btn-success" size="small" @click="addOption">
+                                    <i-button variant="solid-green"  size="xs" @click="addOption">
                                         {{ $t('nav.b.add') }}
                                         {{ $t('text.option') }}
-                                    </a-button>
+                                    </i-button>
                                 </div>
                                 <div
                                     v-for="(e, ind) in form[name][index].options"
@@ -186,31 +185,31 @@
                                     :key="ind"
                                     class="flex items-center space-x-1 pt-1 options-list"
                                 >
-                                    <a-form-item
+                                    <i-form-item
                                         :name="[name, index, 'options', ind, 'label']"
                                         no-style
                                     >
-                                        <a-input
-                                            v-model:value="e.label"
+                                        <i-input
+                                            v-model="e.label"
                                             :placeholder="$t('text.form_builder.option_label')"
                                             class="m-0"
-                                            size="small"
+                                            size="xs"
                                         >
                                             <template #addonBefore>
                                                 {{ $t('text.form_builder.option_label') }}
                                             </template>
-                                        </a-input>
-                                    </a-form-item>
+                                        </i-input>
+                                    </i-form-item>
 
-                                    <a-button
+                                    <i-button
                                         :disabled="form[name][index].options.length < 3"
                                         danger
-                                        size="small"
-                                        type="primary"
+                                        size="xs"
+                                        variant="primary"
                                         @click="removeOption(ind)"
                                     >
                                         <i-icon class="size-4" icon="delete" />
-                                    </a-button>
+                                    </i-button>
                                 </div>
                             </div>
                         </div>
@@ -227,25 +226,25 @@
                         </summary>
                     <div :class="workspace ? 'fw-settings-grid' : null">
                     <div class="grid gap-x-3 grid-cols-2 pick-color">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.form_builder.required')"
                             :name="[name, index, 'custom', 'required']"
                         >
-                            <a-switch
-                                v-model:checked="form[name][index].custom.required"
-                                :checked-children="$t('text.form_builder.yes')"
-                                :un-checked-children="$t('text.form_builder.no')"
+                            <i-switch
+                                v-model="form[name][index].custom.required"
+                                :text-on="$t('text.form_builder.yes')"
+                                :text-off="$t('text.form_builder.no')"
                                 size="small"
                             />
-                        </a-form-item>
-                        <a-form-item :label="$t('text.form_builder.visible')" :name="[name, index, 'status']">
-                            <a-switch
-                                v-model:checked="form[name][index].status"
-                                :checked-children="$t('text.form_builder.show')"
-                                :un-checked-children="$t('text.form_builder.hide')"
+                        </i-form-item>
+                        <i-form-item :label="$t('text.form_builder.visible')" :name="[name, index, 'status']">
+                            <i-switch
+                                v-model="form[name][index].status"
+                                :text-on="$t('text.form_builder.show')"
+                                :text-off="$t('text.form_builder.hide')"
                                 size="small"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
 
                     <form-responsive-layout
@@ -255,56 +254,56 @@
                         :item="form[name][index]"
                     />
 
-                    <a-form-item :label="$t('text.form_builder.start_section')">
-                        <a-switch :checked="sectionEnabled" :aria-label="$t('text.form_builder.start_section')" @change="setSectionEnabled" />
-                    </a-form-item>
-                    <a-form-item
+                    <i-form-item :label="$t('text.form_builder.start_section')">
+                        <i-switch :modelValue="sectionEnabled" :aria-label="$t('text.form_builder.start_section')" @change="(_, checked) => setSectionEnabled(checked)" />
+                    </i-form-item>
+                    <i-form-item
                         v-if="sectionEnabled"
                         :label="$t('text.form_builder.section_name')"
                         :name="[name, index, 'custom', 'section']"
                     >
-                        <a-input v-model:value="form[name][index].custom.section" />
-                    </a-form-item>
+                        <i-input v-model="form[name][index].custom.section" />
+                    </i-form-item>
 
                     <div class="grid gap-x-3 grid-cols-2 pick-color">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.form_builder.visible_when')"
                             :name="[name, index, 'custom', 'visibleWhen', 'field']"
                         >
-                            <a-select
-                                v-model:value="form[name][index].custom.visibleWhen.field"
+                            <i-select
+                                v-model="form[name][index].custom.visibleWhen.field"
                                 allow-clear
                                 :placeholder="$t('text.form_builder.condition_item')"
                                 @change="clearVisibleWhenValue"
                             >
-                                <a-select-option
+                                <i-select-option
                                     v-for="field in conditionalFields"
                                     :key="field.field_name"
                                     :value="field.field_name"
                                 >
                                     {{ field.name || $t('text.form_builder.untitled_field') }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                        <a-form-item
+                                </i-select-option>
+                            </i-select>
+                        </i-form-item>
+                        <i-form-item
                             :label="$t('text.form_builder.condition_answer')"
                             :name="[name, index, 'custom', 'visibleWhen', 'value']"
                         >
-                            <a-select
-                                v-model:value="form[name][index].custom.visibleWhen.value"
+                            <i-select
+                                v-model="form[name][index].custom.visibleWhen.value"
                                 :disabled="!form[name][index].custom.visibleWhen.field"
                                 allow-clear
                                 :placeholder="$t('text.form_builder.choose_answer')"
                             >
-                                <a-select-option
+                                <i-select-option
                                     v-for="option in conditionalOptions"
                                     :key="option.value"
                                     :value="option.value"
                                 >
                                     {{ option.label || $t('text.form_builder.untitled_option') }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
+                                </i-select-option>
+                            </i-select>
+                        </i-form-item>
                     </div>
                     </div>
                     </component>
@@ -323,43 +322,43 @@
                             {{ $t('text.form_builder.workspace_upload') }}
                         </summary>
                         <div :class="workspace ? 'fw-settings-grid' : null">
-                        <a-form-item
+                        <i-form-item
                             v-if="form[name][index].type === 'image'"
                             :label="$t('text.ui.field-logic.aspect_ratio')"
                             :name="[name, index, 'custom', 'aspectRatio']"
                         >
-                            <a-input v-model:value="form[name][index].custom.aspectRatio" placeholder="3/4" />
-                        </a-form-item>
-                        <a-form-item
+                            <i-input v-model="form[name][index].custom.aspectRatio" placeholder="3/4" />
+                        </i-form-item>
+                        <i-form-item
                             :label="$t('text.form_builder.file_types')"
                             :name="[name, index, 'custom', 'allowFileType']"
                         >
-                            <a-select
-                                :value="selectedFileTypes"
+                            <i-select
+                                :modelValue="selectedFileTypes"
                                 mode="multiple"
                                 :placeholder="$t('text.form_builder.file_types')"
                                 @change="setFileTypes"
                             >
-                                <a-select-option value="pdf">PDF</a-select-option>
-                                <a-select-option value="jpg">JPG</a-select-option>
-                                <a-select-option value="jpeg">JPEG</a-select-option>
-                                <a-select-option value="png">PNG</a-select-option>
-                                <a-select-option v-for="extension in otherFileTypes" :key="extension" :value="extension">
+                                <i-select-option value="pdf">PDF</i-select-option>
+                                <i-select-option value="jpg">JPG</i-select-option>
+                                <i-select-option value="jpeg">JPEG</i-select-option>
+                                <i-select-option value="png">PNG</i-select-option>
+                                <i-select-option v-for="extension in otherFileTypes" :key="extension" :value="extension">
                                     {{ extension.toUpperCase() }}
-                                </a-select-option>
-                            </a-select>
-                        </a-form-item>
-                        <a-form-item
+                                </i-select-option>
+                            </i-select>
+                        </i-form-item>
+                        <i-form-item
                             :label="$t('text.form_builder.max_file_size')"
                             :name="[name, index, 'custom', 'maxFileSizeMb']"
                         >
-                            <a-input-number
-                                v-model:value="form[name][index].custom.maxFileSizeMb"
+                            <i-input-number
+                                v-model="form[name][index].custom.maxFileSizeMb"
                                 :min="1"
                                 :max="10"
                                 class="w-full"
                             />
-                        </a-form-item>
+                        </i-form-item>
                         </div>
                     </component>
                     <component
@@ -391,54 +390,54 @@
                             <summary v-else class="cursor-pointer">{{ $t('text.form_builder.advanced_template') }}</summary>
                             <p v-if="workspace" class="fw-additional-help">{{ $t('text.form_builder.additional_appearance_help') }}</p>
                             <div :class="workspace ? 'fw-settings-grid' : 'grid gap-x-3 grid-cols-2 pick-color'">
-                                <a-form-item :label="$t('text.menu-icon')" :name="[name, index, 'custom', 'icon']">
-                                    <a-input v-model:value="form[name][index].custom.icon" :placeholder="$t('text.menu-icon')" />
-                                </a-form-item>
-                                <a-form-item :label="$t('text.menu-color')" :name="[name, index, 'custom', 'color']" class="color-picker">
-                                    <a-input v-model:value="form[name][index].custom.color" :placeholder="$t('text.menu-color')" />
-                                </a-form-item>
-                                <a-form-item :label="workspace ? $t('text.form_builder.additional_icon_position') : undefined"
+                                <i-form-item :label="$t('text.menu-icon')" :name="[name, index, 'custom', 'icon']">
+                                    <i-input v-model="form[name][index].custom.icon" :placeholder="$t('text.menu-icon')" />
+                                </i-form-item>
+                                <i-form-item :label="$t('text.menu-color')" :name="[name, index, 'custom', 'color']" class="color-picker">
+                                    <i-input v-model="form[name][index].custom.color" :placeholder="$t('text.menu-color')" />
+                                </i-form-item>
+                                <i-form-item :label="workspace ? $t('text.form_builder.additional_icon_position') : undefined"
                                     :name="[name, index, 'custom', 'iconAppend']" :no-style="!workspace" class="fw-field-span-full">
-                                    <a-radio-group v-model:value="form[name][index].custom.iconAppend">
-                                        <a-radio :value="false">{{ $t('text.appendFalse') }}</a-radio>
-                                        <a-radio :value="true">{{ $t('text.appendTrue') }}</a-radio>
-                                    </a-radio-group>
-                                </a-form-item>
+                                    <i-radio-group v-model="form[name][index].custom.iconAppend">
+                                        <i-radio :value="false">{{ $t('text.appendFalse') }}</i-radio>
+                                        <i-radio :value="true">{{ $t('text.appendTrue') }}</i-radio>
+                                    </i-radio-group>
+                                </i-form-item>
                             </div>
                         </component>
 
                         <section v-if="form[name][index].type === 'number'" :class="workspace ? 'fw-additional-card' : null" :data-additional-group="workspace ? 'number' : null">
                             <h4 v-if="workspace"><i-icon icon="numeric" class="size-4" /> {{ $t('text.form_builder.additional_number') }}</h4>
                             <div :class="workspace ? 'fw-settings-grid' : null">
-                                <a-form-item :label="$t('text.defaultValue')" :name="[name, index, 'custom', 'defaultValue']">
-                                    <a-input v-model:value="form[name][index].custom.defaultValue" :placeholder="$t('text.defaultValue')" />
-                                </a-form-item>
-                                <a-form-item :label="$t('text.minValue')" :name="[name, index, 'custom', 'minValue']">
-                                    <a-input v-model:value="form[name][index].custom.minValue" :placeholder="$t('text.minValue')" type="number" />
-                                </a-form-item>
-                                <a-form-item :label="$t('text.maxValue')" :name="[name, index, 'custom', 'maxValue']">
-                                    <a-input v-model:value="form[name][index].custom.maxValue" :placeholder="$t('text.maxValue')" type="number" />
-                                </a-form-item>
-                                <a-form-item :label="$t('text.stepValue')" :name="[name, index, 'custom', 'stepValue']">
-                                    <a-input v-model:value="form[name][index].custom.stepValue" :placeholder="$t('text.stepValue')" type="number">
-                                        <template #suffix><a-tooltip :title="$t('text.e.stepValue')"><i-icon class="size-4" icon="help-circle-outline" /></a-tooltip></template>
-                                    </a-input>
-                                </a-form-item>
+                                <i-form-item :label="$t('text.defaultValue')" :name="[name, index, 'custom', 'defaultValue']">
+                                    <i-input v-model="form[name][index].custom.defaultValue" :placeholder="$t('text.defaultValue')" />
+                                </i-form-item>
+                                <i-form-item :label="$t('text.minValue')" :name="[name, index, 'custom', 'minValue']">
+                                    <i-input v-model="form[name][index].custom.minValue" :placeholder="$t('text.minValue')" type="number" />
+                                </i-form-item>
+                                <i-form-item :label="$t('text.maxValue')" :name="[name, index, 'custom', 'maxValue']">
+                                    <i-input v-model="form[name][index].custom.maxValue" :placeholder="$t('text.maxValue')" type="number" />
+                                </i-form-item>
+                                <i-form-item :label="$t('text.stepValue')" :name="[name, index, 'custom', 'stepValue']">
+                                    <i-input v-model="form[name][index].custom.stepValue" :placeholder="$t('text.stepValue')" type="number">
+                                        <template #suffix><i-tooltip :title="$t('text.e.stepValue')"><i-icon class="size-4" icon="help-circle-outline" /></i-tooltip></template>
+                                    </i-input>
+                                </i-form-item>
                             </div>
                         </section>
 
                         <section v-if="['textarea', 'editor'].includes(form[name][index].type)" :class="workspace ? 'fw-additional-card' : null" :data-additional-group="workspace ? 'input' : null">
                             <h4 v-if="workspace"><i-icon icon="text-box-outline" class="size-4" /> {{ $t('text.form_builder.additional_input') }}</h4>
                             <div :class="workspace ? 'fw-settings-grid' : null">
-                                <a-form-item v-if="form[name][index].type === 'textarea'" :label="$t('text.textareaRows')" :name="[name, index, 'custom', 'rows']">
-                                    <a-input v-model:value="form[name][index].custom.rows" :max="30" :min="2" :placeholder="$t('text.textareaRows')" type="number" />
-                                </a-form-item>
-                                <a-form-item v-else :label="$t('text.toolbar')" :name="[name, index, 'custom', 'toolbar']">
-                                    <a-select v-model:value="form[name][index].custom.toolbar" :placeholder="$t('text.toolbar')" class="w-full">
-                                        <a-select-option :label="$t('text.toolbarFalse')" :value="false" />
-                                        <a-select-option :label="$t('text.toolbarTrue')" :value="true" />
-                                    </a-select>
-                                </a-form-item>
+                                <i-form-item v-if="form[name][index].type === 'textarea'" :label="$t('text.textareaRows')" :name="[name, index, 'custom', 'rows']">
+                                    <i-input v-model="form[name][index].custom.rows" :max="30" :min="2" :placeholder="$t('text.textareaRows')" type="number" />
+                                </i-form-item>
+                                <i-form-item v-else :label="$t('text.toolbar')" :name="[name, index, 'custom', 'toolbar']">
+                                    <i-select v-model="form[name][index].custom.toolbar" :placeholder="$t('text.toolbar')" class="w-full">
+                                        <i-select-option :label="$t('text.toolbarFalse')" :value="false" />
+                                        <i-select-option :label="$t('text.toolbarTrue')" :value="true" />
+                                    </i-select>
+                                </i-form-item>
                             </div>
                         </section>
                     </div>

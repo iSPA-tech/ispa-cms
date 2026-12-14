@@ -166,7 +166,9 @@ return [
         'content' => 'Page content',
         'footer' => 'Footer',
         'header' => 'Header',
+        'home' => 'Homepage',
         'other' => 'Other slots',
+        'sidebar' => 'Sidebar',
     ],
     'scope' => [
         'global' => 'Entire site',
@@ -195,8 +197,11 @@ return [
         'usage_changed' => 'The widget changed elsewhere. Refresh and try again.',
     ],
     'slot' => [
+        'home_hero' => 'Homepage hero',
+        'home_sections' => 'Homepage sections',
         'page_after_content' => 'After Page Content',
         'page_before_content' => 'Before Page Content',
+        'sidebar_primary' => 'Sidebar',
         'site_footer_after' => 'After Footer',
         'site_footer_before' => 'Before Footer',
         'site_header_after' => 'After Header',
@@ -207,6 +212,8 @@ return [
     ],
     'template_context' => [
         'article_detail' => 'Article Detail (future)',
+        'page_home' => 'Homepage',
+        'page_sidebar' => 'Pages with a sidebar',
         'page_static' => 'Static Page',
         'site_shell' => 'Site Shell',
     ],

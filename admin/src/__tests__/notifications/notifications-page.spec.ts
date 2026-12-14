@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ getNotifications: vi.fn(), markNotificationRead: vi.fn(), markAllNotificationsRead: vi.fn() }))
 vi.mock('@/libs/notifications', () => api)
@@ -54,11 +55,16 @@ const mountPage = async () => {
             stubs: {
                 breadcrumbs: Passthrough,
                 'a-skeleton': { template: '<div data-testid="skeleton" />' },
+                'i-skeleton': { template: '<div data-testid="skeleton" />' },
                 'a-alert': AlertStub,
+                'i-alert': asElementAlert(AlertStub),
                 'a-table': ATable,
                 'a-radio-group': { props: ['value'], emits: ['change', 'update:value'], template: '<div><slot /></div>' },
+                'i-radio-group': asElementField({ props: ['value'], emits: ['change', 'update:value'], template: '<div><slot /></div>' }, 'a-radio-group'),
                 'a-radio-button': { props: ['value'], template: '<button :data-testid="`filter-${value}`" @click="$parent.$emit(\'update:value\', value); $parent.$emit(\'change\', { target: { value } })"><slot /></button>' },
+                'i-radio-button': { props: ['value'], template: '<button :data-testid="`filter-${value}`" @click="$parent.$emit(\'update:value\', value); $parent.$emit(\'change\', { target: { value } })"><slot /></button>' },
                 'a-tag': Passthrough,
+                'i-tag': Passthrough,
                 'i-button': IButton,
                 'i-icon': true,
             },

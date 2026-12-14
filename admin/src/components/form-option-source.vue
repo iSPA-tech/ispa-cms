@@ -1,11 +1,11 @@
 <template>
     <div class="form-option-source-grid mt-3 border-t border-gray-200 pt-3">
-        <a-form-item class="form-option-source-full" :label="$t('text.form_builder.option_mode')">
-            <a-radio-group :value="mode" @change="setMode($event.target.value)">
-                <a-radio value="static">{{ $t('text.form_builder.option_mode_static') }}</a-radio>
-                <a-radio value="system">{{ $t('text.form_builder.option_mode_system') }}</a-radio>
-            </a-radio-group>
-        </a-form-item>
+        <i-form-item class="form-option-source-full" :label="$t('text.form_builder.option_mode')">
+            <i-radio-group :modelValue="mode" @change="setMode($event.target.value)">
+                <i-radio value="static">{{ $t('text.form_builder.option_mode_static') }}</i-radio>
+                <i-radio value="system">{{ $t('text.form_builder.option_mode_system') }}</i-radio>
+            </i-radio-group>
+        </i-form-item>
 
         <template v-if="mode === 'system'">
             <p v-if="sourcesLoading" class="form-option-source-full text-sm text-gray-500" role="status">
@@ -13,46 +13,46 @@
             </p>
             <div v-else-if="sourcesError" class="form-option-source-full flex items-center gap-2 text-sm text-red-600" role="alert">
                 <span>{{ $t('text.form_builder.option_sources_error') }}</span>
-                <a-button size="small" @click="retrySources">
+                <i-button size="xs" @click="retrySources">
                     {{ $t('text.form_builder.retry') }}
-                </a-button>
+                </i-button>
             </div>
             <p v-else-if="!sources.length" class="form-option-source-full text-sm text-gray-500" role="status">
                 {{ $t('text.form_builder.option_sources_empty') }}
             </p>
 
-            <a-form-item :label="$t('text.form_builder.option_source')" :html-for="'option-source-' + item.field_name">
-                <a-select
+            <i-form-item :label="$t('text.form_builder.option_source')" :html-for="'option-source-' + item.field_name">
+                <i-select
                     :id="'option-source-' + item.field_name"
-                    :value="sourceConfig.source"
+                    :modelValue="sourceConfig.source"
                     :disabled="sourcesLoading"
                     :placeholder="$t('text.form_builder.option_source_choose')"
                     class="w-full"
                     @change="selectSource"
                 >
-                    <a-select-opt-group
+                    <i-select-opt-group
                         v-if="selectedSourceUnavailable"
                         :label="$t('text.form_builder.option_source_unavailable_group')"
                     >
-                        <a-select-option :value="sourceConfig.source">
+                        <i-select-option :value="sourceConfig.source">
                             {{ $t('text.form_builder.option_source_unavailable') }}
-                        </a-select-option>
-                    </a-select-opt-group>
-                    <a-select-opt-group
+                        </i-select-option>
+                    </i-select-opt-group>
+                    <i-select-opt-group
                         v-for="group in groupedSources"
                         :key="group.label"
                         :label="group.label"
                     >
-                        <a-select-option
+                        <i-select-option
                             v-for="source in group.sources"
                             :key="source.key"
                             :value="source.key"
                         >
                             {{ source.label }}
-                        </a-select-option>
-                    </a-select-opt-group>
-                </a-select>
-            </a-form-item>
+                        </i-select-option>
+                    </i-select-opt-group>
+                </i-select>
+            </i-form-item>
 
             <p v-if="selectedSourceUnavailable" class="form-option-source-full mb-3 text-sm text-amber-700" role="alert">
                 {{ $t('text.form_builder.option_source_unavailable_warning') }}
@@ -60,37 +60,37 @@
 
             <div v-for="filter in selectedSource?.filters || []" :key="filter.key" class="mb-3">
                 <template v-if="filter.type === 'reference'">
-                    <a-form-item :label="filter.label">
-                        <a-radio-group
-                            :value="referenceMode(filter)"
+                    <i-form-item :label="filter.label">
+                        <i-radio-group
+                            :modelValue="referenceMode(filter)"
                             @change="setReferenceMode(filter, $event.target.value)"
                         >
-                            <a-radio value="fixed">{{ $t('text.form_builder.filter_fixed') }}</a-radio>
-                            <a-radio value="field" :disabled="!earlierFields.length">
+                            <i-radio value="fixed">{{ $t('text.form_builder.filter_fixed') }}</i-radio>
+                            <i-radio value="field" :disabled="!earlierFields.length">
                                 {{ $t('text.form_builder.filter_from_field') }}
-                            </a-radio>
-                        </a-radio-group>
-                    </a-form-item>
-                    <a-form-item v-if="referenceMode(filter) === 'field'" :label="$t('text.form_builder.filter_field')" :html-for="'option-dependency-' + item.field_name + '-' + filter.key">
-                        <a-select
+                            </i-radio>
+                        </i-radio-group>
+                    </i-form-item>
+                    <i-form-item v-if="referenceMode(filter) === 'field'" :label="$t('text.form_builder.filter_field')" :html-for="'option-dependency-' + item.field_name + '-' + filter.key">
+                        <i-select
                             :id="'option-dependency-' + item.field_name + '-' + filter.key"
-                            :value="sourceConfig.dependsOn[filter.key]"
+                            :modelValue="sourceConfig.dependsOn[filter.key]"
                             :placeholder="$t('text.form_builder.filter_field_choose')"
                             @change="setDependency(filter, $event)"
                         >
-                            <a-select-option
+                            <i-select-option
                                 v-for="field in earlierFields"
                                 :key="field.field_name"
                                 :value="field.field_name"
                             >
                                 {{ field.name || $t('text.form_builder.untitled_field') }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
-                    <a-form-item v-else :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
-                        <a-select
+                            </i-select-option>
+                        </i-select>
+                    </i-form-item>
+                    <i-form-item v-else :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
+                        <i-select
                             :id="'option-filter-' + item.field_name + '-' + filter.key"
-                            :value="sourceConfig.filters[filter.key]"
+                            :modelValue="sourceConfig.filters[filter.key]"
                             show-search
                             allow-clear
                             :filter-option="false"
@@ -99,61 +99,61 @@
                             @change="setFilterValue(filter, $event)"
                             @search="loadReferenceOptions(filter, $event, 1)"
                         >
-                            <a-select-option
+                            <i-select-option
                                 v-for="option in referenceOptions[filter.key] || []"
                                 :key="option.value"
                                 :value="option.value"
                             >
                                 {{ option.label }}
-                            </a-select-option>
-                        </a-select>
+                            </i-select-option>
+                        </i-select>
                         <div class="mt-1 flex items-center gap-2 text-xs">
                             <span v-if="referenceError[filter.key]" class="text-red-600" role="alert">
                                 {{ $t('text.form_builder.filter_options_error') }}
                             </span>
-                            <a-button
+                            <i-button
                                 v-if="referenceHasMore[filter.key]"
-                                size="small"
+                                size="xs"
                                 @click="loadReferenceOptions(filter, referenceQuery[filter.key] || '', (referencePage[filter.key] || 1) + 1)"
                             >
                                 {{ $t('text.form_builder.load_more') }}
-                            </a-button>
+                            </i-button>
                         </div>
-                    </a-form-item>
+                    </i-form-item>
                 </template>
 
-                <a-form-item v-else-if="filter.type === 'choice'" :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
-                    <a-select
+                <i-form-item v-else-if="filter.type === 'choice'" :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
+                    <i-select
                         :id="'option-filter-' + item.field_name + '-' + filter.key"
-                        :value="sourceConfig.filters[filter.key]"
+                        :modelValue="sourceConfig.filters[filter.key]"
                         allow-clear
                         @change="setFilterValue(filter, $event)"
                     >
-                        <a-select-option
+                        <i-select-option
                             v-for="option in filter.options || []"
                             :key="option.value"
                             :value="option.value"
                         >
                             {{ option.label }}
-                        </a-select-option>
-                    </a-select>
-                </a-form-item>
+                        </i-select-option>
+                    </i-select>
+                </i-form-item>
 
-                <a-form-item v-else :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
-                    <a-input
+                <i-form-item v-else :label="filter.label" :html-for="'option-filter-' + item.field_name + '-' + filter.key">
+                    <i-input
                         :id="'option-filter-' + item.field_name + '-' + filter.key"
-                        :value="sourceConfig.filters[filter.key]"
+                        :modelValue="sourceConfig.filters[filter.key]"
                         @change="setFilterValue(filter, $event.target.value)"
                     />
-                </a-form-item>
+                </i-form-item>
             </div>
 
             <div v-if="selectedSource" class="form-option-source-full rounded border border-gray-200 bg-white p-3">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-sm font-medium">{{ $t('text.form_builder.option_sample') }}</span>
-                    <a-button size="small" :loading="sampleLoading" @click="loadSample">
+                    <i-button size="xs" :loading="sampleLoading" @click="loadSample">
                         {{ $t('text.form_builder.option_sample_refresh') }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <p v-if="sampleError" class="mt-2 text-sm text-red-600" role="alert">
                     {{ $t('text.form_builder.option_sample_error') }}
@@ -162,7 +162,7 @@
                     {{ $t('text.form_builder.option_sample_empty') }}
                 </p>
                 <div v-else class="mt-2 flex flex-wrap gap-1">
-                    <a-tag v-for="option in sampleOptions" :key="option.value">{{ option.label }}</a-tag>
+                    <i-tag v-for="option in sampleOptions" :key="option.value">{{ option.label }}</i-tag>
                 </div>
             </div>
         </template>

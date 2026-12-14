@@ -2,6 +2,7 @@
     "format": 1,
     "packages": {
         "@ant-design/icons-vue": { "major": 7, "used_by": ["AffiliateRecommendation", "Content", "Core", "Ecommerce", "Inventory", "Journal", "Product", "RealEstate", "Widget"] },
+        "@ispa-tech/element-vue": { "major": 2026, "used_by": ["*"], "alias": false },
         "@tanstack/vue-query": { "major": 5, "used_by": ["Content", "Education", "GeoPlaces", "Product", "RealEstate"] },
         "@vue-flow/core": { "major": 1, "used_by": ["Core"] },
         "@vueuse/core": { "major": 14, "used_by": ["Core", "Widget"] },

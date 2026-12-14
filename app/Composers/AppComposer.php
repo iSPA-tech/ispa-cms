@@ -12,11 +12,15 @@ use App\Helpers\AppHelpers;
 use Cms\Core\Models\Language;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
+use Illuminate\View\View;
 
 class AppComposer
 {
-    public function compose(): void
+    public function compose(?View $view = null): void
     {
+        // `style="--site-…"` (or '') for the <html> element of public layouts: colors, fonts and radius (ThemeTokens).
+        $view?->with('siteTokens', app('site.tokens'));
+
         $cacheTime = config('setting.cache.locale', 3600);
 
         $currentLanguage = Cookie::has('locale') ? Cookie::get('locale') : config('app.locale');

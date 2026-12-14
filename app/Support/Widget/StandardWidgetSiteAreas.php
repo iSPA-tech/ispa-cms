@@ -17,7 +17,7 @@ use Illuminate\Contracts\Container\Container;
 
 /**
  * The standard Widget Site Layout areas every project gets ("Khu vực chung"):
- * six Slots and their two Template Contexts, declared once here instead of in
+ * six Slots, three site theme zones and their Template Contexts, declared once here instead of in
  * each project's provider.
  *
  * | Slot                                     | Template Context |
@@ -25,6 +25,11 @@ use Illuminate\Contracts\Container\Container;
  * | site.header.before / site.header.after   | site.shell       |
  * | site.footer.before / site.footer.after   | site.shell       |
  * | page.before_content / page.after_content | page.static      |
+ * | home.hero / home.sections (theme zones)  | page.home        |
+ * | sidebar.primary (theme zone)             | page.sidebar     |
+ *
+ * The three theme zones are registered for every project; the host's site theme decides which of them take new
+ * widgets ({@see \App\Support\Themes\ThemeZones::available()}).
  *
  * Registered only through the ROOT registrar contracts: with cms/Widget off
  * they resolve to NullWidgetExtensionRegistrar (no-op). Every registry treats
@@ -57,9 +62,28 @@ final class StandardWidgetSiteAreas
         'page.after_content' => 'widget_site_layout.slot.page_after_content',
     ];
 
+    /**
+     * Zones a site theme may offer (projects/<Theme>/theme.json `zones`). They are registered for every project, like
+     * the standard slots, and stay registered: publish, rollback and deploy preflight compare stored contracts with the
+     * registry. Which of them a host offers for new widgets is `ThemeZones::available()`.
+     */
+    public const EXTENDED_SLOTS = ['home.hero', 'home.sections', 'sidebar.primary'];
+
+    public const EXTENDED_SLOT_LABELS = [
+        'home.hero' => 'widget_site_layout.slot.home_hero',
+        'home.sections' => 'widget_site_layout.slot.home_sections',
+        'sidebar.primary' => 'widget_site_layout.slot.sidebar_primary',
+    ];
+
+    public const TEMPLATE_PAGE_HOME = 'page.home';
+
+    public const TEMPLATE_PAGE_SIDEBAR = 'page.sidebar';
+
     public const TEMPLATE_CONTEXTS = [
         self::TEMPLATE_SITE_SHELL => ['site.header.before', 'site.header.after', 'site.footer.before', 'site.footer.after'],
         self::TEMPLATE_PAGE_STATIC => ['page.before_content', 'page.after_content'],
+        self::TEMPLATE_PAGE_HOME => ['home.hero', 'home.sections'],
+        self::TEMPLATE_PAGE_SIDEBAR => ['sidebar.primary'],
     ];
 
     public static function enabled(): bool
@@ -80,7 +104,7 @@ final class StandardWidgetSiteAreas
 
         /** @var WidgetSlotRegistrar $slots */
         $slots = $app->make(WidgetSlotRegistrar::class);
-        foreach (self::SLOTS as $key => $labelKey) {
+        foreach ([...self::SLOTS, ...self::EXTENDED_SLOT_LABELS] as $key => $labelKey) {
             $slots->registerSlot(new WidgetSlotDefinition($key, $labelKey));
         }
 

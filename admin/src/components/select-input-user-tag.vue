@@ -6,14 +6,13 @@
 -->
 
 <template>
-    <a-select
-        v-model:value="innerValue"
+    <i-select
+        v-model="innerValue"
         :filter-option="false"
         :loading="loading"
         :options="options"
-        :default-active-first-option="false"
         :placeholder="placeholder || (allowCreate ? tt('text.user-tag.placeholder') : tt('text.user-tag.filter_placeholder'))"
-        :size="size"
+        :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         allow-clear
         class="w-full"
         mode="multiple"
@@ -36,6 +35,7 @@ const props = defineProps({
     modelValue: { type: Array, default: () => [] },
     allowCreate: { type: Boolean, default: false },
     placeholder: { type: String, default: '' },
+    /** Ant Design size names from callers (small, middle, large); the select gets the element size for it. */
     size: { type: String, default: undefined },
 })
 const emit = defineEmits(['update:modelValue'])

@@ -13,11 +13,11 @@ const emit = defineEmits(['update:modelValue'])
 </script>
 
 <template>
-    <a-textarea
-        :value="modelValue"
+    <i-textarea
+        :modelValue="modelValue"
         :disabled="disabled"
         :maxlength="field.rules?.max"
         :rows="4"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
 </template>

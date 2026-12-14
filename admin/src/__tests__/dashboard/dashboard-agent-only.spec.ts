@@ -5,6 +5,7 @@ import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { resetPermissionIndexCache } from '@/hooks/useCan'
 import { getDashboardSummary } from '@/libs/dashboard'
 import { getMyTasks } from '@/libs/my-tasks'
+import { asElementAlert, asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 vi.stubGlobal('IntersectionObserver', undefined)
 
@@ -19,13 +20,17 @@ vi.mock('@/hooks', () => ({
     widgetInputDefault: vi.fn(),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k, te: () => false }) }))
-vi.mock('@/components/common/i-attention-strip.vue', () => ({
-    default: defineComponent({
-        name: 'IAttentionStrip',
-        props: ['items'],
-        setup: (p) => () => h('div', { 'data-strip': p.items.map((i: { key: string }) => i.key).join(',') }),
-    }),
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => {
+    const { defineComponent, h } = await import('vue')
+    return {
+        ...(await importOriginal<typeof import('@ispa-tech/element-vue')>()),
+        IAttentionStrip: defineComponent({
+            name: 'IAttentionStrip',
+            props: ['items'],
+            setup: (p) => () => h('div', { 'data-strip': p.items.map((i: { key: string }) => i.key).join(',') }),
+        }),
+    }
+})
 
 const passthrough = (tag: string) => defineComponent({ setup: (_p, { slots }) => () => h(tag, slots.default?.()) })
 const IButton = defineComponent({ setup: (_p, { slots, attrs }) => () => h('button', attrs, slots.default?.()) })
@@ -52,8 +57,11 @@ const mountPage = async (permissions: Array<[string, string]>) => {
                 'i-stat-tile': true,
                 'i-icon': true,
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-popover': passthrough('div'),
+                'i-popover': asElementField(passthrough('div'), 'a-popover', 'open'),
                 'a-alert': true,
+                'i-alert': asElementAlert(true),
                 'student-report': true,
             },
         },

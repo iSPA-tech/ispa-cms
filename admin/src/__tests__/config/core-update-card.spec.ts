@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import CoreUpdateCard from '@core-admin/pages/setting/modules/core-update-card.vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajaxMock }))
@@ -26,9 +27,13 @@ const answer = (body: Record<string, unknown>) => ajaxMock.get.mockResolvedValue
 const passthrough = (tag = 'div') => defineComponent({ setup: (_p, { slots, attrs }) => () => h(tag, attrs, slots.default?.()) })
 const stubs = {
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-alert': defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.message) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.message) })),
     'a-progress': defineComponent({ props: ['percent'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, String(p.percent)) }),
+    'i-progress': defineComponent({ props: ['percent'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, String(p.percent)) }),
     'a-drawer': defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', slots.default?.()) : null) }),
+    'i-drawer': asElementField(defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', slots.default?.()) : null) }), 'a-drawer', 'open'),
     'i-button': defineComponent({
         props: ['disabled', 'loading', 'nativeType'],
         emits: ['click'],

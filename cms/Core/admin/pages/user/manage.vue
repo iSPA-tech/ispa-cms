@@ -52,12 +52,12 @@
                             data-testid="filter-tags"
                             size="small"
                         />
-                        <a-segmented
+                        <i-segmented
                             v-if="draftFilter.tags.length > 1"
-                            v-model:value="draftFilter.match"
+                            v-model="draftFilter.match"
                             :options="matchOptions"
                             data-testid="filter-match"
-                            size="small"
+                            size="sm"
                         />
                     </div>
                 </template>
@@ -104,9 +104,9 @@
                             </template>
                             {{ tt('text.user-tag.attach') }}
                         </i-button>
-                        <a-tooltip :title="detachTagOptions.length ? '' : tt('text.user-tag.no_tags_on_selection')">
+                        <i-tooltip :title="detachTagOptions.length ? '' : tt('text.user-tag.no_tags_on_selection')">
                             <span class="inline-flex">
-                                <a-dropdown :disabled="disabled || !detachTagOptions.length || detaching" :trigger="['click']">
+                                <i-dropdown :disabled="disabled || !detachTagOptions.length || detaching" :trigger="['click']">
                                     <i-button
                                         :disabled="disabled || !detachTagOptions.length"
                                         :loading="detaching"
@@ -120,20 +120,20 @@
                                         {{ tt('text.user-tag.detach') }}
                                     </i-button>
                                     <template #overlay>
-                                        <a-menu data-testid="detach-menu">
-                                            <a-menu-item
+                                        <i-menu data-testid="detach-menu">
+                                            <i-menu-item
                                                 v-for="tag in detachTagOptions"
                                                 :key="tag.uuid"
                                                 data-testid="detach-option"
                                                 @click="detachOne(tag)"
                                             >
                                                 {{ tag.name }}
-                                            </a-menu-item>
-                                        </a-menu>
+                                            </i-menu-item>
+                                        </i-menu>
                                     </template>
-                                </a-dropdown>
+                                </i-dropdown>
                             </span>
-                        </a-tooltip>
+                        </i-tooltip>
                     </template>
                 </template>
             </i-bulk-action>
@@ -147,7 +147,7 @@
                 @done="onTagsChanged"
             />
 
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="dataRef?.data?.data || []"
                 :loading="isLoading || isFetching"
@@ -218,9 +218,9 @@
                                             <i-icon class="size-3" icon="close" />
                                         </button>
                                     </span>
-                                    <a-tooltip v-if="rowTags(row).length > 3" :title="rowTags(row).slice(3).map((tag) => tag.name).join(', ')">
+                                    <i-tooltip v-if="rowTags(row).length > 3" :title="rowTags(row).slice(3).map((tag) => tag.name).join(', ')">
                                         <span class="text-xs text-gray-500" data-testid="row-tags-more" tabindex="0">+{{ rowTags(row).length - 3 }}</span>
-                                    </a-tooltip>
+                                    </i-tooltip>
                                 </span>
                             </p>
                             <span
@@ -296,7 +296,7 @@
                                     !row.emailVerifiedAt
                                 "
                             >
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.send')"
                                     :title="
@@ -319,7 +319,7 @@
                                     >
                                         <i-icon class="size-4" icon="email-outline" />
                                     </button>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </template>
                             <template
                                 v-if="
@@ -329,7 +329,7 @@
                                     !row.isDeleted
                                 "
                             >
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.sign-in')"
                                     :title="
@@ -345,7 +345,7 @@
                                     >
                                         <i-icon class="size-4" icon="login" />
                                     </span>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </template>
 
                             <template
@@ -374,7 +374,7 @@
                                     !row.isDeleted
                                 "
                             >
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
                                     :title="$t('text.del-confirm')"
@@ -386,21 +386,20 @@
                                     >
                                         <i-icon class="size-4" icon="delete" />
                                     </span>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </template>
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
 
-        <a-modal
-            v-model:open="modalState"
+        <i-modal
+            v-model="modalState"
             :footer="false"
             :title="$t('nav.a.account-password')"
-            @close="closeForm"
         >
-            <a-form
+            <i-form
                 id="reset-user-password"
                 ref="formRef"
                 :model="form"
@@ -408,7 +407,7 @@
                 layout="vertical"
                 @finish="formSubmit"
             >
-                <a-form-item :label="$t('text.auto-pws')" name="auto_password">
+                <i-form-item :label="$t('text.auto-pws')" name="auto_password">
                     <div class="w-full">
                         <i-switch
                             v-model="form.auto_password"
@@ -422,46 +421,46 @@
                     <p class="text-xs text-gray-500 whitespace-normal break-normal">
                         {{ $t('text.e.auto-pws') }}
                     </p>
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     v-show="!form.auto_password"
                     :label="$t('validation.attributes.password')"
                     class="max-w-md"
                     name="password"
                 >
-                    <a-input-password
-                        v-model:value="form.password"
+                    <i-input type="password"
+                        v-model="form.password"
                         :placeholder="$t('validation.attributes.password')"
                     />
-                </a-form-item>
-                <a-form-item
+                </i-form-item>
+                <i-form-item
                     v-show="!form.auto_password"
                     :label="$t('validation.attributes.password_confirmation')"
                     class="max-w-md"
                     name="password_confirmation"
                 >
-                    <a-input-password
-                        v-model:value="form.password_confirmation"
+                    <i-input type="password"
+                        v-model="form.password_confirmation"
                         :placeholder="$t('validation.attributes.password_confirmation')"
                     />
-                </a-form-item>
+                </i-form-item>
 
                 <div class="space-x-2 text-right">
-                    <a-button :disabled="btnState" @click="closeForm">
+                    <i-button size="base" :disabled="btnState" @click="closeForm">
                         <span><i-icon icon="close" /></span>
                         <span>{{ $t('nav.b.cancel') }}</span>
-                    </a-button>
+                    </i-button>
 
-                    <a-button :loading="btnState" danger html-type="submit" type="primary">
+                    <i-button size="base" :loading="btnState" danger native-type="submit" variant="primary">
                         <span><i-icon icon="content-save" /></span>
                         <span>
                             {{ $t('nav.b.send') }}
                         </span>
-                    </a-button>
+                    </i-button>
                 </div>
-            </a-form>
-        </a-modal>
+            </i-form>
+        </i-modal>
     </div>
 </template>
 
@@ -495,9 +494,9 @@ import {
     updateUser,
     updateUserPassword,
 } from '@/libs'
-import { Form, message } from 'ant-design-vue'
+import { message, Form } from '@ispa-tech/element-vue'
 
-const { useForm } = Form
+const useForm = Form.useForm
 
 defineComponent({
     name: 'UserManage',

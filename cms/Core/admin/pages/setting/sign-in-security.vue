@@ -14,19 +14,19 @@
 <template>
     <div class="mx-auto max-w-3xl" data-testid="sign-in-security-page">
         <div v-if="loading" role="status" data-testid="sis-loading">
-            <a-skeleton active :paragraph="{ rows: 8 }" />
+            <i-skeleton active :paragraph="{ rows: 8 }" />
         </div>
-        <a-alert
+        <i-alert
             v-else-if="loadError"
             :message="loadError"
             data-testid="sis-load-error"
             show-icon
-            type="error"
+            variant="error"
         >
             <template #action>
                 <i-button data-testid="sis-retry" size="sm" @click="load">{{ t('text.sign_in_security.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <form v-else-if="draft" autocomplete="off" novalidate @submit.prevent="save">
             <p class="m-0 mb-4 break-words text-sm text-ink-muted">{{ t('text.sign_in_security.page.description') }}</p>
 
@@ -42,9 +42,9 @@
                             {{ t('text.sign_in_security.password.min_length') }}
                         </label>
                         <div class="w-full min-w-0 flex-1 space-y-1">
-                            <a-input-number
+                            <i-input-number
                                 id="sis-min-length"
-                                v-model:value="draft.password.min_length"
+                                v-model="draft.password.min_length"
                                 :max="limits.password_min_length.max"
                                 :min="limits.password_min_length.min"
                                 :precision="0"
@@ -60,8 +60,8 @@
                         <span :id="`sis-${flag}-label`" class="min-w-0 break-words text-sm font-medium text-ink">
                             {{ t(`text.sign_in_security.password.${flag}`) }}
                         </span>
-                        <a-switch
-                            v-model:checked="draft.password[flag]"
+                        <i-switch
+                            v-model="draft.password[flag]"
                             :aria-labelledby="`sis-${flag}-label`"
                             :data-testid="`sis-${flag}`"
                             class="shrink-0"
@@ -80,9 +80,9 @@
                             {{ t('text.sign_in_security.lockout.max_attempts') }}
                         </label>
                         <div class="w-full min-w-0 flex-1 space-y-1">
-                            <a-input-number
+                            <i-input-number
                                 id="sis-max-attempts"
-                                v-model:value="draft.lockout.max_attempts"
+                                v-model="draft.lockout.max_attempts"
                                 :max="limits.lockout_max_attempts.max"
                                 :min="limits.lockout_max_attempts.min"
                                 :precision="0"
@@ -99,9 +99,9 @@
                             {{ t('text.sign_in_security.lockout.minutes') }}
                         </label>
                         <div class="w-full min-w-0 flex-1 space-y-1">
-                            <a-input-number
+                            <i-input-number
                                 id="sis-minutes"
-                                v-model:value="draft.lockout.minutes"
+                                v-model="draft.lockout.minutes"
                                 :max="limits.lockout_minutes.max"
                                 :min="limits.lockout_minutes.min"
                                 :precision="0"
@@ -125,14 +125,14 @@
                     heading-id="sis-ip"
                 >
                     <div v-if="disabledByEnv" class="px-4 py-4 sm:px-6">
-                        <a-alert :message="t('text.sign_in_security.ip.disabled_by_env')" data-testid="sis-env-off" show-icon type="warning" />
+                        <i-alert :message="t('text.sign_in_security.ip.disabled_by_env')" data-testid="sis-env-off" show-icon variant="warning" />
                     </div>
                     <div class="flex items-start justify-between gap-4 px-4 py-4 sm:px-6">
                         <span id="sis-ip-enabled-label" class="min-w-0 break-words text-sm font-medium text-ink">
                             {{ t('text.sign_in_security.ip.enabled') }}
                         </span>
-                        <a-switch
-                            v-model:checked="draft.ip_allow_list.enabled"
+                        <i-switch
+                            v-model="draft.ip_allow_list.enabled"
                             aria-labelledby="sis-ip-enabled-label"
                             class="shrink-0"
                             data-testid="sis-ip-enabled"
@@ -143,9 +143,9 @@
                             {{ t('text.sign_in_security.ip.entries') }}
                         </label>
                         <div class="w-full min-w-0 flex-1 space-y-2">
-                            <a-textarea
+                            <i-textarea
                                 id="sis-ip-entries"
-                                v-model:value="draft.ip_allow_list.entries"
+                                v-model="draft.ip_allow_list.entries"
                                 :rows="5"
                                 aria-describedby="sis-ip-entries-hint"
                                 class="font-mono"
@@ -169,7 +169,7 @@
                         </div>
                     </div>
                     <div v-if="draft.ip_allow_list.enabled" class="space-y-3 px-4 py-4 sm:px-6" data-testid="sis-ip-notes">
-                        <a-alert :message="t('text.sign_in_security.ip.proxy_note')" show-icon type="warning" />
+                        <i-alert :message="t('text.sign_in_security.ip.proxy_note')" show-icon variant="warning" />
                         <p class="m-0 break-words text-xs text-ink-muted">
                             {{ t('text.sign_in_security.ip.way_out') }}
                             <code class="mt-1 block break-words rounded bg-surface-hover px-2 py-1 text-ink">php artisan cms:admin-ip-allow-list-clear</code>
@@ -181,14 +181,14 @@
             <!-- One Save for the page; -bottom-3 covers the padding of the app's scroll area (same as the other settings forms). -->
             <div class="sticky -bottom-3 z-10 mt-6 space-y-3 border-t border-border bg-surface py-3" data-testid="setting-save-bar">
                 <div aria-live="polite">
-                    <a-alert v-if="saveError" :message="saveError" data-testid="sis-save-error" show-icon type="error" />
-                    <a-alert
+                    <i-alert v-if="saveError" :message="saveError" data-testid="sis-save-error" show-icon variant="error" />
+                    <i-alert
                         v-else-if="notice"
                         :message="notice"
-                        closable
+                        dismissible
                         data-testid="sis-saved"
                         show-icon
-                        type="success"
+                        variant="success"
                         @close="notice = ''"
                     />
                 </div>

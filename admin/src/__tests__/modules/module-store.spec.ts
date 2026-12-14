@@ -5,6 +5,7 @@ import StoreTab from '../../../../cms/Core/admin/pages/setting/modules/store-tab
 import StoreDetailDrawer from '../../../../cms/Core/admin/pages/setting/modules/store-detail-drawer.vue'
 import PublisherBadge from '../../../../cms/Core/admin/pages/setting/modules/publisher-badge.vue'
 import SettingModules from '../../../../cms/Core/admin/pages/setting/modules.vue'
+import { asElementAlert, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ listing: null as unknown }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
@@ -33,23 +34,39 @@ const passthrough = (tag = 'div') => defineComponent({ setup: (_p, { slots, attr
 const stubs = {
     'a-button': passthrough('button'),
     'a-spin': passthrough(),
+    'i-spin': passthrough(),
     'a-empty': defineComponent({ props: ['description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.description) }),
+    'i-empty': asElementEmpty(defineComponent({ props: ['description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, p.description) })),
     'a-row': passthrough(),
     'a-col': passthrough(),
     'a-card': passthrough(),
+    'i-card': passthrough(),
     'a-tag': passthrough('span'),
+    'i-tag': passthrough('span'),
     'a-tooltip': passthrough('span'),
+    'i-tooltip': passthrough('span'),
     'a-switch': true,
+    'i-switch': asElementSwitch(true),
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-alert': defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [p.message, ' ', p.description]) }),
+    'i-alert': asElementAlert(defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [p.message, ' ', p.description]) })),
     'a-tab-pane': true,
+    'i-tab-panel': true,
     'a-tabs': defineComponent({
         emits: ['update:activeKey', 'change'],
         setup: (_p, { emit }) => () =>
             h('div', ['installed', 'available', 'history'].map((k) => h('button', { 'data-testid': `tab-${k}`, onClick: () => { emit('update:activeKey', k); emit('change', k) } }))),
     }),
+    'i-tabs': asElementField(defineComponent({
+        emits: ['update:activeKey', 'change'],
+        setup: (_p, { emit }) => () =>
+            h('div', ['installed', 'available', 'history'].map((k) => h('button', { 'data-testid': `tab-${k}`, onClick: () => { emit('update:activeKey', k); emit('change', k) } }))),
+    }), 'a-tabs', 'activeKey'),
     'a-drawer': defineComponent({ props: ['open', 'title'], setup: (p, { slots }) => () => (p.open ? h('div', { 'data-testid': 'drawer' }, [h('div', { 'data-testid': 'drawer-title' }, p.title), slots.default?.(), slots.footer?.()]) : null) }),
+    'i-drawer': asElementField(defineComponent({ props: ['open', 'title'], setup: (p, { slots }) => () => (p.open ? h('div', { 'data-testid': 'drawer' }, [h('div', { 'data-testid': 'drawer-title' }, p.title), slots.default?.(), slots.footer?.()]) : null) }), 'a-drawer', 'open'),
     'i-icon': true,
     'i-button': defineComponent({
         props: ['disabled', 'loading', 'nativeType'],

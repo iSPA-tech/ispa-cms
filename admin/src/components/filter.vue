@@ -6,12 +6,11 @@
 -->
 
 <template>
-    <a-form
+    <i-form
         ref="formRef"
         :model="innerForm"
         class="v-toolbar mb-3"
         name="filter_form cms-form"
-        no-style
         @finish="submitFilter"
     >
         <div class="filter-group">
@@ -41,23 +40,23 @@
                             v-bind="resolveProps(field)"
                             @change="() => handleImmediateChange(field)"
                         />
-                        <a-form-item v-else :name="field.key" no-style>
-                            <a-input
+                        <i-form-item v-else :name="field.key" no-style>
+                            <i-input
                                 v-if="field.type === 'search' || field.type === 'text'"
-                                v-model:value="innerForm[field.key]"
+                                v-model="innerForm[field.key]"
                                 :allow-clear="field.allowClear !== false"
                                 :placeholder="
                                     field?.placeholder ||
                                     (field?.placeholderKey ? t(field.placeholderKey) : '')
                                 "
-                                :type="field.type === 'search' ? 'search' : 'text'"
+                                type="text"
+                                :enterkeyhint="field.type === 'search' ? 'search' : undefined"
                                 class="text-gray-900 shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
-                                size="small"
-                                v-bind="resolveProps(field)"
+                                size="xs" v-bind="resolveProps(field)"
                             />
-                            <a-select
+                            <i-select
                                 v-else-if="field.type === 'select'"
-                                v-model:value="innerForm[field.key]"
+                                v-model="innerForm[field.key]"
                                 :allow-clear="field.allowClear"
                                 :mode="field.mode"
                                 :options="resolveOptions(field)"
@@ -65,14 +64,13 @@
                                     field?.placeholder ||
                                     (field?.placeholderKey ? t(field.placeholderKey) : '')
                                 "
-                                class="text-xs placeholder:text-xs *:text-xs"
-                                size="small"
-                                v-bind="resolveProps(field)"
+                                :class="['text-xs placeholder:text-xs *:text-xs', field.widthClass && 'w-full']"
+                                size="xs" v-bind="resolveProps(field)"
                                 @change="() => handleImmediateChange(field)"
                             />
-                            <a-cascader
+                            <i-cascader
                                 v-else-if="field.type === 'cascader'"
-                                v-model:value="innerForm[field.key]"
+                                v-model="innerForm[field.key]"
                                 :allow-clear="field.allowClear"
                                 :change-on-select="field.changeOnSelect ?? true"
                                 :options="resolveOptions(field)"
@@ -81,7 +79,7 @@
                                     (field?.placeholderKey ? t(field.placeholderKey) : '')
                                 "
                                 class="text-xs placeholder:text-xs *:text-xs"
-                                size="small"
+                                size="xs"
                                 v-bind="resolveProps(field)"
                                 @change="() => handleImmediateChange(field)"
                             />
@@ -93,7 +91,7 @@
                                 :setValue="(value) => setFieldValue(field.key, value)"
                                 :value="innerForm[field.key]"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                 </template>
             </template>
@@ -106,16 +104,17 @@
                     "
                     class="relative"
                 >
-                    <a-form-item name="keywords" no-style>
-                        <a-input
-                            v-model:value="innerForm.keywords"
+                    <i-form-item name="keywords" no-style>
+                        <i-input
+                            v-model="innerForm.keywords"
                             :placeholder="$t('nav.b.search')"
                             allowClear
                             class="text-gray-900 shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
-                            size="small"
-                            type="search"
+                            size="xs"
+                            type="text"
+                            enterkeyhint="search"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <div
@@ -124,27 +123,27 @@
                     "
                     class="relative"
                 >
-                    <a-form-item name="status" no-style>
-                        <a-select
-                            v-model:value="innerForm.status"
+                    <i-form-item name="status" no-style>
+                        <i-select
+                            v-model="innerForm.status"
                             class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                            size="small"
+                            size="xs"
                         >
-                            <a-select-option value="all">
+                            <i-select-option value="all">
                                 {{ $t('text.filter.all') }}
-                            </a-select-option>
-                            <a-select-option
+                            </i-select-option>
+                            <i-select-option
                                 v-for="item in filterStatus(statuses || [])"
                                 :key="item.enum_key"
                                 :value="item.enum_key"
                             >
                                 {{ isVi ? item.name : item.name_alias }}
-                            </a-select-option>
-                            <a-select-option v-if="showDeleteFilter" value="deleted">
+                            </i-select-option>
+                            <i-select-option v-if="showDeleteFilter" value="deleted">
                                 {{ $t('text.product.filter_deleted') }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+                            </i-select-option>
+                        </i-select>
+                    </i-form-item>
                 </div>
 
                 <div
@@ -154,23 +153,23 @@
                     "
                     class="relative"
                 >
-                    <a-form-item name="confirmed" no-style>
-                        <a-select
-                            v-model:value="innerForm.confirmed"
+                    <i-form-item name="confirmed" no-style>
+                        <i-select
+                            v-model="innerForm.confirmed"
                             class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                            size="small"
+                            size="xs"
                         >
-                            <a-select-option value="all">
+                            <i-select-option value="all">
                                 {{ $t('text.filter.all') }}
-                            </a-select-option>
-                            <a-select-option value="0">
+                            </i-select-option>
+                            <i-select-option value="0">
                                 {{ $t('text.confirm.no') }}
-                            </a-select-option>
-                            <a-select-option value="1">
+                            </i-select-option>
+                            <i-select-option value="1">
                                 {{ $t('text.confirm.yes') }}
-                            </a-select-option>
-                        </a-select>
-                    </a-form-item>
+                            </i-select-option>
+                        </i-select>
+                    </i-form-item>
                 </div>
 
                 <div
@@ -180,16 +179,16 @@
                     "
                     class="relative"
                 >
-                    <a-form-item name="categoryId" no-style>
-                        <a-cascader
-                            v-model:value="innerForm.categoryId"
+                    <i-form-item name="categoryId" no-style>
+                        <i-cascader
+                            v-model="innerForm.categoryId"
                             :options="generateCategories(categories?.data || [])"
                             :placeholder="$t('text.select')"
                             change-on-select
                             class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                            size="small"
+                            size="xs"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <div
@@ -199,9 +198,9 @@
                     "
                     class="relative"
                 >
-                    <a-form-item name="languageId" no-style>
-                        <a-select
-                            v-model:value="innerForm.languageId"
+                    <i-form-item name="languageId" no-style>
+                        <i-select
+                            v-model="innerForm.languageId"
                             :options="
                                 (languages?.data || []).map((item) => ({
                                     label: item.name,
@@ -211,9 +210,9 @@
                             :placeholder="$t('text.select')"
                             allow-clear
                             class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                            size="small"
+                            size="xs"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
 
                 <div
@@ -275,7 +274,7 @@
                         :place-id="innerForm.placeId"
                         class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
                         name="storageId"
-                        size="small"
+                        size="xs"
                     />
                 </div>
             </template>
@@ -298,13 +297,13 @@
                 <span>{{ $t('nav.b.clear') }}</span>
             </button>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>
 import { computed, defineComponent, onMounted, reactive, ref, unref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Form } from 'ant-design-vue'
+import { Form } from '@ispa-tech/element-vue'
 import { debounce } from 'lodash-es'
 import {
     bannerFilter,

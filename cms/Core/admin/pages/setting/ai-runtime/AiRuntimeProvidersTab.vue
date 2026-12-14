@@ -8,20 +8,20 @@
                 {{ $t('text.ai_runtime.providers.default_help') }}
             </p>
             <div class="flex flex-wrap items-center gap-2">
-                <a-select
+                <i-select
                     id="default-provider"
-                    v-model:value="defaultProvider"
+                    v-model="defaultProvider"
                     :options="defaultProviderOptions"
                     aria-describedby="default-provider-help"
                     class="w-full sm:w-72"
                 />
-                <a-button :disabled="savingDefault" :loading="savingDefault" type="primary" @click="saveDefault">
+                <i-button size="base" :disabled="savingDefault" :loading="savingDefault" variant="primary" @click="saveDefault">
                     {{ $t('text.ai_runtime.providers.save_default') }}
-                </a-button>
+                </i-button>
             </div>
         </div>
 
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="rt.overview.value.providers || []"
             :pagination="false"
@@ -32,9 +32,9 @@
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'provider'">
                     <span class="font-medium text-slate-800">{{ record.label }}</span>
-                    <a-tag v-if="rt.overview.value.default_provider === record.key" class="ml-1" color="cyan">
+                    <i-tag v-if="rt.overview.value.default_provider === record.key" class="ml-1" color="cyan">
                         {{ $t('text.ai_runtime.providers.system_default') }}
-                    </a-tag>
+                    </i-tag>
                     <div v-if="record.docs_url" class="text-[11px]">
                         <a
                             :href="record.docs_url"
@@ -51,27 +51,27 @@
                     <span v-else class="text-slate-400">{{ $t('text.ai_runtime.providers.env_model', { model: record.env_model || '—' }) }}</span>
                 </template>
                 <template v-else-if="column.key === 'key'">
-                    <a-tag v-if="record.has_api_key" color="green">{{ $t('text.ai_runtime.providers.key_source_admin') }}</a-tag>
-                    <a-tag v-else-if="record.env_has_api_key" color="blue">{{ $t('text.ai_runtime.providers.key_source_env') }}</a-tag>
-                    <a-tag v-else color="red">{{ $t('text.ai_runtime.providers.key_missing') }}</a-tag>
+                    <i-tag v-if="record.has_api_key" color="green">{{ $t('text.ai_runtime.providers.key_source_admin') }}</i-tag>
+                    <i-tag v-else-if="record.env_has_api_key" color="blue">{{ $t('text.ai_runtime.providers.key_source_env') }}</i-tag>
+                    <i-tag v-else color="red">{{ $t('text.ai_runtime.providers.key_missing') }}</i-tag>
                 </template>
                 <template v-else-if="column.key === 'action'">
                     <div class="flex flex-wrap items-center gap-2">
-                        <a-button
+                        <i-button
                             :aria-label="$t('text.ai_runtime.providers.test_aria', { label: record.label })"
                             :loading="rt.testingKey.value === record.key"
-                            size="small"
+                            size="xs"
                             @click="rt.testProvider(record)"
                         >
                             {{ $t('text.ai_runtime.common.test') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             :aria-label="$t('text.ai_runtime.providers.edit_aria', { label: record.label })"
-                            size="small"
+                            size="xs"
                             @click="rt.editingProviderKey.value = record.key"
                         >
                             {{ $t('text.ai_runtime.common.edit') }}
-                        </a-button>
+                        </i-button>
                         <span v-if="rt.testResults[record.key]" class="text-xs" role="status">
                             <template v-if="rt.testResults[record.key].ok">
                                 <span class="text-emerald-700">{{ $t('text.ai_runtime.providers.test_ok', { ms: rt.testResults[record.key].latency_ms }) }}</span>
@@ -83,7 +83,7 @@
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
         <AiRuntimeProviderDrawer />
     </section>

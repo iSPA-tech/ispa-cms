@@ -21,5 +21,5 @@ const label = computed(() => option.value?.label ?? props.value)
 
 <template>
     <span v-if="value === null || value === undefined || value === ''">—</span>
-    <a-tag v-else :color="color">{{ label }}</a-tag>
+    <i-tag v-else :color="color">{{ label }}</i-tag>
 </template>

@@ -1,7 +1,7 @@
 <template>
     <div class="break-loop-editor space-y-2">
-        <a-alert
-            type="info"
+        <i-alert
+            variant="info"
             show-icon
             :message="$t('text.workflow.editor.break_loop.info')"
         />

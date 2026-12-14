@@ -47,7 +47,7 @@
         </div>
 
         <div class="mx-auto max-w-7xl px-2 md:px-1 py-4 mb-12">
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="widgets?.data || []"
                 row-key="id"
@@ -66,7 +66,7 @@
                     </template>
                     <template v-else-if="col.key === 'template'">
                         <span v-for="(item, ind) in row.template" :key="ind">
-                            <a-tag>
+                            <i-tag>
                                 <span>{{ designLabel(item) }}</span>
                                 <span
                                     v-if="item.has_css"
@@ -74,52 +74,52 @@
                                 >
                                     Css
                                 </span>
-                            </a-tag>
+                            </i-tag>
                         </span>
                     </template>
                     <template v-else-if="col.key === 'inputs'">
                         <span v-for="(item, ind) in row.inputs" :key="ind">
-                            <a-tag>{{ item.name }}</a-tag>
+                            <i-tag>{{ item.name }}</i-tag>
                         </span>
                     </template>
                     <template v-else-if="col.key === 'action'">
                         <div class="flex items-center justify-end gap-x-2">
                             <template v-if="rule('widget.update')">
-                                <a-button
-                                    :icon="h(EditOutlined)"
-                                    class="btn-success plain text-xs"
-                                    size="small"
+                                <i-button variant="outline-green"
+                                    :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
+                                    class="text-xs"
+                                    size="xs"
                                     :data-test="`widget-edit-${row.id}`"
                                     @click="editWidget(row.id)"
                                 >
                                     {{ $t('nav.b.edit') }}
-                                </a-button>
+                                </i-button>
                             </template>
                             <template v-if="rule('widget.delete')">
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
                                     :title="$t('text.del-confirm')"
                                     ok-type="danger"
                                     @confirm="() => removeWidget(row.id)"
                                 >
-                                    <a-button
-                                        :icon="h(DeleteOutlined)"
-                                        class="btn-danger plain text-xs"
-                                        size="small"
+                                    <i-button danger
+                                        :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
+                                        class="text-xs"
+                                        size="xs"
                                         :data-test="`widget-delete-${row.id}`"
                                     >
                                         {{ $t('nav.b.delete') }}
-                                    </a-button>
-                                </a-popconfirm>
+                                    </i-button>
+                                </i-popconfirm>
                             </template>
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
-        <a-modal
-            v-model:open="modalState"
+        <i-modal fullscreen
+            v-model="modalState"
             :keyboard="false"
             :maskClosable="false"
             :title="`${form.id === 0 ? $t('nav.b.create') : $t('nav.b.edit')} ${$t('nav.a.widgets')}`"
@@ -127,7 +127,7 @@
             width="100%"
             @cancel="resetForm"
         >
-            <a-form
+            <i-form
                 :model="form"
                 layout="vertical"
                 @finish="submitForm"
@@ -137,7 +137,7 @@
             >
                 <div class="px-2 md:px-1 py-4 mb-12 min-h-full">
                     <!-- A hub widget cannot change on this site: saving makes this site's own copy. Said before the save. -->
-                    <a-alert
+                    <i-alert
                         v-if="savesAsCopy"
                         class="mb-4"
                         data-test="hub-edit-notice"
@@ -149,11 +149,11 @@
                         "
                         :message="$t('text.widget_library.hub_notice')"
                         show-icon
-                        type="info"
+                        variant="info"
                     />
                     <!-- The original name and description, then the same in each admin language (empty = original). -->
                     <div class="grid grid-cols-1 gap-x-4 md:grid-cols-3">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.widget_library.name_original')"
                             :rules="[
                                 {
@@ -166,12 +166,12 @@
                             ]"
                             name="name"
                         >
-                            <a-input v-model:value="form.name" :placeholder="$t('text.widget_library.name_original')" />
-                        </a-form-item>
+                            <i-input v-model="form.name" :placeholder="$t('text.widget_library.name_original')" />
+                        </i-form-item>
                         <widget-name-translations v-model="form.name_translations" class="md:col-span-2" />
                     </div>
                     <div class="grid grid-cols-1 gap-x-4 md:grid-cols-3">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.widget_library.description_original')"
                             :rules="[
                                 {
@@ -184,12 +184,12 @@
                             ]"
                             name="description"
                         >
-                            <a-textarea
-                                v-model:value="form.description"
+                            <i-textarea
+                                v-model="form.description"
                                 :placeholder="$t('text.widget_library.description_original')"
                                 :rows="5"
                             />
-                        </a-form-item>
+                        </i-form-item>
                         <widget-name-translations
                             v-model="form.description_translations"
                             class="md:col-span-2"
@@ -199,13 +199,13 @@
                     <p class="mb-4 mt-0 break-words text-xs text-slate-600" data-test="names-hint">
                         {{ $t('text.widget_library.names_hint') }}
                     </p>
-                    <a-form-item name="js" :label="$t('text.widget.javascript')">
-                        <a-textarea
-                            v-model:value="form.js"
+                    <i-form-item name="js" :label="$t('text.widget.javascript')">
+                        <i-textarea
+                            v-model="form.js"
                             :placeholder="$t('text.widget.javascript')"
                             :rows="5"
                         />
-                    </a-form-item>
+                    </i-form-item>
                     <div class="border bg-gray-50 p-4 rounded-sm space-y-4 relative">
                         <span class="absolute z-10 -top-3 left-4 bg-white px-2 shadow-xs">
                             {{ $t('text.widget.template_count', { count: form.template.length }) }}
@@ -217,28 +217,28 @@
                         <widget-input v-model="form.inputs" @change="updateInputs" />
                     </div>
                 </div>
-            </a-form>
+            </i-form>
             <template #footer>
                 <div class="flex flex-nowrap items-center space-x-2">
                     <div class="flex-1"></div>
-                    <a-button :icon="h(CloseCircleOutlined)" data-test="widget-cancel" @click="closeModal">
+                    <i-button size="base" :icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })" data-test="widget-cancel" @click="closeModal">
                         {{ $t('nav.b.cancel') }}
-                    </a-button>
-                    <a-button
-                        :icon="h(SaveOutlined)"
+                    </i-button>
+                    <i-button size="base"
+                        :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                         form="widgetForm"
                         danger
-                        html-type="submit"
-                        type="primary"
+                        native-type="submit"
+                        variant="primary"
                         data-test="widget-save"
                         :disabled="disabledButton() || btnState"
                         :loading="btnState"
                     >
                         {{ $t(form.id > 0 ? 'nav.b.save' : 'nav.b.create') }} {{ $t('nav.a.widgets') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
-        </a-modal>
+        </i-modal>
     </template>
     <template v-else>
         <no-permission-error />
@@ -246,18 +246,13 @@
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { useWidgets, widgetInputDefault } from '@/hooks'
-import {
-    CloseCircleOutlined,
-    DeleteOutlined,
-    EditOutlined,
-    SaveOutlined,
-} from '@ant-design/icons-vue'
-import { finishFailed, getInputVariableByTemplate, iAlert, rule } from '@/mixins'
+import { finishFailed, getInputVariableByTemplate, iAlert as notifyAlert, rule } from '@/mixins'
 import WidgetTemplate from '../../components/widget-source/widget-template.vue'
 import WidgetInput from '../../components/widget-source/widget-input.vue'
 import WidgetNameTranslations from '../../components/widget-source/widget-name-translations.vue'
@@ -347,11 +342,11 @@ const editWidget = async (id) => {
                 ) // 🔥 Add this line here
                 openModal()
             } else {
-                iAlert(res)
+                notifyAlert(res)
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
 }
 
@@ -371,11 +366,11 @@ const removeWidget = (id = 0) => {
             if (res.status === 'success') {
                 reload()
             } else {
-                iAlert(res)
+                notifyAlert(res)
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
 }
 
@@ -428,11 +423,11 @@ const submitForm = (value = {}) => {
             //  Save is the single commit point for staged deletions - a silent
             //  failure would hide uncommitted destructive intent. Keep the
             //  modal open and surface the backend message.
-            iAlert(res)
+            notifyAlert(res)
         }
     })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
         .finally(() => {
             btnState.value = false

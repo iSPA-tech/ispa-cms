@@ -8,14 +8,14 @@
 <template>
     <div>
         <div class="flex place-content-end">
-            <a-button v-if="rule('tag.create')" :icon="h(PlusOutlined)" class="btn-success" @click="openForm">
+            <i-button variant="solid-green" size="base" v-if="rule('tag.create')" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openForm">
                 {{ $t('nav.b.create') }} {{ $t('validation.attributes.tags') }}
-            </a-button>
+            </i-button>
         </div>
 
         <div class="mt-4">
-            <a-spin :indicator="loadingSpinner" :spinning="isLoading">
-                <a-table :columns="columns" :data-source="tags || []" row-key="uuid" size="small">
+            <i-spin :indicator="loadingSpinner" :spinning="isLoading">
+                <i-table :columns="columns" :data-source="tags || []" row-key="uuid" size="small">
                     <template #headerCell="{ column }">
                         <template v-if="column.key === 'name'">
                             {{ $t('validation.attributes.name') }} {{ $t('validation.attributes.tags') }}
@@ -61,7 +61,7 @@
                                         v-if="rule('tag.update') && rule('tag.delete')"
                                         class="mx-2.5 text-gray-300 bg-gray-300 w-px h-1/2"
                                     ></span>
-                                    <a-popconfirm
+                                    <i-popconfirm
                                         v-if="rule('tag.delete')"
                                         :cancel-text="$t('nav.b.cancel')"
                                         :ok-text="$t('nav.b.delete')"
@@ -72,79 +72,80 @@
                                         <span class="text-rose-500" role="button">
                                             <i-icon class="size-4" icon="delete" />
                                         </span>
-                                    </a-popconfirm>
+                                    </i-popconfirm>
                                 </div>
                             </template>
                         </template>
                     </template>
-                </a-table>
-            </a-spin>
+                </i-table>
+            </i-spin>
         </div>
     </div>
 
-    <a-drawer
-        v-model:open="formState"
+    <i-drawer
+        v-model="formState"
         :title="`${$t(form.uuid ? 'nav.b.edit' : 'nav.b.create')} ${$t('validation.attributes.tags')}`"
         :width="$isMobile() ? '100%' : '50%'"
         @close="resetForm"
     >
-        <a-form
+        <i-form
             :model="form"
             class="cms-form"
+            label-spacing="tight"
             layout="vertical"
             @finish="submit"
             @finishFailed="onFinishFailed"
         >
             <div>
-                <a-form-item :label="$t('validation.attributes.name')" name="name">
-                    <a-input
-                        v-model:value="form.name"
+                <i-form-item :label="$t('validation.attributes.name')" name="name">
+                    <i-input
+                        v-model="form.name"
                         :maxlength="255"
                         :placeholder="$t('validation.attributes.name')"
                         show-count
                         type="text"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('validation.attributes.description')" name="description">
-                    <a-textarea
-                        v-model:value="form.description"
+                <i-form-item :label="$t('validation.attributes.description')" name="description">
+                    <i-textarea
+                        v-model="form.description"
                         :maxlength="500"
                         :placeholder="$t('validation.attributes.description')"
                         :rows="5"
                         show-count
                     />
-                </a-form-item>
+                </i-form-item>
 
             </div>
 
             <div class="flex items-center space-x-2 pt-4 md:pt-6">
                 <div class="flex-1" />
-                <a-button :icon="h(StopOutlined)" @click="closeForm">
+                <i-button size="base" :icon="h(IIcon, { icon: 'ban', class: 'size-4' })" @click="closeForm">
                     {{ $t('nav.b.cancel') }}
-                </a-button>
-                <a-button
-                    :icon="h(SaveOutlined)"
+                </i-button>
+                <i-button size="base"
+                    :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                     :loading="btnState"
                     :disabled="btnState"
                     danger
-                    html-type="submit"
-                    type="primary"
+                    native-type="submit"
+                    variant="primary"
                 >
                     {{ $t(form.uuid ? 'nav.b.save' : 'nav.b.create') }}
-                </a-button>
+                </i-button>
             </div>
-        </a-form>
-    </a-drawer>
+        </i-form>
+    </i-drawer>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { defineComponent, nextTick, ref, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { iAlert, loadingSpinner, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import { useTags } from '@/hooks'
 import { deleteTag, getTag, storeTag, updateTag } from '@/libs'
-import { PlusOutlined, SaveOutlined, StopOutlined } from '@ant-design/icons-vue'
 
 const props = defineProps({
     visible: { type: Boolean, default: false },

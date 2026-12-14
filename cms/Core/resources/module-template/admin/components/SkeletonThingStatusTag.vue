@@ -1,5 +1,5 @@
 <template>
-    <a-tag :color="color">{{ $t(`text.skeleton.things.status_${status}`) }}</a-tag>
+    <i-tag :color="color">{{ $t(`text.skeleton.things.status_${status}`) }}</i-tag>
 </template>
 
 <script setup>

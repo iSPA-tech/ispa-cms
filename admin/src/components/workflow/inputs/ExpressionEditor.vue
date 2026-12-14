@@ -35,34 +35,34 @@
                     {{ view.raw }}
                 </span>
                 <span v-else class="text-sm text-gray-500">{{ t('text.workflow.data.none_picked') }}</span>
-                <a-button
+                <i-button
                     v-if="!disabled"
-                    type="link"
-                    size="small"
+                    variant="link"
+                    size="xs"
                     class="!ml-auto !px-1"
                     :aria-expanded="pickerOpen ? 'true' : 'false'"
                     data-testid="expression-pick"
                     @click="pickerOpen = !pickerOpen"
                 >
                     {{ view.kind === 'empty' ? t('text.workflow.data.pick') : t('text.workflow.data.change') }}
-                </a-button>
+                </i-button>
             </div>
             <p v-if="sampleText" class="mb-0 break-words rounded-md bg-gray-50 px-2 py-1 text-xs text-gray-600" data-testid="expression-sample">
                 {{ t('text.workflow.data.sample_label') }}: {{ sampleText }}
             </p>
             <p v-if="view.kind === 'formula'" class="mb-0 break-words text-xs text-gray-600">
                 {{ t('text.workflow.data.formula_note') }}
-                <a-button v-if="canWrite && !disabled" type="link" size="small" class="!h-auto !p-0 !text-xs" data-testid="expression-edit-formula" @click="editingFormula = true">
+                <i-button v-if="canWrite && !disabled" variant="link" size="xs" class="!h-auto !p-0 !text-xs" data-testid="expression-edit-formula" @click="editingFormula = true">
                     {{ t('text.workflow.data.formula_edit') }}
-                </a-button>
+                </i-button>
             </p>
         </template>
 
         <!-- A condition or a calculation: typed, with data inserted from the list and checked while typing -->
         <template v-else>
-            <a-textarea
+            <i-textarea
                 ref="textareaRef"
-                v-model:value="localValue"
+                v-model="localValue"
                 :auto-size="{ minRows: 1, maxRows: 6 }"
                 :disabled="disabled"
                 :placeholder="placeholder"
@@ -72,9 +72,9 @@
                 @change="onTyped"
             />
             <div v-if="!disabled" class="flex flex-wrap items-center justify-between gap-x-2">
-                <a-button type="link" size="small" class="!px-0" :aria-expanded="pickerOpen ? 'true' : 'false'" data-testid="expression-pick" @click="pickerOpen = !pickerOpen">
+                <i-button variant="link" size="xs" class="!px-0" :aria-expanded="pickerOpen ? 'true' : 'false'" data-testid="expression-pick" @click="pickerOpen = !pickerOpen">
                     + {{ t('text.workflow.data.insert') }}
-                </a-button>
+                </i-button>
                 <span v-if="status === 'checking'" class="text-xs text-gray-600">{{ t('text.workflow.data.checking') }}</span>
                 <span v-else-if="status === 'ok'" class="text-xs text-green-700" data-testid="expression-valid">{{ t('text.workflow.editor.valid') }}</span>
             </div>

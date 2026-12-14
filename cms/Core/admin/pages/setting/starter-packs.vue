@@ -22,33 +22,33 @@
             aria-live="polite"
             data-testid="apply-run"
         >
-            <a-alert
+            <i-alert
                 v-if="runRunning"
-                type="info"
+                variant="info"
                 show-icon
                 :message="t('text.starter_pack.started', { name: run.name })"
                 :description="t('text.starter_pack.started_hint')"
                 data-testid="apply-started"
             />
-            <a-alert
+            <i-alert
                 v-else-if="run.row?.status === 'succeeded'"
-                type="success"
+                variant="success"
                 show-icon
                 :message="t('text.starter_pack.result_succeeded', { name: run.name })"
                 :description="t('text.starter_pack.result_backup_taken')"
                 data-testid="apply-result-ok"
             />
-            <a-alert
+            <i-alert
                 v-else-if="run.row?.status === 'failed'"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t('text.starter_pack.result_failed', { name: run.name })"
                 :description="failedDescription"
                 data-testid="apply-result-failed"
             />
-            <a-alert
+            <i-alert
                 v-else-if="run.watchFailed"
-                type="warning"
+                variant="warning"
                 show-icon
                 :message="t('text.starter_pack.result_unknown')"
                 data-testid="apply-result-unknown"
@@ -83,12 +83,12 @@
                             >{{ t('text.starter_pack.step_blocked_hint') }}</span
                         >
                     </span>
-                    <a-tag
+                    <i-tag
                         class="m-0"
                         :color="stepBlocked(step) ? 'orange' : stepColor(step.status)"
                         >{{
                         stepStatusLabel(step.status)
-                    }}</a-tag>
+                    }}</i-tag>
                 </li>
             </ul>
         </section>
@@ -99,35 +99,35 @@
             role="status"
             data-testid="starter-packs-loading"
         >
-            <a-skeleton active :paragraph="{ rows: 4 }" />
+            <i-skeleton active :paragraph="{ rows: 4 }" />
             <p class="m-0 text-sm text-ink-muted">
                 {{ t('text.starter_pack.loading') }}
             </p>
         </div>
-        <a-alert
+        <i-alert
             v-else-if="loadError"
-            type="error"
+            variant="error"
             show-icon
             :message="t('text.starter_pack.load_failed')"
             :description="t('text.starter_pack.load_failed_hint')"
             data-testid="starter-packs-error"
         >
             <template #action>
-                <a-button
-                    size="small"
+                <i-button
+                    size="xs"
                     data-testid="starter-packs-retry"
                     @click="loadPacks"
                 >
                     {{ t('text.starter_pack.retry') }}
-                </a-button>
+                </i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <section
             v-else-if="!packs.length"
             class="i-box"
             data-testid="starter-packs-empty"
         >
-            <a-empty :description="t('text.starter_pack.empty')" />
+            <i-empty :title="t('text.starter_pack.empty')" />
         </section>
         <template v-else>
             <div>
@@ -152,14 +152,14 @@
                                     class="min-w-0 break-words text-sm font-semibold"
                                     >{{ pack.name }}</span
                                 >
-                                <a-tag
+                                <i-tag
                                     v-if="pack.applied"
                                     class="m-0"
                                     color="green"
                                     :data-testid="`pack-applied-${pack.key}`"
                                 >
                                     {{ t('text.starter_pack.applied') }}
-                                </a-tag>
+                                </i-tag>
                             </span>
                             <span
                                 class="block break-words text-sm text-ink-muted"
@@ -188,26 +188,26 @@
                     role="status"
                     data-testid="pack-detail-loading"
                 >
-                    <a-skeleton active :paragraph="{ rows: 5 }" />
+                    <i-skeleton active :paragraph="{ rows: 5 }" />
                 </div>
-                <a-alert
+                <i-alert
                     v-else-if="detailError"
-                    type="error"
+                    variant="error"
                     show-icon
                     :message="t('text.starter_pack.detail_failed')"
                     :description="t('text.starter_pack.load_failed_hint')"
                     data-testid="pack-detail-error"
                 >
                     <template #action>
-                        <a-button
-                            size="small"
+                        <i-button
+                            size="xs"
                             data-testid="pack-detail-retry"
                             @click="select(selected, true)"
                         >
                             {{ t('text.starter_pack.retry') }}
-                        </a-button>
+                        </i-button>
                     </template>
-                </a-alert>
+                </i-alert>
                 <template v-else-if="plan">
                     <div
                         class="flex flex-wrap items-center justify-between gap-2"
@@ -239,10 +239,10 @@
                         class="space-y-2"
                         data-testid="pack-blockers"
                     >
-                        <a-alert
+                        <i-alert
                             v-for="(text, index) in blockers"
                             :key="`b${index}`"
-                            type="error"
+                            variant="error"
                             show-icon
                             :message="
                                 index === 0
@@ -253,18 +253,18 @@
                         />
                     </div>
 
-                    <a-alert
+                    <i-alert
                         v-else-if="nothingToDo"
-                        type="success"
+                        variant="success"
                         show-icon
                         :message="t('text.starter_pack.nothing_to_do')"
                         data-testid="pack-nothing-to-do"
                     />
 
-                    <a-alert
+                    <i-alert
                         v-for="(text, index) in warnings"
                         :key="`w${index}`"
-                        type="warning"
+                        variant="warning"
                         show-icon
                         :message="text"
                         data-testid="pack-warning"
@@ -275,8 +275,8 @@
                         class="space-y-1"
                         data-testid="pack-irreversible"
                     >
-                        <a-alert
-                            type="warning"
+                        <i-alert
+                            variant="warning"
                             show-icon
                             :message="
                                 t('text.starter_pack.irreversible_warning')
@@ -287,9 +287,9 @@
                         />
                     </div>
 
-                    <a-alert
+                    <i-alert
                         v-if="partnerModules.length"
-                        type="warning"
+                        variant="warning"
                         show-icon
                         :message="t('text.starter_pack.third_party_warning')"
                         :description="partnerModules.map((m) => m.name).join(', ')"
@@ -324,10 +324,10 @@
                                         >{{ mod.version }}</span
                                     >
                                 </span>
-                                <a-tag
+                                <i-tag
                                     class="m-0"
                                     :color="stateColor(mod.state)"
-                                    >{{ stateLabel(mod.state) }}</a-tag
+                                    >{{ stateLabel(mod.state) }}</i-tag
                                 >
                             </li>
                         </ul>
@@ -421,8 +421,8 @@
             </section>
         </template>
 
-        <a-drawer
-            :open="confirm.open"
+        <i-drawer
+            :modelValue="confirm.open"
             width="min(480px, 100vw)"
             :title="t('text.starter_pack.confirm_title', { name: detail?.name || '' })"
             @close="closeConfirm"
@@ -433,21 +433,21 @@
                 novalidate
                 @submit.prevent="submitApply"
             >
-                <a-alert
+                <i-alert
                     v-if="confirm.error"
-                    type="error"
+                    variant="error"
                     show-icon
                     :message="confirm.error"
                     data-testid="apply-error"
                 >
-                    <template v-if="confirm.errorList.length" #description>
+                    <template v-if="confirm.errorList.length" #default>
                         <ul class="m-0 list-disc space-y-1 pl-5">
                             <li v-for="(line, i) in confirm.errorList" :key="i">
                                 {{ line }}
                             </li>
                         </ul>
                     </template>
-                </a-alert>
+                </i-alert>
                 <section class="space-y-1">
                     <h4 class="m-0 text-sm font-semibold">
                         {{ t('text.starter_pack.confirm_steps_title') }}
@@ -472,8 +472,8 @@
                     class="space-y-2"
                     data-testid="apply-confirm-irreversible"
                 >
-                    <a-alert
-                        type="warning"
+                    <i-alert
+                        variant="warning"
                         show-icon
                         :message="t('text.starter_pack.confirm_irreversible_title')"
                         :description="t('text.starter_pack.confirm_irreversible_text')"
@@ -539,14 +539,14 @@
                     </i-button>
                 </div>
             </form>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
 <script setup>
 import { computed, defineComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { iAlert } from '@/mixins'
+import { iAlert as notifyAlert } from '@/mixins'
 import { isWebmaster } from '@/hooks/useCan'
 import {
     applyErrorKind,
@@ -766,7 +766,7 @@ const submitApply = async () => {
     try {
         const res = await applyStarterPack(selected.value, payload)
         if (disposed) return
-        iAlert({
+        notifyAlert({
             message: t('text.starter_pack.started', { name: detail.value.name }),
             type: 'success',
         })

@@ -17,12 +17,13 @@ const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const i18n = vi.hoisted(() => ({ locale: { value: 'vi' } as { value: string } }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: i18n.locale }) }))
 
 import ResourceForm from '@/components/resource/resource-form.vue'
 import ResourceDetail from '@/components/resource/resource-detail.vue'
 import ResourceList from '@/components/resource/resource-list.vue'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const tier = { field: 'custom_fields.tier', type: 'text', label: 'text.custom.tier', custom: true, rules: {}, label_text: { vi: 'Hạng', en: 'Tier' }, help_text: 'Chọn hạng khách' }
 const grade = {
@@ -44,18 +45,31 @@ const customFields = [tier, grade, tags, signed]
 const stubs = {
     'i-button': { props: ['nativeType'], emits: ['click'], template: '<button :type="nativeType || \'button\'" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-input': { props: ['value'], emits: ['update:value'], template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input': asElementField({ props: ['value'], emits: ['update:value'], template: '<input class="inp" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input'),
     'a-select': {
         props: ['value', 'options', 'mode'],
         emits: ['update:value', 'change'],
         template:
             '<select class="sel" :data-mode="mode" @change="$emit(\'update:value\', mode ? [$event.target.value] : $event.target.value); $emit(\'change\')"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options', 'mode'],
+        emits: ['update:value', 'change'],
+        template:
+            '<select class="sel" :data-mode="mode" @change="$emit(\'update:value\', mode ? [$event.target.value] : $event.target.value); $emit(\'change\')"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    }, 'a-select'),
     'a-date-picker': { props: ['value'], emits: ['update:value'], template: '<input class="date" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-date-picker': asElementField({ props: ['value'], emits: ['update:value'], template: '<input class="date" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-date-picker'),
     'a-input-number': { props: ['value'], emits: ['update:value'], template: '<input class="num" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' },
+    'i-input-number': asElementField({ props: ['value'], emits: ['update:value'], template: '<input class="num" :value="value" @input="$emit(\'update:value\', $event.target.value)" />' }, 'a-input-number'),
     'a-switch': { template: '<span />' },
+    'i-switch': asElementSwitch({ template: '<span />' }),
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-alert': { template: '<div role="alert" />' },
+    'i-alert': asElementAlert({ template: '<div role="alert" />' }),
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-input-search': { template: '<input />' },
     'a-table': {
         props: ['dataSource', 'columns'],

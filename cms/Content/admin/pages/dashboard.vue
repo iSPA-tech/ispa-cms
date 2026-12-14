@@ -45,7 +45,7 @@
             </template>
         </breadcrumbs>
 
-        <a-alert v-if="errorMessage" :message="errorMessage" show-icon type="warning" />
+        <i-alert v-if="errorMessage" :message="errorMessage" show-icon variant="warning" />
 
         <i-attention-strip v-if="!isInitialLoading && !errorMessage" :items="attentionItems" />
 
@@ -69,7 +69,7 @@
             </template>
         </div>
 
-        <a-skeleton v-if="isInitialLoading" :paragraph="{ rows: 10 }" active />
+        <i-skeleton v-if="isInitialLoading" :paragraph="{ rows: 10 }" active />
 
         <template v-else>
             <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -98,7 +98,7 @@
                                 </router-link>
                                 <p v-else class="text-sm font-medium text-ink">{{ item.name || '—' }}</p>
                                 <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                                    <a-tag :color="item.typeStyle.tag" class="m-0">{{ item.typeLabel }}</a-tag>
+                                    <i-tag :color="item.typeStyle.tag" class="m-0">{{ item.typeLabel }}</i-tag>
                                     <span v-if="item.categoryName" class="truncate">{{ item.categoryName }}</span>
                                 </p>
                             </div>
@@ -110,7 +110,7 @@
                             </div>
                         </li>
                     </ul>
-                    <a-empty v-else :description="noUpcomingLabel" />
+                    <i-empty v-else :title="noUpcomingLabel" />
                 </i-box>
 
                 <i-box class="space-y-3" data-testid="post-type-box">
@@ -130,7 +130,7 @@
                         :categories="typeCategories"
                         :height="typeChartHeight"
                     />
-                    <a-empty v-else :description="noTypeDataLabel" />
+                    <i-empty v-else :title="noTypeDataLabel" />
                 </i-box>
             </div>
 
@@ -167,8 +167,8 @@
                                 </router-link>
                                 <p v-else class="text-sm font-medium text-ink">{{ item.name || '—' }}</p>
                                 <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                                    <a-tag :color="item.typeStyle.tag" class="m-0">{{ item.typeLabel }}</a-tag>
-                                    <a-badge :status="item.statusBadge" :text="item.statusLabel" class="text-xs" />
+                                    <i-tag :color="item.typeStyle.tag" class="m-0">{{ item.typeLabel }}</i-tag>
+                                    <i-badge-count :status="item.statusBadge" :text="item.statusLabel" class="text-xs" />
                                     <span v-if="item.categoryName" class="inline-flex min-w-0 items-center gap-1">
                                         <i-icon class="size-3.5 shrink-0 text-ink-faint" icon="folder" />
                                         <span class="truncate">{{ item.categoryName }}</span>
@@ -185,7 +185,7 @@
                         </div>
                     </li>
                 </ul>
-                <a-empty v-else :description="noRecentLabel" />
+                <i-empty v-else :title="noRecentLabel" />
             </i-box>
 
             <i-box v-if="hasDashboardData">

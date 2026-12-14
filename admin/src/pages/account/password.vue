@@ -17,21 +17,21 @@
                 </p>
             </div>
 
-            <a-alert
+            <i-alert
                 class="mt-5"
                 :message="$t('text.acc.password-session-signout')"
                 show-icon
-                type="info"
+                variant="info"
             />
 
-            <a-form
+            <i-form
                 id="passwordForm"
                 ref="refPws"
                 :model="form"
                 class="mt-6"
                 layout="vertical"
             >
-                <a-form-item
+                <i-form-item
                     :label="$t('text.acc.current-password')"
                     name="current_password"
                     :rules="[
@@ -42,13 +42,13 @@
                         },
                     ]"
                 >
-                    <a-input-password
-                        v-model:value="form.current_password"
+                    <i-input type="password"
+                        v-model="form.current_password"
                         :placeholder="$t('text.acc.current-password-placeholder')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('validation.attributes.new_password')"
                     name="password"
                     :rules="[
@@ -59,13 +59,13 @@
                         },
                     ]"
                 >
-                    <a-input-password
-                        v-model:value="form.password"
+                    <i-input type="password"
+                        v-model="form.password"
                         :placeholder="$t('validation.attributes.new_password')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('validation.attributes.password_confirmation')"
                     name="password_confirmation"
                     :rules="[
@@ -80,34 +80,34 @@
                         },
                     ]"
                 >
-                    <a-input-password
-                        v-model:value="form.password_confirmation"
+                    <i-input type="password"
+                        v-model="form.password_confirmation"
                         :placeholder="$t('validation.attributes.password_confirmation')"
                     />
-                </a-form-item>
+                </i-form-item>
 
                 <div class="flex justify-end gap-2 pt-2">
                     <router-link :to="{ name: 'account-dashboard' }">
-                        <a-button>
+                        <i-button size="base">
                             <span class="inline-flex items-center gap-2">
                                 <i-icon icon="close" class="size-4" />
                                 <span>{{ $t('nav.b.cancel') }}</span>
                             </span>
-                        </a-button>
+                        </i-button>
                     </router-link>
-                    <a-button
+                    <i-button size="base"
                         :loading="statePws"
                         danger
-                        type="primary"
+                        variant="primary"
                         @click="submitForm"
                     >
                         <span class="inline-flex items-center gap-2">
                             <i-icon icon="content-save" class="size-4" />
                             <span>{{ $t('nav.b.save') }}</span>
                         </span>
-                    </a-button>
+                    </i-button>
                 </div>
-            </a-form>
+            </i-form>
         </section>
 
         <aside class="space-y-6">
@@ -127,11 +127,12 @@
                     </span>
                 </div>
 
-                <a-progress
+                <i-progress
                     :percent="strength.percent"
                     :show-info="false"
                     class="mt-5"
-                    :stroke-color="strength.color"
+                    :stroke-color="strength.tone"
+                    :aria-label="t('text.acc.password-strength')"
                 />
 
                 <div class="mt-5 space-y-3">
@@ -161,7 +162,7 @@
                         </p>
                     </div>
                     <router-link :to="{ name: 'account-setting' }">
-                        <a-button size="small">{{ t('text.acc.preferences') }}</a-button>
+                        <i-button size="xs">{{ t('text.acc.preferences') }}</i-button>
                     </router-link>
                 </div>
 
@@ -213,7 +214,7 @@ import { useI18n } from 'vue-i18n'
 import ajax from '@/ajax'
 import { can } from '@/hooks/useCan'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config'
-import { dateFormat, iAlert } from '@/mixins'
+import { dateFormat, iAlert as notifyAlert } from '@/mixins'
 import { useAppRuntime } from '@/runtime'
 import {
     buildPasswordRequirementItems,
@@ -294,7 +295,7 @@ function loadSettings(uuid) {
             }
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
         })
 }
 
@@ -311,17 +312,17 @@ function submitForm() {
                             current_password: '',
                             password_confirmation: '',
                         }
-                        iAlert(res.data)
+                        notifyAlert(res.data)
                         signOut()
                         return
                     }
 
                     if (res?.data?.message) {
-                        iAlert(res.data)
+                        notifyAlert(res.data)
                     }
                 })
                 .catch((err) => {
-                    iAlert(err, true)
+                    notifyAlert(err, true)
                 })
                 .finally(() => {
                     statePws.value = false

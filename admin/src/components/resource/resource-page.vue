@@ -275,20 +275,20 @@ onMounted(() => {
             <template v-if="pageSubtitle" #description>{{ t(pageSubtitle) }}</template>
         </breadcrumbs>
 
-        <a-skeleton v-if="loading" active />
-        <a-alert v-else-if="failed" type="error" show-icon :message="t('text.resource.load_failed')">
+        <i-skeleton v-if="loading" active />
+        <i-alert v-else-if="failed" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
                 <i-button size="sm" data-test="retry" @click="loadSchema">{{ t('text.resource.retry') }}</i-button>
             </template>
-        </a-alert>
-        <a-alert v-else-if="outdated" type="warning" show-icon :message="t('text.resource.update_needed')" />
+        </i-alert>
+        <i-alert v-else-if="outdated" variant="warning" show-icon :message="t('text.resource.update_needed')" />
         <template v-else-if="ready">
             <saved-views-bar :list-key="resource" :schema="stateSchema" :state="listState" :can-share="canShareViews" />
             <i-box>
                 <resource-list :key="listKey" :schema="schema" @open="openRecord" />
             </i-box>
 
-            <a-drawer v-model:open="detailOpen" width="min(640px, 100vw)" :title="detailTitle">
+            <i-drawer v-model="detailOpen" width="min(640px, 100vw)" :title="detailTitle">
                 <resource-detail
                     v-if="detailUuid"
                     :key="`${detailUuid}-${detailKey}`"
@@ -300,9 +300,9 @@ onMounted(() => {
                     @duplicate="openDuplicate"
                     @close="onDetailClosed"
                 />
-            </a-drawer>
+            </i-drawer>
 
-            <a-drawer v-if="updateForm" v-model:open="editOpen" width="min(480px, 100vw)" :title="editTitle" destroy-on-close>
+            <i-drawer v-if="updateForm" v-model="editOpen" width="min(480px, 100vw)" :title="editTitle" destroy-on-close>
                 <resource-form
                     v-if="editRecord"
                     :fields="updateForm.fields"
@@ -316,13 +316,13 @@ onMounted(() => {
                     @saved="onUpdated"
                     @cancel="editOpen = false"
                 />
-            </a-drawer>
-            <a-drawer v-if="createForm" v-model:open="createOpen" width="min(480px, 100vw)" :title="createTitle" destroy-on-close>
+            </i-drawer>
+            <i-drawer v-if="createForm" v-model="createOpen" width="min(480px, 100vw)" :title="createTitle" destroy-on-close>
                 <p v-if="formLabels.hint" class="mb-4 text-sm text-ink-muted" data-test="create-hint">{{ t(formLabels.hint) }}</p>
-                <a-alert
+                <i-alert
                     v-if="duplicateSource"
                     class="mb-4"
-                    type="info"
+                    variant="info"
                     show-icon
                     data-test="duplicate-hint"
                     :message="t('text.resource.duplicate_hint', { name: duplicateName })"
@@ -341,7 +341,7 @@ onMounted(() => {
                     @saved="onCreated"
                     @cancel="createOpen = false"
                 />
-            </a-drawer>
+            </i-drawer>
         </template>
     </div>
 </template>

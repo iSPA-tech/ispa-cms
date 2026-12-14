@@ -20,7 +20,7 @@
     metadata) is never displayed.
 
     A hand-rolled WAI-ARIA combobox (input + listbox) is used instead of
-    <a-select> so keyboard selection (ArrowDown/ArrowUp/Enter/Escape) is
+    an Ant Design select so keyboard selection (ArrowDown/ArrowUp/Enter/Escape) is
     directly, deterministically implemented and testable, rather than
     delegated to a third-party component's internals. Styled with the same
     Tailwind/slate conventions already used elsewhere in this module.

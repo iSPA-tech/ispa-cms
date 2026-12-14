@@ -4,42 +4,42 @@
         <template v-if="typed && !building">
             <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.decision.condition') }}</p>
             <ExpressionEditor :model-value="typedText" :model-class="rootModel" :disabled="readOnly" @update:model-value="setTyped" />
-            <a-button v-if="!readOnly" type="link" size="small" class="!h-auto !p-0" data-testid="decision-build" @click="startBuilding">
+            <i-button v-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="decision-build" @click="startBuilding">
                 {{ t('text.workflow.cond.build') }}
-            </a-button>
+            </i-button>
         </template>
 
         <template v-else>
             <div v-if="questions.length && !readOnly" class="space-y-1" data-testid="decision-questions">
                 <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.cond.common') }}</p>
                 <div class="flex flex-wrap gap-1.5">
-                    <a-button
+                    <i-button
                         v-for="question in questions"
                         :key="question.key"
-                        size="small"
+                        size="xs"
                         class="!h-auto !whitespace-normal !break-words !text-left"
-                        :type="isAsked(question) ? 'primary' : 'default'"
+                        :variant="isAsked(question) ? 'primary' : 'default'"
                         :ghost="isAsked(question)"
                         :aria-pressed="isAsked(question) ? 'true' : 'false'"
                         :data-question="question.key"
                         @click="ask(question)"
                     >
                         {{ questionText(question) }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
             <div class="space-y-2">
                 <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.cond.own') }}</p>
-                <a-select
+                <i-select
                     v-if="rows.length > 1"
                     class="w-full"
-                    :value="combinator"
+                    :modelValue="combinator"
                     :options="combinatorOptions"
                     :disabled="readOnly"
                     :aria-label="t('text.workflow.cond.combinator')"
                     data-testid="decision-combinator"
-                    @update:value="setCombinator"
+                    @update:modelValue="setCombinator"
                 />
                 <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="decision-row">
                     <ExpressionEditor
@@ -50,26 +50,26 @@
                         @update:model-value="(left) => setLeft(index, left)"
                     />
                     <div class="flex flex-wrap items-center gap-1">
-                        <a-select
+                        <i-select
                             class="min-w-[7rem] flex-1"
-                            :value="row.operator || 'eq'"
+                            :modelValue="row.operator || 'eq'"
                             :options="operatorOptions(row)"
                             :disabled="readOnly"
                             :aria-label="t('text.workflow.cond.operator')"
                             data-testid="decision-operator"
-                            @update:value="(operator) => setRow(index, { operator })"
+                            @update:modelValue="(operator) => setRow(index, { operator })"
                         />
                         <template v-if="!isUnary(row)">
-                            <a-select
+                            <i-select
                                 v-if="valuesOf(row).length"
                                 class="min-w-[7rem] flex-1"
-                                :value="row.right ?? undefined"
+                                :modelValue="row.right ?? undefined"
                                 :options="valueOptions(row)"
                                 :disabled="readOnly"
                                 :placeholder="t('text.workflow.cond.value_pick')"
                                 :aria-label="t('text.workflow.cond.value')"
                                 data-testid="decision-value-select"
-                                @update:value="(right) => setRow(index, { right, rightExpr: undefined })"
+                                @update:modelValue="(right) => setRow(index, { right, rightExpr: undefined })"
                             />
                             <span
                                 v-else-if="row.rightExpr"
@@ -79,30 +79,30 @@
                             >
                                 {{ row.rightExpr }}
                             </span>
-                            <a-input-number
+                            <i-input-number
                                 v-else-if="kindOf(row) === 'number'"
                                 class="min-w-[6rem] flex-1"
-                                :value="typeof row.right === 'number' ? row.right : row.right === '' || row.right == null ? null : Number(row.right)"
+                                :modelValue="typeof row.right === 'number' ? row.right : row.right === '' || row.right == null ? null : Number(row.right)"
                                 :disabled="readOnly"
                                 :aria-label="t('text.workflow.cond.value')"
                                 data-testid="decision-value-number"
-                                @update:value="(right) => setRow(index, { right: right ?? '' })"
+                                @update:modelValue="(right) => setRow(index, { right: right ?? '' })"
                             />
-                            <a-input
+                            <i-input
                                 v-else
                                 class="min-w-[6rem] flex-1"
-                                :value="row.right == null ? '' : String(row.right)"
+                                :modelValue="row.right == null ? '' : String(row.right)"
                                 :disabled="readOnly"
                                 :placeholder="t('text.workflow.cond.value')"
                                 :aria-label="t('text.workflow.cond.value')"
                                 data-testid="decision-value-text"
-                                @update:value="(right) => setRow(index, { right })"
+                                @update:modelValue="(right) => setRow(index, { right })"
                             />
                         </template>
-                        <a-button
+                        <i-button
                             v-if="!readOnly && rows.length > 1"
-                            size="small"
-                            type="text"
+                            size="xs"
+                            variant="text"
                             danger
                             :aria-label="t('text.workflow.schema_form.remove_row')"
                             :title="t('text.workflow.schema_form.remove_row')"
@@ -110,10 +110,10 @@
                             @click="removeRow(index)"
                         >
                             <i-icon icon="trash-can-outline" class="h-4 w-4" />
-                        </a-button>
+                        </i-button>
                     </div>
                 </div>
-                <a-button v-if="!readOnly" size="small" type="dashed" block data-testid="decision-row-add" @click="addRow">+ {{ t('text.workflow.cond.add') }}</a-button>
+                <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="decision-row-add" @click="addRow">+ {{ t('text.workflow.cond.add') }}</i-button>
             </div>
 
             <p

@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,18 +22,17 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :allow-clear="allowClear"
-            :change-on-select="changeOnSelect"
             :class="clsx('w-full', $attrs.class)"
             :disabled="disabled"
             :loading="isLoading"
             :options="options"
             :placeholder="placeholder || $t('text.select')"
-            :size="size"
+            :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>
@@ -84,6 +83,7 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    /** Ant Design size names from callers (small, middle, large); the select gets the element size for it. */
     size: {
         type: String,
         default: 'normal',

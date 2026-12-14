@@ -14,7 +14,7 @@
 <script setup>
 import { defineComponent, inject, provide, ref, nextTick, h } from 'vue'
 import { isEmpty } from 'lodash-es'
-import { Form } from 'ant-design-vue'
+import { Form } from '@ispa-tech/element-vue'
 
 const useForm = Form.useForm
 

@@ -9,25 +9,25 @@
     <div v-if="rule('enumerate.viewAny')" class="px-2 md:px-1 py-4 mb-12">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="col-span-1">
-                <a-form :model="form" layout="vertical" @finish="submit">
-                    <a-form-item :label="$t('validation.attributes.name')" name="name" required>
-                        <a-input v-model:value="form.name" :placeholder="$t('validation.attributes.name')" />
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.name_alias')" name="name_alias">
-                        <a-input
-                            v-model:value="form.name_alias"
+                <i-form :model="form" layout="vertical" @finish="submit">
+                    <i-form-item :label="$t('validation.attributes.name')" name="name" required>
+                        <i-input v-model="form.name" :placeholder="$t('validation.attributes.name')" />
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.name_alias')" name="name_alias">
+                        <i-input
+                            v-model="form.name_alias"
                             :placeholder="$t('validation.attributes.name_alias')"
                         />
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.enum_key')" name="enum_key" required>
-                        <a-input v-model:value="form.enum_key" :placeholder="$t('validation.attributes.enum_key')" />
-                    </a-form-item>
-                    <a-form-item :label="$t('validation.attributes.input_type')" name="input_type">
-                        <a-input
-                            v-model:value="form.input_type"
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.enum_key')" name="enum_key" required>
+                        <i-input v-model="form.enum_key" :placeholder="$t('validation.attributes.enum_key')" />
+                    </i-form-item>
+                    <i-form-item :label="$t('validation.attributes.input_type')" name="input_type">
+                        <i-input
+                            v-model="form.input_type"
                             :placeholder="$t('validation.attributes.input_type')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
                     <select-input-enumerate-type
                         v-model="form.type_id"
@@ -36,32 +36,32 @@
                         @change="(val) => setType(val)"
                     />
 
-                    <a-form-item :label="$t('validation.attributes.is_filter')" name="is_filter">
-                        <a-switch
-                            v-model:checked="form.is_filter"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                    <i-form-item :label="$t('validation.attributes.is_filter')" name="is_filter">
+                        <i-switch
+                            v-model="form.is_filter"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
-                    </a-form-item>
+                    </i-form-item>
 
-                    <a-form-item :label="$t('validation.attributes.status')" name="status">
-                        <a-switch
-                            v-model:checked="form.status"
-                            :checked-children="$t('text.turn-on')"
-                            :un-checked-children="$t('text.turn-off')"
+                    <i-form-item :label="$t('validation.attributes.status')" name="status">
+                        <i-switch
+                            v-model="form.status"
+                            :text-on="$t('text.turn-on')"
+                            :text-off="$t('text.turn-off')"
                         />
-                    </a-form-item>
-                </a-form>
+                    </i-form-item>
+                </i-form>
 
                 <div class="flex justify-end space-x-3">
-                    <a-button @click="resetForm">
+                    <i-button size="base" @click="resetForm">
                         <span><i-icon class="size-4" icon="close" /></span>
                         <span>{{ $t('nav.b.cancel') }}</span>
-                    </a-button>
-                    <a-button :loading="btnState" danger type="primary" @click="submit">
+                    </i-button>
+                    <i-button size="base" :loading="btnState" danger variant="primary" @click="submit">
                         <span><i-icon icon="content-save" /></span>
                         <span>{{ $t('nav.b.save') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
             <div class="col-span-1 lg:col-span-2">
@@ -72,32 +72,32 @@
                         :label="$t('validation.attributes.type')"
                         name="type_id"
                     />
-                    <a-input
-                        v-model:value="filters.keyword"
+                    <i-input
+                        v-model="filters.keyword"
                         allow-clear
                         class="w-full md:w-72"
                         :placeholder="$t('text.f.search')"
                     />
-                    <a-button @click="clearFilters">{{ $t('nav.b.clear') }}</a-button>
+                    <i-button size="base" @click="clearFilters">{{ $t('nav.b.clear') }}</i-button>
                     <div class="ml-auto">
-                        <a-popconfirm
+                        <i-popconfirm
                             :cancel-text="$t('nav.b.cancel')"
                             :ok-text="$t('nav.b.generate')"
                             :title="$t('text.enumerate.generate_prompt')"
                             @confirm="generateEnums"
                         >
-                            <a-button
+                            <i-button size="base"
                                 :disabled="generateLoading"
                                 :loading="generateLoading"
-                                type="primary"
+                                variant="primary"
                             >
                                 <span><i-icon class="size-4" icon="cog-sync" /></span>
                                 <span>{{ $t('text.enumerate.generate_button') }}</span>
-                            </a-button>
-                        </a-popconfirm>
+                            </i-button>
+                        </i-popconfirm>
                     </div>
                 </div>
-                <a-table
+                <i-table
                     :columns="columns"
                     :data-source="sortedRows"
                     :loading="isLoading || isFetching"
@@ -129,9 +129,8 @@
                             <span v-if="row.id > 0" class="float-right flex items-end space-x-3">
                                 <!-- View & Report -->
                                 <template v-if="rule('enumerate.update')">
-                                    <a-tooltip
-                                        :content="$t('nav.b.edit')"
-                                        effect="primary"
+                                    <i-tooltip
+                                        :title="$t('nav.b.edit')"
                                         placement="top"
                                     >
                                         <span
@@ -140,19 +139,19 @@
                                         >
                                             <i-icon class="size-4" icon="edit" />
                                         </span>
-                                    </a-tooltip>
+                                    </i-tooltip>
                                 </template>
                                 <template v-if="rule('enumerate.delete')">
-                                    <a-popconfirm :title="$t('text.del-confirm')">
+                                    <i-popconfirm :title="$t('text.del-confirm')">
                                         <span class="cursor-pointer text-rose-500">
                                             <i-icon class="size-4" icon="delete" />
                                         </span>
-                                    </a-popconfirm>
+                                    </i-popconfirm>
                                 </template>
                             </span>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </div>
         </div>
     </div>
@@ -162,7 +161,7 @@
 <script setup>
 import { computed, defineComponent, reactive, ref, watch } from 'vue'
 import { debounce } from 'lodash-es'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { iAlert, rule } from '@/mixins'
 import { storeEnumerate, updateEnumerate } from '@/libs'

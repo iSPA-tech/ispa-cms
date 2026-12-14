@@ -92,10 +92,7 @@ vi.mock('@/mixins', () => {
 })
 
 const messageMock = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() }))
-vi.mock('ant-design-vue', async (importOriginal) => ({
-    ...(await importOriginal<Record<string, unknown>>()),
-    message: messageMock,
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: messageMock }))
 
 vi.mock('vue-router', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -105,6 +102,7 @@ vi.mock('vue-router', async (importOriginal) => ({
 
 import WidgetLibrary from '../../../../cms/Core/admin/pages/widget-library/index.vue'
 import { formatVersion } from '../../../../cms/Core/admin/pages/widget-library/format-version'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 /** Renders the default and footer slots only while `open`, like the real modal and drawer. */
 const OverlayStub = defineComponent({
@@ -141,20 +139,34 @@ const TabsStub = defineComponent({
 })
 const stubs = {
     'a-modal': OverlayStub,
+    'i-modal': asElementField(OverlayStub, 'a-modal', 'open'),
     'a-drawer': OverlayStub,
+    'i-drawer': asElementField(OverlayStub, 'a-drawer', 'open'),
     'a-tabs': TabsStub,
+    'i-tabs': asElementField(TabsStub, 'a-tabs', 'activeKey'),
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}</div>' }),
     'a-select': true,
+    'i-select': asElementField(true, 'a-select'),
     'a-textarea': true,
+    'i-textarea': asElementField(true, 'a-textarea'),
     'a-input': true,
+    'i-input': asElementField(true, 'a-input'),
     // The card menu renders in place: trigger, then its items, like the opened dropdown.
     'a-dropdown': { template: '<div><slot /><div data-menu><slot name="overlay" /></div></div>' },
+    'i-dropdown': asElementField({ template: '<div><slot /><div data-menu><slot name="overlay" /></div></div>' }, 'a-dropdown', 'open'),
     'a-menu': { template: '<ul role="menu"><slot /></ul>' },
+    'i-menu': { template: '<ul role="menu"><slot /></ul>' },
     'a-menu-item': {
         props: ['danger'],
         template: '<li role="menuitem" :data-danger="danger ? \'yes\' : \'no\'"><slot name="icon" /><slot /></li>',
     },
+    'i-menu-item': {
+        props: ['danger'],
+        template: '<li role="menuitem" :data-danger="danger ? \'yes\' : \'no\'"><slot name="icon" /><slot /></li>',
+    },
     'a-menu-divider': { template: '<li role="separator" />' },
+    'i-menu-divider': { template: '<li role="separator" />' },
     'i-button': {
         props: ['disabled', 'loading'],
         template: '<button :disabled="disabled || loading"><slot name="icon" /><slot /></button>',

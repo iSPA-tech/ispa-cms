@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { MathBlock, renderMathMl } from '@/components/tiptap-math-extension'
 import { normalizeInlineStyles } from '@/components/tiptap-word-paste'
 import TipTapMath from '@/components/tiptap-math.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const createEditor = (content = '') =>
     new Editor({
@@ -153,6 +154,10 @@ describe('TipTapMath popover', () => {
                         props: ['open'],
                         template: '<div><slot /><div><slot name="content" /></div></div>',
                     },
+                    'i-popover': asElementField({
+                        props: ['open'],
+                        template: '<div><slot /><div><slot name="content" /></div></div>',
+                    }, 'a-popover', 'open'),
                     'a-form': {
                         template: '<form @submit.prevent="$emit(\'finish\')"><slot /></form>',
                     },
@@ -162,10 +167,19 @@ describe('TipTapMath popover', () => {
                         template:
                             '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
                     },
+                    'i-textarea': asElementField({
+                        props: ['value'],
+                        template:
+                            '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+                    }, 'a-textarea'),
                     'a-button': {
                         props: ['disabled'],
                         template: '<button type="button" :disabled="disabled"><slot /></button>',
                     },
+                    'i-button': asElementButton({
+                        props: ['disabled'],
+                        template: '<button type="button" :disabled="disabled"><slot /></button>',
+                    }),
                     'i-icon': true,
                 },
             },

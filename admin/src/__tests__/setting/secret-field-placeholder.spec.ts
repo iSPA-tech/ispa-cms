@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SettingItem from '@/pages/setting/setting-item.vue'
 import ajax from '@/ajax'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/hooks', () => ({
     useSettings: () => ({ data: { value: { data: [], template: ['default'] } } }),
@@ -61,6 +62,7 @@ const mountItem = (item: Record<string, unknown>, props: Record<string, unknown>
         global: {
             stubs: {
                 AInputPassword: inputStub,
+                IInput: asElementField(inputStub, 'a-input-password'),
                 FieldInput: fieldInputStub,
                 FieldSelect: fieldSelectStub,
                 FieldText: true,

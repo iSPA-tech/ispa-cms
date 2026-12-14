@@ -201,7 +201,7 @@ reloadAll()
                     {{ t('text.resource.board_system_column') }}
                 </p>
                 <div class="flex flex-1 flex-col gap-2 p-2 md:max-h-[70vh] md:overflow-y-auto">
-                    <a-skeleton v-if="!column.loaded" active :paragraph="{ rows: 2 }" />
+                    <i-skeleton v-if="!column.loaded" active :paragraph="{ rows: 2 }" />
                     <div v-else-if="column.failed" class="space-y-2" data-test="column-failed">
                         <p class="text-xs text-danger-ink" role="alert">{{ t('text.resource.load_failed') }}</p>
                         <i-button size="sm" @click="loadColumn(column)">{{ t('text.resource.retry') }}</i-button>
@@ -226,12 +226,12 @@ reloadAll()
                                         <span class="text-ink-faint">{{ field.title }}</span>
                                         <component :is="field.widget" :value="getPath(element, field.dataIndex)" :field="field.field" :record="element" />
                                     </div>
-                                    <a-select
+                                    <i-select
                                         v-if="move && targets(column).length"
-                                        size="small"
+                                        size="xs"
                                         class="w-full"
                                         data-test="card-move"
-                                        :value="null"
+                                        :modelValue="null"
                                         :options="targets(column)"
                                         :placeholder="t('text.resource.board_move')"
                                         :aria-label="t('text.resource.board_move')"

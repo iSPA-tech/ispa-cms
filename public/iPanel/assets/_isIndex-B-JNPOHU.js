@@ -1,0 +1,1 @@
+function e(e,t){return e===t||e!==e&&t!==t}var t=/^(?:0|[1-9]\d*)$/;function n(e,n){var r=typeof e;return n??=9007199254740991,!!n&&(r==`number`||r!=`symbol`&&t.test(e))&&e>-1&&e%1==0&&e<n}export{e as n,n as t};

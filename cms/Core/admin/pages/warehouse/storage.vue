@@ -28,7 +28,7 @@
     </breadcrumbs>
 
     <div class="i-box">
-        <a-table :data-source="(storage || []).filter((e) => e.id > 0)" :columns="columns">
+        <i-table :data-source="(storage || []).filter((e) => e.id > 0)" :columns="columns">
             <template #headerCell="{ column }">
                 <template v-if="Array.isArray(column.title)">
                     {{ column.title.map((t) => $t(t)).join(' ') }}
@@ -37,16 +37,15 @@
 
             <template #bodyCell="{ column: col, record: row }">
                 <template v-if="col.key === 'name'">
-                    <a-tooltip
+                    <i-tooltip
                         v-if="rule('storage.update')"
-                        :content="$t('nav.b.edit')"
-                        effect="primary"
+                        :title="$t('nav.b.edit')"
                         placement="top"
                     >
                         <span class="text-blue-500 cursor-pointer" @click="editStorage(row.id)">
                             {{ row.mapped_name || row.name }}
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                     <span v-else class="text-gray-700 font-medium">{{
                         row.mapped_name || row.name
                     }}</span>
@@ -65,61 +64,61 @@
                 <template v-else>
                     <div v-if="row.id > 0" class="flex items-center justify-end space-x-3">
                         <template v-if="rule('storage.update')">
-                            <a-tooltip :content="$t('nav.b.edit')" placement="top">
+                            <i-tooltip :title="$t('nav.b.edit')" placement="top">
                                 <span
                                     class="text-blue-500 cursor-pointer"
                                     @click="editStorage(row.id)"
                                 >
                                     <i-icon class="size-4" icon="edit" />
                                 </span>
-                            </a-tooltip>
+                            </i-tooltip>
                         </template>
                         <template v-if="rule('storage.delete')">
-                            <a-popconfirm :title="$t('text.del-confirm')" @confirm="() => {}">
+                            <i-popconfirm :title="$t('text.del-confirm')" @confirm="() => {}">
                                 <span class="cursor-pointer text-rose-500">
                                     <i-icon class="size-4" icon="delete" />
                                 </span>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </template>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
 
-    <a-drawer
-        v-model:open="modalState"
+    <i-drawer
+        v-model="modalState"
         :title="`${$t(form.id > 0 ? 'nav.b.edit' : 'nav.b.create')} ${$t('nav.a.storages')}`"
         :width="$isMobile() ? '100%' : '50%'"
         @close="resetForm"
     >
-        <a-form :model="form" layout="vertical">
+        <i-form :model="form" layout="vertical">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-                <a-form-item
+                <i-form-item
                     :label="`${$t('validation.attributes.code')} (${$t('nav.a.storages')})`"
                     :rules="formRule.code"
                     name="code"
                 >
-                    <a-input
-                        v-model:value="form.code"
+                    <i-input
+                        v-model="form.code"
                         :placeholder="`${$t('validation.attributes.code')} (${$t('nav.a.storages')})`"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="`${$t('validation.attributes.name')} (${$t('nav.a.storages')})`"
                     :rules="formRule.name"
                     name="name"
                 >
-                    <a-input
-                        v-model:value="form.name"
+                    <i-input
+                        v-model="form.name"
                         :placeholder="`${$t('validation.attributes.name')} (${$t('nav.a.storages')})`"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('validation.attributes.enumerate_id')" name="enumerate_id">
-                    <a-select
-                        v-model:value="form.enumerate_id"
+                <i-form-item :label="$t('validation.attributes.enumerate_id')" name="enumerate_id">
+                    <i-select
+                        v-model="form.enumerate_id"
                         :options="
                             (statuses || [])
                                 .filter((e) => e.type === 'storage')
@@ -131,11 +130,11 @@
                                 })
                         "
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('nav.a.storages')" name="parent_id">
-                    <a-select
-                        v-model:value="form.parent_id"
+                <i-form-item :label="$t('nav.a.storages')" name="parent_id">
+                    <i-select
+                        v-model="form.parent_id"
                         :options="
                             (storage.data || []).map((e) => {
                                 return {
@@ -147,18 +146,17 @@
                         "
                         :placeholder="$t('text.select')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     :label="$t('validation.attributes.established_at')"
                     name="established_at"
                 >
-                    <a-date-picker
-                        v-model:value="form.established_at"
+                    <i-date-picker
+                        v-model="form.established_at"
                         class="w-full"
-                        type="date"
-                    ></a-date-picker>
-                </a-form-item>
+                    ></i-date-picker>
+                </i-form-item>
 
                 <select-input-place
                     v-if="rule('place.create')"
@@ -168,21 +166,21 @@
                     required
                 />
             </div>
-        </a-form>
+        </i-form>
 
         <template #footer>
             <span class="dialog-footer flex flex-nowrap items-center justify-end space-x-3">
-                <a-button @click="modalState = false">
+                <i-button size="base" @click="modalState = false">
                     <span><i-icon icon="close" /></span>
                     <span>{{ $t('nav.b.cancel') }}</span>
-                </a-button>
-                <a-button danger type="primary" @click="submitForm">
+                </i-button>
+                <i-button size="base" danger variant="primary" @click="submitForm">
                     <span><i-icon icon="content-save" class="size-4" /></span>
                     <span>{{ $t('nav.b.save') }}</span>
-                </a-button>
+                </i-button>
             </span>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

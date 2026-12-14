@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import SystemLogs from '../../../../cms/Core/admin/pages/setting/system-logs.vue'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 // Renders a key with its params so assertions see both: "text.system_logs.x(a=1, b=2)".
 const translate = vi.hoisted(
@@ -11,7 +12,7 @@ const translate = vi.hoisted(
 )
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: translate, locale: { value: 'vi' } }) }))
 vi.mock('@/ajax', () => ({ default: { get: vi.fn() } }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 
 const k = (name: string, params?: Record<string, unknown>) => translate(`text.system_logs.${name}`, params)
 
@@ -48,13 +49,21 @@ const stubs = {
         template: '<button :disabled="disabled" :type="nativeType || \'button\'" @click="$emit(\'click\')"><slot /></button>',
     },
     'a-skeleton': { template: '<div data-skeleton></div>' },
+    'i-skeleton': { template: '<div data-skeleton></div>' },
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-alert': { props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message'], template: '<div role="alert">{{ message }}<slot name="action" /></div>' }),
     'a-input': {
         props: ['value'],
         emits: ['update:value'],
         template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
     },
+    'i-input': asElementField({
+        props: ['value'],
+        emits: ['update:value'],
+        template: '<input :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
+    }, 'a-input'),
     'a-select': {
         props: ['value', 'options', 'disabled'],
         emits: ['update:value', 'change'],
@@ -62,6 +71,13 @@ const stubs = {
             '<select :disabled="disabled" :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)">' +
             '<option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}|{{ o.meta }}</option></select>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value', 'change'],
+        template:
+            '<select :disabled="disabled" :value="value" @change="$emit(\'update:value\', $event.target.value); $emit(\'change\', $event.target.value)">' +
+            '<option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}|{{ o.meta }}</option></select>',
+    }, 'a-select'),
 }
 
 /** Answer the list call and the entries call from two queues of bodies (or errors). */

@@ -1,5 +1,5 @@
 <template>
-    <a-tooltip v-if="health" placement="bottom">
+    <i-tooltip v-if="health" placement="bottom">
         <template #title>
             <div class="space-y-1 text-xs">
                 <div>
@@ -22,7 +22,7 @@
         <span class="agentic-pill" :class="statusClass">
             {{ health.status || t('text.agentic.health.unknown') }}
         </span>
-    </a-tooltip>
+    </i-tooltip>
     <span v-else class="agentic-pill agentic-pill--muted">
         {{ t('text.agentic.health.unavailable') }}
     </span>

@@ -18,17 +18,17 @@
             <AgenticSubNav />
 
             <!-- Tab panels -->
-            <a-tabs v-model:activeKey="activeTab" size="small">
-                <a-tab-pane key="profiles" :tab="t('text.agentic.admin.profiles')">
+            <i-tabs v-model="activeTab" size="xs">
+                <i-tab-panel key="profiles" :tab="t('text.agentic.admin.profiles')">
                     <!-- Profiles table + create/edit inline — reuses existing monolith logic via composables -->
                     <div class="rounded-xl border border-border bg-surface p-4">
                         <div class="mb-3 flex items-center justify-between">
                             <h3 class="text-sm font-semibold">{{ t('text.agentic.admin.profiles') }}</h3>
-                            <a-button type="primary" size="small" @click="openCreateProfile">
+                            <i-button variant="primary" size="xs" @click="openCreateProfile">
                                 {{ t('text.agentic.admin.create_profile') }}
-                            </a-button>
+                            </i-button>
                         </div>
-                        <a-table
+                        <i-table
                             :data-source="profiles"
                             :columns="profileColumns"
                             :loading="isProfilesLoading"
@@ -44,34 +44,34 @@
                                     </span>
                                 </template>
                                 <template v-else-if="column.key === 'status'">
-                                    <a-switch
-                                        :checked="record.status === 'active'"
+                                    <i-switch
+                                        :modelValue="record.status === 'active'"
                                         size="small"
-                                        @change="(checked) => handleUpdateProfile(record.slug || record.id, { status: checked ? 'active' : 'inactive' })"
+                                        @change="(_, checked) => handleUpdateProfile(record.slug || record.id, { status: checked ? 'active' : 'inactive' })"
                                     />
                                 </template>
                                 <template v-else-if="column.key === 'inspect'">
-                                    <a-button size="small" @click="openEditProfile(record)">
+                                    <i-button size="xs" @click="openEditProfile(record)">
                                         {{ t('text.agentic.admin.edit') }}
-                                    </a-button>
+                                    </i-button>
                                 </template>
                             </template>
-                        </a-table>
+                        </i-table>
                     </div>
-                </a-tab-pane>
+                </i-tab-panel>
 
-                <a-tab-pane key="tools" :tab="t('text.agentic.admin.tools')">
+                <i-tab-panel key="tools" :tab="t('text.agentic.admin.tools')">
                     <div class="rounded-xl border border-border bg-surface p-4">
                         <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <a-input
-                                v-model:value="definitionSearchInput"
+                            <i-input
+                                v-model="definitionSearchInput"
                                 :placeholder="t('text.agentic.admin.search_tools')"
                                 allow-clear
-                                size="small"
+                                size="xs"
                                 class="max-w-xs"
                             />
                         </div>
-                        <a-table
+                        <i-table
                             :data-source="definitions"
                             :columns="definitionColumns"
                             :loading="isDefinitionsLoading"
@@ -81,21 +81,21 @@
                             row-key="id"
                         />
                     </div>
-                </a-tab-pane>
+                </i-tab-panel>
 
-                <a-tab-pane key="grants" :tab="t('text.agentic.admin.grants')">
+                <i-tab-panel key="grants" :tab="t('text.agentic.admin.grants')">
                     <div class="rounded-xl border border-border bg-surface p-4">
                         <div class="mb-3">
-                            <a-select
-                                v-model:value="selectedProfileKey"
+                            <i-select
+                                v-model="selectedProfileKey"
                                 :options="profileSelectOptions"
                                 :placeholder="t('text.agentic.admin.select_profile')"
                                 class="w-full max-w-sm"
-                                size="small"
+                                size="xs"
                             />
                         </div>
                         <div v-if="grants.length > 0">
-                            <a-table
+                            <i-table
                                 :data-source="grants"
                                 :columns="grantsColumns"
                                 :scroll="{ x: 570 }"
@@ -105,22 +105,22 @@
                             >
                                 <template #bodyCell="{ column, record }">
                                     <template v-if="column.key === 'enabled'">
-                                        <a-switch
-                                            :checked="record.grant?.enabled ?? record.enabled ?? true"
+                                        <i-switch
+                                            :modelValue="record.grant?.enabled ?? record.enabled ?? true"
                                             size="small"
-                                            @change="(checked) => handleUpdateGrant(selectedProfileKey, record.id, { enabled: checked })"
+                                            @change="(_, checked) => handleUpdateGrant(selectedProfileKey, record.id, { enabled: checked })"
                                         />
                                     </template>
                                     <template v-else-if="column.key === 'actions'">
-                                        <a-popconfirm
+                                        <i-popconfirm
                                             :title="t('text.agentic.admin.revoke_confirm')"
                                             @confirm="handleRevokeTool(selectedProfileKey, record.id)"
                                         >
-                                            <a-button size="small" danger>{{ t('text.agentic.admin.revoke') }}</a-button>
-                                        </a-popconfirm>
+                                            <i-button size="xs" danger>{{ t('text.agentic.admin.revoke') }}</i-button>
+                                        </i-popconfirm>
                                     </template>
                                 </template>
-                            </a-table>
+                            </i-table>
                         </div>
                         <AgenticEmptyState
                             v-else-if="selectedProfileKey"
@@ -129,11 +129,11 @@
                             :description-key="'text.agentic.admin.no_grants_desc'"
                         />
                     </div>
-                </a-tab-pane>
+                </i-tab-panel>
 
-                <a-tab-pane key="bindings" :tab="t('text.agentic.admin.bindings')">
+                <i-tab-panel key="bindings" :tab="t('text.agentic.admin.bindings')">
                     <div class="rounded-xl border border-border bg-surface p-4">
-                        <a-table
+                        <i-table
                             :data-source="bindings"
                             :columns="bindingColumns"
                             :loading="isBindingsLoading"
@@ -144,43 +144,43 @@
                         >
                             <template #bodyCell="{ column, record }">
                                 <template v-if="column.key === 'enabled'">
-                                    <a-switch
-                                        :checked="record.enabled"
+                                    <i-switch
+                                        :modelValue="record.enabled"
                                         size="small"
-                                        @change="(checked) => handleToggleBinding(record.id, checked)"
+                                        @change="(_, checked) => handleToggleBinding(record.id, checked)"
                                     />
                                 </template>
                             </template>
-                        </a-table>
+                        </i-table>
                     </div>
-                </a-tab-pane>
+                </i-tab-panel>
 
-                <a-tab-pane key="schedules" :tab="t('text.agentic.admin.schedules')">
+                <i-tab-panel key="schedules" :tab="t('text.agentic.admin.schedules')">
                     <div class="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row">
                         <div class="flex-1">
                             <div class="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
                                 {{ t('text.agentic.schedules.select_profile') }}
                             </div>
-                            <a-select
-                                v-model:value="scheduleProfileKey"
+                            <i-select
+                                v-model="scheduleProfileKey"
                                 :options="profileSelectOptions"
                                 :placeholder="t('text.agentic.admin.select_profile')"
                                 allow-clear
                                 class="w-full"
-                                size="small"
+                                size="xs"
                             />
                         </div>
                         <div class="flex-1">
                             <div class="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
                                 {{ t('text.agentic.schedules.select_tool') }}
                             </div>
-                            <a-select
-                                v-model:value="scheduleToolKey"
+                            <i-select
+                                v-model="scheduleToolKey"
                                 :options="definitionSelectOptions"
                                 :placeholder="t('text.agentic.schedules.select_tool')"
                                 allow-clear
                                 class="w-full"
-                                size="small"
+                                size="xs"
                             />
                         </div>
                     </div>
@@ -216,35 +216,35 @@
                         :on-run-once-schedule="(s) => handleRunOnceSchedule(s.id)"
                         :on-resume-dispatch-schedule="(s) => handleResumeDispatch(s.id)"
                     />
-                </a-tab-pane>
-            </a-tabs>
+                </i-tab-panel>
+            </i-tabs>
         </div>
 
         <!-- Profile create/edit modal -->
-        <a-modal
-            v-model:open="profileModalOpen"
+        <i-modal
+            v-model="profileModalOpen"
             :title="profileModalMode === 'create' ? t('text.agentic.admin.create_profile') : t('text.agentic.admin.edit_profile')"
             :confirm-loading="isSaveProfilePending"
             @ok="saveProfile"
         >
-            <a-form ref="profileFormRef" :model="profileDraft" :rules="profileFormRules" layout="vertical">
-                <a-form-item :label="t('text.agentic.admin.profile_name')" name="name">
-                    <a-input v-model:value="profileDraft.name" />
-                </a-form-item>
-                <a-form-item :label="t('text.agentic.admin.profile_slug')" name="slug">
-                    <a-input v-model:value="profileDraft.slug" :disabled="profileModalMode === 'edit'" />
-                </a-form-item>
-                <a-form-item :label="t('text.agentic.admin.capability_class')" name="capabilityClass">
-                    <a-select v-model:value="profileDraft.capabilityClass" :options="capabilityOptions" />
+            <i-form ref="profileFormRef" :model="profileDraft" :rules="profileFormRules" layout="vertical">
+                <i-form-item :label="t('text.agentic.admin.profile_name')" name="name">
+                    <i-input v-model="profileDraft.name" />
+                </i-form-item>
+                <i-form-item :label="t('text.agentic.admin.profile_slug')" name="slug">
+                    <i-input v-model="profileDraft.slug" :disabled="profileModalMode === 'edit'" />
+                </i-form-item>
+                <i-form-item :label="t('text.agentic.admin.capability_class')" name="capabilityClass">
+                    <i-select v-model="profileDraft.capabilityClass" :options="capabilityOptions" />
                     <div v-if="selectedCapabilityMeta" class="mt-2 rounded border border-border bg-surface-sunken p-3 text-xs text-ink-muted">
                         {{ selectedCapabilityMeta.summary }}
                     </div>
-                </a-form-item>
-                <a-form-item :label="t('text.agentic.run_budget')" name="budgetPreset">
-                    <a-select v-model:value="profileDraft.budgetPreset" :options="budgetPresetOptions" />
-                </a-form-item>
-            </a-form>
-        </a-modal>
+                </i-form-item>
+                <i-form-item :label="t('text.agentic.run_budget')" name="budgetPreset">
+                    <i-select v-model="profileDraft.budgetPreset" :options="budgetPresetOptions" />
+                </i-form-item>
+            </i-form>
+        </i-modal>
     </template>
     <no-permission-error v-else />
 </template>

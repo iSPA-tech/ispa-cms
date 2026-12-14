@@ -1,6 +1,6 @@
 <template>
     <div class="space-y-3" data-testid="refuse-action-editor">
-        <a-alert type="warning" show-icon :message="t('text.workflow.pre_action.refuse_notice')" data-testid="refuse-action-notice" />
+        <i-alert variant="warning" show-icon :message="t('text.workflow.pre_action.refuse_notice')" data-testid="refuse-action-notice" />
 
         <div class="space-y-1" data-field="message">
             <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.pre_action.refuse_message') }}</p>

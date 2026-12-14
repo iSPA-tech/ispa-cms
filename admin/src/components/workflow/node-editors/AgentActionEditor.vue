@@ -7,8 +7,8 @@
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.profile_slug') }}</p>
-                <a-input
-                    v-model:value="config.agentProfileSlug"
+                <i-input
+                    v-model="config.agentProfileSlug"
                     placeholder="content-editor"
                     :disabled="readOnly"
                     @change="emitConfig"
@@ -20,8 +20,8 @@
 
             <div>
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.agentic.tool_name') }}</p>
-                <a-input
-                    v-model:value="config.toolName"
+                <i-input
+                    v-model="config.toolName"
                     placeholder="content.propose_post_seo_refresh"
                     :disabled="readOnly"
                     @change="emitConfig"
@@ -33,8 +33,8 @@
 
             <div>
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.agentic.module_scope') }}</p>
-                <a-input
-                    v-model:value="config.moduleScope"
+                <i-input
+                    v-model="config.moduleScope"
                     placeholder="content"
                     :disabled="readOnly"
                     @change="emitConfig"
@@ -46,8 +46,8 @@
 
             <div>
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.store_result_as') }}</p>
-                <a-input
-                    v-model:value="config.storeAs"
+                <i-input
+                    v-model="config.storeAs"
                     placeholder="vars.agent_result"
                     :disabled="readOnly"
                     @change="emitConfig"
@@ -61,8 +61,8 @@
 
         <div>
             <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.goal') }}</p>
-            <a-textarea
-                v-model:value="config.goal"
+            <i-textarea
+                v-model="config.goal"
                 :auto-size="{ minRows: 2, maxRows: 4 }"
                 :placeholder="t('text.workflow.editor.agent_action.goal_placeholder')"
                 :disabled="readOnly"
@@ -76,12 +76,12 @@
         <div>
             <div class="flex items-center justify-between">
                 <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.tool_input') }}</p>
-                <a-button size="small" @click="applyExampleInput" :disabled="readOnly">
+                <i-button size="xs" @click="applyExampleInput" :disabled="readOnly">
                     {{ t('text.workflow.editor.agent_action.insert_example') }}
-                </a-button>
+                </i-button>
             </div>
-            <a-textarea
-                v-model:value="toolInputDraft"
+            <i-textarea
+                v-model="toolInputDraft"
                 :auto-size="{ minRows: 6, maxRows: 12 }"
                 :disabled="readOnly"
                 :status="toolInputError ? 'error' : ''"
@@ -100,12 +100,12 @@
         <div class="space-y-3" data-testid="agent-action-rewrite">
             <div>
                 <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                    <a-switch
-                        :checked="config.allow_revision !== false"
+                    <i-switch
+                        :modelValue="config.allow_revision !== false"
                         :disabled="readOnly"
                         size="small"
                         data-testid="agent-action-allow-revision"
-                        @update:checked="setAllowRevision"
+                        @change="(_, checked) => setAllowRevision(checked)"
                     />
                     <span class="break-words">{{ t('text.workflow.field.allow_revision') }}</span>
                 </label>
@@ -113,9 +113,9 @@
             </div>
             <div v-if="config.allow_revision !== false">
                 <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.field.max_rounds') }}</p>
-                <a-input-number
+                <i-input-number
                     class="w-full md:w-40"
-                    :value="config.max_rounds ?? null"
+                    :modelValue="config.max_rounds ?? null"
                     :min="1"
                     :max="5"
                     :precision="0"
@@ -123,7 +123,7 @@
                     :disabled="readOnly"
                     :aria-label="t('text.workflow.field.max_rounds')"
                     data-testid="agent-action-max-rounds"
-                    @update:value="setMaxRounds"
+                    @update:modelValue="setMaxRounds"
                 />
                 <p class="mt-1 mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.editor.agent_action.max_rounds_hint') }}</p>
             </div>
@@ -143,13 +143,13 @@
             </div>
         </div>
 
-        <a-collapse size="small" ghost>
-            <a-collapse-panel key="advanced" :header="t('text.workflow.editor.agent_action.advanced')">
+        <i-collapse size="base" ghost>
+            <i-collapse-panel key="advanced" :header="t('text.workflow.editor.agent_action.advanced')">
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
                         <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.environment') }}</p>
-                        <a-input
-                            v-model:value="config.environment"
+                        <i-input
+                            v-model="config.environment"
                             placeholder="local"
                             :disabled="readOnly"
                             @change="emitConfig"
@@ -157,8 +157,8 @@
                     </div>
                     <div>
                         <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.policy_scope') }}</p>
-                        <a-input
-                            v-model:value="config.policyScope"
+                        <i-input
+                            v-model="config.policyScope"
                             placeholder="default"
                             :disabled="readOnly"
                             @change="emitConfig"
@@ -166,8 +166,8 @@
                     </div>
                     <div class="md:col-span-2">
                         <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.tool_class') }}</p>
-                        <a-input
-                            v-model:value="config.toolClass"
+                        <i-input
+                            v-model="config.toolClass"
                             placeholder="Cms\\Content\\Services\\Agentic\\PostProposalToolService"
                             :disabled="readOnly"
                             @change="emitConfig"
@@ -177,8 +177,8 @@
                         </p>
                     </div>
                 </div>
-            </a-collapse-panel>
-        </a-collapse>
+            </i-collapse-panel>
+        </i-collapse>
     </div>
 </template>
 

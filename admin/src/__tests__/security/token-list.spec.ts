@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TokenList from '@core-admin/components/security/token-list.vue'
 import SecurityTokensPage from '@core-admin/pages/setting/security-tokens.vue'
 import { dropGrant } from '@/libs/securityTokens'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ webmaster: true, locale: 'vi' }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }))
@@ -22,11 +23,17 @@ vi.mock('vue-i18n', () => ({
 
 const stubs = {
     'a-alert': { props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="action" /></div>' },
+    'i-alert': asElementAlert({ props: ['message', 'description'], template: '<div role="alert">{{ message }} {{ description }}<slot name="action" /></div>' }),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-tabs': { template: '<div><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { props: ['tab'], template: '<section><h4>{{ tab }}</h4><slot /></section>' },
+    'i-tab-panel': { props: ['tab'], template: '<section><h4>{{ tab }}</h4><slot /></section>' },
     'a-modal': { props: ['open'], template: '<div v-if="open"><slot /></div>' },
+    'i-modal': asElementField({ props: ['open'], template: '<div v-if="open"><slot /></div>' }, 'a-modal', 'open'),
     'a-table': {
         props: ['dataSource', 'columns', 'locale'],
         template:

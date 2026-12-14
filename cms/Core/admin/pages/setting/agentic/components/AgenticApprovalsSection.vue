@@ -9,27 +9,27 @@
             </div>
 
             <div class="grid gap-2 sm:grid-cols-3">
-                <a-select
-                    v-model:value="filters.status"
+                <i-select
+                    v-model="filters.status"
                     :options="statusOptions"
                     allow-clear
                     :placeholder="$t('text.agentic.col.status')"
                 />
-                <a-select
-                    v-model:value="filters.applyOutcome"
+                <i-select
+                    v-model="filters.applyOutcome"
                     :options="applyOutcomeOptions"
                     allow-clear
                     :placeholder="$t('text.agentic.run.apply_outcome')"
                 />
-                <a-input
-                    v-model:value="filters.artifactType"
+                <i-input
+                    v-model="filters.artifactType"
                     allow-clear
                     :placeholder="$t('text.agentic.section.artifact_type')"
                 />
             </div>
         </div>
 
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="approvals"
             :loading="isLoading || isFetching"
@@ -76,58 +76,58 @@
                 </template>
                 <template v-else-if="column.key === 'actions'">
                     <div class="flex flex-wrap gap-2">
-                        <a-button
-                            size="small"
-                            type="default"
+                        <i-button
+                            size="xs"
+                            variant="default"
                             @click="onOpenApprovalDetail(record)"
                         >
                             {{ $t('text.agentic.page.inspect') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             v-if="record.status === 'pending'"
-                            size="small"
-                            type="primary"
+                            size="xs"
+                            variant="primary"
                             :disabled="!canApprove"
                             :loading="activeApprovalActionId === record.id && approvalActionMode === 'approve' && isApprovePending"
                             @click="onApproveApproval(record)"
                         >
                             {{ $t('text.agentic.inbox.approve') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             v-if="record.status === 'pending'"
-                            size="small"
+                            size="xs"
                             danger
                             :disabled="!canApprove"
                             :loading="activeApprovalActionId === record.id && approvalActionMode === 'reject' && isRejectPending"
                             @click="onRejectApproval(record)"
                         >
                             {{ $t('text.agentic.inbox.reject') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             v-if="shouldShowApply(record)"
-                            size="small"
-                            type="default"
+                            size="xs"
+                            variant="default"
                             :disabled="!canApprove"
                             :loading="activeApprovalActionId === record.id && approvalActionMode === 'apply' && isApplyPending"
                             @click="onApplyApproval(record)"
                         >
                             {{ $t('nav.b.apply') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
         <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="text-xs text-ink-muted">
                 {{ formatMeta(meta) }}
             </div>
-            <a-pagination
-                v-model:current="filters.page"
+            <i-pagination
+                v-model="filters.page"
                 :page-size="filters.perPage"
                 :total="meta.total || 0"
                 show-less-items
-                size="small"
+                size="xs"
             />
         </div>
     </section>

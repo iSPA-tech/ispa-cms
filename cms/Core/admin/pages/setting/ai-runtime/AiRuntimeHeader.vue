@@ -37,7 +37,7 @@
 </template>
 
 <script setup>
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAiRuntime } from './useAiRuntime'

@@ -8,11 +8,13 @@ const source = readFileSync(
 )
 
 describe('province form source contract', () => {
-    it('binds every antd input with v-model:value (bare v-model never reaches the form state)', () => {
-        const antdTags = source.match(/<a-(input|input-number|select|textarea)\b[^>]*>/gs) || []
-        expect(antdTags.length).toBeGreaterThan(5)
-        for (const tag of antdTags) {
-            expect(tag, tag).not.toMatch(/\sv-model="/)
+    it('binds every input to the form state: v-model on an element tag, v-model:value on an Ant Design one', () => {
+        const tags = source.match(/<[ai]-(input|input-number|select|textarea)\b[^>]*>/gs) || []
+        expect(tags.length).toBeGreaterThan(5)
+        for (const tag of tags) {
+            // A bare v-model never reaches the form state on an Ant Design tag; v-model:value is no model of an element tag.
+            if (tag.startsWith('<a-')) expect(tag, tag).not.toMatch(/\sv-model="/)
+            else expect(tag, tag).not.toMatch(/\sv-model:value="/)
         }
     })
 

@@ -2200,6 +2200,7 @@ return [
     ],
     'setting_name' => 'Tên khóa Setting',
     'setting' => [
+        'invalid_value' => 'Giá trị của :name không hợp lệ.',
         'app-id-facebook' => 'Facebook App ID',
         'form' => [
             'create_title' => 'Tạo setting',

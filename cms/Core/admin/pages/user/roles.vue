@@ -37,7 +37,7 @@
         </breadcrumbs>
 
         <div class="i-box">
-            <a-table
+            <i-table
                 :columns="columns"
                 :data-source="roleList"
                 :loading="isTableLoading"
@@ -101,7 +101,7 @@
                                     ) && accountData.level <= (row.custom?.level ?? 0)
                                 "
                             >
-                                <a-popconfirm
+                                <i-popconfirm
                                     :cancel-text="$t('nav.b.cancel')"
                                     :description="$t('text.user.role_delete_desc', { name: row.name })"
                                     :ok-button-props="{ loading: deletingRoleId === row.id }"
@@ -114,34 +114,34 @@
                                         icon="delete"
                                         variant="red"
                                     />
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </template>
                         </span>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
         </div>
 
         <!-- Role Metadata Modal (simplified - no permissions) -->
-        <a-modal
+        <i-modal
             :footer="false"
-            :open="modalState"
+            :modelValue="modalState"
             :title="form.id ? t('text.user.role_update_title') : t('text.user.role_create_title')"
             width="500px"
             @cancel="closeModal"
         >
-            <a-spin :spinning="modalBusy">
-                <a-form ref="formRef" :model="form" layout="vertical">
-                    <a-form-item :label="$t('validation.attributes.name')" name="name">
-                        <a-input v-model:value="form.name"></a-input>
-                    </a-form-item>
+            <i-spin :spinning="modalBusy">
+                <i-form ref="formRef" :model="form" layout="vertical">
+                    <i-form-item :label="$t('validation.attributes.name')" name="name">
+                        <i-input v-model="form.name"></i-input>
+                    </i-form-item>
                     <div class="grid grid-cols-2 gap-4">
-                        <a-form-item :label="$t('text.text-color')" :name="['custom', 'textColor']">
-                            <a-input v-model:value="form.custom.textColor"></a-input>
-                        </a-form-item>
-                        <a-form-item :label="$t('text.badge-type')" :name="['custom', 'badge']">
-                            <a-select
-                                v-model:value="form.custom.badge"
+                        <i-form-item :label="$t('text.text-color')" :name="['custom', 'textColor']">
+                            <i-input v-model="form.custom.textColor"></i-input>
+                        </i-form-item>
+                        <i-form-item :label="$t('text.badge-type')" :name="['custom', 'badge']">
+                            <i-select
+                                v-model="form.custom.badge"
                                 :options="
                                     [
                                         'default',
@@ -157,37 +157,37 @@
                                 "
                                 :placeholder="$t('text.select')"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
-                        <a-form-item :label="$t('text.icon-class')" :name="['custom', 'icon']">
-                            <a-input v-model:value="form.custom.icon" />
-                        </a-form-item>
-                        <a-form-item :label="$t('text.admin-level')" :name="['custom', 'level']">
-                            <a-input
-                                v-model:value="form.custom.level"
+                        <i-form-item :label="$t('text.icon-class')" :name="['custom', 'icon']">
+                            <i-input v-model="form.custom.icon" />
+                        </i-form-item>
+                        <i-form-item :label="$t('text.admin-level')" :name="['custom', 'level']">
+                            <i-input
+                                v-model="form.custom.level"
                                 :max="99"
                                 :min="accountData.level"
                                 type="number"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                     <p class="text-xs text-gray-400 mb-4">
                         {{ t('text.e.admin-level') }}
                     </p>
                     <div class="flex items-center justify-end space-x-3">
-                        <a-button @click="closeModal">
+                        <i-button size="base" @click="closeModal">
                             <i-icon class="size-4" icon="close" />
                             <span>{{ t('nav.b.cancel') }}</span>
-                        </a-button>
-                        <a-button :loading="btnState" type="primary" @click="submit">
+                        </i-button>
+                        <i-button size="base" :loading="btnState" variant="primary" @click="submit">
                             <i-icon class="size-4" icon="content-save" />
                             <span>{{ t('nav.b.save') }}</span>
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form>
-            </a-spin>
-        </a-modal>
+                </i-form>
+            </i-spin>
+        </i-modal>
 
         <!-- Permission Editor Drawer (lazy-loading) -->
         <PermissionEditor

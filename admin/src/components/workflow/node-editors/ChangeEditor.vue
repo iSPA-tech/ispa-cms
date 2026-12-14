@@ -15,7 +15,7 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.change.changes') }}</p>
-                <a-button size="small" @click="addChange" :disabled="readOnly">{{ t('text.workflow.editor.change.add_change') }}</a-button>
+                <i-button size="xs" @click="addChange" :disabled="readOnly">{{ t('text.workflow.editor.change.add_change') }}</i-button>
             </div>
             <div v-if="!config.changes.length" class="text-xs text-gray-500">{{ t('text.workflow.editor.change.no_changes_yet') }}</div>
             <div
@@ -24,9 +24,9 @@
                 class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center">
-                    <a-select
+                    <i-select
                         v-if="fieldOptions.length"
-                        v-model:value="c.field"
+                        v-model="c.field"
                         :options="fieldOptions"
                         show-search
                         :placeholder="t('text.workflow.editor.create_object.field_placeholder')"
@@ -34,9 +34,9 @@
                         @change="emitConfig"
                         :disabled="readOnly"
                     />
-                    <a-input
+                    <i-input
                         v-else
-                        v-model:value="c.field"
+                        v-model="c.field"
                         :placeholder="t('text.workflow.editor.create_object.field_name_placeholder')"
                         class="md:col-span-2"
                         @change="emitConfig"
@@ -51,16 +51,16 @@
                     />
                 </div>
                 <div class="md:col-span-6 flex justify-end">
-                    <a-button size="small" danger @click="removeChange(idx)" :disabled="readOnly"
-                        >{{ t('text.workflow.editor.remove') }}</a-button
+                    <i-button size="xs" danger @click="removeChange(idx)" :disabled="readOnly"
+                        >{{ t('text.workflow.editor.remove') }}</i-button
                     >
                 </div>
             </div>
         </div>
 
-        <a-checkbox v-model:checked="config.save" @change="emitConfig" :disabled="readOnly">
+        <i-checkbox v-model="config.save" @change="emitConfig" :disabled="readOnly">
             {{ t('text.workflow.editor.create_object.save_immediately') }}
-        </a-checkbox>
+        </i-checkbox>
     </div>
 </template>
 

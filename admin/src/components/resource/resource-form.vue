@@ -15,7 +15,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import ajax from '@/ajax'
 import { clearDraft, draftStorageKey, draftableValues, readDraft, writeDraft } from '@/utils/resource/form-drafts'
@@ -224,9 +224,9 @@ async function submit() {
 
 <template>
     <form class="space-y-4" novalidate @submit.prevent="submit">
-        <a-alert v-if="pendingDraft" type="info" show-icon data-test="draft-notice">
+        <i-alert v-if="pendingDraft" variant="info" show-icon data-test="draft-notice">
             <!-- Text and buttons share one wrapping row: in a narrow drawer the buttons go under the text instead of squeezing it. -->
-            <template #message>
+            <template #title>
                 <span class="flex flex-wrap items-center justify-between gap-2">
                     <span class="min-w-40 flex-1">{{ t('text.resource.draft_found', { time: draftTime }) }}</span>
                     <span class="flex flex-wrap gap-2">
@@ -235,15 +235,15 @@ async function submit() {
                     </span>
                 </span>
             </template>
-        </a-alert>
+        </i-alert>
         <div v-if="refusal" ref="refusalEl" tabindex="-1" role="alert" class="outline-none" data-test="rule-refusal">
-            <a-alert type="warning" show-icon :message="refusalText.title">
-                <template #description>
+            <i-alert variant="warning" show-icon :message="refusalText.title">
+                <template #default>
                     <p class="break-words text-sm">{{ refusal.message }}</p>
                     <p v-if="refusalText.by" class="mt-1 break-words text-xs">{{ refusalText.by }}</p>
                     <p class="mt-1 break-words text-xs">{{ t('text.resource.rule_refused_kept') }}</p>
                 </template>
-            </a-alert>
+            </i-alert>
         </div>
         <div v-for="f in visibleFields" :key="f.field" class="space-y-1" :data-field="f.field">
             <label class="block text-sm font-medium">

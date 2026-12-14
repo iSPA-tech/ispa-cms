@@ -4,8 +4,8 @@
             {{ triggerLabel }}
         </i-button>
 
-        <a-modal
-            :open="visible"
+        <i-modal
+            :modelValue="visible"
             :title="triggerLabel"
             :footer="null"
             :mask-closable="false"
@@ -15,10 +15,10 @@
             @cancel="close"
         >
             <form class="space-y-3" autocomplete="off" @submit.prevent="submit">
-                <a-alert type="warning" show-icon :message="t('text.security_tokens.revoke_all.warning')" />
+                <i-alert variant="warning" show-icon :message="t('text.security_tokens.revoke_all.warning')" />
 
                 <div class="text-sm" data-testid="revoke-all-summary">
-                    <div v-if="countsLoading" role="status"><a-skeleton active :paragraph="{ rows: 1 }" /></div>
+                    <div v-if="countsLoading" role="status"><i-skeleton active :paragraph="{ rows: 1 }" /></div>
                     <template v-else-if="countsError">
                         <span class="text-red-600">{{ t('text.security_tokens.revoke_all.counts_error') }}</span>
                     </template>
@@ -49,7 +49,7 @@
                     data-testid="revoke-all-word"
                 />
 
-                <a-alert v-if="errorKey" type="error" show-icon :message="t(errorKey)" data-testid="revoke-all-error" />
+                <i-alert v-if="errorKey" variant="error" show-icon :message="t(errorKey)" data-testid="revoke-all-error" />
 
                 <div class="flex flex-wrap justify-end gap-2">
                     <i-button size="md" :disabled="busy" data-testid="revoke-all-cancel" @click="close">
@@ -67,7 +67,7 @@
                     </i-button>
                 </div>
             </form>
-        </a-modal>
+        </i-modal>
 
         <step-up-dialog :open="stepUp.open.value" @confirmed="stepUp.confirmed" @cancel="stepUp.cancelled" />
     </div>

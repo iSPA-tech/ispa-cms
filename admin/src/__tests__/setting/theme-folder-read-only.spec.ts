@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SettingItem from '@/pages/setting/setting-item.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 // The theme folder (VITE_TEMPLATE_FOLDER) is read when the site is built: the admin shows it read-only and the
 // backend skips it on save; it changes with `php artisan cms:env-set` and a deploy.
@@ -22,9 +23,7 @@ vi.mock('@/ajax', () => ({
     default: { put: vi.fn(() => Promise.resolve({ data: {} })) },
 }))
 
-vi.mock('ant-design-vue', () => ({
-    message: { success: vi.fn(), error: vi.fn() },
-}))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 
 const HINT = '[data-testid="setting-theme-read-only"]'
 
@@ -53,8 +52,11 @@ const mountItem = (setting: Record<string, unknown>) =>
                 FieldBoolean: true,
                 FieldImage: true,
                 APopconfirm: true,
+                IPopconfirm: true,
                 AButton: true,
+                IButton: asElementButton(true),
                 AInputPassword: true,
+                IInput: asElementField(true, 'a-input-password'),
                 IIcon: true,
             },
         },

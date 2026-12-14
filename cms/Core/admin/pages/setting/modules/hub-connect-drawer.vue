@@ -11,13 +11,13 @@
          ispa.tech; the callback screen finishes. The drawer itself only opens for what needs reading: the question
          before an existing connection is replaced, a refusal, or the site address + secret form behind
          "Kết nối bằng mã thủ công". -->
-    <a-drawer :open="open" width="min(480px, 100vw)" destroy-on-close data-testid="hub-connect-drawer" @close="emit('close')">
+    <i-drawer :modelValue="open" width="min(480px, 100vw)" destroy-on-close data-testid="hub-connect-drawer" @close="emit('close')">
         <template v-if="showManual">
             <ConnectHub :status="status" :unavailable="failed" :admin-submit="connect" @connected="onConnected" @refresh="load" />
             <div v-if="!failed" class="max-w-md mx-auto px-4 sm:px-0 pb-8 text-center">
-                <a-button data-testid="hub-connect-one-tap" type="link" @click="manualMode = false">
+                <i-button size="base" data-testid="hub-connect-one-tap" variant="link" @click="manualMode = false">
                     {{ t('text.hub_connect.one_tap_link') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
         <div v-else class="max-w-md w-full space-y-4 mx-auto mt-8 px-4 sm:px-0 pb-8" data-testid="hub-one-tap">
@@ -26,12 +26,12 @@
             <div v-if="askReplace" class="rounded-md bg-warning-soft p-4" data-testid="hub-one-tap-replace" role="alert">
                 <p class="m-0 text-sm text-warning-ink">{{ t('text.hub_connect.replace_text') }}</p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <a-button :loading="starting" data-testid="hub-one-tap-replace-confirm" type="primary" @click="start(true)">
+                    <i-button size="base" :loading="starting" data-testid="hub-one-tap-replace-confirm" variant="primary" @click="start(true)">
                         {{ t('text.hub_connect.replace_confirm') }}
-                    </a-button>
-                    <a-button :disabled="starting" data-testid="hub-one-tap-replace-cancel" @click="cancelReplace">
+                    </i-button>
+                    <i-button size="base" :disabled="starting" data-testid="hub-one-tap-replace-cancel" @click="cancelReplace">
                         {{ t('text.hub_connect.cancel') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
             <template v-else>
@@ -39,29 +39,29 @@
                 <div v-else class="rounded-md bg-danger-soft p-4 text-sm text-danger-ink" data-testid="hub-one-tap-error" role="alert">
                     {{ t(problem.messageKey) }}
                 </div>
-                <a-button
+                <i-button
                     v-if="retryable"
                     :loading="starting"
                     block
                     class="justify-center"
                     data-testid="hub-one-tap-start"
-                    size="large"
-                    type="primary"
+                    size="lg"
+                    variant="primary"
                     @click="start(false)"
                 >
                     {{ t('text.hub_connect.start') }}
-                </a-button>
+                </i-button>
             </template>
             <p v-if="waiting" class="text-center text-sm text-ink-soft" data-testid="hub-one-tap-waiting" role="status">
                 {{ t('text.hub_connect.waiting') }}
             </p>
             <div v-if="retryable && !askReplace" class="text-center">
-                <a-button :disabled="starting" data-testid="hub-connect-manual" type="link" @click="manualMode = true">
+                <i-button size="base" :disabled="starting" data-testid="hub-connect-manual" variant="link" @click="manualMode = true">
                     {{ t('text.hub_connect.manual_link') }}
-                </a-button>
+                </i-button>
             </div>
         </div>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>

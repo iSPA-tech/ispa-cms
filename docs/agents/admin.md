@@ -61,7 +61,7 @@ Working example: `cms/Core/resources/module-template/admin/`. Real modules: `cms
 | Need | Use |
 |---|---|
 | Page header with actions | `<breadcrumbs>` (`admin/src/components/breadcrumbs.vue`); actions as `i-button` in its default slot |
-| Buttons | `i-button` (`admin/src/components/i-button.vue`); submit buttons need `native-type="submit"` |
+| Buttons | `i-button` (from `@ispa-tech/element-vue`); submit buttons need `native-type="submit"` |
 | Card | `<i-box>` |
 | List filter / bulk actions | `<i-filter>` (`admin/src/components/filter.vue`), `i-bulk-action` |
 | KPI tile | `<i-stat-tile>`, `<i-attention-strip>` |

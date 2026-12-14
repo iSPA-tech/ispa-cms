@@ -8,95 +8,95 @@
 <template>
     <div class="flex flex-wrap gap-4 *:mb-0 form-config">
         <template v-if="type === 'product'">
-            <a-form-item :label="$t('text.custom.newProduct')" :name="[name, 'newProduct']">
-                <a-switch
-                    v-model:checked="innerForm.newProduct"
-                    :checked-value="true"
-                    :un-checked-value="false"
-                    :un-checked-children="$t('text.turn-off')"
-                    :checked-children="$t('text.turn-on')"
+            <i-form-item label-spacing="none" :label="$t('text.custom.newProduct')" :name="[name, 'newProduct']">
+                <i-switch
+                    v-model="innerForm.newProduct"
+                    :value-on="true"
+                    :value-off="false"
+                    :text-off="$t('text.turn-off')"
+                    :text-on="$t('text.turn-on')"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item :label="$t('text.custom.selling')" :name="[name, 'selling']">
-                <a-switch
-                    v-model:checked="innerForm.selling"
-                    :checked-value="true"
-                    :un-checked-value="false"
-                    :un-checked-children="$t('text.turn-off')"
-                    :checked-children="$t('text.turn-on')"
+            <i-form-item label-spacing="none" :label="$t('text.custom.selling')" :name="[name, 'selling']">
+                <i-switch
+                    v-model="innerForm.selling"
+                    :value-on="true"
+                    :value-off="false"
+                    :text-off="$t('text.turn-off')"
+                    :text-on="$t('text.turn-on')"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item :label="$t('text.custom.goodPrice')" :name="[name, 'goodPrice']">
-                <a-switch
-                    v-model:checked="innerForm.goodPrice"
-                    :checked-value="true"
-                    :un-checked-value="false"
-                    :un-checked-children="$t('text.turn-off')"
-                    :checked-children="$t('text.turn-on')"
+            <i-form-item label-spacing="none" :label="$t('text.custom.goodPrice')" :name="[name, 'goodPrice']">
+                <i-switch
+                    v-model="innerForm.goodPrice"
+                    :value-on="true"
+                    :value-off="false"
+                    :text-off="$t('text.turn-off')"
+                    :text-on="$t('text.turn-on')"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item :label="$t('text.custom.favourite')" :name="[name, 'favourite']">
-                <a-switch
-                    v-model:checked="innerForm.favourite"
-                    :checked-value="true"
-                    :un-checked-value="false"
-                    :un-checked-children="$t('text.turn-off')"
-                    :checked-children="$t('text.turn-on')"
+            <i-form-item label-spacing="none" :label="$t('text.custom.favourite')" :name="[name, 'favourite']">
+                <i-switch
+                    v-model="innerForm.favourite"
+                    :value-on="true"
+                    :value-off="false"
+                    :text-off="$t('text.turn-off')"
+                    :text-on="$t('text.turn-on')"
                 />
-            </a-form-item>
+            </i-form-item>
         </template>
 
-        <a-form-item v-if="type === 'post'" :label="$t('text.post.full_page_article')" :name="[name, 'is_full_page']">
-            <a-switch
-                v-model:checked="innerForm.is_full_page"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        <i-form-item label-spacing="none" v-if="type === 'post'" :label="$t('text.post.full_page_article')" :name="[name, 'is_full_page']">
+            <i-switch
+                v-model="innerForm.is_full_page"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-form-item :label="$t('text.custom.featured')" :name="[name, 'featured']">
-            <a-switch
-                v-model:checked="innerForm.featured"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        <i-form-item label-spacing="none" :label="$t('text.custom.featured')" :name="[name, 'featured']">
+            <i-switch
+                v-model="innerForm.featured"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
-        <a-form-item :label="$t('text.custom.recommend')" :name="[name, 'recommended']">
-            <a-switch
-                v-model:checked="innerForm.recommended"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        </i-form-item>
+        <i-form-item label-spacing="none" :label="$t('text.custom.recommend')" :name="[name, 'recommended']">
+            <i-switch
+                v-model="innerForm.recommended"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-form-item :label="$t('text.custom.allowComment')" :name="[name, 'allowComment']">
-            <a-switch
-                v-model:checked="innerForm.allowComment"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        <i-form-item label-spacing="none" :label="$t('text.custom.allowComment')" :name="[name, 'allowComment']">
+            <i-switch
+                v-model="innerForm.allowComment"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-form-item :label="$t('text.custom.requiredLogin')" :name="[name, 'requiredLogin']">
-            <a-switch
-                v-model:checked="innerForm.requiredLogin"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        <i-form-item label-spacing="none" :label="$t('text.custom.requiredLogin')" :name="[name, 'requiredLogin']">
+            <i-switch
+                v-model="innerForm.requiredLogin"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
+        </i-form-item>
 
         <select-input-user-role
             v-if="innerForm.requiredLogin"
@@ -106,19 +106,19 @@
             :name="[name, 'roles']"
         />
 
-        <a-form-item :label="$t('text.custom.showApi')" :name="[name, 'showApi']">
-            <a-switch
-                v-model:checked="innerForm.showApi"
-                :checked-value="true"
-                :un-checked-value="false"
-                :un-checked-children="$t('text.turn-off')"
-                :checked-children="$t('text.turn-on')"
+        <i-form-item label-spacing="none" :label="$t('text.custom.showApi')" :name="[name, 'showApi']">
+            <i-switch
+                v-model="innerForm.showApi"
+                :value-on="true"
+                :value-off="false"
+                :text-off="$t('text.turn-off')"
+                :text-on="$t('text.turn-on')"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-form-item v-if="innerForm.showApi" :label="$t('text.custom.api')" :name="[name, 'apiList']">
-            <a-checkbox-group
-                v-model:value="innerForm.apiList"
+        <i-form-item label-spacing="none" v-if="innerForm.showApi" :label="$t('text.custom.api')" :name="[name, 'apiList']">
+            <i-checkbox-group
+                v-model="innerForm.apiList"
                 :options="
                     ['universal', 'mobile_customer', 'mobile_business', 'mobile_support'].map(
                         (api) => ({
@@ -131,7 +131,7 @@
             <p class="text-xs mt-1 text-slate-400">
                 {{ $t('text.e.custom-api-list') }}
             </p>
-        </a-form-item>
+        </i-form-item>
     </div>
 </template>
 <script setup>

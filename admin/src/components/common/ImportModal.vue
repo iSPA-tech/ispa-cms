@@ -6,8 +6,8 @@
 -->
 
 <template>
-    <a-modal
-        v-model:open="visible"
+    <i-modal
+        v-model="visible"
         :footer="null"
         :title="t('text.import.title', { entity: entityLabel })"
         destroy-on-close
@@ -94,18 +94,18 @@
                     <i-icon class="size-4 text-green-600" icon="upload" />
                     {{ t('text.import.upload_file') }}
                 </h3>
-                <a-upload
+                <i-upload
                     v-model:file-list="fileList"
                     :before-upload="beforeUpload"
                     :max-count="1"
                     accept=".csv,.txt,.xls,.xlsx"
                     @remove="handleRemove"
                 >
-                    <a-button>
+                    <i-button size="base">
                         <i-icon class="size-4 mr-1" icon="file-upload" />
                         {{ t('text.import.select_file') }}
-                    </a-button>
-                </a-upload>
+                    </i-button>
+                </i-upload>
                 <p v-if="uploadError" class="text-xs text-red-600 mt-2">{{ uploadError }}</p>
             </div>
 
@@ -119,24 +119,24 @@
                         </h4>
                         <p class="text-xs text-red-700 whitespace-pre-wrap">{{ importError }}</p>
                     </div>
-                    <a-button size="small" type="text" @click="importError = null">
+                    <i-button size="xs" variant="text" @click="importError = null">
                         <i-icon class="size-4 text-red-600" icon="close" />
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
             <!-- Import Actions -->
             <div class="flex items-center gap-3">
-                <a-button
+                <i-button size="base"
                     :disabled="!selectedFile || importing"
                     :loading="importing && isDryRun"
-                    type="default"
+                    variant="default"
                     @click="handleImport(true)"
                 >
                     <i-icon class="size-4 mr-1" icon="eye-outline" />
                     {{ t('text.import.dry_run_preview') }}
-                </a-button>
-                <a-button
+                </i-button>
+                <i-button size="base"
                     :disabled="
                         !selectedFile ||
                         importing ||
@@ -144,12 +144,12 @@
                         summary.created === 0
                     "
                     :loading="importing && !isDryRun"
-                    type="primary"
+                    variant="primary"
                     @click="handleImport(false)"
                 >
                     <i-icon class="size-4 mr-1" icon="database-import" />
                     {{ t('text.import.commit') }}
-                </a-button>
+                </i-button>
                 <span v-if="!hasPreview && requirePreview" class="text-xs text-amber-600">
                     {{ t('text.import.run_dry_run_first') }}
                 </span>
@@ -161,19 +161,19 @@
                     <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
                         <i-icon class="size-4 text-purple-600" icon="chart-box" />
                         {{ t('text.import.results_title') }}
-                        <a-tag v-if="importResult.dry_run" class="ml-2" color="orange">
+                        <i-tag v-if="importResult.dry_run" class="ml-2" color="orange">
                             <i-icon class="size-3 mr-1" icon="eye-outline" />
                             {{ t('text.import.dry_run_tag') }}
-                        </a-tag>
-                        <a-tag v-else class="ml-2" color="green">
+                        </i-tag>
+                        <i-tag v-else class="ml-2" color="green">
                             <i-icon class="size-3 mr-1" icon="check-circle" />
                             {{ t('text.import.committed_tag') }}
-                        </a-tag>
+                        </i-tag>
                     </h3>
-                    <a-button v-if="hasErrors" size="small" type="link" @click="downloadErrors">
+                    <i-button v-if="hasErrors" size="xs" variant="link" @click="downloadErrors">
                         <i-icon class="size-3 mr-1" icon="download" />
                         {{ t('text.import.download_errors') }}
-                    </a-button>
+                    </i-button>
                 </div>
 
                 <!-- File & Timing Info -->
@@ -324,29 +324,29 @@
 
                 <!-- Filters -->
                 <div class="flex items-center gap-2 mb-3">
-                    <a-radio-group
-                        v-model:value="resultFilter"
+                    <i-radio-group
+                        v-model="resultFilter"
                         button-style="solid"
                         class="text-xs"
-                        size="small"
+                        size="xs"
                     >
-                        <a-radio-button value="all">{{ t('text.filter.all') }}</a-radio-button>
-                        <a-radio-button value="fail">
+                        <i-radio-button value="all">{{ t('text.filter.all') }}</i-radio-button>
+                        <i-radio-button value="fail">
                             {{ t('text.import.filter_errors') }}
-                        </a-radio-button>
-                        <a-radio-button value="create">
+                        </i-radio-button>
+                        <i-radio-button value="create">
                             {{ t('text.import.filter_creates') }}
-                        </a-radio-button>
-                        <a-radio-button value="update">
+                        </i-radio-button>
+                        <i-radio-button value="update">
                             {{ t('text.import.filter_updates') }}
-                        </a-radio-button>
-                        <a-radio-button value="skip">{{ t('text.import.filter_skips') }}</a-radio-button>
-                    </a-radio-group>
+                        </i-radio-button>
+                        <i-radio-button value="skip">{{ t('text.import.filter_skips') }}</i-radio-button>
+                    </i-radio-group>
                 </div>
 
                 <!-- Results Table -->
                 <div v-if="filteredResults.length > 0" class="max-h-96 overflow-y-auto">
-                    <a-table
+                    <i-table
                         :columns="resultColumns"
                         :data-source="filteredResults"
                         :pagination="false"
@@ -358,9 +358,9 @@
                                 <span class="font-mono text-xs">{{ record.rowIndex }}</span>
                             </template>
                             <template v-else-if="column.key === 'action'">
-                                <a-tag :color="getActionColor(record.action)">
+                                <i-tag :color="getActionColor(record.action)">
                                     {{ getActionLabel(record.action) }}
-                                </a-tag>
+                                </i-tag>
                             </template>
                             <template v-else-if="column.key === 'identifiers'">
                                 <div class="text-xs">
@@ -399,10 +399,10 @@
                                 </div>
                             </template>
                             <template v-else-if="column.key === 'expand'">
-                                <a-button
+                                <i-button
                                     v-if="getErrorCount(record) > 1"
-                                    size="small"
-                                    type="link"
+                                    size="xs"
+                                    variant="link"
                                     @click="toggleExpand(record.rowIndex)"
                                 >
                                     <i-icon
@@ -413,7 +413,7 @@
                                         "
                                         class="size-3"
                                     />
-                                </a-button>
+                                </i-button>
                             </template>
                         </template>
                         <template #expandedRowRender="{ record }">
@@ -444,16 +444,16 @@
                                 </div>
                             </div>
                         </template>
-                    </a-table>
+                    </i-table>
                 </div>
             </div>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import { useI18n } from 'vue-i18n'
 import { url } from '@/config'

@@ -11,19 +11,19 @@
             </div>
 
             <div class="grid gap-2 sm:grid-cols-3">
-                <a-input
-                    v-model:value="searchInput"
+                <i-input
+                    v-model="searchInput"
                     allow-clear
                     :placeholder="t('text.agentic.schedules.search_schedule')"
                 />
-                <a-select
-                    v-model:value="filters.status"
+                <i-select
+                    v-model="filters.status"
                     :options="statusOptions"
                     allow-clear
                     :placeholder="t('text.agentic.select_status')"
                 />
-                <a-select
-                    v-model:value="filters.moduleScope"
+                <i-select
+                    v-model="filters.moduleScope"
                     :options="moduleScopeOptions"
                     allow-clear
                     :placeholder="t('text.agentic.module_scope')"
@@ -41,14 +41,14 @@
                         {{ t('text.agentic.schedules.section_desc') }}
                     </div>
                 </div>
-                <a-button
-                    type="primary"
+                <i-button size="base"
+                    variant="primary"
                     :disabled="!canProvision || !canCreateSchedule"
                     :loading="isCreatePending"
                     @click="onCreateSchedule"
                 >
                     {{ t('text.agentic.schedules.create_button') }}
-                </a-button>
+                </i-button>
             </div>
 
             <div class="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(220px,0.8fr)]">
@@ -97,8 +97,8 @@
                         <div class="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
                             {{ t('text.agentic.schedules.schedule_name') }}
                         </div>
-                        <a-input
-                            v-model:value="draft.name"
+                        <i-input
+                            v-model="draft.name"
                             allow-clear
                             :placeholder="t('text.agentic.schedules.auto_name_placeholder')"
                         />
@@ -112,8 +112,8 @@
                         <div class="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
                             {{ t('text.agentic.schedules.cadence') }}
                         </div>
-                        <a-select
-                            v-model:value="draft.cadenceMinutes"
+                        <i-select
+                            v-model="draft.cadenceMinutes"
                             :options="cadenceOptions"
                             class="w-full"
                             :placeholder="t('text.agentic.schedules.select_cadence')"
@@ -124,8 +124,8 @@
                         </div>
                     </div>
 
-                    <a-button
-                        type="link"
+                    <i-button size="base"
+                        variant="link"
                         class="!px-0"
                         @click="draft.showAdvanced = !draft.showAdvanced"
                     >
@@ -134,7 +134,7 @@
                                 ? t('text.agentic.schedules.hide_advanced')
                                 : t('text.agentic.schedules.show_advanced')
                         }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
 
@@ -146,28 +146,28 @@
                     {{ t('text.agentic.schedules.advanced_options') }}
                 </div>
                 <div class="grid gap-3 lg:grid-cols-5">
-                    <a-input
-                        v-model:value="draft.environment"
+                    <i-input
+                        v-model="draft.environment"
                         allow-clear
                         :placeholder="t('text.agentic.schedules.environment_placeholder')"
                     />
-                    <a-input
-                        v-model:value="draft.moduleScope"
+                    <i-input
+                        v-model="draft.moduleScope"
                         allow-clear
                         :placeholder="t('text.agentic.schedules.module_scope_placeholder')"
                     />
-                    <a-input
-                        v-model:value="draft.targetType"
+                    <i-input
+                        v-model="draft.targetType"
                         allow-clear
                         :placeholder="t('text.agentic.schedules.target_type_placeholder')"
                     />
-                    <a-input
-                        v-model:value="draft.targetId"
+                    <i-input
+                        v-model="draft.targetId"
                         allow-clear
                         :placeholder="t('text.agentic.schedules.target_id_placeholder')"
                     />
-                    <a-input
-                        v-model:value="draft.goal"
+                    <i-input
+                        v-model="draft.goal"
                         allow-clear
                         :placeholder="t('text.agentic.schedules.goal_override_placeholder')"
                     />
@@ -212,7 +212,7 @@
             </div>
         </div>
 
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="schedules"
             :loading="isLoading || isFetching"
@@ -284,47 +284,47 @@
                 </template>
                 <template v-else-if="column.key === 'actions'">
                     <div class="flex flex-wrap gap-2">
-                        <a-popconfirm
+                        <i-popconfirm
                             v-if="record.actions?.can_dispatch"
                             :title="t('text.agentic.schedules.confirm_run_now')"
                             @confirm="onDispatchSchedule(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canOperate || !record.actions?.can_dispatch"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'dispatch' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.run_now') }}
-                            </a-button>
-                        </a-popconfirm>
-                        <a-popconfirm
+                            </i-button>
+                        </i-popconfirm>
+                        <i-popconfirm
                             v-if="record.actions?.can_run_once"
                             :title="t('text.agentic.schedules.confirm_run_once')"
                             @confirm="onRunOnceSchedule(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canOperate"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'run_once' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.run_once') }}
-                            </a-button>
-                        </a-popconfirm>
-                        <a-popconfirm
+                            </i-button>
+                        </i-popconfirm>
+                        <i-popconfirm
                             v-if="record.actions?.can_resume_and_dispatch"
                             :title="t('text.agentic.schedules.confirm_resume')"
                             @confirm="onResumeDispatchSchedule(record)"
                         >
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canProvision"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'resume_dispatch' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.resume_and_run_now') }}
-                            </a-button>
-                        </a-popconfirm>
-                        <a-button
-                            size="small"
+                            </i-button>
+                        </i-popconfirm>
+                        <i-button
+                            size="xs"
                             :disabled="!canProvision || (!record.actions?.can_pause && !record.actions?.can_resume)"
                             :loading="activeScheduleId === record.id && scheduleActionMode === 'toggle' && isUpdatePending"
                             @click="onToggleSchedule(record)"
@@ -334,47 +334,47 @@
                                     ? t('text.agentic.schedules.resume')
                                     : t('text.agentic.schedules.pause')
                             }}
-                        </a-button>
-                        <a-popover
+                        </i-button>
+                        <i-popover
                             :title="t('text.agentic.schedules.edit_cadence')"
                             trigger="click"
                             placement="bottomRight"
                         >
                             <template #content>
                                 <div class="flex items-end gap-2" style="min-width: 220px">
-                                    <a-select
-                                        v-model:value="cadenceEditValue"
+                                    <i-select
+                                        v-model="cadenceEditValue"
                                         :options="cadenceOptions"
                                         class="flex-1"
-                                        size="small"
+                                        size="xs"
                                         :placeholder="t('text.agentic.schedules.select_cadence')"
                                     />
-                                    <a-button
-                                        type="primary"
-                                        size="small"
+                                    <i-button
+                                        variant="primary"
+                                        size="xs"
                                         :loading="activeScheduleId === record.id && scheduleActionMode === 'cadence' && isUpdatePending"
                                         @click="handleSaveCadence(record)"
                                     >
                                         {{ t('text.agentic.admin.save') }}
-                                    </a-button>
+                                    </i-button>
                                 </div>
                             </template>
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :disabled="!canProvision"
                                 @click="cadenceEditValue = record.cadence_minutes"
                             >
                                 {{ t('text.agentic.schedules.edit_cadence') }}
-                            </a-button>
-                        </a-popover>
-                        <a-button
+                            </i-button>
+                        </i-popover>
+                        <i-button
                             v-if="record.last_run?.id"
-                            size="small"
-                            type="default"
+                            size="xs"
+                            variant="default"
                             @click="onOpenRunDetail(record.last_run)"
                         >
                             {{ t('text.agentic.schedules.last_run_button') }}
-                        </a-button>
+                        </i-button>
                         <div
                             v-if="record.actions?.can_run_once || record.actions?.can_resume_and_dispatch || record.actions?.can_dispatch"
                             class="basis-full text-[11px] leading-5 text-ink-muted"
@@ -388,18 +388,18 @@
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
         <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="text-xs text-ink-muted">
                 {{ formatMeta(meta) }}
             </div>
-            <a-pagination
-                v-model:current="filters.page"
+            <i-pagination
+                v-model="filters.page"
                 :page-size="filters.perPage"
                 :total="meta.total || 0"
                 show-less-items
-                size="small"
+                size="xs"
             />
         </div>
     </section>

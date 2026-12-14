@@ -39,10 +39,10 @@
     </breadcrumbs>
 
     <div class="space-y-4">
-        <a-alert v-if="hasError" type="warning" show-icon :message="errorMessage" />
+        <i-alert v-if="hasError" variant="warning" show-icon :message="errorMessage" />
 
         <i-box v-if="!isLoading && !hasDashboardData" class="flex items-center justify-center p-6">
-            <a-empty :description="$t('text.user.no_dashboard_data')" />
+            <i-empty :title="$t('text.user.no_dashboard_data')" />
         </i-box>
         <template v-else>
             <i-attention-strip v-if="!isLoading" :items="attentionItems" />
@@ -83,7 +83,7 @@
                         :series="roleSeries"
                         :categories="roleCategories"
                     />
-                    <a-empty v-else :description="$t('text.user.no_role_data')" />
+                    <i-empty v-else :title="$t('text.user.no_role_data')" />
                 </i-box>
 
                 <i-box data-testid="user-latest-box">
@@ -115,7 +115,7 @@
                             </div>
                         </div>
                     </div>
-                    <a-empty v-else :description="$t('text.user.no_recent_users')" />
+                    <i-empty v-else :title="$t('text.user.no_recent_users')" />
                 </i-box>
             </div>
         </template>
@@ -125,7 +125,7 @@
 <script setup>
 import { computed, defineComponent, onActivated, onMounted, ref } from 'vue'
 import { getUserDashboard } from '@/libs'
-import { iAlert } from '@/mixins'
+import { iAlert as notifyAlert } from '@/mixins'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 
@@ -305,7 +305,7 @@ const loadDashboard = async () => {
         if (response?.status && response?.status !== 'success') {
             hasError.value = true
             errorMessage.value = response?.message || defaultErrorMessage.value
-            iAlert(response)
+            notifyAlert(response)
         }
 
         dashboardData.value = payload || {}
@@ -313,7 +313,7 @@ const loadDashboard = async () => {
     } catch (error) {
         hasError.value = true
         errorMessage.value = error?.message || defaultErrorMessage.value
-        iAlert(error, true)
+        notifyAlert(error, true)
     } finally {
         isLoading.value = false
     }

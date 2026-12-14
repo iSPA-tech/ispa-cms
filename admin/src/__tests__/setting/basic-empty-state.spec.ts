@@ -13,6 +13,7 @@ import SettingCache from '../../../../cms/Core/admin/pages/setting/cache.vue'
 import SettingAdvanced from '../../../../cms/Core/admin/pages/setting/advanced.vue'
 import { settingFormKey } from '@/mixins'
 import { useSettings } from '@/hooks'
+import { asElementButton, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('@/hooks', () => ({
     useSettings: vi.fn(),
@@ -85,12 +86,19 @@ const mountPage = (
                 AForm: passthroughStub,
                 AFormItem: passthroughStub,
                 ASelect: passthroughStub,
+                ISelect: asElementField(passthroughStub, 'a-select'),
                 ASelectOptGroup: passthroughStub,
+                ISelectOptGroup: passthroughStub,
                 ASelectOption: passthroughStub,
+                ISelectOption: passthroughStub,
                 AInput: passthroughStub,
+                IInput: asElementField(passthroughStub, 'a-input'),
                 ASwitch: passthroughStub,
+                ISwitch: asElementSwitch(passthroughStub),
                 AButton: passthroughStub,
+                IButton: asElementButton(passthroughStub),
                 ADivider: passthroughStub,
+                IDivider: passthroughStub,
                 SelectInputTranslate: passthroughStub,
                 SettingItem: passthroughStub,
                 SettingItems: passthroughStub,
@@ -100,10 +108,19 @@ const mountPage = (
                     template:
                         '<div data-testid="settings-spin" :data-spinning="String(spinning)"><slot /></div>',
                 },
+                ISpin: {
+                    props: ['spinning'],
+                    template:
+                        '<div data-testid="settings-spin" :data-spinning="String(spinning)"><slot /></div>',
+                },
                 AEmpty: {
                     props: ['description'],
                     template: '<div data-testid="settings-empty">{{ description }}</div>',
                 },
+                IEmpty: asElementEmpty({
+                    props: ['description'],
+                    template: '<div data-testid="settings-empty">{{ description }}</div>',
+                }),
             },
         },
     })

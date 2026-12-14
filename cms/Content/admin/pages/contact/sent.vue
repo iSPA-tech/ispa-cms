@@ -22,7 +22,7 @@
     />
 
     <div class="i-box">
-        <a-table
+        <i-table
             :data-source="dataRef?.data?.data || []"
             :columns="columns"
             size="small"
@@ -61,7 +61,7 @@
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
 </template>
 

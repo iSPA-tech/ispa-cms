@@ -7,7 +7,7 @@
  * the state is simply unknown, the buttons stay and the server's refusal is the backstop.
  */
 import { computed, h, onBeforeUnmount, ref, unref } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'

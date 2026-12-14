@@ -4,6 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import InstallSwitch from '@core-admin/pages/setting/modules/install-switch.vue'
 import SettingModules from '@core-admin/pages/setting/modules.vue'
 import { MODULE_ERROR_CODES, moduleErrorKey } from '@/libs/module'
+import { asElementAlert, asElementButton, asElementEmpty, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ webmaster: true }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }))
@@ -67,7 +68,7 @@ const IButton = defineComponent({
         h('button', { type: p.nativeType || 'button', disabled: p.disabled || p.loading, 'data-testid': attrs['data-testid'], onClick: () => emit('click') }, slots.default?.()),
 })
 const AAlert = defineComponent({ props: ['message', 'description'], setup: (p, { attrs }) => () => h('div', { 'data-testid': attrs['data-testid'] }, [p.message, ' ', p.description]) })
-const cardStubs = { 'a-skeleton': true, 'a-switch': ASwitch, 'i-button': IButton }
+const cardStubs = { 'a-skeleton': true, 'i-skeleton': true, 'a-switch': ASwitch, 'i-switch': asElementSwitch(ASwitch), 'i-button': IButton }
 
 const mountCard = async () => {
     const wrapper = mount(InstallSwitch, { global: { mocks: { $t: tr }, stubs: cardStubs } })
@@ -197,22 +198,37 @@ describe('Modules page while installs are blocked', () => {
     const pageStubs = {
         ...cardStubs,
         'a-button': passthrough('button'),
+        'i-button': asElementButton(passthrough('button')),
         'a-spin': passthrough(),
+        'i-spin': passthrough(),
         'a-empty': true,
+        'i-empty': asElementEmpty(true),
         'a-row': passthrough(),
         'a-col': passthrough(),
         'a-card': passthrough(),
+        'i-card': passthrough(),
         'a-tag': passthrough('span'),
+        'i-tag': passthrough('span'),
         'a-tooltip': passthrough('span'),
+        'i-tooltip': passthrough('span'),
         'a-input': true,
+        'i-input': asElementField(true, 'a-input'),
         'a-alert': AAlert,
+        'i-alert': asElementAlert(AAlert),
         'a-tab-pane': true,
+        'i-tab-panel': true,
         'a-tabs': defineComponent({
             inheritAttrs: false,
             emits: ['update:activeKey', 'change'],
             setup: (_p, { emit }) => () => h('button', { 'data-testid': 'tab-available', onClick: () => { emit('update:activeKey', 'available'); emit('change', 'available') } }),
         }),
+        'i-tabs': asElementField(defineComponent({
+            inheritAttrs: false,
+            emits: ['update:activeKey', 'change'],
+            setup: (_p, { emit }) => () => h('button', { 'data-testid': 'tab-available', onClick: () => { emit('update:activeKey', 'available'); emit('change', 'available') } }),
+        }), 'a-tabs', 'activeKey'),
         'a-drawer': defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', [slots.default?.(), slots.footer?.()]) : null) }),
+        'i-drawer': asElementField(defineComponent({ props: ['open'], setup: (p, { slots }) => () => (p.open ? h('div', [slots.default?.(), slots.footer?.()]) : null) }), 'a-drawer', 'open'),
         'i-icon': true,
         'core-update-card': true,
         'hub-connect-drawer': true,
@@ -252,7 +268,7 @@ describe('Modules page while installs are blocked', () => {
             return Promise.resolve({ data: { data: [] } })
         })
         const w = mount(SettingModules, {
-            global: { mocks: { $t: tr }, stubs: { ...pageStubs, 'core-update-card': false, 'a-progress': true } },
+            global: { mocks: { $t: tr }, stubs: { ...pageStubs, 'core-update-card': false, 'a-progress': true, 'i-progress': true } },
         })
         await flushPromises()
         // On mount the card answers from the API's cache: no refresh flag.

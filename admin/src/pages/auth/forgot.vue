@@ -17,14 +17,14 @@
             {{ $t('text.auth.recover') }}
         </h2>
     </div>
-    <a-form
+    <i-form
         ref="formRef"
         :model="form"
         class="mt-8 space-y-6"
         layout="vertical"
         @finish="submitForm"
     >
-        <a-form-item
+        <i-form-item
             v-if="form.step === 1"
             :label="$t('validation.attributes.email')"
             :rules="[
@@ -36,55 +36,55 @@
             ]"
             name="email"
         >
-            <a-input v-model:value="form.email" :placeholder="$t('validation.attributes.email')" type="email">
+            <i-input v-model="form.email" :placeholder="$t('validation.attributes.email')" type="email">
                 <template #suffix>
-                    <a-tooltip :title="$t('text.auth.e-email')">
+                    <i-tooltip :title="$t('text.auth.e-email')">
                         <span class="relative">
                             <i-icon icon="help-circle-outline" />
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </template>
-            </a-input>
-        </a-form-item>
+            </i-input>
+        </i-form-item>
 
-        <a-form-item v-if="form.step === 2" :label="$t('validation.attributes.verify-code')" name="code">
-            <a-input v-model:value="form.code" :placeholder="$t('validation.attributes.verify-code')">
+        <i-form-item v-if="form.step === 2" :label="$t('validation.attributes.verify-code')" name="code">
+            <i-input v-model="form.code" :placeholder="$t('validation.attributes.verify-code')">
                 <template #suffix>
-                    <a-tooltip :title="$t('text.e.verify-code')">
+                    <i-tooltip :title="$t('text.e.verify-code')">
                         <span class="relative">
                             <i-icon icon="help-circle-outline" />
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </template>
-            </a-input>
-        </a-form-item>
+            </i-input>
+        </i-form-item>
 
         <template v-if="form.step === 3">
-            <a-form-item
+            <i-form-item
                 :label="$t('validation.attributes.new_password')"
                 :rules="[{ trigger: 'blur', validator: validatePassword }]"
                 name="password"
             >
-                <a-input
-                    v-model:value="form.password"
+                <i-input
+                    v-model="form.password"
                     :placeholder="$t('validation.attributes.new_password')"
-                    show-password
+                    visibility-toggle
                     type="password"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item
+            <i-form-item
                 :label="$t('validation.attributes.password_confirmation')"
                 :rules="[{ trigger: 'blur', validator: validatePassword }]"
                 name="password_confirmation"
             >
-                <a-input
-                    v-model:value="form.password_confirmation"
+                <i-input
+                    v-model="form.password_confirmation"
                     :placeholder="$t('validation.attributes.password_confirmation')"
-                    show-password
+                    visibility-toggle
                     type="password"
                 />
-            </a-form-item>
+            </i-form-item>
         </template>
 
         <i-alert v-if="form.step === 4" type="success">
@@ -129,14 +129,14 @@
                 {{ form.step < 3 ? $t('nav.b.verify') : $t('nav.b.change') }}
             </button>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>
 import { defineComponent, onMounted, ref } from 'vue'
 import ajax from '@/ajax'
 import { useRouter } from 'vue-router'
-import { iAlert, objectAssignOnlyByKeyHasValue } from '@/mixins'
+import { iAlert as notifyAlert, objectAssignOnlyByKeyHasValue } from '@/mixins'
 import { useI18n } from 'vue-i18n'
 import { logoAuthUrl, cookie, cmsTitle, projectTitle, COOKIE_KEY_TOKEN } from '@/config'
 
@@ -211,12 +211,12 @@ const submitForm = (data = {}) => {
                 }
             }
             if (res.data.message) {
-                iAlert(res.data)
+                notifyAlert(res.data)
             }
             loading.value = false
         })
         .catch((err) => {
-            iAlert(err, true)
+            notifyAlert(err, true)
             loading.value = false
         })
 }

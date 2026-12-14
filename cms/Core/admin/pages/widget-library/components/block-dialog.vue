@@ -10,8 +10,8 @@
     unblocking only confirms. Errors are shown in Vietnamese by `error_code`, never as the server text.
 -->
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         :width="480"
         @cancel="close"
     >
@@ -32,9 +32,9 @@
                 <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-block-reason">
                     {{ $t('text.widget_library.block_reason') }}
                 </label>
-                <a-textarea
+                <i-textarea
                     id="widget-block-reason"
-                    v-model:value="reason"
+                    v-model="reason"
                     data-test="block-reason"
                     :maxlength="500"
                     :rows="3"
@@ -60,13 +60,13 @@
                 </i-button>
             </div>
         </template>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { widgetLabel } from '@/libs/widget-names'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { blockWidget, unblockWidget, widgetErrorCode } from '../../../widget-library-api'
 

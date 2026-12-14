@@ -1,10 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import Antd from 'ant-design-vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { useI18n } from 'vue-i18n'
 import MenuItemDetails from '@/components/menu-item-details.vue'
 import { prepareMenuItems } from '@/pages/setting/menu-editor-state'
 import { menuMessages } from './menu-i18n-test-support'
+import { AdminElement } from '@/__tests__/helpers/element-plugin'
+
+// The pages under test may take message, notification and Modal from either package.
 
 vi.mock('@/mixins', () => ({ rule: () => true }))
 vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue([]) }))
@@ -34,7 +36,7 @@ describe('canonical menu admin i18n', () => {
         const wrapper = mount(MenuItemDetails, {
             props: { item },
             global: {
-                plugins: [Antd],
+                plugins: [AdminElement],
                 mocks: { $t: (...args: any[]) => (useI18n().t as any)(...args) },
             },
         })

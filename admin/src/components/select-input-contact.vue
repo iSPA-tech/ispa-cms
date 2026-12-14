@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         v-loading="isFetching"
         :label="label"
         :name="name"
@@ -23,10 +23,9 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :disabled="disabled"
-            :multiple="multiple"
             :options="selectOptions"
             :placeholder="$t('text.f.search')"
             allow-clear
@@ -34,7 +33,7 @@
             show-search
             @search="fetchContactDebounce"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

@@ -88,7 +88,7 @@ const mountPage = () =>
     shallowMount(MenuPage, {
         global: {
             mocks: { $t: (key: string) => key },
-            stubs: { 'a-spin': { template: '<div><slot /></div>' } },
+            stubs: { 'a-spin': { template: '<div><slot /></div>' }, 'i-spin': { template: '<div><slot /></div>' } },
         },
     })
 

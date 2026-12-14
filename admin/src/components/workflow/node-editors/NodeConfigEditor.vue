@@ -5,7 +5,7 @@
             <span v-if="isAlias" class="text-xs text-amber-600">{{ t('text.workflow.editor.config.legacy_alias') }}</span>
         </div>
 
-        <a-alert v-if="readOnly" type="info" show-icon :message="t('text.workflow.editor.config.read_only_notice')" />
+        <i-alert v-if="readOnly" variant="info" show-icon :message="t('text.workflow.editor.config.read_only_notice')" />
 
         <component
             v-if="EditorComponent"
@@ -18,14 +18,14 @@
             :read-only="readOnly"
             @update:model-value="onUpdate"
         />
-        <a-alert v-else type="info" show-icon :message="t('text.workflow.editor.json_fallback.no_editor_notice')" />
+        <i-alert v-else variant="info" show-icon :message="t('text.workflow.editor.json_fallback.no_editor_notice')" />
 
         <!-- Raw settings: Webmasters only, at the end of the form, behind a warning. -->
         <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-gray-200 pt-3">
             <div class="flex flex-wrap items-center gap-x-2">
-                <a-button type="link" class="!h-auto !p-0" :aria-expanded="showAdvanced ? 'true' : 'false'" @click="showAdvanced = !showAdvanced">
+                <i-button size="base" variant="link" class="!h-auto !p-0" :aria-expanded="showAdvanced ? 'true' : 'false'" @click="showAdvanced = !showAdvanced">
                     {{ showAdvanced ? t('text.workflow.advanced.hide') : t('text.workflow.advanced.title') }}
-                </a-button>
+                </i-button>
                 <span class="text-xs text-gray-600">{{ t('text.workflow.advanced.webmaster_only') }}</span>
             </div>
             <AdvancedConfig v-if="showAdvanced" :value="modelValue" :read-only="readOnly" @update:value="onUpdate" />

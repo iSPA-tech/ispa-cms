@@ -71,9 +71,14 @@ final class PackageAudit
      * Packages every admin shell has provided since runtime installs exist (the builder's list).
      * They are allowed through the shared list but never recorded in `admin_packages`, so the manifests of modules
      * that import only these keep their bytes and stay installable on sites whose reader predates the field.
+     *
+     * `@ispa-tech/element-vue` joined on 2026-12-15 (Core 2026.12.10): every admin shell from that Core on provides it,
+     * and a module that uses it requires that Core. It uses CalVer (`2026.12.0`), whose "major" is the year, so a
+     * recorded major would block every module built in one year on a shell updated in the next.
      */
     public const ADMIN_BASELINE_PACKAGES = [
         'vue', 'vue-i18n', 'vue-router', 'ant-design-vue', '@ant-design/icons-vue', '@tanstack/vue-query', 'dayjs', 'icons',
+        '@ispa-tech/element-vue',
     ];
 
     /** Shared list locations tried in order when the setting is empty: workspace checkout, then release layout. */

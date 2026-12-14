@@ -6,55 +6,55 @@
 -->
 <template>
     <breadcrumbs :items="[{ name: 'contact-dashboard', title: t('nav.a.contacts'), icon: 'email-outline' }, { text: t('text.form_builder.forms'), icon: 'form-textbox' }]">
-        <a-button v-if="rule('field.create')" size="small" @click="openForm"><i-icon icon="plus-thick" class="size-3.5" /> {{ t('nav.b.create') }} {{ t('text.form_builder.forms') }}</a-button>
+        <i-button v-if="rule('field.create')" size="xs" @click="openForm"><i-icon icon="plus-thick" class="size-3.5" /> {{ t('nav.b.create') }} {{ t('text.form_builder.forms') }}</i-button>
     </breadcrumbs>
 
     <div v-if="rule('field.viewAny')" class="i-box">
         <p v-if="listLoading || editLoading" role="status">{{ t(editLoading ? 'text.form_builder.edit_loading' : 'text.form_builder.workspace_list_loading') }}</p>
-        <a-alert v-if="editError || listError" type="error" show-icon :message="t(editError ? 'text.form_builder.edit_error' : 'text.form_builder.workspace_list_error')">
-            <template #action><a-button size="small" @click="reloadList">{{ t('text.form_builder.retry') }}</a-button></template>
-        </a-alert>
-        <a-table :columns="columns" :data-source="dataRef || []" :pagination="false" row-key="id" size="small">
+        <i-alert v-if="editError || listError" variant="error" show-icon :message="t(editError ? 'text.form_builder.edit_error' : 'text.form_builder.workspace_list_error')">
+            <template #action><i-button size="xs" @click="reloadList">{{ t('text.form_builder.retry') }}</i-button></template>
+        </i-alert>
+        <i-table :columns="columns" :data-source="dataRef || []" :pagination="false" row-key="id" size="small">
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
                     <button type="button" class="text-left font-medium hover:text-cyan-600" :disabled="!rule('field.update') || editLoading" @click="editForm(record.id)">{{ record.name }}</button>
                 </template>
                 <template v-else-if="column.key === 'items'">
-                    <a-tag v-for="item in record.items" :key="item.id" :color="item.custom?.required ? 'red' : undefined" class="mb-0.5">{{ item.name }}</a-tag>
+                    <i-tag v-for="item in record.items" :key="item.id" :color="item.custom?.required ? 'red' : undefined" class="mb-0.5">{{ item.name }}</i-tag>
                     <span v-if="!record.items?.length">—</span>
                 </template>
                 <template v-else-if="column.key === 'action'">
                     <div class="flex justify-end gap-2">
                         <button v-if="rule('field.update')" type="button" :aria-label="t('nav.b.edit')" :disabled="editLoading" class="text-blue-600" @click="editForm(record.id)"><i-icon icon="pencil" class="size-4" /></button>
-                        <a-popconfirm v-if="rule('field.delete')" :title="t('text.del-confirm')" :ok-text="t('nav.b.delete')" :cancel-text="t('nav.b.cancel')" ok-type="danger" @confirm="delForm(record.id)">
+                        <i-popconfirm v-if="rule('field.delete')" :title="t('text.del-confirm')" :ok-text="t('nav.b.delete')" :cancel-text="t('nav.b.cancel')" ok-type="danger" @confirm="delForm(record.id)">
                             <button type="button" :aria-label="t('nav.b.delete')" class="text-rose-600"><i-icon icon="delete" class="size-4" /></button>
-                        </a-popconfirm>
+                        </i-popconfirm>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
     <no-permission-error v-else />
 
-    <a-modal :open="modalState" :footer="null" :title="t(form.id > 0 ? 'text.form_builder.workspace_edit' : 'text.form_builder.workspace_new')" class="modal-fullscreen form-workspace-modal" :mask-closable="false" destroy-on-close @cancel="requestClose">
-        <a-form ref="formRef" :model="form" layout="vertical" @finish="submitForm" @finishFailed="formFailed">
+    <i-modal fullscreen :modelValue="modalState" :footer="null" :title="t(form.id > 0 ? 'text.form_builder.workspace_edit' : 'text.form_builder.workspace_new')" class="modal-fullscreen form-workspace-modal" :mask-closable="false" destroy-on-close @cancel="requestClose">
+        <i-form ref="formRef" :model="form" layout="vertical" @finish="submitForm" @finishFailed="formFailed">
             <div class="form-workspace" :data-saving="btnState">
                 <header class="fw-header">
                     <div><h2>{{ form.name || t('text.form_builder.workspace_new') }}</h2><p>{{ t('text.form_builder.workspace_help') }}</p></div>
                     <div class="fw-actions">
                         <span role="status" class="fw-dirty" :class="{ changed: dirty }">{{ t(dirty ? 'text.form_builder.workspace_dirty' : 'text.form_builder.workspace_clean') }}</span>
-                        <a-button :disabled="btnState" @click="requestClose"><i-icon icon="close" class="size-4" /> {{ t('nav.b.cancel') }}</a-button>
-                        <a-button :loading="previewLoading" :disabled="btnState" @click="previewForm"><i-icon icon="eye-outline" class="size-4" /> {{ t('text.form_builder.preview') }}</a-button>
-                        <a-button type="primary" html-type="submit" :loading="btnState" :disabled="btnState"><i-icon icon="content-save" class="size-4" /> {{ t('nav.b.save') }}</a-button>
+                        <i-button size="base" :disabled="btnState" @click="requestClose"><i-icon icon="close" class="size-4" /> {{ t('nav.b.cancel') }}</i-button>
+                        <i-button size="base" :loading="previewLoading" :disabled="btnState" @click="previewForm"><i-icon icon="eye-outline" class="size-4" /> {{ t('text.form_builder.preview') }}</i-button>
+                        <i-button size="base" variant="primary" native-type="submit" :loading="btnState" :disabled="btnState"><i-icon icon="content-save" class="size-4" /> {{ t('nav.b.save') }}</i-button>
                     </div>
                 </header>
 
                 <div class="fw-meta">
-                    <a-form-item :label="t('text.form_builder.form_name')" name="name" :rules="[{ required: true, whitespace: true, message: t('text.form_builder.workspace_error_form_name') }]">
-                        <a-input v-model:value="form.name" :disabled="btnState" :maxlength="255" :aria-label="t('text.form_builder.form_name')" />
-                    </a-form-item>
+                    <i-form-item :label="t('text.form_builder.form_name')" name="name" :rules="[{ required: true, whitespace: true, message: t('text.form_builder.workspace_error_form_name') }]">
+                        <i-input v-model="form.name" :disabled="btnState" :maxlength="255" :aria-label="t('text.form_builder.form_name')" />
+                    </i-form-item>
                     <details v-if="account?.id === 1" class="fw-advanced"><summary>{{ t('text.form_builder.advanced_template') }}</summary>
-                        <a-form-item :label="t('text.form_builder.appearance_template')" :name="['custom', 'templateId']"><a-input v-model:value="form.custom.templateId" :disabled="btnState" :maxlength="20" /></a-form-item>
+                        <i-form-item :label="t('text.form_builder.appearance_template')" :name="['custom', 'templateId']"><i-input v-model="form.custom.templateId" :disabled="btnState" :maxlength="20" /></i-form-item>
                     </details>
                 </div>
 
@@ -63,7 +63,7 @@
                     <form-responsive-layout class="mt-3" :form="form" />
                 </details>
 
-                <a-alert v-if="saveError || operationError" type="error" show-icon :message="saveError || operationError" class="mb-3" />
+                <i-alert v-if="saveError || operationError" variant="error" show-icon :message="saveError || operationError" class="mb-3" />
                 <section v-if="issues.length" ref="errorSummary" class="fw-errors" role="alert" tabindex="-1" :aria-label="t('text.form_builder.workspace_errors_title')">
                     <strong>{{ t('text.form_builder.workspace_errors_count', { count: issues.length }) }}</strong>
                     <p>{{ t('text.form_builder.workspace_errors_help') }}</p>
@@ -75,8 +75,8 @@
                 <div class="fw-grid">
                     <aside class="fw-outline" :aria-label="t('text.form_builder.workspace_outline')">
                         <div class="fw-panel-title"><h3>{{ t('text.form_builder.workspace_outline') }}</h3><span>{{ form.items.length }} {{ t('text.form_builder.workspace_items_count') }}</span></div>
-                        <a-input-search v-model:value="search" :placeholder="t('text.form_builder.workspace_search')" :aria-label="t('text.form_builder.workspace_search')" allow-clear class="mb-3" />
-                        <a-button block :disabled="btnState" @click="addField"><i-icon icon="plus" class="size-4" /> {{ t('text.form_builder.workspace_add') }}</a-button>
+                        <i-input type="search" v-model="search" :placeholder="t('text.form_builder.workspace_search')" :aria-label="t('text.form_builder.workspace_search')" allow-clear class="mb-3" />
+                        <i-button size="base" block :disabled="btnState" @click="addField"><i-icon icon="plus" class="size-4" /> {{ t('text.form_builder.workspace_add') }}</i-button>
                         <p v-if="!form.items.length" class="fw-empty">{{ t('text.form_builder.workspace_empty') }}</p>
                         <p v-else-if="!groups.length" class="fw-empty">{{ t('text.form_builder.workspace_no_matches') }}</p>
                         <div v-for="group in groups" :key="group.key" class="fw-group">
@@ -105,26 +105,26 @@
 
                     <section ref="detailsPanel" class="fw-details">
                         <template v-if="previewOpen">
-                            <div class="fw-panel-title"><h3>{{ t('text.form_builder.preview') }}</h3><a-button size="small" @click="previewOpen = false">{{ t('text.form_builder.workspace_back_edit') }}</a-button></div>
+                            <div class="fw-panel-title"><h3>{{ t('text.form_builder.preview') }}</h3><i-button size="xs" @click="previewOpen = false">{{ t('text.form_builder.workspace_back_edit') }}</i-button></div>
                             <div class="fw-preview-controls">
-                                <a-button :type="previewWidth === '100%' ? 'primary' : 'default'" @click="previewWidth = '100%'">{{ t('text.form_builder.desktop') }}</a-button>
-                                <a-button :type="previewWidth === '800px' ? 'primary' : 'default'" @click="previewWidth = '800px'">{{ t('text.form_builder.responsive_tablet') }}</a-button>
-                                <a-button :type="previewWidth === '375px' ? 'primary' : 'default'" @click="previewWidth = '375px'">{{ t('text.form_builder.mobile') }}</a-button>
+                                <i-button size="base" :variant="previewWidth === '100%' ? 'primary' : 'default'" @click="previewWidth = '100%'">{{ t('text.form_builder.desktop') }}</i-button>
+                                <i-button size="base" :variant="previewWidth === '800px' ? 'primary' : 'default'" @click="previewWidth = '800px'">{{ t('text.form_builder.responsive_tablet') }}</i-button>
+                                <i-button size="base" :variant="previewWidth === '375px' ? 'primary' : 'default'" @click="previewWidth = '375px'">{{ t('text.form_builder.mobile') }}</i-button>
                             </div>
                             <p class="fw-preview-note">{{ t('text.form_builder.workspace_preview_note') }}</p>
                             <p v-if="previewLoading" role="status">{{ t('text.form_builder.preview_loading') }}</p>
-                            <div v-else-if="previewError" role="alert"><p>{{ t('text.form_builder.preview_error') }}</p><a-button @click="previewForm">{{ t('text.form_builder.retry') }}</a-button></div>
+                            <div v-else-if="previewError" role="alert"><p>{{ t('text.form_builder.preview_error') }}</p><i-button size="base" @click="previewForm">{{ t('text.form_builder.retry') }}</i-button></div>
                             <div v-else-if="previewHtml" class="fw-preview"><iframe :srcdoc="previewHtml" :title="t('text.form_builder.preview')" :style="{ width: previewWidth }" sandbox="allow-scripts" /></div>
                             <p v-else>{{ t('text.form_builder.preview_empty') }}</p>
                         </template>
                         <template v-else-if="selectedItem">
-                            <div class="fw-panel-title"><div><small>{{ t('text.form_builder.workspace_selected') }}</small><h3>{{ itemTitle(selectedItem, selectedIndex) }}</h3></div><a-tag>{{ friendlyTypeLabel(selectedItem.type) }}</a-tag></div>
+                            <div class="fw-panel-title"><div><small>{{ t('text.form_builder.workspace_selected') }}</small><h3>{{ itemTitle(selectedItem, selectedIndex) }}</h3></div><i-tag>{{ friendlyTypeLabel(selectedItem.type) }}</i-tag></div>
                             <div class="fw-item-actions">
-                                <a-button size="small" :disabled="btnState" @click="duplicateSelected"><i-icon icon="content-copy" class="size-4" /> {{ t('nav.b.duplicate') }}</a-button>
-                                <a-button size="small" :disabled="btnState || form.items.length < 2" @click="openMove"><i-icon icon="swap-vertical" class="size-4" /> {{ t('text.form_builder.workspace_move') }}</a-button>
-                                <a-popconfirm :title="t('text.form_builder.workspace_remove_confirm')" :ok-text="t('nav.b.delete')" :cancel-text="t('nav.b.cancel')" ok-type="danger" @confirm="removeSelected">
-                                    <a-button size="small" danger type="text" :disabled="btnState"><i-icon icon="delete-outline" class="size-4" /> {{ t('text.form_builder.workspace_remove') }}</a-button>
-                                </a-popconfirm>
+                                <i-button size="xs" :disabled="btnState" @click="duplicateSelected"><i-icon icon="content-copy" class="size-4" /> {{ t('nav.b.duplicate') }}</i-button>
+                                <i-button size="xs" :disabled="btnState || form.items.length < 2" @click="openMove"><i-icon icon="swap-vertical" class="size-4" /> {{ t('text.form_builder.workspace_move') }}</i-button>
+                                <i-popconfirm :title="t('text.form_builder.workspace_remove_confirm')" :ok-text="t('nav.b.delete')" :cancel-text="t('nav.b.cancel')" ok-type="danger" @confirm="removeSelected">
+                                    <i-button size="xs" danger variant="text" :disabled="btnState"><i-icon icon="delete-outline" class="size-4" /> {{ t('text.form_builder.workspace_remove') }}</i-button>
+                                </i-popconfirm>
                             </div>
                             <fieldset :disabled="btnState">
                                 <field-logic :key="selectedItem.field_name" workspace :form="form" :index="selectedIndex" :type="selectedItem.type" :value="selectedItem" name="items" />
@@ -134,24 +134,24 @@
                     </section>
                 </div>
             </div>
-        </a-form>
-    </a-modal>
+        </i-form>
+    </i-modal>
 
-    <a-modal :open="moveOpen" :title="t('text.form_builder.workspace_move')" :ok-text="t('text.form_builder.workspace_move')" :cancel-text="t('nav.b.cancel')" @ok="applyMove" @cancel="moveOpen = false">
+    <i-modal :modelValue="moveOpen" :title="t('text.form_builder.workspace_move')" :ok-text="t('text.form_builder.workspace_move')" :cancel-text="t('nav.b.cancel')" @ok="applyMove" @cancel="moveOpen = false">
         <p>{{ itemTitle(selectedItem, selectedIndex) }}</p>
-        <a-alert v-if="operationError" type="error" show-icon :message="operationError" class="mb-3" />
-        <a-form layout="vertical"><a-form-item :label="t('text.form_builder.workspace_position')" html-for="form-workspace-move-position">
-            <a-select id="form-workspace-move-position" v-model:value="moveBeforeKey" :options="moveOptions" :virtual="false" :aria-label="t('text.form_builder.workspace_position')" />
-        </a-form-item></a-form>
+        <i-alert v-if="operationError" variant="error" show-icon :message="operationError" class="mb-3" />
+        <i-form layout="vertical"><i-form-item :label="t('text.form_builder.workspace_position')" html-for="form-workspace-move-position">
+            <i-select id="form-workspace-move-position" v-model="moveBeforeKey" :options="moveOptions" :aria-label="t('text.form_builder.workspace_position')" />
+        </i-form-item></i-form>
         <p class="fw-outline-help">{{ t('text.form_builder.workspace_dependency_help') }}</p>
-    </a-modal>
-    <a-modal :open="discardOpen" :title="t('text.form_builder.workspace_discard_title')" :footer="null" :mask-closable="false" @cancel="answerDiscard(false)">
+    </i-modal>
+    <i-modal :modelValue="discardOpen" :title="t('text.form_builder.workspace_discard_title')" :footer="null" :mask-closable="false" @cancel="answerDiscard(false)">
         <p>{{ t('text.form_builder.workspace_discard_confirm') }}</p>
         <div class="fw-actions justify-end">
-            <a-button @click="answerDiscard(false)">{{ t('text.form_builder.workspace_keep_editing') }}</a-button>
-            <a-button danger @click="answerDiscard(true)">{{ t('text.form_builder.workspace_discard') }}</a-button>
+            <i-button size="base" @click="answerDiscard(false)">{{ t('text.form_builder.workspace_keep_editing') }}</i-button>
+            <i-button size="base" danger @click="answerDiscard(true)">{{ t('text.form_builder.workspace_discard') }}</i-button>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script>

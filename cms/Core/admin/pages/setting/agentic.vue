@@ -41,18 +41,18 @@
                             <span class="agentic-pill" :class="healthStatusClass">
                                 {{ healthStatusLabel }}
                             </span>
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :loading="isHealthLoading || isHealthFetching"
                                 @click="refetchHealth"
                             >
                                 {{ t('text.agentic.refresh_health') }}
-                            </a-button>
+                            </i-button>
                         </div>
-                        <a-segmented
-                            v-model:value="agenticSurface"
+                        <i-segmented
+                            v-model="agenticSurface"
                             :options="agenticSurfaceOptions"
-                            size="large"
+                            size="md"
                         />
                     </div>
                 </div>
@@ -88,37 +88,37 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2">
-                        <a-button
-                            type="default"
+                        <i-button size="base"
+                            variant="default"
                             :disabled="!canProvisionAgentic"
                             :loading="isSyncPending"
                             @click="handleSyncTools"
                         >
                             {{ t('text.agentic.sync_tools') }}
-                        </a-button>
-                        <a-button
-                            type="primary"
+                        </i-button>
+                        <i-button size="base"
+                            variant="primary"
                             :disabled="!canProvisionAgentic || !canGrantSelectedDefinition"
                             :loading="isGrantPending"
                             @click="handleGrantSelectedDefinition"
                         >
                             {{ t('text.agentic.page.grant_selected_tool') }}
-                        </a-button>
-                        <a-button
-                            type="default"
+                        </i-button>
+                        <i-button size="base"
+                            variant="default"
                             :disabled="!canProvisionAgentic"
                             @click="openCreateProfileModal"
                         >
                             {{ t('text.agentic.admin.create_profile') }}
-                        </a-button>
-                        <a-button
-                            type="default"
+                        </i-button>
+                        <i-button size="base"
+                            variant="default"
                             :disabled="!canProvisionAgentic"
                             :loading="isSeedTemplatesPending"
                             @click="handleSeedSampleProfiles"
                         >
                             {{ t('text.agentic.seed_templates') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </div>
 
@@ -134,13 +134,13 @@
                             <span class="agentic-pill" :class="healthStatusClass">
                                 {{ healthStatusLabel }}
                             </span>
-                            <a-button
-                                size="small"
+                            <i-button
+                                size="xs"
                                 :loading="isHealthLoading || isHealthFetching"
                                 @click="refetchHealth"
                             >
                                 {{ t('text.agentic.refresh_health') }}
-                            </a-button>
+                            </i-button>
                         </div>
                     </div>
 
@@ -283,22 +283,22 @@
                                 {{ selectedDefinitionIsGranted ? t('text.agentic.page.grant_granted') : t('text.agentic.page.grant_not_granted') }}
                             </span>
                         </div>
-                        <a-button
+                        <i-button
                             v-if="agenticSurface === 'operate'"
-                            size="small"
-                            type="default"
+                            size="xs"
+                            variant="default"
                             @click="agenticSurface = 'configure'"
                         >
                             {{ t('text.agentic.page.open_configure') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </div>
 
                 <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(220px,0.75fr)]">
                     <div class="agentic-profile-helper-block">
                         <div class="agentic-profile-helper-label">{{ t('text.agentic.page.agent_profile') }}</div>
-                        <a-select
-                            v-model:value="selectedProfileKey"
+                        <i-select
+                            v-model="selectedProfileKey"
                             :options="profileSelectOptions"
                             allow-clear
                             show-search
@@ -313,8 +313,8 @@
 
                     <div class="agentic-profile-helper-block">
                         <div class="agentic-profile-helper-label">{{ t('text.agentic.page.tool_definition') }}</div>
-                        <a-select
-                            v-model:value="selectedDefinitionKey"
+                        <i-select
+                            v-model="selectedDefinitionKey"
                             :options="definitionSelectOptions"
                             allow-clear
                             show-search
@@ -372,13 +372,13 @@
                                 {{ recipe.profileLabel }} · {{ recipe.toolLabel }}
                             </div>
                             <div class="mt-3">
-                                <a-button
-                                    size="small"
+                                <i-button
+                                    size="xs"
                                     :disabled="!recipe.ready"
                                     @click="applyStarterRecipe(recipe)"
                                 >
                                     {{ t('text.agentic.page.use_recipe') }}
-                                </a-button>
+                                </i-button>
                             </div>
                         </div>
                     </div>
@@ -397,8 +397,8 @@
                         </div>
                     </div>
 
-                    <a-tabs v-model:activeKey="operatorSurfaceTab" size="small">
-                        <a-tab-pane :key="'approvals'" :tab="t('text.agentic.page.tab_approvals', { count: approvalMeta.total || 0 })">
+                    <i-tabs v-model="operatorSurfaceTab" size="xs">
+                        <i-tab-panel :key="'approvals'" :tab="t('text.agentic.page.tab_approvals', { count: approvalMeta.total || 0 })">
                             <AgenticApprovalsSection
                                 :filters="approvalFilters"
                                 :status-options="approvalStatusOptions"
@@ -424,9 +424,9 @@
                                 :on-reject-approval="handleRejectApproval"
                                 :on-apply-approval="handleApplyApproval"
                             />
-                        </a-tab-pane>
+                        </i-tab-panel>
 
-                        <a-tab-pane :key="'runs'" :tab="t('text.agentic.page.tab_runs', { count: runMeta.total || 0 })">
+                        <i-tab-panel :key="'runs'" :tab="t('text.agentic.page.tab_runs', { count: runMeta.total || 0 })">
                             <AgenticRunsSection
                                 :filters="runFilters"
                                 :status-options="runStatusOptions"
@@ -448,9 +448,9 @@
                                 :on-cancel-run="handleCancelRun"
                                 :on-rerun-run="handleRerunRun"
                             />
-                        </a-tab-pane>
+                        </i-tab-panel>
 
-                        <a-tab-pane
+                        <i-tab-panel
                             :key="'schedules'"
                             :tab="`${t('text.agentic.schedules.tab')} (${scheduleMeta.total || 0})`"
                         >
@@ -488,8 +488,8 @@
                                 :on-edit-schedule-cadence="handleEditScheduleCadence"
                                 :on-open-run-detail="openRunDetail"
                             />
-                        </a-tab-pane>
-                    </a-tabs>
+                        </i-tab-panel>
+                    </i-tabs>
                 </section>
             </template>
 
@@ -528,19 +528,19 @@
                             </div>
 
                             <div class="grid gap-2 sm:grid-cols-3">
-                                <a-input
-                                    v-model:value="definitionFilters.search"
+                                <i-input
+                                    v-model="definitionFilters.search"
                                     allow-clear
                                     :placeholder="t('text.agentic.search_tool_name')"
                                 />
-                                <a-select
-                                    v-model:value="definitionFilters.family"
+                                <i-select
+                                    v-model="definitionFilters.family"
                                     :options="definitionFamilyOptions"
                                     allow-clear
                                     :placeholder="t('text.agentic.col.family')"
                                 />
-                                <a-select
-                                    v-model:value="definitionFilters.capabilityClass"
+                                <i-select
+                                    v-model="definitionFilters.capabilityClass"
                                     :options="capabilityOptions"
                                     allow-clear
                                     :placeholder="t('text.agentic.col.capability')"
@@ -548,7 +548,7 @@
                             </div>
                         </div>
 
-                        <a-table
+                        <i-table
                             class="agentic-wide-table"
                             :columns="definitionColumns"
                             :data-source="orderedDefinitions"
@@ -594,18 +594,18 @@
                                     </button>
                                 </template>
                             </template>
-                        </a-table>
+                        </i-table>
 
                         <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                             <div class="text-xs text-ink-muted">
                                 {{ formatMeta(definitionMeta) }}
                             </div>
-                            <a-pagination
-                                v-model:current="definitionFilters.page"
+                            <i-pagination
+                                v-model="definitionFilters.page"
                                 :page-size="definitionFilters.perPage"
                                 :total="definitionMeta.total || 0"
                                 show-less-items
-                                size="small"
+                                size="xs"
                             />
                         </div>
                     </section>
@@ -623,29 +623,29 @@
 
                             <div class="flex flex-col gap-2 sm:flex-row">
                                 <div class="grid gap-2 sm:grid-cols-2">
-                                    <a-input
-                                        v-model:value="profileFilters.search"
+                                    <i-input
+                                        v-model="profileFilters.search"
                                         allow-clear
                                         :placeholder="t('text.agentic.search_profile')"
                                     />
-                                    <a-select
-                                        v-model:value="profileFilters.capabilityClass"
+                                    <i-select
+                                        v-model="profileFilters.capabilityClass"
                                         :options="capabilityOptions"
                                         allow-clear
                                         :placeholder="t('text.agentic.col.capability')"
                                     />
                                 </div>
-                                <a-button
-                                    type="default"
+                                <i-button size="base"
+                                    variant="default"
                                     :disabled="!canProvisionAgentic"
                                     @click="openCreateProfileModal"
                                 >
                                     {{ t('text.agentic.page.new_profile') }}
-                                </a-button>
+                                </i-button>
                             </div>
                         </div>
 
-                        <a-table
+                        <i-table
                             :columns="profileColumns"
                             :data-source="orderedProfiles"
                             :loading="isProfilesLoading || isProfilesFetching"
@@ -670,17 +670,17 @@
                                         >
                                             {{ selectedProfileKey === (record.slug || record.id) ? t('text.selected') : t('text.agentic.page.inspect') }}
                                         </button>
-                                        <a-button
-                                            size="small"
+                                        <i-button
+                                            size="xs"
                                             :disabled="!canProvisionAgentic"
                                             @click="openEditProfileModal(record)"
                                         >
                                             {{ t('text.agentic.admin.edit') }}
-                                        </a-button>
+                                        </i-button>
                                     </div>
                                 </template>
                             </template>
-                        </a-table>
+                        </i-table>
 
                         <div
                             v-if="!profiles.length"
@@ -692,35 +692,35 @@
                             <div class="mt-2">
                                 {{ t('text.agentic.page.no_profiles_hint') }}
                             </div>
-                            <a-button
+                            <i-button size="base"
                                 class="mt-3"
-                                type="default"
+                                variant="default"
                                 :disabled="!canProvisionAgentic"
                                 @click="openCreateProfileModal"
                             >
                                 {{ t('text.agentic.page.create_first_profile') }}
-                            </a-button>
-                            <a-button
+                            </i-button>
+                            <i-button size="base"
                                 class="mt-3 ml-2"
-                                type="default"
+                                variant="default"
                                 :disabled="!canProvisionAgentic"
                                 :loading="isSeedTemplatesPending"
                                 @click="handleSeedSampleProfiles"
                             >
                                 {{ t('text.agentic.seed_templates') }}
-                            </a-button>
+                            </i-button>
                         </div>
 
                         <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                             <div class="text-xs text-ink-muted">
                                 {{ formatMeta(profileMeta) }}
                             </div>
-                            <a-pagination
-                                v-model:current="profileFilters.page"
+                            <i-pagination
+                                v-model="profileFilters.page"
                                 :page-size="profileFilters.perPage"
                                 :total="profileMeta.total || 0"
                                 show-less-items
-                                size="small"
+                                size="xs"
                             />
                         </div>
                     </section>
@@ -833,31 +833,31 @@
                                     </div>
 
                                     <div class="mt-3 flex flex-wrap gap-2">
-                                        <a-button
-                                            size="small"
+                                        <i-button
+                                            size="xs"
                                             :disabled="!canProvisionAgentic"
                                             :loading="activeGrantToolId === grant.id && grantActionMode === 'safety' && isUpdateGrantPending"
                                             @click="handleEditGrantSafetyOverride(grant)"
                                         >
                                             {{ t('text.agentic.page.safety_override_button') }}
-                                        </a-button>
-                                        <a-button
-                                            size="small"
+                                        </i-button>
+                                        <i-button
+                                            size="xs"
                                             :disabled="!canProvisionAgentic"
                                             :loading="activeGrantToolId === grant.id && grantActionMode === 'toggle' && isUpdateGrantPending"
                                             @click="handleToggleGrant(grant)"
                                         >
                                             {{ grant.grant.enabled ? t('text.agentic.page.action_disable') : t('text.agentic.page.action_enable') }}
-                                        </a-button>
-                                        <a-button
-                                            size="small"
+                                        </i-button>
+                                        <i-button
+                                            size="xs"
                                             danger
                                             :disabled="!canProvisionAgentic"
                                             :loading="activeGrantToolId === grant.id && grantActionMode === 'revoke' && isRevokeGrantPending"
                                             @click="handleRevokeGrant(grant)"
                                         >
                                             {{ t('text.agentic.admin.revoke') }}
-                                        </a-button>
+                                        </i-button>
                                     </div>
                                 </div>
                             </div>
@@ -877,8 +877,8 @@
                 </div>
                 </div>
 
-                <a-collapse v-model:activeKey="advancedPanelKeys" class="bg-transparent">
-                    <a-collapse-panel key="bindings" :header="t('text.agentic.page.advanced_bindings')">
+                <i-collapse v-model="advancedPanelKeys" class="bg-transparent">
+                    <i-collapse-panel key="bindings" :header="t('text.agentic.page.advanced_bindings')">
                         <section class="space-y-4">
                             <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                                 <div>
@@ -889,19 +889,19 @@
                                 </div>
 
                                 <div class="grid gap-2 sm:grid-cols-3">
-                                    <a-input
-                                        v-model:value="bindingFilters.toolName"
+                                    <i-input
+                                        v-model="bindingFilters.toolName"
                                         allow-clear
                                         :placeholder="t('text.agentic.tool_name')"
                                     />
-                                    <a-select
-                                        v-model:value="bindingFilters.moduleScope"
+                                    <i-select
+                                        v-model="bindingFilters.moduleScope"
                                         :options="bindingModuleOptions"
                                         allow-clear
                                         :placeholder="t('text.agentic.module_scope')"
                                     />
-                                    <a-select
-                                        v-model:value="bindingFilters.enabled"
+                                    <i-select
+                                        v-model="bindingFilters.enabled"
                                         :options="enabledOptions"
                                         allow-clear
                                         :placeholder="t('text.agentic.enabled')"
@@ -909,7 +909,7 @@
                                 </div>
                             </div>
 
-                            <a-table
+                            <i-table
                                 class="agentic-wide-table"
                                 :columns="bindingColumns"
                                 :data-source="bindings"
@@ -934,42 +934,42 @@
                                     </template>
                                     <template v-else-if="column.key === 'actions'">
                                         <div class="flex flex-wrap gap-2">
-                                            <a-button
-                                                size="small"
+                                            <i-button
+                                                size="xs"
                                                 :disabled="!canProvisionAgentic"
                                                 :loading="activeBindingId === record.id && bindingActionMode === 'toggle' && isUpdateBindingPending"
                                                 @click="handleToggleBinding(record)"
                                             >
                                                 {{ record.enabled ? t('text.agentic.page.action_disable') : t('text.agentic.page.action_enable') }}
-                                            </a-button>
-                                            <a-button
-                                                size="small"
+                                            </i-button>
+                                            <i-button
+                                                size="xs"
                                                 :disabled="!canProvisionAgentic"
                                                 :loading="activeBindingId === record.id && bindingActionMode === 'priority' && isUpdateBindingPending"
                                                 @click="handleEditBindingPriority(record)"
                                             >
                                                 {{ t('text.modules.priority') }}
-                                            </a-button>
+                                            </i-button>
                                         </div>
                                     </template>
                                 </template>
-                            </a-table>
+                            </i-table>
 
                             <div class="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="text-xs text-ink-muted">
                                     {{ formatMeta(bindingMeta) }}
                                 </div>
-                                <a-pagination
-                                    v-model:current="bindingFilters.page"
+                                <i-pagination
+                                    v-model="bindingFilters.page"
                                     :page-size="bindingFilters.perPage"
                                     :total="bindingMeta.total || 0"
                                     show-less-items
-                                    size="small"
+                                    size="xs"
                                 />
                             </div>
                         </section>
-                    </a-collapse-panel>
-                </a-collapse>
+                    </i-collapse-panel>
+                </i-collapse>
             </template>
         </div>
 
@@ -989,8 +989,8 @@
             :format-scorecard-value="formatScorecardValue"
         />
 
-        <a-modal
-            v-model:open="profileModalOpen"
+        <i-modal
+            v-model="profileModalOpen"
             :title="profileModalMode === 'create' ? t('text.agentic.page.modal_create_title') : t('text.agentic.page.modal_edit_title')"
             :confirm-loading="isSaveProfilePending"
             :ok-text="t('text.agentic.save_profile')"
@@ -998,41 +998,41 @@
             @ok="handleSaveProfile"
         >
             <div class="grid gap-4 md:grid-cols-2">
-                <a-form-item :label="$t('validation.attributes.name')">
-                    <a-input
-                        v-model:value="profileDraft.name"
+                <i-form-item :label="$t('validation.attributes.name')">
+                    <i-input
+                        v-model="profileDraft.name"
                         :placeholder="t('text.agentic.content_reader')"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="t('text.agentic.admin.profile_slug')">
-                    <a-input
-                        v-model:value="profileDraft.slug"
+                <i-form-item :label="t('text.agentic.admin.profile_slug')">
+                    <i-input
+                        v-model="profileDraft.slug"
                         placeholder="content-reader"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="t('text.agentic.capability_class')">
-                    <a-select
-                        v-model:value="profileDraft.capabilityClass"
+                <i-form-item :label="t('text.agentic.capability_class')">
+                    <i-select
+                        v-model="profileDraft.capabilityClass"
                         :options="capabilityOptions"
                         :placeholder="t('text.agentic.select_capability')"
                     />
                     <div class="agentic-form-help">
                         {{ t('text.agentic.page.capability_help') }}
                     </div>
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item :label="$t('validation.attributes.status')">
-                    <a-select
-                        v-model:value="profileDraft.status"
+                <i-form-item :label="$t('validation.attributes.status')">
+                    <i-select
+                        v-model="profileDraft.status"
                         :options="profileStatusOptions"
                         :placeholder="t('text.agentic.select_status')"
                     />
                     <div class="agentic-form-help">
                         {{ t('text.agentic.page.status_help') }}
                     </div>
-                </a-form-item>
+                </i-form-item>
             </div>
 
             <div
@@ -1069,24 +1069,24 @@
                 </div>
             </div>
 
-            <a-form-item :label="$t('validation.attributes.description')">
-                <a-textarea
-                    v-model:value="profileDraft.description"
+            <i-form-item :label="$t('validation.attributes.description')">
+                <i-textarea
+                    v-model="profileDraft.description"
                     :rows="3"
                     :placeholder="t('text.agentic.profile_description_placeholder')"
                 />
-            </a-form-item>
+            </i-form-item>
 
-            <a-form-item :label="t('text.agentic.instruction_note_optional')">
-                <a-textarea
-                    v-model:value="profileDraft.systemPromptTemplate"
+            <i-form-item :label="t('text.agentic.instruction_note_optional')">
+                <i-textarea
+                    v-model="profileDraft.systemPromptTemplate"
                     :rows="4"
                     :placeholder="t('text.agentic.instruction_note_placeholder')"
                 />
                 <div class="agentic-form-help">
                     {{ t('text.agentic.page.instruction_note_help') }}
                 </div>
-            </a-form-item>
+            </i-form-item>
 
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="agentic-profile-helper-card">
@@ -1096,16 +1096,16 @@
                     </div>
                 </div>
 
-                <a-form-item :label="t('text.agentic.run_budget')">
-                    <a-select
-                        v-model:value="profileDraft.budgetPreset"
+                <i-form-item :label="t('text.agentic.run_budget')">
+                    <i-select
+                        v-model="profileDraft.budgetPreset"
                         :options="availableBudgetPresetOptions"
                         :placeholder="t('text.agentic.select_run_budget')"
                     />
                     <div class="agentic-form-help">
                         {{ t('text.agentic.page.budget_help') }}
                     </div>
-                </a-form-item>
+                </i-form-item>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -1120,7 +1120,7 @@
                     </div>
                 </div>
             </div>
-        </a-modal>
+        </i-modal>
     </template>
 
     <no-permission-error v-else></no-permission-error>
@@ -1128,7 +1128,7 @@
 
 <script setup>
 import { computed, defineComponent, reactive, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { rule } from '@/mixins'
 import AgenticApprovalDetailDrawer from './agentic/components/AgenticApprovalDetailDrawer.vue'

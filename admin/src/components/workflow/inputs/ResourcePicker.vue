@@ -1,9 +1,9 @@
 <template>
     <div class="space-y-1" data-testid="resource-picker">
-        <a-select
+        <i-select
             mode="multiple"
             class="w-full"
-            :value="selected"
+            :modelValue="selected"
             :options="options"
             option-filter-prop="label"
             :loading="loading"
@@ -14,7 +14,7 @@
             show-search
             data-testid="resource-picker-select"
             @focus="onFocus"
-            @update:value="onChange"
+            @update:modelValue="onChange"
         />
         <p v-if="failed" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="resource-picker-failed">
             {{ t('text.workflow.field.resources_load_failed') }}

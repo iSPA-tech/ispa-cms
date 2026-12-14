@@ -31,7 +31,7 @@
         </breadcrumbs>
 
         <i-box>
-            <a-table
+            <i-table
                 v-if="rule('language.viewAny')"
                 :columns="columns"
                 :data-source="languages?.data || []"
@@ -72,31 +72,31 @@
                         </span>
                     </template>
                     <template v-if="col.key === 'status'">
-                        <a-tag :color="bareStatus(row.status) === 'published' ? 'green' : 'default'">
+                        <i-tag :color="bareStatus(row.status) === 'published' ? 'green' : 'default'">
                             {{ statusLabel(row.status) }}
-                        </a-tag>
-                        <a-tag v-if="row.is_locked">
+                        </i-tag>
+                        <i-tag v-if="row.is_locked">
                             <i-icon class="size-3 inline-block" icon="lock" />
                             {{ $t('text.config.locked') }}
-                        </a-tag>
-                        <a-tag v-if="isDeleted(row)" color="red">
+                        </i-tag>
+                        <i-tag v-if="isDeleted(row)" color="red">
                             {{ $t('text.language.deleted') }}
-                        </a-tag>
+                        </i-tag>
                     </template>
                     <template v-if="['for_web', 'for_adm', 'for_app'].indexOf(col.key) > -1">
-                        <a-switch
-                            v-model:checked="row[col.key]"
+                        <i-switch
+                            v-model="row[col.key]"
                             :aria-label="$t('text.language.aria_use_for', { platform: $t(col.title), name: row.name })"
                             :data-column="col.key"
                             :data-language-id="row.id"
                             :disabled="!rule('language.update') || isDeleted(row)"
                             show-icon
                             size="small"
-                            @change="quickUpdate(row.id, col.key, $event)"
+                            @change="(_, checked) => quickUpdate(row.id, col.key, checked)"
                         />
                     </template>
                     <template v-if="['default_web', 'default_adm', 'default_app'].indexOf(col.key) > -1">
-                        <a-tooltip
+                        <i-tooltip
                             :title="
                                 row[col.colCondition]
                                     ? ''
@@ -104,8 +104,8 @@
                             "
                         >
                             <span class="inline-block">
-                                <a-switch
-                                    v-model:checked="row[col.key]"
+                                <i-switch
+                                    v-model="row[col.key]"
                                     :aria-label="$t('text.language.aria_default_for', { platform: $t(col.title), name: row.name })"
                                     :data-column="col.key"
                                     :data-language-id="row.id"
@@ -115,10 +115,10 @@
                                         !row[col.colCondition]
                                     "
                                     size="small"
-                                    @change="quickUpdate(row.id, col.key, $event)"
+                                    @change="(_, checked) => quickUpdate(row.id, col.key, checked)"
                                 />
                             </span>
-                        </a-tooltip>
+                        </i-tooltip>
                     </template>
                     <template v-if="col.key === 'action'">
                         <div class="inline-flex items-center gap-2">
@@ -133,7 +133,7 @@
                             >
                                 <i-icon class="size-4" icon="edit" />
                             </i-button>
-                            <a-popconfirm
+                            <i-popconfirm
                                 v-if="isDeleted(row)"
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.restore')"
@@ -149,8 +149,8 @@
                                 >
                                     <i-icon class="size-4" icon="undo" />
                                 </i-button>
-                            </a-popconfirm>
-                            <a-popconfirm
+                            </i-popconfirm>
+                            <i-popconfirm
                                 v-else
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.delete')"
@@ -166,11 +166,11 @@
                                 >
                                     <i-icon class="size-4" icon="delete" />
                                 </i-button>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </div>
                     </template>
                 </template>
-            </a-table>
+            </i-table>
             <no-permission-error v-else></no-permission-error>
         </i-box>
     </div>

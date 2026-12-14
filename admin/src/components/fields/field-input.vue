@@ -6,22 +6,22 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="$t(setting.input_setting.title)"
         :name="name"
         :no-style="noStyle"
         :required="required"
     >
-        <a-input-password
+        <i-input type="password"
             v-if="setting.type === 'password'"
-            v-model:value="innerValue"
+            v-model="innerValue"
             :placeholder="`${$t(setting.input_setting?.title || 'validation.attributes.content')} ${
                 setting?.language?.name || ''
             }`"
         />
-        <a-input
+        <i-input
             v-else
-            v-model:value="innerValue"
+            v-model="innerValue"
             :placeholder="`${$t(
                 setting.input_setting?.description || setting.input_setting?.title || 'validation.attributes.content'
             )} ${setting?.language?.name || ''}`"
@@ -35,8 +35,8 @@
                     class="w-auto h-4 -ml-1.5 max-w-none"
                 />
             </template>
-        </a-input>
-    </a-form-item>
+        </i-input>
+    </i-form-item>
 </template>
 
 <script setup>

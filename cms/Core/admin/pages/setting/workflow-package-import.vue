@@ -28,9 +28,9 @@
                     @change="onFileChange"
                 />
                 <div class="flex flex-wrap items-center gap-2">
-                    <a-button :type="file ? 'default' : 'primary'" :disabled="busy" data-testid="package-pick" @click="fileInput && fileInput.click()">
+                    <i-button size="base" :variant="file ? 'default' : 'primary'" :disabled="busy" data-testid="package-pick" @click="fileInput && fileInput.click()">
                         {{ file ? t('text.workflow.package.choose_other') : t('text.workflow.package.choose_file') }}
-                    </a-button>
+                    </i-button>
                     <span v-if="file" class="min-w-0 break-all text-sm" data-testid="package-file-name">{{ file.name }}</span>
                 </div>
                 <p v-if="!file" class="m-0 text-xs text-ink-muted">{{ t('text.workflow.package.choose_hint') }}</p>
@@ -42,30 +42,30 @@
             <h2 class="m-0 text-base font-semibold text-green-700">{{ t('text.workflow.package.installed_title', { name: installed.name }) }}</h2>
             <p class="m-0 text-sm">{{ t('text.workflow.package.installed_off') }}</p>
             <div class="flex flex-wrap gap-2">
-                <a-button type="primary" data-testid="package-setup" @click="setUpInstalled">{{ t('text.workflow.setup.action') }}</a-button>
-                <a-button data-testid="package-open" @click="openInstalled">{{ t('text.workflow.package.open_designer') }}</a-button>
-                <a-button data-testid="package-again" @click="reset">{{ t('text.workflow.package.install_another') }}</a-button>
+                <i-button size="base" variant="primary" data-testid="package-setup" @click="setUpInstalled">{{ t('text.workflow.setup.action') }}</i-button>
+                <i-button size="base" data-testid="package-open" @click="openInstalled">{{ t('text.workflow.package.open_designer') }}</i-button>
+                <i-button size="base" data-testid="package-again" @click="reset">{{ t('text.workflow.package.install_another') }}</i-button>
             </div>
         </section>
 
         <template v-else>
             <section v-if="checking && !report" class="i-box flex items-center gap-3" role="status" data-testid="package-checking">
-                <a-spin />
+                <i-spin />
                 <p class="m-0 text-sm">{{ t('text.workflow.package.checking') }}</p>
             </section>
 
-            <a-alert
+            <i-alert
                 v-if="error"
-                type="error"
+                variant="error"
                 show-icon
                 :message="t(`text.workflow.package.error.${error}_title`)"
                 :description="t(`text.workflow.package.error.${error}_hint`)"
                 data-testid="package-error"
             >
                 <template v-if="error === 'failed' || error === 'busy'" #action>
-                    <a-button size="small" :disabled="busy" data-testid="package-retry" @click="check">{{ t('text.workflow.package.retry') }}</a-button>
+                    <i-button size="xs" :disabled="busy" data-testid="package-retry" @click="check">{{ t('text.workflow.package.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
 
             <template v-if="report">
                 <!-- What the workflow is and does. -->
@@ -92,8 +92,8 @@
                 </section>
 
                 <!-- Blocking problems of the package itself. -->
-                <a-alert v-if="problems.length" type="error" show-icon :message="t('text.workflow.package.problems_title')" data-testid="package-problems">
-                    <template #description>
+                <i-alert v-if="problems.length" variant="error" show-icon :message="t('text.workflow.package.problems_title')" data-testid="package-problems">
+                    <template #default>
                         <p class="m-0 text-sm">{{ t('text.workflow.package.problems_hint') }}</p>
                         <ul class="m-0 mt-2 list-disc space-y-1 pl-5 text-sm">
                             <li v-for="(row, index) in problems" :key="index" class="break-words" :data-code="row.code">
@@ -102,36 +102,36 @@
                             </li>
                         </ul>
                     </template>
-                </a-alert>
+                </i-alert>
 
                 <template v-if="report.valid">
                     <!-- A workflow with the same key exists: install as a copy; the operator never types a key. -->
-                    <a-alert
+                    <i-alert
                         v-if="slugBlocked"
-                        type="warning"
+                        variant="warning"
                         show-icon
                         :message="t(taken ? 'text.workflow.package.copy_title' : 'text.workflow.package.copy_title_invalid')"
                         data-testid="package-slug"
                     >
                         <!-- The button sits under the text: beside it, a narrow window squeezes the text into a thin column. -->
-                        <template #description>
+                        <template #default>
                             <p class="m-0 text-sm">{{ t('text.workflow.package.copy_hint') }}</p>
-                            <a-button class="mt-2" type="primary" :loading="copying" :disabled="busy && !copying" data-testid="package-copy" @click="installAsCopy">
+                            <i-button size="base" class="mt-2" variant="primary" :loading="copying" :disabled="busy && !copying" data-testid="package-copy" @click="installAsCopy">
                                 {{ t('text.workflow.package.copy_action') }}
-                            </a-button>
+                            </i-button>
                         </template>
-                    </a-alert>
-                    <a-alert
+                    </i-alert>
+                    <i-alert
                         v-else-if="asSlug"
-                        type="success"
+                        variant="success"
                         show-icon
                         :message="t('text.workflow.package.copy_chosen_title')"
                         :description="t('text.workflow.package.copy_chosen_hint', { name: asName })"
                         data-testid="package-copy-chosen"
                     />
-                    <a-alert
+                    <i-alert
                         v-if="copyFailed"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="t('text.workflow.package.copy_failed_title')"
                         :description="t('text.workflow.package.copy_failed_hint')"
@@ -159,13 +159,13 @@
                         </ul>
                     </section>
 
-                    <a-alert v-if="warnings.length" type="warning" show-icon :message="t('text.workflow.package.warnings_title')" data-testid="package-warnings">
-                        <template #description>
+                    <i-alert v-if="warnings.length" variant="warning" show-icon :message="t('text.workflow.package.warnings_title')" data-testid="package-warnings">
+                        <template #default>
                             <ul class="m-0 list-disc space-y-1 pl-5 text-sm">
                                 <li v-for="(row, index) in warnings" :key="index" class="break-words" :data-code="row.code">{{ row.text }}</li>
                             </ul>
                         </template>
-                    </a-alert>
+                    </i-alert>
 
                     <!-- Safe test run. -->
                     <section class="i-box space-y-2" data-testid="package-dry-run">
@@ -199,9 +199,9 @@
 
                 <!-- The one primary action. -->
                 <section class="i-box space-y-2" data-testid="package-install-box">
-                    <a-alert
+                    <i-alert
                         v-if="installError"
-                        type="error"
+                        variant="error"
                         show-icon
                         :message="t('text.workflow.package.install_failed_title')"
                         :description="t(`text.workflow.package.install_failed_${installError}`)"
@@ -213,9 +213,9 @@
                             {{ t(`text.workflow.package.blocker.${blocker.code}`, { count: blocker.count }) }}
                         </li>
                     </ul>
-                    <a-button type="primary" :disabled="!install.enabled" :loading="installing" data-testid="package-install" @click="doInstall">
+                    <i-button size="base" variant="primary" :disabled="!install.enabled" :loading="installing" data-testid="package-install" @click="doInstall">
                         {{ t('text.workflow.package.install') }}
-                    </a-button>
+                    </i-button>
                 </section>
             </template>
         </template>

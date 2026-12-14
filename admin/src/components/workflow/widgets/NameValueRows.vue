@@ -5,32 +5,32 @@
         </p>
         <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="name-value-row">
             <div class="flex items-center gap-1">
-                <a-auto-complete
+                <i-auto-complete
                     v-if="names.length"
                     class="min-w-0 flex-1"
-                    :value="row.name"
+                    :modelValue="row.name"
                     :options="nameOptions"
                     :disabled="readOnly"
                     :placeholder="namePlaceholder || t('text.workflow.pick.row_name')"
                     :aria-label="namePlaceholder || t('text.workflow.pick.row_name')"
                     :filter-option="filterName"
                     data-testid="name-value-name"
-                    @update:value="(name) => setRow(index, { name: name ?? '' })"
+                    @update:modelValue="(name) => setRow(index, { name: name ?? '' })"
                 />
-                <a-input
+                <i-input
                     v-else
                     class="min-w-0 flex-1"
-                    :value="row.name"
+                    :modelValue="row.name"
                     :disabled="readOnly"
                     :placeholder="namePlaceholder || t('text.workflow.pick.row_name')"
                     :aria-label="namePlaceholder || t('text.workflow.pick.row_name')"
                     data-testid="name-value-name"
-                    @update:value="(name) => setRow(index, { name: name ?? '' })"
+                    @update:modelValue="(name) => setRow(index, { name: name ?? '' })"
                 />
-                <a-button
+                <i-button
                     v-if="!readOnly"
-                    size="small"
-                    type="text"
+                    size="xs"
+                    variant="text"
                     danger
                     :aria-label="t('text.workflow.schema_form.remove_row')"
                     :title="t('text.workflow.schema_form.remove_row')"
@@ -38,7 +38,7 @@
                     @click="removeRow(index)"
                 >
                     <i-icon icon="trash-can-outline" class="h-4 w-4" />
-                </a-button>
+                </i-button>
             </div>
             <DataTokenInput
                 :model-value="variant === 'inputs' ? readInput(row.value).value : row.value"
@@ -48,13 +48,13 @@
                 @update:model-value="(value) => setValue(index, value)"
             />
             <label v-if="variant === 'inputs'" class="flex items-center gap-2 text-xs text-gray-700">
-                <a-switch size="small" :checked="readInput(row.value).trusted" :disabled="readOnly" @update:checked="(trusted) => setTrusted(index, trusted)" />
+                <i-switch size="small" :modelValue="readInput(row.value).trusted" :disabled="readOnly" @change="(_, trusted) => setTrusted(index, trusted)" />
                 <span class="break-words">{{ t('text.workflow.pick.input_trusted') }}</span>
             </label>
         </div>
-        <a-button v-if="!readOnly" size="small" type="dashed" block data-testid="name-value-add" @click="addRow">
+        <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="name-value-add" @click="addRow">
             + {{ addText || t('text.workflow.pick.row_add') }}
-        </a-button>
+        </i-button>
     </div>
 </template>
 

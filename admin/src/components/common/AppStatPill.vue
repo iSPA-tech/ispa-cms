@@ -1,5 +1,5 @@
 <template>
-    <a-tooltip :title="label">
+    <i-tooltip :title="label">
         <span
             :aria-label="`${label}: ${value}`"
             :class="variantClasses"
@@ -9,7 +9,7 @@
             <i-icon :icon="icon" class="size-4 shrink-0" />
             <span>{{ value }}</span>
         </span>
-    </a-tooltip>
+    </i-tooltip>
 </template>
 
 <script setup>

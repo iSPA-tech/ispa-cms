@@ -11,8 +11,8 @@
             <AuthSignIn
                 v-else-if="token == null && !['auth-sign-in', 'auth-forgot'].includes(route.name)"
             />
-            <a-layout v-else class="leading-6 h-screen overflow-hidden flex flex-col">
-                <a-layout-header
+            <section v-else class="flex-auto min-h-0 leading-6 h-screen overflow-hidden flex flex-col">
+                <header
                     class="header shrink-0 bg-white border-b dark:border-gray-700 dark:bg-slate-950 h-auto max-h-12 px-3 lg:px-4 py-2 leading-6"
                 >
                     <div class="flex items-center place-content-between gap-2 sm:gap-4">
@@ -36,12 +36,12 @@
                             <background-task-bar />
                             <my-tasks-badge />
                             <notification-bell />
-                            <a-dropdown>
+                            <i-dropdown>
                                 <template #overlay>
-                                    <a-menu>
-                                        <a-menu-item>
+                                    <i-menu>
+                                        <i-menu-item>
                                             <div v-if="accountData" class="flex items-center gap-3 py-3">
-                                                <a-avatar
+                                                <i-avatar
                                                     v-if="accountAvatarUrl"
                                                     :size="40"
                                                     :src="accountAvatarUrl"
@@ -67,9 +67,9 @@
                                                     </span>
                                                 </div>
                                             </div>
-                                        </a-menu-item>
-                                        <a-menu-divider />
-                                        <a-menu-item>
+                                        </i-menu-item>
+                                        <i-menu-divider />
+                                        <i-menu-item>
                                             <router-link
                                                 :to="{
                                                     name: 'account-dashboard',
@@ -77,13 +77,13 @@
                                             >
                                                 {{ $t('nav.a.account-dashboard') }}
                                             </router-link>
-                                        </a-menu-item>
-                                        <a-menu-item>
+                                        </i-menu-item>
+                                        <i-menu-item>
                                             <router-link :to="{ name: 'account-setting' }">
                                                 {{ $t('nav.a.account-setting') }}
                                             </router-link>
-                                        </a-menu-item>
-                                        <a-menu-item>
+                                        </i-menu-item>
+                                        <i-menu-item>
                                             <router-link
                                                 :to="{
                                                     name: 'account-password',
@@ -91,9 +91,9 @@
                                             >
                                                 {{ $t('nav.a.account-password') }}
                                             </router-link>
-                                        </a-menu-item>
-                                        <a-menu-divider />
-                                        <a-menu-item @click="switchTheme">
+                                        </i-menu-item>
+                                        <i-menu-divider />
+                                        <i-menu-item @click="switchTheme">
                                             <div class="flex items-center space-x-2">
                                                 <i-icon class="size-4" icon="theme-light-dark" />
                                                 <span>
@@ -105,8 +105,8 @@
                                                     {{ savedTheme ? '(' + savedTheme + ')' : '' }}
                                                 </span>
                                             </div>
-                                        </a-menu-item>
-                                        <a-menu-item @click="changeLanguage">
+                                        </i-menu-item>
+                                        <i-menu-item @click="changeLanguage">
                                             <div class="flex items-center space-x-2">
                                                 <i-icon class="size-4" icon="theme-light-dark" />
                                                 <span>
@@ -114,23 +114,23 @@
                                                     ({{ globalLocale }})
                                                 </span>
                                             </div>
-                                        </a-menu-item>
-                                        <a-menu-divider />
-                                        <a-menu-item @click="signOut">
+                                        </i-menu-item>
+                                        <i-menu-divider />
+                                        <i-menu-item @click="signOut">
                                             <div class="flex items-center space-x-2">
                                                 <i-icon class="size-4" icon="logout" />
                                                 <span>{{ $t('nav.b.sign-out') }}</span>
                                             </div>
-                                        </a-menu-item>
-                                        <a-menu-divider />
-                                        <a-menu-item disabled>
+                                        </i-menu-item>
+                                        <i-menu-divider />
+                                        <i-menu-item disabled>
                                             <span class="text-gray-400 text-xs text-center block">
                                                 {{ cmsTitle }}
                                                 {{ cmsVersion }} build
                                                 {{ buildVersion }}
                                             </span>
-                                        </a-menu-item>
-                                    </a-menu>
+                                        </i-menu-item>
+                                    </i-menu>
                                 </template>
 
                                 <button
@@ -150,7 +150,7 @@
                                     />
                                     <i-icon v-else icon="account-settings" />
                                 </button>
-                            </a-dropdown>
+                            </i-dropdown>
                             <button
                                 class="lg:hidden text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
                                 @click="sidebarOpen = !sidebarOpen"
@@ -159,7 +159,7 @@
                             </button>
                         </div>
                     </div>
-                </a-layout-header>
+                </header>
                 <div
                     v-if="isImpersonating"
                     class="bg-amber-100 border-b border-amber-200 px-3 lg:px-4 py-1 text-xs text-amber-900 flex items-center justify-between gap-2"
@@ -170,9 +170,9 @@
                             {{ impersonationDisplayName }}
                         </span>
                     </p>
-                    <a-button size="small" type="default" @click="exitImpersonation">
+                    <i-button size="xs" variant="default" @click="exitImpersonation">
                         {{ t('nav.b.cancel') }}
-                    </a-button>
+                    </i-button>
                 </div>
                 <!-- Editable demo site: the Demo module marks answers to the shared demo account with its daily reset time. -->
                 <div
@@ -192,11 +192,10 @@
                 >
                     <p class="m-0 font-medium">{{ t('text.demo.admin_banner') }}</p>
                 </div>
-                <a-layout class="h-full lg:pl-60 pl-0 relative flex-1 min-h-0 overflow-hidden">
-                    <a-layout-sider
+                <section class="flex flex-row flex-auto h-full lg:pl-60 pl-0 relative flex-1 min-h-0 overflow-hidden">
+                    <aside
                         :class="clsx(sidebarOpen ? 'left-0' : '-left-full lg:left-0')"
-                        class="absolute bg-blk-200 lg:bg-blk-200/60 dark:bg-slate-950 lg:dark:bg-slate-950 h-full z-10 top-0 transistion-all duration-300 ease-in-out p-3"
-                        width="240"
+                        class="w-60 shrink-0 absolute bg-blk-200 lg:bg-blk-200/60 dark:bg-slate-950 lg:dark:bg-slate-950 h-full z-10 top-0 transition-all duration-300 ease-in-out p-3"
                     >
                         <ul
                             class="space-y-1 h-full overflow-y-auto overscroll-contain pb-10 pr-1 -mr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184_/_0.5)_transparent]"
@@ -269,7 +268,7 @@
                                                         class="flex items-center relative w-full group"
                                                     >
                                                         <!-- Not usable yet (the module says why): greyed out, the reason as tooltip, not a link. -->
-                                                        <a-tooltip
+                                                        <i-tooltip
                                                             v-if="navDisabled(child)"
                                                             placement="right"
                                                             :title="$t(navDisabled(child))"
@@ -292,7 +291,7 @@
                                                                     class="size-4 text-gray-400"
                                                                 />
                                                             </span>
-                                                        </a-tooltip>
+                                                        </i-tooltip>
                                                         <router-link
                                                             v-else
                                                             :class="
@@ -433,20 +432,20 @@
                                 </li>
                             </template>
                         </ul>
-                    </a-layout-sider>
-                    <a-layout class="p-3 bg-blk-100/60 dark:bg-slate-900 flex-1 w-full h-full min-h-0 overflow-y-auto">
-                        <a-layout-content class="h-full">
+                    </aside>
+                    <section class="flex flex-col flex-auto p-3 bg-blk-100/60 dark:bg-slate-900 flex-1 w-full h-full min-h-0 overflow-y-auto">
+                        <div class="flex-auto min-h-0 h-full">
                             <div class="min-h-full flex flex-col">
                                 <main class="pb-4 dark:bg-slate-900 h-full flex-1">
                                     <router-view />
                                 </main>
                             </div>
-                        </a-layout-content>
-                    </a-layout>
-                </a-layout>
-            </a-layout>
+                        </div>
+                    </section>
+                </section>
+            </section>
         </template>
-        <a-skeleton v-else-if="siteGate === 'loading'" active class="max-w-md mx-auto mt-8 px-4" />
+        <i-skeleton v-else-if="siteGate === 'loading'" active class="max-w-md mx-auto mt-8 px-4" />
         <!-- The site backend did not answer the status request: a retry, never a sign-in that cannot work. Hub
              connection itself never blocks sign-in; a site connects later from Modules. -->
         <ConnectHub
@@ -456,6 +455,10 @@
             @connected="onSiteConnected"
             @refresh="refreshSiteStatus"
         />
+        <!-- One host each for what code raises through @ispa-tech/element-vue: `message` / `useToast`, `notification`, and `confirm` / `Modal.confirm`. -->
+        <i-toast />
+        <i-notification />
+        <i-confirm />
     </a-config-provider>
 </template>
 

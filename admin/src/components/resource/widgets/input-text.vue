@@ -18,29 +18,29 @@ const maxLength = computed(() => props.field.rules?.max)
 </script>
 
 <template>
-    <a-textarea
+    <i-textarea
         v-if="kind === 'textarea'"
-        :value="modelValue"
+        :modelValue="modelValue"
         :disabled="disabled"
         :maxlength="maxLength"
         :rows="4"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
-    <a-input-number
+    <i-input-number
         v-else-if="kind === 'number'"
-        :value="modelValue"
+        :modelValue="modelValue"
         :disabled="disabled"
         :min="field.rules?.min"
         :max="field.rules?.max"
         style="width: 100%"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
-    <a-input
+    <i-input
         v-else
-        :value="modelValue"
+        :modelValue="modelValue"
         :type="kind === 'email' ? 'email' : 'text'"
         :disabled="disabled"
         :maxlength="maxLength"
-        @update:value="emit('update:modelValue', $event)"
+        @update:modelValue="emit('update:modelValue', $event)"
     />
 </template>

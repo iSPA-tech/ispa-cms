@@ -10,7 +10,7 @@
         v-for="(toolbar, toolbarIndex) in toolbars"
         :key="`${toolbar.name}-${toolbar.icon || toolbarIndex}`"
     >
-        <a-tooltip v-if="toolbar.name !== 'break'">
+        <i-tooltip v-if="toolbar.name !== 'break'">
             <template #title>{{ toolbar.title }}</template>
             <button
                 v-if="
@@ -40,23 +40,22 @@
             >
                 <i-icon :icon="toolbar.icon" class="size-4" />
             </button>
-            <a-select
+            <i-select
                 v-else-if="toolbar.name === 'heading-select'"
-                v-model:value="innerValue.heading"
+                v-model="innerValue.heading"
                 :placeholder="t('text.form.heading-select')"
                 class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                size="small"
+                size="xs"
                 @change="(value) => editor.chain().focus().toggleHeading({ level: value }).run()"
             >
-                <a-select-option
+                <i-select-option
                     v-for="id in range(1, 7)"
                     :key="id"
-                    :selected="isActive('heading', { level: id })"
                     :value="id"
                 >
                     {{ t('text.editor.heading_level', { level: id }) }}
-                </a-select-option>
-            </a-select>
+                </i-select-option>
+            </i-select>
             <template v-else-if="toolbar.name === 'table-select'">
                 <tip-tap-table :editor="editor" :isActive="isActive" :toolbar="toolbar" />
             </template>
@@ -76,42 +75,40 @@
                 <tip-tap-math :editor="editor" :isActive="isActive" :toolbar="toolbar" />
             </template>
             <template v-else-if="toolbar.name === 'font-family-select'">
-                <a-select
-                    v-model:value="innerValue.fontFamily"
+                <i-select
+                    v-model="innerValue.fontFamily"
                     :placeholder="t('text.form.font-family-select')"
                     class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                    size="small"
+                    size="xs"
                     @change="(value) => setFontFamily(value)"
                 >
-                    <a-select-option
+                    <i-select-option
                         v-for="item in fontFamilies"
                         :key="item.id"
-                        :selected="editor.isActive('textStyle', { fontFamily: item.id })"
                         :value="item.id"
                     >
                         {{ item.label }}
-                    </a-select-option>
-                </a-select>
+                    </i-select-option>
+                </i-select>
             </template>
             <template v-else-if="toolbar.name === 'font-size-select'">
-                <a-select
-                    v-model:value="innerValue.fontSize"
+                <i-select
+                    v-model="innerValue.fontSize"
                     :placeholder="t('text.form.font-size-select')"
                     class="w-28 max-w-28 text-xs placeholder:text-xs *:text-xs"
-                    size="small"
+                    size="xs"
                     @change="(value) => setFontSize(value)"
                 >
-                    <a-select-option
+                    <i-select-option
                         v-for="item in fontSizes"
                         :key="item.id"
-                        :selected="editor.isActive('textStyle', { fontSize: item.id })"
                         :value="item.id"
                     >
                         <span :style="{ 'font-size': item.id }">{{ item.label }}</span>
-                    </a-select-option>
-                </a-select>
+                    </i-select-option>
+                </i-select>
             </template>
-        </a-tooltip>
+        </i-tooltip>
         <span v-else class="pl-0.5 ml-0.5 border-l border-gray-400 h-5 mt-0.5" />
     </template>
 </template>

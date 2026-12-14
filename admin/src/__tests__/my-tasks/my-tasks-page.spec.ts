@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { asElementAlert } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({ getMyTasks: vi.fn() }))
 vi.mock('@/libs/my-tasks', () => api)
@@ -31,7 +32,9 @@ const mountPage = async () => {
                 'router-link': RouterLinkStub,
                 breadcrumbs: Passthrough,
                 'a-skeleton': { template: '<div data-testid="skeleton" />' },
+                'i-skeleton': { template: '<div data-testid="skeleton" />' },
                 'a-alert': AlertStub,
+                'i-alert': asElementAlert(AlertStub),
                 'i-button': IButton,
                 'i-icon': { props: ['icon'], template: '<i :data-icon="icon" />' },
                 'i-box': Passthrough,

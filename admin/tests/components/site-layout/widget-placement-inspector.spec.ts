@@ -56,6 +56,7 @@ vi.mock('@/mixins', async (importOriginal) => {
 // Components under test (imported after mocks)
 // ---------------------------------------------------------------------------
 import WidgetInputFields from '@/components/widget-input-fields.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 // ---------------------------------------------------------------------------
 // ant-design-vue stand-ins: real interactive controls with antd's OWN
@@ -151,11 +152,16 @@ const ITextareaStub = defineComponent({
 
 const globalStubs = {
     'a-input': AInputStub,
+    'i-input': asElementField(AInputStub, 'a-input'),
     'a-select': ASelectStub,
+    'i-select': asElementField(ASelectStub, 'a-select'),
     'a-checkbox-group': ACheckboxGroupStub,
+    'i-checkbox-group': asElementField(ACheckboxGroupStub, 'a-checkbox-group'),
     'a-radio-group': ARadioGroupStub,
+    'i-radio-group': asElementField(ARadioGroupStub, 'a-radio-group'),
     'a-form-item': AFormItemStub,
     'a-button': AButtonStub,
+    'i-button': asElementButton(AButtonStub),
     'media-selection': MediaSelectionStub,
     'i-content-textarea-editor': ITextareaStub,
     'i-icon': true,

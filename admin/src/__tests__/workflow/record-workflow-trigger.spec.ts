@@ -26,6 +26,7 @@ vi.mock('@/mixins', () => ({ iAlert: vi.fn() }))
 import SchemaFormEditor from '@/components/workflow/node-editors/SchemaFormEditor.vue'
 import { fieldKind, primaryFields } from '@/components/workflow/node-editors/schemaForm.js'
 import { antdStubs } from './antd-stubs'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 // A select that takes several values; an `update:value` event stands for the operator's choice.
 const selectStub = defineComponent({
@@ -43,7 +44,7 @@ const selectStub = defineComponent({
             )
     },
 })
-const stubs = { ...antdStubs, 'a-select': selectStub }
+const stubs = { ...antdStubs, 'a-select': selectStub, 'i-select': asElementField(selectStub, 'a-select') }
 
 // The server schemas (cms/Core/config/workflow_nodes/triggers.php and human.php).
 const triggerSchema = {

@@ -41,8 +41,8 @@
                     @success="handleBulkSuccess"
                 />
 
-                <a-skeleton v-if="isLoading || isFetching" :rows="5" active />
-                <a-table
+                <i-skeleton v-if="isLoading || isFetching" :rows="5" active />
+                <i-table
                     v-else
                     :columns="columns"
                     :data-source="dataRef?.data || []"
@@ -135,15 +135,13 @@
                             </div>
                         </template>
                         <template v-else-if="col.key === 'status'">
-                            <a-switch
-                                v-model:checked="row.status"
-                                checkedValue="status_published"
-                                unCheckedValue="status_draft"
-                                @change="
-                                    (checked) => {
+                            <i-switch
+                                v-model="row.status"
+                                valueOn="status_published"
+                                valueOff="status_draft"
+                                @change="(_, checked) => {
                                         onChangeStatus(checked, row.uuid)
-                                    }
-                                "
+                                    }"
                             />
                         </template>
                         <template v-else-if="col.key === 'category'">
@@ -165,7 +163,7 @@
                                 >
                                     <i-icon class="size-4" icon="undo" />
                                 </span>
-                                <a-popconfirm
+                                <i-popconfirm
                                     v-else
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
@@ -176,11 +174,11 @@
                                     <span class="text-rose-500 cursor-pointer" role="button">
                                         <i-icon class="size-4" icon="delete" />
                                     </span>
-                                </a-popconfirm>
+                                </i-popconfirm>
                             </div>
                         </template>
                     </template>
-                </a-table>
+                </i-table>
             </template>
             <no-permission-error v-else></no-permission-error>
         </div>
@@ -189,7 +187,7 @@
 
 <script setup>
 import { computed, defineComponent, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

@@ -1,46 +1,46 @@
 <template>
     <div class="space-y-2" data-testid="extract-schema-picker">
-        <a-select
+        <i-select
             class="w-full"
             show-search
             option-filter-prop="label"
-            :value="model"
+            :modelValue="model"
             :options="modelOptions"
             :loading="modelsLoading"
             :disabled="readOnly"
             :aria-label="t('text.workflow.pick.extract_into')"
             data-testid="extract-schema-model"
-            @update:value="chooseModel"
+            @update:modelValue="chooseModel"
         />
         <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="extract-schema-failed">{{ t('text.workflow.pick.extract_failed') }}</p>
 
-        <div v-if="fieldsLoading" class="flex items-center gap-2 text-xs text-gray-600"><a-spin size="small" /> {{ t('text.workflow.pick.loading') }}</div>
+        <div v-if="fieldsLoading" class="flex items-center gap-2 text-xs text-gray-600"><i-spin size="small" /> {{ t('text.workflow.pick.loading') }}</div>
         <ul v-else class="m-0 grid list-none grid-cols-1 gap-1 p-0 sm:grid-cols-2" data-testid="extract-schema-fields">
             <li v-for="row in rows" :key="row.name" :data-field-name="row.name">
-                <a-checkbox :checked="row.on" :disabled="readOnly" @update:checked="() => toggle(row)">
+                <i-checkbox :modelValue="row.on" :disabled="readOnly" @update:modelValue="() => toggle(row)">
                     <span class="break-words text-sm text-gray-900">{{ row.label }}</span>
-                </a-checkbox>
+                </i-checkbox>
             </li>
         </ul>
         <p v-if="model && !fieldsLoading" class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pick.extract_hint') }}</p>
         <p v-if="!chosen.length" class="mb-0 break-words text-xs text-amber-700" data-testid="extract-schema-empty">{{ t('text.workflow.pick.extract_empty') }}</p>
 
         <div v-if="adding" class="flex flex-wrap items-center gap-2">
-            <a-input
-                v-model:value="ownName"
-                size="small"
+            <i-input
+                v-model="ownName"
+                size="xs"
                 class="min-w-0 flex-1"
                 :placeholder="t('text.workflow.pick.own_field_placeholder')"
                 :aria-label="t('text.workflow.pick.own_field')"
                 data-testid="extract-schema-own-input"
                 @press-enter="addOwn"
             />
-            <a-select v-model:value="ownType" size="small" class="w-28" :options="typeOptions" :aria-label="t('text.workflow.pick.own_field_type')" />
-            <a-button size="small" type="primary" :disabled="!validOwn" data-testid="extract-schema-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</a-button>
+            <i-select v-model="ownType" size="xs" class="w-28" :options="typeOptions" :aria-label="t('text.workflow.pick.own_field_type')" />
+            <i-button size="xs" variant="primary" :disabled="!validOwn" data-testid="extract-schema-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</i-button>
         </div>
-        <a-button v-else-if="!readOnly" type="link" size="small" class="!h-auto !p-0" data-testid="extract-schema-own" @click="adding = true">
+        <i-button v-else-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="extract-schema-own" @click="adding = true">
             + {{ t('text.workflow.pick.own_field') }}
-        </a-button>
+        </i-button>
     </div>
 </template>
 

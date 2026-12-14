@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Widget\SiteLayout;
 
 use App\Contracts\Widget\WidgetAreaUsageCounter;
+use App\Contracts\Widget\WidgetSlotUsageCounter;
 use Cms\Widget\Constants\WidgetTableConstant;
 use Cms\Widget\Security\WidgetProjectContextResolver;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * slot or scope in the draft counts twice until publish; a legacy instance placed twice in the same slot and scope
  * counts once.
  */
-final class WidgetPlacementUsageCounter implements WidgetAreaUsageCounter
+final class WidgetPlacementUsageCounter implements WidgetAreaUsageCounter, WidgetSlotUsageCounter
 {
     public function __construct(private readonly WidgetProjectContextResolver $projectContext)
     {
@@ -64,6 +65,29 @@ final class WidgetPlacementUsageCounter implements WidgetAreaUsageCounter
         return $counts;
     }
 
+    public function countBySlot(): array
+    {
+        [$rows, $layoutOfVersion] = $this->currentPlacements(null);
+
+        $seen = [];
+        foreach ($rows as $row) {
+            $identity = implode("\x1F", [
+                $layoutOfVersion[(int) $row->layout_version_id],
+                $row->instance_id,
+                $row->scope_type,
+                $row->scope_identity,
+                $row->scope_key,
+                $row->target_type,
+                $row->target_id,
+            ]);
+            $seen[(string) $row->slot_key][$identity] = true;
+        }
+        $counts = array_map('count', $seen);
+        ksort($counts);
+
+        return $counts;
+    }
+
     public function themeIdsInUse(int $widgetId): array
     {
         [$rows] = $this->currentPlacements([$widgetId]);
@@ -76,10 +100,10 @@ final class WidgetPlacementUsageCounter implements WidgetAreaUsageCounter
     /**
      * Placement rows of the current project's current draft and live layout versions that show the given widgets.
      *
-     * @param list<int> $widgetIds
+     * @param list<int>|null $widgetIds null for every widget
      * @return array{0: \Illuminate\Support\Collection<int, object>, 1: array<int, int>} rows, layout id per layout version id
      */
-    private function currentPlacements(array $widgetIds): array
+    private function currentPlacements(?array $widgetIds): array
     {
         $project = $this->projectContext->resolve()->projectName;
         $layoutOfVersion = [];
@@ -102,7 +126,7 @@ final class WidgetPlacementUsageCounter implements WidgetAreaUsageCounter
             ->where('p.project_name', $project)
             ->where('iv.project_name', $project)
             ->whereIn('p.layout_version_id', array_keys($layoutOfVersion))
-            ->whereIn('iv.widget_id', $widgetIds)
+            ->when($widgetIds !== null, fn ($query) => $query->whereIn('iv.widget_id', $widgetIds))
             ->get(['p.layout_version_id', 'iv.widget_id', 'iv.widget_theme_id', 'iv.instance_id', 'p.slot_key', 'p.scope_type', 'p.scope_identity', 'p.scope_key', 'p.target_type', 'p.target_id']);
 
         return [$rows, $layoutOfVersion];

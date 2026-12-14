@@ -25,11 +25,14 @@ vi.mock('vue-i18n', () => ({
 }))
 
 import IContents from '@/components/i-contents.vue'
+import { asElementButton, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
     'a-button': { template: '<button type="button"><slot /></button>' },
+    'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
     'a-form-item': { template: '<div><slot /></div>' },
     'a-switch': true,
+    'i-switch': asElementSwitch(true),
     draggable: {
         props: ['modelValue'],
         template:

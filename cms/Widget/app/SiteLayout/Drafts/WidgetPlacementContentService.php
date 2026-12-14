@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Widget\SiteLayout\Drafts;
 
+use App\Support\Themes\ThemeZones;
 use Cms\Widget\Http\Support\WidgetApiErrorResponse;
 use Cms\Widget\Instances\WidgetInstanceMutationResult;
 use Cms\Widget\Instances\WidgetInstanceService;
@@ -53,6 +54,11 @@ final class WidgetPlacementContentService
         $draft = $this->drafts->findCurrentDraft($projectName, $layoutUuid);
         if ($draft === null) {
             return WidgetPlacementContentResult::fromStatus('layout_not_found');
+        }
+
+        // A site theme zone this host does not offer takes no new widget (WidgetLayoutDraftService enforces it too).
+        if (!ThemeZones::isAvailable((string) $input['slot_key'])) {
+            return WidgetPlacementContentResult::fromStatus('zone_unavailable');
         }
 
         $row = [
@@ -384,6 +390,7 @@ final readonly class WidgetPlacementContentResult
             'not_found', 'instance_not_found' => new self($status, 404, message: 'Widget instance not found.'),
             'target_not_found' => new self($status, 404, message: 'The requested target was not found.'),
             'validation_failed' => new self($status, 422, message: $message ?? 'The placement is not valid for this area.'),
+            'zone_unavailable' => new self($status, 422, message: $message ?? 'The current site theme does not show this area.'),
             'stale', 'draft_stale' => self::coded($status, WidgetApiErrorResponse::WIDGET_DRAFT_STALE, 'The draft changed since it was loaded; refresh and try again.'),
             'usage_changed', 'stale_version' => self::coded($status, WidgetApiErrorResponse::WIDGET_USAGE_CHANGED, 'The placement changed since it was loaded; refresh and try again.'),
             'target_denied' => self::coded($status, WidgetApiErrorResponse::WIDGET_PERMISSION_DENIED, 'You do not have permission to reference the requested target.'),

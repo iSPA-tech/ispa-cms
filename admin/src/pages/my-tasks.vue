@@ -14,15 +14,15 @@
                 {{ $t('text.my_tasks.intro') }}
             </p>
 
-            <a-alert v-if="error" type="error" show-icon :message="$t('text.my_tasks.load_failed')">
+            <i-alert v-if="error" variant="error" show-icon :message="$t('text.my_tasks.load_failed')">
                 <template #action>
                     <i-button variant="default" size="sm" @click="load">
                         {{ $t('nav.b.reload') }}
                     </i-button>
                 </template>
-            </a-alert>
+            </i-alert>
 
-            <a-skeleton v-if="loading && !groups.length" active :paragraph="{ rows: 4 }" />
+            <i-skeleton v-if="loading && !groups.length" active :paragraph="{ rows: 4 }" />
 
             <p
                 v-else-if="!error && !groups.length"

@@ -60,11 +60,11 @@
                         <i-button variant="default" size="sm" :loading="isSyncPending" @click="handleSyncTools">
                             {{ t('text.agentic.sync_tools') }}
                         </i-button>
-                        <a-popconfirm :title="t('text.agentic.dashboard.confirm_seed')" @confirm="handleSeedTemplates">
+                        <i-popconfirm :title="t('text.agentic.dashboard.confirm_seed')" @confirm="handleSeedTemplates">
                             <i-button variant="default" size="sm" :loading="isSeedTemplatesPending">
                                 {{ t('text.agentic.seed_templates') }}
                             </i-button>
-                        </a-popconfirm>
+                        </i-popconfirm>
                     </div>
                 </div>
             </i-box>

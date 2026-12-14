@@ -252,7 +252,7 @@ class StarterPackController extends Controller
                 'pack_version' => $application->pack_version,
                 'application_uuid' => (string) $application->uuid,
             ],
-            'starter_pack_application',
+            StarterPackApplication::class,
             (int) $application->id,
             null,
             null,

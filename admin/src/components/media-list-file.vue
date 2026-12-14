@@ -15,22 +15,22 @@
                 class="relative flex items-start space-x-4 hover:bg-gray-100 p-1"
             >
                 <div class="relative flex-1 flex items-start">
-                    <a-tooltip :title="$t('text.click-to-view')">
+                    <i-tooltip :title="$t('text.click-to-view')">
                         <span
                             class="absolute inset-0 z-40"
                             role="button"
                             @click="viewDetail(file)"
                         ></span>
-                    </a-tooltip>
+                    </i-tooltip>
                     <div class="flex w-4 h-6 items-center relative">
-                        <a-checkbox
+                        <i-checkbox
                             :id="`file-${file.id}`"
-                            :checked="selectedIds.includes(file.id)"
+                            :modelValue="selectedIds.includes(file.id)"
                             :disabled="isSelectDisabled(file.id)"
                             :value="file.id"
                             class="absolute z-50"
                             @change="(e) => handleSelect(e, index, file.id)"
-                        ></a-checkbox>
+                        ></i-checkbox>
                     </div>
                     <div v-if="file?.type === 'image'" class="rounded-sm ml-3">
                         <i-image
@@ -39,7 +39,7 @@
                         ></i-image>
                     </div>
                     <div class="ml-3 text-sm leading-6">
-                        <a-tooltip :title="$t('text.click-to-add')">
+                        <i-tooltip :title="$t('text.click-to-add')">
                             <label
                                 :for="`file-${file.id}`"
                                 class="font-medium text-gray-900 cursor-pointer hover:text-gray-600 relative"
@@ -47,7 +47,7 @@
                                 {{ file?.name || 'N/a' }}
                                 <span class="absolute inset-0 z-50"></span>
                             </label>
-                        </a-tooltip>
+                        </i-tooltip>
                         <div class="flex items-center space-x-4">
                             <p class="text-gray-500 m-0">
                                 {{ file?.size || '0' }} |
@@ -64,24 +64,6 @@
                         </div>
                     </div>
                 </div>
-                <!--                <div-->
-                <!--                    v-if="file?.pivots_count < 1"-->
-                <!--                    class="flex items-start pl-4 pr-3"-->
-                <!--                >-->
-                <!--                    <a-popconfirm :title="$t('text.del-confirm')">-->
-                <!--                        <a-tooltip-->
-                <!--                            :title="$t('nav.b.delete')"-->
-                <!--                            placement="left"-->
-                <!--                            color="red"-->
-                <!--                        >-->
-                <!--                            <span-->
-                <!--                                class="text-rose-500 hover:text-rose-700 cursor-pointer"-->
-                <!--                            >-->
-                <!--                                <i-icon class="size-4" icon="delete" />-->
-                <!--                            </span>-->
-                <!--                        </a-tooltip>-->
-                <!--                    </a-popconfirm>-->
-                <!--                </div>-->
             </div>
         </div>
     </fieldset>

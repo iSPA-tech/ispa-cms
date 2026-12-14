@@ -11,11 +11,11 @@
   the step settings and the save read from it.
 -->
 <template>
-    <a-modal
+    <i-modal fullscreen
         :footer="null"
         :keyboard="false"
         :maskClosable="false"
-        :open="open"
+        :modelValue="open"
         class="modal-fullscreen"
         width="100%"
         wrap-class-name="is-fullscreen"
@@ -54,24 +54,24 @@
                 :aria-label="t('text.workflow.builder.node_library')"
                 data-testid="builder-rail"
             >
-                <a-tooltip placement="right" :title="t('text.workflow.canvas.rail_expand')">
-                    <a-button
+                <i-tooltip placement="right" :title="t('text.workflow.canvas.rail_expand')">
+                    <i-button size="base"
                         :aria-label="t('text.workflow.canvas.rail_expand')"
                         class="!h-11 !w-11"
                         data-testid="builder-rail-add"
                         ghost
-                        type="primary"
+                        variant="primary"
                         @click="paletteOpen = true"
                     >
                         <i-icon icon="plus" class="h-5 w-5" />
-                    </a-button>
-                </a-tooltip>
+                    </i-button>
+                </i-tooltip>
                 <span class="text-xs text-slate-600">{{ t('text.workflow.canvas.rail_add') }}</span>
-                <a-tooltip v-for="group in railGroups" :key="group.key" placement="right" :title="group.label">
-                    <a-button :aria-label="group.label" class="!h-11 !w-11" type="text" @click="paletteOpen = true">
+                <i-tooltip v-for="group in railGroups" :key="group.key" placement="right" :title="group.label">
+                    <i-button size="base" :aria-label="group.label" class="!h-11 !w-11" variant="text" @click="paletteOpen = true">
                         <i-icon :icon="group.icon" class="h-5 w-5 text-slate-600" />
-                    </a-button>
-                </a-tooltip>
+                    </i-button>
+                </i-tooltip>
             </nav>
             <!-- Hidden by class, not v-show: the admin's Tailwind utilities are !important and would beat an inline style. -->
             <aside class="min-h-0 flex-col gap-2 max-lg:max-h-80" :class="railMode ? 'hidden' : 'flex'">
@@ -80,17 +80,17 @@
                         <p class="m-0 text-[0.95rem] font-semibold text-gray-900">{{ t('text.workflow.builder.node_library') }}</p>
                         <p class="m-0 text-xs text-gray-600">{{ t('text.workflow.builder.add_steps_desc') }}</p>
                     </div>
-                    <a-button
+                    <i-button
                         v-if="selectedNode"
                         :aria-label="t('text.workflow.canvas.rail_collapse')"
                         :title="t('text.workflow.canvas.rail_collapse')"
                         data-testid="builder-rail-collapse"
-                        size="small"
-                        type="text"
+                        size="xs"
+                        variant="text"
                         @click="paletteOpen = false"
                     >
                         <i-icon icon="chevron-left" class="h-4 w-4" />
-                    </a-button>
+                    </i-button>
                 </div>
                 <VueFlowSidebar :blueprints="groupedFunctions" :disabled="isReadOnly" class="min-h-0 flex-1" />
             </aside>
@@ -107,7 +107,7 @@
                     >
                         {{ t('text.workflow.canvas.steps_count', { count: nodes.length }) }}
                     </span>
-                    <a-button
+                    <i-button size="base"
                         :disabled="isReadOnly || loading || nodes.length < 2"
                         data-testid="builder-arrange"
                         @click="arrange"
@@ -116,9 +116,9 @@
                             <i-icon icon="file-tree" class="h-4 w-4" />
                             {{ t('text.workflow.canvas.arrange') }}
                         </span>
-                    </a-button>
-                    <a-tooltip :title="t('text.workflow.canvas.error_paths_hint')">
-                        <a-button
+                    </i-button>
+                    <i-tooltip :title="t('text.workflow.canvas.error_paths_hint')">
+                        <i-button size="base"
                             :aria-pressed="ui.showErrors"
                             :class="ui.showErrors ? '!border-red-400 !bg-red-50 !text-red-800' : ''"
                             data-testid="builder-error-paths"
@@ -128,9 +128,9 @@
                                 <span aria-hidden="true" class="h-2 w-2 rounded-full bg-red-600" />
                                 {{ t('text.workflow.canvas.error_paths', { count: errorLinkCount }) }}
                             </span>
-                        </a-button>
-                    </a-tooltip>
-                    <a-button
+                        </i-button>
+                    </i-tooltip>
+                    <i-button size="base"
                         v-if="setupOpenCount > 0 && !isReadOnly"
                         class="!border-amber-400 !bg-amber-50 !text-amber-900"
                         data-testid="builder-setup"
@@ -140,62 +140,62 @@
                             <span aria-hidden="true" class="h-2 w-2 rounded-full bg-amber-500" />
                             {{ t('text.workflow.setup.list_badge', { count: setupOpenCount }) }}
                         </span>
-                    </a-button>
+                    </i-button>
                     <!-- Everything answered: the setup screen stays one click away, to change an answer later. -->
-                    <a-button v-else-if="setupQuestions.length && !isReadOnly" data-testid="builder-setup-again" @click="openSetup">
+                    <i-button size="base" v-else-if="setupQuestions.length && !isReadOnly" data-testid="builder-setup-again" @click="openSetup">
                         {{ t('text.workflow.setup.nav') }}
-                    </a-button>
+                    </i-button>
 
                     <div class="ml-auto flex items-center gap-0.5 rounded-lg border border-solid border-gray-200 bg-white p-0.5">
-                        <a-tooltip :title="t('text.workflow.builder.undo')">
-                            <a-button
+                        <i-tooltip :title="t('text.workflow.builder.undo')">
+                            <i-button size="base"
                                 :aria-label="t('text.workflow.builder.undo')"
                                 :disabled="isReadOnly || !canUndo"
-                                :icon="h(UndoOutlined)"
+                                :icon="h(IIcon, { icon: 'undo-variant', class: 'size-4' })"
                                 data-testid="builder-undo"
-                                type="text"
+                                variant="text"
                                 @click="undo"
                             />
-                        </a-tooltip>
-                        <a-tooltip :title="t('text.workflow.builder.redo')">
-                            <a-button
+                        </i-tooltip>
+                        <i-tooltip :title="t('text.workflow.builder.redo')">
+                            <i-button size="base"
                                 :aria-label="t('text.workflow.builder.redo')"
                                 :disabled="isReadOnly || !canRedo"
-                                :icon="h(RedoOutlined)"
+                                :icon="h(IIcon, { icon: 'redo-variant', class: 'size-4' })"
                                 data-testid="builder-redo"
-                                type="text"
+                                variant="text"
                                 @click="redo"
                             />
-                        </a-tooltip>
+                        </i-tooltip>
                         <span class="mx-0.5 h-4 w-px bg-gray-200" />
-                        <a-tooltip :title="t('text.workflow.builder.zoom_out')">
-                            <a-button
+                        <i-tooltip :title="t('text.workflow.builder.zoom_out')">
+                            <i-button size="base"
                                 :aria-label="t('text.workflow.builder.zoom_out')"
-                                :icon="h(ZoomOutOutlined)"
+                                :icon="h(IIcon, { icon: 'magnify-minus-outline', class: 'size-4' })"
                                 data-testid="builder-zoom-out"
-                                type="text"
+                                variant="text"
                                 @click="zoomOut({ duration: 150 })"
                             />
-                        </a-tooltip>
+                        </i-tooltip>
                         <span class="min-w-[44px] text-center text-[13px] text-slate-700" data-testid="builder-zoom">{{ zoomPercent }}%</span>
-                        <a-tooltip :title="t('text.workflow.builder.zoom_in')">
-                            <a-button
+                        <i-tooltip :title="t('text.workflow.builder.zoom_in')">
+                            <i-button size="base"
                                 :aria-label="t('text.workflow.builder.zoom_in')"
-                                :icon="h(ZoomInOutlined)"
+                                :icon="h(IIcon, { icon: 'magnify-plus-outline', class: 'size-4' })"
                                 data-testid="builder-zoom-in"
-                                type="text"
+                                variant="text"
                                 @click="zoomIn({ duration: 150 })"
                             />
-                        </a-tooltip>
-                        <a-tooltip :title="t('text.workflow.builder.fit_view')">
-                            <a-button
+                        </i-tooltip>
+                        <i-tooltip :title="t('text.workflow.builder.fit_view')">
+                            <i-button size="base"
                                 :aria-label="t('text.workflow.builder.fit_view')"
-                                :icon="h(ExpandOutlined)"
+                                :icon="h(IIcon, { icon: 'arrow-expand-all', class: 'size-4' })"
                                 data-testid="builder-fit"
-                                type="text"
+                                variant="text"
                                 @click="fitGraph(200)"
                             />
-                        </a-tooltip>
+                        </i-tooltip>
                     </div>
                 </div>
 
@@ -269,7 +269,7 @@
                         class="pointer-events-none absolute inset-0 flex items-center justify-center p-6"
                         data-testid="builder-empty"
                     >
-                        <a-spin v-if="loading" />
+                        <i-spin v-if="loading" />
                         <div v-else class="max-w-sm text-center">
                             <p class="mb-1 text-base font-semibold text-slate-700">
                                 {{ isDragOver ? t('text.workflow.builder.drop_node') : t('text.workflow.builder.empty_title') }}
@@ -281,18 +281,18 @@
             </section>
 
             <aside class="flex min-h-0 flex-col overflow-y-auto">
-                <a-tabs v-model:activeKey="activeSidebarTab" size="small">
-                    <a-tab-pane key="inspector" :tab="t('text.workflow.builder.inspector')">
+                <i-tabs v-model="activeSidebarTab" size="xs">
+                    <i-tab-panel key="inspector" :tab="t('text.workflow.builder.inspector')">
                         <div v-if="selectedNode" class="space-y-3" data-testid="builder-inspector">
-                            <a-form layout="vertical">
-                                <a-form-item :label="t('text.workflow.builder.step_name')" class="!mb-3">
-                                    <a-input
+                            <i-form layout="vertical">
+                                <i-form-item :label="t('text.workflow.builder.step_name')" class="!mb-3">
+                                    <i-input
                                         :disabled="isReadOnly"
-                                        :value="selectedNode.data?.name"
+                                        :modelValue="selectedNode.data?.name"
                                         data-testid="builder-step-name"
-                                        @update:value="updateSelectedNodeName"
+                                        @update:modelValue="updateSelectedNodeName"
                                     />
-                                </a-form-item>
+                                </i-form-item>
                                 <NodeEditorShell
                                     :model-class="currentRootModel"
                                     :read-only="isReadOnly"
@@ -303,37 +303,37 @@
                                     @update-node-config="handleUpdateNodeConfig"
                                     @update-on-error="handleUpdateOnError"
                                 />
-                            </a-form>
+                            </i-form>
                             <div class="flex flex-wrap items-center justify-between gap-2 border-0 border-t border-solid border-gray-100 pt-3">
                                 <span class="min-w-0 break-all text-xs text-gray-500">
                                     {{ t('text.workflow.node.code_label', { code: selectedNode.data?.step_code || selectedNode.id }) }}
                                 </span>
-                                <a-button
+                                <i-button
                                     v-if="!isReadOnly"
-                                    :icon="h(DeleteOutlined)"
+                                    :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
                                     danger
                                     data-testid="builder-delete-step"
-                                    size="small"
+                                    size="xs"
                                     @click="removeSelectedNode"
                                 >
                                     {{ t('text.workflow.builder.delete_step') }}
-                                </a-button>
+                                </i-button>
                             </div>
                         </div>
-                        <a-empty v-else :description="t('text.workflow.builder.select_node_inspect')" />
-                    </a-tab-pane>
-                    <a-tab-pane key="variables" :tab="t('text.workflow.builder.variables')">
+                        <i-empty v-else :title="t('text.workflow.builder.select_node_inspect')" />
+                    </i-tab-panel>
+                    <i-tab-panel key="variables" :tab="t('text.workflow.builder.variables')">
                         <VariableBrowser :root-model="currentRootModel" :steps="nodes" class="min-h-0" @insert="handleInsertExpression" />
-                    </a-tab-pane>
-                    <a-tab-pane key="health" :tab="t('text.workflow.builder.graph_health')">
+                    </i-tab-panel>
+                    <i-tab-panel key="health" :tab="t('text.workflow.builder.graph_health')">
                         <WorkflowGraphHealthPanel
                             :checks="graphHealth.checks"
                             :summary="graphHealthSummary"
                             :tone="graphHealthTone"
                             @focus-issue="focusIssue"
                         />
-                    </a-tab-pane>
-                </a-tabs>
+                    </i-tab-panel>
+                </i-tabs>
             </aside>
         </div>
 
@@ -353,14 +353,14 @@
             @changed="handlePublished"
             @close="historyOpen = false"
         />
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>
-import { DeleteOutlined, ExpandOutlined, RedoOutlined, UndoOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons-vue'
+import { IIcon } from '@ispa-tech/element-vue'
 import CanvasBackground from '@/components/workflows/canvas-background.vue'
 import { useVueFlow, VueFlow } from '@vue-flow/core'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'

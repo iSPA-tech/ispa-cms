@@ -26,27 +26,27 @@
         ]"
     />
 
-    <a-spin :indicator="loadingSpinner()" :spinning="isLoading">
+    <i-spin :indicator="loadingSpinner()" :spinning="isLoading">
         <section class="i-box overflow-hidden p-0!" aria-labelledby="message-heading">
             <div class="flex min-h-14 items-center justify-between border-b border-gray-200 bg-white px-3 sm:px-4">
                 <div class="flex items-center gap-1 sm:gap-2">
-                    <a-button :aria-label="$t('text.contact.email.back_to_list')" type="text" @click="goBack">
+                    <i-button size="base" :aria-label="$t('text.contact.email.back_to_list')" variant="text" @click="goBack">
                         <i-icon icon="arrow-left" />
-                    </a-button>
-                    <a-button :aria-label="$t('text.contact.email.refresh')" type="text" @click="getMail(route.params.uuid)">
+                    </i-button>
+                    <i-button size="base" :aria-label="$t('text.contact.email.refresh')" variant="text" @click="getMail(route.params.uuid)">
                         <i-icon icon="refresh" />
-                    </a-button>
+                    </i-button>
                 </div>
 
-                <a-popconfirm
+                <i-popconfirm
                     :ok-button-props="{ danger: true }"
                     :title="$t('nav.b.delete')"
                     @confirm="delMail(dataRef?.uuid)"
                 >
-                    <a-button :aria-label="$t('text.contact.email.delete')" danger type="text">
+                    <i-button size="base" :aria-label="$t('text.contact.email.delete')" danger variant="text">
                         <i-icon icon="delete" />
-                    </a-button>
-                </a-popconfirm>
+                    </i-button>
+                </i-popconfirm>
             </div>
 
             <div class="grid bg-white lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -56,7 +56,7 @@
                             <h1 id="message-heading" class="min-w-0 text-xl font-normal text-gray-900 sm:text-2xl">
                                 {{ dataRef?.subject || '—' }}
                             </h1>
-                            <a-tag class="m-0" color="blue">{{ mailboxLabel(dataRef?.type) }}</a-tag>
+                            <i-tag class="m-0" color="blue">{{ mailboxLabel(dataRef?.type) }}</i-tag>
                         </div>
 
                         <div class="mt-5 flex items-start gap-3">
@@ -73,16 +73,16 @@
                                 </div>
                                 <p class="m-0 mt-0.5 text-xs text-gray-500">{{ dataRef?.created_at || '' }}</p>
                             </div>
-                            <a-button
+                            <i-button size="base"
                                 :aria-expanded="asideState"
                                 :title="$t('nav.a.contacts')"
                                 data-test="contact-toggle"
-                                type="text"
+                                variant="text"
                                 @click="asideToggle"
                             >
                                 <i-icon icon="account-box-outline" />
                                 <span class="hidden pl-1 sm:inline">{{ $t('nav.a.contacts') }}</span>
-                            </a-button>
+                            </i-button>
                         </div>
                     </header>
 
@@ -95,10 +95,10 @@
 
                     <div class="border-t border-gray-100 px-4 py-5 sm:px-8">
                         <div v-if="dataRef?.type === 'inbox' && !formState" class="flex items-center gap-2">
-                            <a-button class="rounded-full px-5" data-test="reply-toggle" @click="openForm">
+                            <i-button size="base" class="rounded-full px-5" data-test="reply-toggle" @click="openForm">
                                 <i-icon icon="reply" />
                                 <span class="pl-2">{{ $t('nav.b.reply') }}</span>
-                            </a-button>
+                            </i-button>
                         </div>
 
                         <div
@@ -113,35 +113,35 @@
                                     <span class="text-gray-500"> · {{ mailForm.name }} &lt;{{ mailForm.email }}&gt;</span>
                                 </div>
                             </div>
-                            <a-form
+                            <i-form
                                 :model="mailForm"
                                 class="p-4"
                                 layout="vertical"
                                 @finish="sendMail"
                                 @finish-failed="finishFailed"
                             >
-                                <a-form-item class="mb-3" name="content">
+                                <i-form-item class="mb-3" name="content">
                                     <div class="block w-full bg-white">
                                         <tip-tap-editor v-model="mailForm.content" />
                                     </div>
-                                </a-form-item>
+                                </i-form-item>
 
                                 <div class="flex items-center justify-between gap-3">
                                     <div class="flex items-center gap-2">
-                                        <a-button @click="closeForm">{{ $t('nav.b.cancel') }}</a-button>
-                                        <a-button
+                                        <i-button size="base" @click="closeForm">{{ $t('nav.b.cancel') }}</i-button>
+                                        <i-button size="base"
                                             :disabled="btnState"
                                             :loading="btnState"
                                             danger
-                                            html-type="submit"
-                                            type="primary"
+                                            native-type="submit"
+                                            variant="primary"
                                         >
                                             <i-icon icon="send-variant" />
                                             <span class="pl-2">{{ $t('nav.b.send') }}</span>
-                                        </a-button>
+                                        </i-button>
                                     </div>
                                 </div>
-                            </a-form>
+                            </i-form>
                         </div>
                     </div>
                 </article>
@@ -153,9 +153,9 @@
                 >
                     <div class="mb-5 flex items-center justify-between">
                         <h2 class="m-0 text-sm font-semibold text-gray-800">{{ $t('nav.a.contacts') }}</h2>
-                        <a-button :aria-label="$t('nav.b.close')" type="text" @click="asideToggle">
+                        <i-button size="base" :aria-label="$t('nav.b.close')" variant="text" @click="asideToggle">
                             <i-icon icon="close" />
-                        </a-button>
+                        </i-button>
                     </div>
 
                     <dl class="space-y-5 text-sm">
@@ -187,7 +187,7 @@
                 </aside>
             </div>
         </section>
-    </a-spin>
+    </i-spin>
 </template>
 
 <script setup>

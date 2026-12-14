@@ -21,7 +21,7 @@
         ]"
     />
     <div class="i-box">
-        <a-table
+        <i-table
             :columns="columns"
             :custom-row="
                 (record) => ({
@@ -61,7 +61,7 @@
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
 </template>
 

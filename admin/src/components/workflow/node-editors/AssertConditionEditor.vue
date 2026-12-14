@@ -12,8 +12,8 @@
 
         <div class="space-y-1">
             <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.assert_condition.message_on_failure') }}</p>
-            <a-input
-                v-model:value="config.message"
+            <i-input
+                v-model="config.message"
                 :placeholder="t('text.workflow.editor.assert_condition.message_placeholder')"
                 @change="emitConfig"
                 :disabled="readOnly"

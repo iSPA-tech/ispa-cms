@@ -12,9 +12,9 @@
             :to="ctaRoute"
             class="mt-4"
         >
-            <a-button type="primary">
+            <i-button size="base" variant="primary">
                 {{ ctaLabel }}
-            </a-button>
+            </i-button>
         </router-link>
     </div>
 </template>

@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form
+    <i-form
         id="language-form"
         ref="formRef"
         :model="form"
@@ -15,75 +15,75 @@
         @finish-failed="finishFailed"
     >
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
-            <a-form-item :label="$t('validation.attributes.name')" :rules="nameRules" name="name">
-                <a-input
-                    v-model:value="form.name"
+            <i-form-item :label="$t('validation.attributes.name')" :rules="nameRules" name="name">
+                <i-input
+                    v-model="form.name"
                     :maxlength="100"
                     :placeholder="$t('validation.attributes.name')"
                 />
-            </a-form-item>
-            <a-form-item
+            </i-form-item>
+            <i-form-item
                 :extra="$t('text.language.path_help')"
                 :label="$t('validation.attributes.path')"
                 :rules="pathRules"
                 name="path"
             >
-                <a-input
+                <i-input
                     :maxlength="10"
                     :placeholder="'vi'"
-                    :value="form.path"
-                    @update:value="onPathInput"
+                    :modelValue="form.path"
+                    @update:modelValue="onPathInput"
                 >
                     <template #addonBefore>/</template>
-                </a-input>
-            </a-form-item>
-            <a-form-item
+                </i-input>
+            </i-form-item>
+            <i-form-item
                 :extra="$t('text.language.path_alias_help')"
                 :label="$t('validation.attributes.path_alias')"
                 :rules="pathAliasRules"
                 name="path_alias"
             >
-                <a-input
-                    v-model:value="form.path_alias"
+                <i-input
+                    v-model="form.path_alias"
                     :maxlength="10"
                     :placeholder="'vi-VN'"
                 />
-            </a-form-item>
-            <a-form-item
+            </i-form-item>
+            <i-form-item
                 :extra="$t('text.language.code_help')"
                 :label="$t('validation.attributes.code')"
                 name="code"
             >
-                <a-input
+                <i-input
                     :maxlength="10"
                     :placeholder="'VN'"
-                    :value="form.code"
-                    @update:value="onCodeInput"
+                    :modelValue="form.code"
+                    @update:modelValue="onCodeInput"
                 />
-            </a-form-item>
-            <a-form-item :label="$t('validation.attributes.currency')" name="currency">
-                <a-input
-                    v-model:value="form.currency"
+            </i-form-item>
+            <i-form-item :label="$t('validation.attributes.currency')" name="currency">
+                <i-input
+                    v-model="form.currency"
                     :maxlength="10"
                     placeholder="đ / $ / VND"
                 />
-            </a-form-item>
-            <a-form-item :label="$t('validation.attributes.time_zone')" name="time_zone">
-                <a-select
-                    v-model:value="form.time_zone"
+            </i-form-item>
+            <i-form-item :label="$t('validation.attributes.time_zone')" name="time_zone">
+                <i-select
+                    v-model="form.time_zone"
                     :options="timeZoneOptions"
                     :placeholder="$t('validation.attributes.time_zone')"
                     allow-clear
                     show-search
                 />
-            </a-form-item>
-            <a-form-item
+            </i-form-item>
+            <i-form-item
                 :extra="$t('text.language.flag_help')"
                 :label="$t('text.config.flag')"
                 name="flag"
             >
-                <a-select
-                    v-model:value="form.flag"
+                <i-select
+                    v-model="form.flag"
                     :options="flagOptions"
                     :placeholder="$t('text.config.flag')"
                     allow-clear
@@ -99,35 +99,35 @@
                             <span>{{ label }}</span>
                         </span>
                     </template>
-                </a-select>
-            </a-form-item>
-            <a-form-item :label="$t('validation.attributes.status')" name="status">
-                <a-radio-group v-model:value="form.status">
-                    <a-radio
+                </i-select>
+            </i-form-item>
+            <i-form-item :label="$t('validation.attributes.status')" name="status">
+                <i-radio-group v-model="form.status">
+                    <i-radio
                         v-for="item in statusOptions"
                         :key="item.key"
                         :value="item.key"
                     >
                         {{ isVi ? item.name : item.name_alias }}
-                    </a-radio>
-                </a-radio-group>
-            </a-form-item>
-            <a-form-item
+                    </i-radio>
+                </i-radio-group>
+            </i-form-item>
+            <i-form-item
                 :extra="$t('text.language.locked_help')"
                 :label="$t('text.config.locked')"
                 name="is_locked"
             >
-                <a-switch v-model:checked="form.is_locked" :aria-label="$t('text.config.locked')" />
-            </a-form-item>
-            <a-form-item :label="$t('text.use_for')">
+                <i-switch v-model="form.is_locked" :aria-label="$t('text.config.locked')" />
+            </i-form-item>
+            <i-form-item :label="$t('text.use_for')">
                 <div class="flex flex-wrap gap-4">
                     <label
                         v-for="p in platforms"
                         :key="p.key"
                         class="inline-flex items-center gap-2 text-sm"
                     >
-                        <a-switch
-                            v-model:checked="form[`for_${p.key}`]"
+                        <i-switch
+                            v-model="form[`for_${p.key}`]"
                             :aria-label="$t('text.language.use_for_platform', { platform: $t(p.label) })"
                             :data-column="`for_${p.key}`"
                             @change="!form[`for_${p.key}`] && (form[`default_${p.key}`] = false)"
@@ -135,10 +135,10 @@
                         {{ $t(p.label) }}
                     </label>
                 </div>
-            </a-form-item>
-            <a-form-item :extra="$t('text.language.default_help')" :label="$t('text.default')">
+            </i-form-item>
+            <i-form-item :extra="$t('text.language.default_help')" :label="$t('text.default')">
                 <div class="flex flex-wrap gap-4">
-                    <a-tooltip
+                    <i-tooltip
                         v-for="p in platforms"
                         :key="p.key"
                         :title="
@@ -146,19 +146,19 @@
                         "
                     >
                         <label class="inline-flex items-center gap-2 text-sm">
-                            <a-switch
-                                v-model:checked="form[`default_${p.key}`]"
+                            <i-switch
+                                v-model="form[`default_${p.key}`]"
                                 :aria-label="$t('text.language.default_for_platform', { platform: $t(p.label) })"
                                 :data-column="`default_${p.key}`"
                                 :disabled="!form[`for_${p.key}`]"
                             />
                             {{ $t(p.label) }}
                         </label>
-                    </a-tooltip>
+                    </i-tooltip>
                 </div>
-            </a-form-item>
+            </i-form-item>
         </div>
-    </a-form>
+    </i-form>
 </template>
 
 <script setup>

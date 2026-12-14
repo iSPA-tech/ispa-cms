@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: { get: api.get } }))
 
 import SettingSetupChecklist from '@/components/setting/setting-setup-checklist.vue'
+import { IspaElement } from '@ispa-tech/element-vue'
 
 const ok = (items: Array<{ key: string; done: boolean }>) => ({
     data: { status: 'success', data: { items, done: items.filter((item) => item.done).length, total: items.length } },
@@ -23,11 +24,10 @@ const mountChecklist = async () => {
     const wrapper = mount(SettingSetupChecklist, {
         global: {
             mocks: { $t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key) },
-            stubs: {
-                'router-link': { props: ['to'], template: '<a :data-to="to && to.name"><slot /></a>' },
-                RouterLink: { props: ['to'], template: '<a :data-to="to && to.name"><slot /></a>' },
-                'i-icon': true,
-            },
+            // As in main.js: the package button renders its `to` through the RouterLink the application registered.
+            plugins: [[IspaElement, { router: true }]],
+            components: { RouterLink: { props: ['to'], template: '<a :data-to="to && to.name"><slot /></a>' } },
+            stubs: { 'i-icon': true },
         },
     })
     await flushPromises()

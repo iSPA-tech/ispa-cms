@@ -9,7 +9,7 @@
             <!-- What the two mail classes mean, once, above the list -->
             <dl class="m-0 grid grid-cols-1 gap-2 rounded-md bg-surface-sunken px-3 py-3 text-sm md:grid-cols-2" data-testid="et-class-legend">
                 <div v-for="mailClass in MAIL_CLASSES" :key="mailClass" class="min-w-0">
-                    <dt><a-tag :color="classColor(mailClass)">{{ classLabel(mailClass) }}</a-tag></dt>
+                    <dt><i-tag :color="classColor(mailClass)">{{ classLabel(mailClass) }}</i-tag></dt>
                     <dd class="m-0 mt-1 break-words text-xs text-ink-muted">{{ t(`text.email_template.class.${mailClass}_hint`) }}</dd>
                 </div>
             </dl>
@@ -17,22 +17,22 @@
             <div class="flex flex-wrap items-end gap-3">
                 <div class="w-full space-y-1 sm:w-56">
                     <label for="et-filter-group" class="block text-xs font-medium text-ink-muted">{{ t('text.email_template.filter.group') }}</label>
-                    <a-select id="et-filter-group" v-model:value="filters.group" class="w-full" :options="groupOptions" data-testid="et-filter-group" @change="applyFilters" />
+                    <i-select id="et-filter-group" v-model="filters.group" class="w-full" :options="groupOptions" data-testid="et-filter-group" @change="applyFilters" />
                 </div>
                 <div class="w-full space-y-1 sm:w-56">
                     <label for="et-filter-class" class="block text-xs font-medium text-ink-muted">{{ t('text.email_template.filter.class') }}</label>
-                    <a-select id="et-filter-class" v-model:value="filters.mailClass" class="w-full" :options="classOptions" data-testid="et-filter-class" @change="applyFilters" />
+                    <i-select id="et-filter-class" v-model="filters.mailClass" class="w-full" :options="classOptions" data-testid="et-filter-class" @change="applyFilters" />
                 </div>
             </div>
 
-            <a-alert v-if="notice" type="success" show-icon closable :message="notice" data-testid="et-notice" @close="notice = ''" />
+            <i-alert v-if="notice" variant="success" show-icon dismissible :message="notice" data-testid="et-notice" @close="notice = ''" />
 
-            <a-skeleton v-if="loading && !rows.length" active :paragraph="{ rows: 3 }" />
-            <a-alert v-else-if="loadError" type="error" show-icon :message="t('text.email_template.load_failed')" data-testid="et-load-error">
+            <i-skeleton v-if="loading && !rows.length" active :paragraph="{ rows: 3 }" />
+            <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.email_template.load_failed')" data-testid="et-load-error">
                 <template #action>
                     <i-button size="sm" variant="default" @click="load">{{ t('text.email_template.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <p v-else-if="!rows.length" class="m-0 rounded-md bg-surface-sunken px-4 py-6 text-center text-sm text-ink-muted" data-testid="et-empty">
                 {{ filtered ? t('text.email_template.empty_filtered') : t('text.email_template.empty') }}
             </p>
@@ -49,9 +49,9 @@
                                 <div class="min-w-0 flex-1 basis-48 space-y-1">
                                     <div class="break-words text-sm font-medium text-ink">{{ row.name }}</div>
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                                        <a-tooltip :title="t(`text.email_template.class.${classOf(row)}_hint`)">
-                                            <a-tag :color="classColor(classOf(row))" class="!mr-0" data-testid="et-row-class">{{ classLabel(classOf(row)) }}</a-tag>
-                                        </a-tooltip>
+                                        <i-tooltip :title="t(`text.email_template.class.${classOf(row)}_hint`)">
+                                            <i-tag :color="classColor(classOf(row))" class="!mr-0" data-testid="et-row-class">{{ classLabel(classOf(row)) }}</i-tag>
+                                        </i-tooltip>
                                         <span class="break-all">{{ t('text.email_template.key') }}: <code class="rounded bg-surface-sunken px-1">{{ row.key_name }}</code></span>
                                     </div>
                                 </div>
@@ -63,24 +63,24 @@
                     </div>
                 </section>
                 <div v-if="total > PER_PAGE" class="flex justify-end">
-                    <a-pagination size="small" :current="page" :page-size="PER_PAGE" :total="total" :show-size-changer="false" @change="changePage" />
+                    <i-pagination size="xs" :modelValue="page" :page-size="PER_PAGE" :total="total" :show-size-changer="false" @change="changePage" />
                 </div>
             </div>
         </section>
 
-        <a-drawer
-            :open="drawer.open"
+        <i-drawer
+            :modelValue="drawer.open"
             :title="canUpdate ? t('text.email_template.edit_title') : t('text.email_template.view_title')"
             width="min(880px, 100vw)"
             destroy-on-close
             @close="close"
         >
-            <a-skeleton v-if="drawer.loading" active :paragraph="{ rows: 6 }" />
-            <a-alert v-else-if="drawer.loadError" type="error" show-icon :message="t('text.email_template.detail_failed')" data-testid="et-detail-error">
+            <i-skeleton v-if="drawer.loading" active :paragraph="{ rows: 6 }" />
+            <i-alert v-else-if="drawer.loadError" variant="error" show-icon :message="t('text.email_template.detail_failed')" data-testid="et-detail-error">
                 <template #action>
                     <i-button size="sm" variant="default" @click="open(drawer.row)">{{ t('text.email_template.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <div v-else-if="original" class="space-y-4" data-testid="et-form">
                 <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                     <span>{{ groupLabel(original.group) }}</span>
@@ -89,7 +89,7 @@
                     <span aria-hidden="true">·</span>
                     <span class="break-all">{{ t('text.email_template.key') }}: <code class="rounded bg-surface-sunken px-1">{{ original.key_name }}</code></span>
                 </p>
-                <a-alert v-if="!canUpdate" type="info" show-icon :message="t('text.email_template.view_only')" />
+                <i-alert v-if="!canUpdate" variant="info" show-icon :message="t('text.email_template.view_only')" />
 
                 <EmailTemplateForm
                     :model-value="form"
@@ -129,13 +129,13 @@
                     <div v-if="Object.keys(samples).length" class="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div v-for="variable in fillable" :key="variable.key" class="min-w-0 space-y-1">
                             <label :for="`et-sample-${variable.key}`" class="block break-words text-xs font-medium">{{ variable.description || variable.key }}</label>
-                            <a-input :id="`et-sample-${variable.key}`" v-model:value="samples[variable.key]" maxlength="500" />
+                            <i-input :id="`et-sample-${variable.key}`" v-model="samples[variable.key]" maxlength="500" />
                         </div>
                     </div>
                     <i-button variant="default" :disabled="preview.loading" :loading="preview.loading" data-testid="et-preview-run" @click="runPreview">
                         {{ t('text.email_template.preview.run') }}
                     </i-button>
-                    <a-alert v-if="preview.error" type="error" show-icon :message="preview.error" data-testid="et-preview-error" />
+                    <i-alert v-if="preview.error" variant="error" show-icon :message="preview.error" data-testid="et-preview-error" />
                     <div v-else-if="preview.html" class="space-y-2" data-testid="et-preview-result">
                         <p class="m-0 flex flex-wrap gap-x-1 break-words text-sm">
                             <span class="text-ink-muted">{{ t('text.email_template.subject') }}:</span>
@@ -152,7 +152,7 @@
                     </div>
                 </section>
 
-                <a-alert v-if="saveError" type="error" show-icon :message="saveError" data-testid="et-save-error" />
+                <i-alert v-if="saveError" variant="error" show-icon :message="saveError" data-testid="et-save-error" />
             </div>
 
             <template #footer>
@@ -171,7 +171,7 @@
                     </i-button>
                 </div>
             </template>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 

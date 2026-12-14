@@ -285,8 +285,8 @@ const toggleExpanded = (groupKey) => {
         <WorkflowGraphWarnings :nodes="canvasNodes" :edges="canvasEdges" class="mb-3" />
 
         <div class="mb-3">
-            <a-input
-                v-model:value="searchQuery"
+            <i-input
+                v-model="searchQuery"
                 allow-clear
                 :aria-label="t('text.workflow.palette.search')"
                 :placeholder="t('text.workflow.palette.search')"
@@ -294,7 +294,7 @@ const toggleExpanded = (groupKey) => {
                 <template #prefix>
                     <i-icon icon="magnify" class="h-4 w-4 text-gray-400" />
                 </template>
-            </a-input>
+            </i-input>
             <p class="mb-0 mt-2 text-xs text-slate-500">{{ t('text.workflow.sidebar.drag_nodes_into_canvas') }}</p>
         </div>
 
@@ -335,14 +335,14 @@ const toggleExpanded = (groupKey) => {
                 <input v-model="showHidden" type="checkbox" />
                 {{ t('text.workflow.sidebar.show_hidden_request_methods') }}
             </label>
-            <a-collapse v-model:activeKey="expandedCategories" accordion size="small">
-                <a-collapse-panel
+            <i-collapse v-model="expandedCategories" accordion size="base">
+                <i-collapse-panel
                     v-for="cat in filteredBlueprints"
                     :key="cat.category"
                     :header="`${cat.groupLabel} (${cat.groups.length})`"
                 >
-                    <a-collapse v-model:activeKey="expandedGroups" accordion size="small">
-                        <a-collapse-panel
+                    <i-collapse v-model="expandedGroups" accordion size="base">
+                        <i-collapse-panel
                             v-for="group in cat.groups"
                             :key="group.groupKey"
                             :header="`${group.title} (${group.items.length})`"
@@ -351,7 +351,7 @@ const toggleExpanded = (groupKey) => {
                                 {{ group.subtitle }}
                             </div>
                             <div class="flex flex-wrap gap-1">
-                                <a-tooltip
+                                <i-tooltip
                                     v-for="fn in group.items"
                                     :key="fn.key"
                                     :title="fn.hidden ? (fn.disallowed_reason || fn.reason || t('text.workflow.sidebar.hidden')) : preAction ? t('text.workflow.pre_action.pre_action_only_decides') : ''"
@@ -374,10 +374,10 @@ const toggleExpanded = (groupKey) => {
                                             {{ t('text.workflow.sidebar.disallowed') }}
                                         </span>
                                     </span>
-                                </a-tooltip>
+                                </i-tooltip>
                             </div>
                             <div v-if="showMoreVisible(group)" class="mt-2">
-                                <a-button type="link" size="small" @click="toggleExpanded(group.groupKey)">
+                                <i-button variant="link" size="xs" @click="toggleExpanded(group.groupKey)">
                                     {{
                                         expandedGroupMethods.has(group.groupKey)
                                             ? t('text.workflow.sidebar.show_less')
@@ -385,12 +385,12 @@ const toggleExpanded = (groupKey) => {
                                                   count: group.items.length - methodLimit,
                                               })
                                     }}
-                                </a-button>
+                                </i-button>
                             </div>
-                        </a-collapse-panel>
-                    </a-collapse>
-                </a-collapse-panel>
-            </a-collapse>
+                        </i-collapse-panel>
+                    </i-collapse>
+                </i-collapse-panel>
+            </i-collapse>
         </div>
     </aside>
 </template>

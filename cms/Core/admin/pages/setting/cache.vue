@@ -22,22 +22,22 @@
                 :title="$t('text.cache.runtime.title')"
             >
                 <div class="flex flex-wrap gap-3 px-4 py-4 sm:px-6">
-                    <a-button
-                        :icon="h(DeleteOutlined)"
+                    <i-button size="base"
+                        :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
                         :loading="runtimeAction === 'clear'"
                         danger
                         @click="confirmRuntimeAction('clear')"
                     >
                         {{ $t('text.cache.runtime.clear') }}
-                    </a-button>
-                    <a-button
-                        :icon="h(ThunderboltOutlined)"
+                    </i-button>
+                    <i-button size="base"
+                        :icon="h(IIcon, { icon: 'flash-outline', class: 'size-4' })"
                         :loading="runtimeAction === 'optimize'"
-                        type="primary"
+                        variant="primary"
                         @click="confirmRuntimeAction('optimize')"
                     >
                         {{ $t('text.cache.runtime.optimize') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </setting-section-card>
         </div>
@@ -45,14 +45,14 @@
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { ref, onMounted, watch, inject, defineComponent, nextTick, onUnmounted, h } from 'vue'
 import ajax from '@/ajax'
 import { iAlert, initSettingList } from '@/mixins'
 import { useSettings } from '@/hooks'
 import SettingFormSections from '@/components/setting/setting-form-sections.vue'
 import SettingSectionCard from '@/components/setting/setting-section-card.vue'
-import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons-vue'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import { useAppRuntime } from '@/runtime'
 import { clearApplicationCache, optimizeApplication } from '@/libs/cache'

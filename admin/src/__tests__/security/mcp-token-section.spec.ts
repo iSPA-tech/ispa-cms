@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import McpTokenSection from '@core-admin/components/security/mcp-token-section.vue'
 import SecurityTokensPage from '@core-admin/pages/setting/security-tokens.vue'
 import { AUDIENCES, MCP_TOKEN_PLACEHOLDER, dropGrant, holdGrant, mcpClientConfig, staffLabel } from '@/libs/securityTokens'
+import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ webmaster: true, locale: 'vi', tab: '' }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }))
@@ -26,29 +27,55 @@ const stubs = {
         props: ['message', 'description'],
         template: '<div role="alert">{{ message }} {{ description }}<slot name="description" /><slot name="action" /></div>',
     },
+    'i-alert': asElementAlert({
+        props: ['message', 'description'],
+        template: '<div role="alert">{{ message }} {{ description }}<slot name="description" /><slot name="action" /></div>',
+    }),
     'a-skeleton': true,
+    'i-skeleton': true,
     'a-tag': { template: '<span><slot /></span>' },
+    'i-tag': { template: '<span><slot /></span>' },
     'a-tabs': { template: '<div><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { props: ['tab'], template: '<section><h4 data-tab>{{ tab }}</h4><slot /></section>' },
+    'i-tab-panel': { props: ['tab'], template: '<section><h4 data-tab>{{ tab }}</h4><slot /></section>' },
     'a-modal': { props: ['open'], template: '<div v-if="open"><slot /></div>' },
+    'i-modal': asElementField({ props: ['open'], template: '<div v-if="open"><slot /></div>' }, 'a-modal', 'open'),
     'a-drawer': { props: ['open', 'title'], template: '<aside v-if="open"><h3>{{ title }}</h3><slot /></aside>' },
+    'i-drawer': asElementField({ props: ['open', 'title'], template: '<aside v-if="open"><h3>{{ title }}</h3><slot /></aside>' }, 'a-drawer', 'open'),
     // The switch as a button that asks for the opposite state, like the real control does.
     'a-switch': {
         props: ['checked', 'disabled', 'loading'],
         emits: ['change'],
         template: '<button type="button" role="switch" :aria-checked="String(!!checked)" :disabled="disabled" @click="$emit(\'change\', !checked)" />',
     },
+    'i-switch': asElementSwitch({
+        props: ['checked', 'disabled', 'loading'],
+        emits: ['change'],
+        template: '<button type="button" role="switch" :aria-checked="String(!!checked)" :disabled="disabled" @click="$emit(\'change\', !checked)" />',
+    }),
     'a-checkbox': {
         props: ['checked', 'disabled'],
         emits: ['update:checked'],
         template: '<label><input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
     },
+    'i-checkbox': asElementField({
+        props: ['checked', 'disabled'],
+        emits: ['update:checked'],
+        template: '<label><input type="checkbox" :checked="checked" :disabled="disabled" @change="$emit(\'update:checked\', $event.target.checked)" /><slot /></label>',
+    }, 'a-checkbox'),
     'a-radio-group': {
         props: ['value', 'options', 'disabled'],
         emits: ['update:value'],
         template:
             '<div><label v-for="o in options" :key="o.value"><input type="radio" :value="o.value" :checked="value === o.value" :disabled="disabled" @change="$emit(\'update:value\', o.value)" />{{ o.label }}</label></div>',
     },
+    'i-radio-group': asElementField({
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template:
+            '<div><label v-for="o in options" :key="o.value"><input type="radio" :value="o.value" :checked="value === o.value" :disabled="disabled" @change="$emit(\'update:value\', o.value)" />{{ o.label }}</label></div>',
+    }, 'a-radio-group'),
     // The staff picker as a plain select: options carry the label the operator reads.
     'a-select': {
         props: ['value', 'options', 'notFoundContent', 'loading'],
@@ -56,6 +83,12 @@ const stubs = {
         template:
             '<div><select :value="value" @focus="$emit(\'focus\')" @change="$emit(\'update:value\', $event.target.value)"><option value=""></option><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select><span v-if="!options.length" data-testid="mcp-staff-none">{{ notFoundContent }}</span></div>',
     },
+    'i-select': asElementField({
+        props: ['value', 'options', 'notFoundContent', 'loading'],
+        emits: ['update:value', 'search', 'focus'],
+        template:
+            '<div><select :value="value" @focus="$emit(\'focus\')" @change="$emit(\'update:value\', $event.target.value)"><option value=""></option><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select><span v-if="!options.length" data-testid="mcp-staff-none">{{ notFoundContent }}</span></div>',
+    }, 'a-select'),
     'i-button': {
         props: ['disabled', 'loading', 'nativeType'],
         emits: ['click'],

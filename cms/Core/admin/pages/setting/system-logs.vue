@@ -16,13 +16,13 @@
         <p class="m-0 break-words text-sm text-ink-muted">{{ t('text.system_logs.page.description') }}</p>
 
         <div v-if="listLoading && !files.length" role="status" data-testid="sl-loading">
-            <a-skeleton active :paragraph="{ rows: 6 }" />
+            <i-skeleton active :paragraph="{ rows: 6 }" />
         </div>
-        <a-alert v-else-if="listError" :message="listError" data-testid="sl-list-error" show-icon type="error">
+        <i-alert v-else-if="listError" :message="listError" data-testid="sl-list-error" show-icon variant="error">
             <template #action>
                 <i-button data-testid="sl-list-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <div
             v-else-if="!files.length"
             class="rounded-md border border-border bg-surface-sunken px-3 py-2 text-sm text-ink-muted"
@@ -35,9 +35,9 @@
                 <form class="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end" @submit.prevent="reload">
                     <div class="min-w-0 space-y-1">
                         <label class="block text-xs font-medium text-ink" for="sl-file">{{ t('text.system_logs.file') }}</label>
-                        <a-select
+                        <i-select
                             id="sl-file"
-                            v-model:value="fileName"
+                            v-model="fileName"
                             :disabled="busy"
                             :options="fileOptions"
                             class="w-full"
@@ -48,13 +48,13 @@
                                 <span class="block break-all font-medium">{{ value }}</span>
                                 <span class="block whitespace-normal text-xs text-ink-muted">{{ meta }}</span>
                             </template>
-                        </a-select>
+                        </i-select>
                     </div>
                     <div class="min-w-0 space-y-1">
                         <label class="block text-xs font-medium text-ink" for="sl-level">{{ t('text.system_logs.level') }}</label>
-                        <a-select
+                        <i-select
                             id="sl-level"
-                            v-model:value="level"
+                            v-model="level"
                             :disabled="busy"
                             :options="levelOptions"
                             class="w-full"
@@ -64,9 +64,9 @@
                     </div>
                     <div class="min-w-0 space-y-1">
                         <label class="block text-xs font-medium text-ink" for="sl-search">{{ t('text.system_logs.search') }}</label>
-                        <a-input
+                        <i-input
                             id="sl-search"
-                            v-model:value="search"
+                            v-model="search"
                             :maxlength="200"
                             :placeholder="t('text.system_logs.search_placeholder')"
                             allow-clear
@@ -92,13 +92,13 @@
             </i-box>
 
             <div v-if="loading && !loaded" role="status" data-testid="sl-entries-loading">
-                <a-skeleton active :paragraph="{ rows: 6 }" />
+                <i-skeleton active :paragraph="{ rows: 6 }" />
             </div>
-            <a-alert v-else-if="error" :message="error" data-testid="sl-error" show-icon type="error">
+            <i-alert v-else-if="error" :message="error" data-testid="sl-error" show-icon variant="error">
                 <template #action>
                     <i-button data-testid="sl-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
                 </template>
-            </a-alert>
+            </i-alert>
             <template v-else-if="loaded">
                 <p class="m-0 break-words text-xs text-ink-muted tabular-nums" data-testid="sl-window" aria-live="polite">
                     {{
@@ -121,9 +121,9 @@
                 <ul v-else class="m-0 list-none divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface p-0" data-testid="sl-entries">
                     <li v-for="entry in entries" :key="entry.offset" class="px-3 py-2" data-testid="sl-entry">
                         <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <a-tag v-if="entry.level" :color="levelColor(entry.level)" class="m-0" data-testid="sl-entry-level">
+                            <i-tag v-if="entry.level" :color="levelColor(entry.level)" class="m-0" data-testid="sl-entry-level">
                                 {{ entry.level.toUpperCase() }}
-                            </a-tag>
+                            </i-tag>
                             <span v-if="entry.lines > 1" class="text-xs text-ink-faint tabular-nums">
                                 {{ t('text.system_logs.lines', { count: formatInt(entry.lines) }) }}
                             </span>
@@ -175,7 +175,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import dayjs from 'dayjs'
 import ajax from '@/ajax'
 

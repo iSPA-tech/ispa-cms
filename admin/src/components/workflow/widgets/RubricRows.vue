@@ -1,49 +1,49 @@
 <template>
     <div class="space-y-2" data-testid="rubric-rows">
-        <a-select
+        <i-select
             v-if="presets.length || loading"
             class="w-full"
-            :value="undefined"
+            :modelValue="undefined"
             :options="presetOptions"
             :loading="loading"
             :disabled="readOnly"
             :placeholder="t('text.workflow.pick.rubric_set')"
             :aria-label="t('text.workflow.pick.rubric_set')"
             data-testid="rubric-preset"
-            @update:value="applyPreset"
+            @update:modelValue="applyPreset"
         />
         <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert">{{ t('text.workflow.pick.presets_failed') }}</p>
         <p v-if="!rows.length" class="mb-0 break-words text-xs text-amber-700" data-testid="rubric-empty">{{ t('text.workflow.pick.rubric_empty') }}</p>
 
         <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="rubric-row">
             <div class="flex items-center gap-1">
-                <a-input
+                <i-input
                     class="min-w-0 flex-1"
-                    :value="row.description"
+                    :modelValue="row.description"
                     :disabled="readOnly"
                     :placeholder="t('text.workflow.pick.rubric_criterion')"
                     :aria-label="t('text.workflow.pick.rubric_criterion')"
                     data-testid="rubric-description"
-                    @update:value="(description) => setRow(index, { description })"
+                    @update:modelValue="(description) => setRow(index, { description })"
                 />
-                <a-button
+                <i-button
                     v-if="!readOnly"
-                    size="small"
-                    type="text"
+                    size="xs"
+                    variant="text"
                     danger
                     :aria-label="t('text.workflow.schema_form.remove_row')"
                     :title="t('text.workflow.schema_form.remove_row')"
                     @click="commit(rows.filter((_, i) => i !== index))"
                 >
                     <i-icon icon="trash-can-outline" class="h-4 w-4" />
-                </a-button>
+                </i-button>
             </div>
             <label class="flex items-center gap-2 text-xs text-gray-700">
                 <span>{{ t('text.workflow.pick.rubric_weight') }}</span>
-                <a-input-number size="small" :value="row.weight ?? 1" :min="0" :max="100" :disabled="readOnly" data-testid="rubric-weight" @update:value="(weight) => setRow(index, { weight: weight ?? 1 })" />
+                <i-input-number size="xs" :modelValue="row.weight ?? 1" :min="0" :max="100" :disabled="readOnly" data-testid="rubric-weight" @update:modelValue="(weight) => setRow(index, { weight: weight ?? 1 })" />
             </label>
         </div>
-        <a-button v-if="!readOnly" size="small" type="dashed" block data-testid="rubric-add" @click="addRow">+ {{ t('text.workflow.pick.rubric_add') }}</a-button>
+        <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="rubric-add" @click="addRow">+ {{ t('text.workflow.pick.rubric_add') }}</i-button>
     </div>
 </template>
 

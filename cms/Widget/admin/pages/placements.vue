@@ -191,6 +191,13 @@
                 >
                     {{ editError }}
                 </p>
+                <p
+                    v-if="selectedSlotUnavailable"
+                    class="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+                    data-test="area-edit-theme-hidden"
+                >
+                    {{ $t('widget_site_layout.area.theme_hidden') }}
+                </p>
                 <widget-placement-inspector
                     :key="selectedPlacementKey"
                     :content="selectedContent"
@@ -223,7 +230,8 @@
                     <button
                         class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         data-test="area-edit-duplicate"
-                        :disabled="editBusy"
+                        :aria-disabled="selectedSlotUnavailable ? 'true' : undefined"
+                        :disabled="editBusy || selectedSlotUnavailable"
                         type="button"
                         @click="duplicateSelected"
                     >
@@ -261,7 +269,7 @@ import { useWidgetSiteLayout } from '../use-widget-site-layout'
 import * as api from '../api'
 import { iWidgetError } from '../widget-error-toast'
 import { groupKey, movePlacement, normalizePositions, removePlacement } from '../placement-canvas-utils'
-import { resolveSlotLabel, sortSlotsByPageOrder } from '../slot-label'
+import { isSlotUnavailable, resolveSlotLabel, sortSlotsByPageOrder } from '../slot-label'
 import { isScopeComplete, placementLanguage, rulesForLanguage, widgetDisplayName } from '../area-format'
 import { setAreaCount } from '../area-count'
 import { defaultLocale } from '@/config'
@@ -295,7 +303,9 @@ const isDraftDirty = computed(() => layout.hasUnsavedChanges())
 const noAreas = computed(() => slotsLoaded.value && !slotsFailed.value && slots.value.length === 0)
 
 /** Area names by area key, drawn on the preview and used in messages. */
-const areaLabels = computed(() => Object.fromEntries(slots.value.map((slot) => [slot.key, resolveSlotLabel(t, slot)])))
+const areaLabels = computed(() => Object.fromEntries(
+        slots.value.filter((slot) => !isSlotUnavailable(slot)).map((slot) => [slot.key, resolveSlotLabel(t, slot)])
+    ))
 
 // ---------------------------------------------------------------------------
 // Page being viewed. Always opens on the home page (no page picked): language
@@ -367,6 +377,10 @@ const selectedScopeTypes = computed(() => {
     const supported = slots.value.find((slot) => slot.key === selectedPlacement.value?.slot_key)?.supported_scope_types ?? ['global']
     return [...supported].sort((a, b) => SCOPE_ORDER.indexOf(a) - SCOPE_ORDER.indexOf(b))
 })
+/** The open widget sits in a theme zone the site no longer shows: it can be removed, not duplicated. */
+const selectedSlotUnavailable = computed(() =>
+    isSlotUnavailable(slots.value.find((slot) => slot.key === selectedPlacement.value?.slot_key))
+)
 const editTitle = computed(() =>
     t('widget_site_layout.area.edit_title', { name: widgetDisplayName(t, selectedContent.value) })
 )
@@ -468,7 +482,7 @@ async function saveEdit() {
 }
 
 async function duplicateSelected() {
-    if (editBusy.value || !selectedPlacement.value) return
+    if (editBusy.value || !selectedPlacement.value || selectedSlotUnavailable.value) return
     editBusy.value = true
     editError.value = ''
 
@@ -538,7 +552,7 @@ const pendingPreset = ref(null)
 
 function openAdd(slotKey) {
     const slot = slots.value.find((item) => item.key === slotKey)
-    if (!slot || !canEdit) return
+    if (!slot || !canEdit || isSlotUnavailable(slot)) return
     addSlot.value = slot
     addPreset.value = pendingPreset.value
     pendingPreset.value = null
@@ -625,7 +639,8 @@ onMounted(async () => {
     if (handOff && canEdit) {
         pendingPreset.value = handOff
         // One area: nothing to choose, go straight to the widget's content.
-        if (slots.value.length === 1) openAdd(slots.value[0].key)
+        const available = slots.value.filter((slot) => !isSlotUnavailable(slot))
+        if (available.length === 1) openAdd(available[0].key)
     }
 })
 

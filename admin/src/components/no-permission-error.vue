@@ -10,10 +10,10 @@
         <i-alert accent class="mx-auto" type="danger">
             <h2 class="mb-2 font-bold text-lg">{{ $t('mgs.no.permission') }}</h2>
         </i-alert>
-        <a-button class="btn-warning" @click="router.push('/')">
+        <i-button variant="solid-yellow" size="base"  @click="router.push('/')">
             <span><i-icon icon="undo" class="size-4" /></span>
             <span>{{ $t('nav.dashboard') }}</span>
-        </a-button>
+        </i-button>
     </div>
 </template>
 <script>

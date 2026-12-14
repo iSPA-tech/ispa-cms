@@ -1,12 +1,12 @@
 <template>
-    <a-popover
-        v-model:open="popoverState"
+    <i-popover
+        v-model="popoverState"
         placement="bottom"
         :title="t('text.editor.media_image.title')"
         trigger="click"
     >
         <template #content>
-            <a-form
+            <i-form
                 :model="innerValue"
                 class="w-[360px] max-w-[80vw]"
                 layout="vertical"
@@ -20,102 +20,102 @@
                             class="max-h-44 w-full object-contain"
                         />
                     </div>
-                    <a-button size="small" type="default" @click="openMediaCenter">
+                    <i-button size="xs" variant="default" @click="openMediaCenter">
                         <span><i-icon icon="images" /></span>
                         <span>{{ t('text.editor.media_image.select') }}</span>
-                    </a-button>
+                    </i-button>
                 </div>
 
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.image.alt')"
                     name="alt"
                 >
-                    <a-input v-model:value="innerValue.alt" />
-                </a-form-item>
+                    <i-input v-model="innerValue.alt" />
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.editor.media_image.caption')"
                     name="caption"
                 >
-                    <a-input v-model:value="innerValue.caption" />
-                </a-form-item>
+                    <i-input v-model="innerValue.caption" />
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.editor.media_image.align')"
                     name="align"
                 >
-                    <a-radio-group
-                        v-model:value="innerValue.align"
+                    <i-radio-group
+                        v-model="innerValue.align"
                         button-style="solid"
-                        size="small"
+                        size="xs"
                     >
-                        <a-radio-button
+                        <i-radio-button
                             v-for="align in mediaImageAlignments"
                             :key="align"
                             :value="align"
                         >
                             {{ t(`text.editor.media_image.align_${align}`) }}
-                        </a-radio-button>
-                    </a-radio-group>
-                </a-form-item>
+                        </i-radio-button>
+                    </i-radio-group>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.editor.media_image.size')"
                     name="size"
                 >
-                    <a-radio-group
-                        v-model:value="innerValue.size"
+                    <i-radio-group
+                        v-model="innerValue.size"
                         button-style="solid"
-                        size="small"
+                        size="xs"
                     >
-                        <a-radio-button v-for="size in mediaImageSizes" :key="size" :value="size">
+                        <i-radio-button v-for="size in mediaImageSizes" :key="size" :value="size">
                             {{ t(`text.editor.media_image.size_${size}`) }}
-                        </a-radio-button>
-                    </a-radio-group>
-                </a-form-item>
+                        </i-radio-button>
+                    </i-radio-group>
+                </i-form-item>
 
-                <a-form-item
+                <i-form-item
                     class="mb-2!"
                     :label="t('text.editor.media_image.width')"
                     name="width"
                 >
-                    <a-input
-                        v-model:value="innerValue.width"
+                    <i-input
+                        v-model="innerValue.width"
                         allow-clear
                         placeholder="360px / 45%"
                     />
-                </a-form-item>
+                </i-form-item>
 
-                <a-form-item class="mb-0!">
+                <i-form-item class="mb-0!">
                     <div class="flex items-center gap-2">
-                        <a-button
+                        <i-button
                             v-if="isCurrentMediaImage()"
                             danger
-                            size="small"
-                            type="default"
+                            size="xs"
+                            variant="default"
                             @click="removeCurrent"
                         >
                             {{ t('nav.b.delete') }}
-                        </a-button>
-                        <a-button class="ml-auto" size="small" @click="popoverState = false">
+                        </i-button>
+                        <i-button class="ml-auto" size="xs" @click="popoverState = false">
                             {{ t('nav.b.cancel') }}
-                        </a-button>
-                        <a-button
+                        </i-button>
+                        <i-button
                             :disabled="!innerValue.src || mediaSubmitting"
                             :loading="mediaSubmitting"
-                            html-type="submit"
-                            size="small"
-                            type="primary"
+                            native-type="submit"
+                            size="xs"
+                            variant="primary"
                         >
                             {{ t('nav.b.save') }}
-                        </a-button>
+                        </i-button>
                     </div>
-                </a-form-item>
-            </a-form>
+                </i-form-item>
+            </i-form>
         </template>
 
         <button
@@ -132,7 +132,7 @@
         >
             <i-icon icon="image" class="size-4" />
         </button>
-    </a-popover>
+    </i-popover>
 
     <modal-media-center
         :id="modalId"

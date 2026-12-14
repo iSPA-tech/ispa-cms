@@ -57,7 +57,7 @@ const formItemName = () => (Array.isArray(props.name) ? props.name : [props.name
             </div>
 
             <div>
-                <a-tooltip v-if="!excerptState" :title="$t('nav.b.add_excerpt')">
+                <i-tooltip v-if="!excerptState" :title="$t('nav.b.add_excerpt')">
                     <span
                         class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
                         role="button"
@@ -68,22 +68,22 @@ const formItemName = () => (Array.isArray(props.name) ? props.name : [props.name
                             icon="pencil-outline"
                         />
                     </span>
-                </a-tooltip>
+                </i-tooltip>
             </div>
         </div>
         <p class="text-slate-500 text-sm">
             {{ $t('text.form.excerpt_description') }}
         </p>
         <div v-if="excerptState">
-            <a-form-item :name="formItemName()" class="mb-0">
-                <a-textarea
-                    v-model:value="value"
+            <i-form-item :name="formItemName()" class="mb-0">
+                <i-textarea
+                    v-model="value"
                     :maxlength="maxlength"
                     :placeholder="$t('validation.attributes.description')"
                     :rows="3"
                     show-count
                 />
-            </a-form-item>
+            </i-form-item>
         </div>
     </div>
 </template>

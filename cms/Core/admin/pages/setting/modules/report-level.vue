@@ -13,15 +13,15 @@
         </div>
 
         <div v-if="state.loading && !state.loaded" aria-busy="true" data-testid="report-level-loading">
-            <a-skeleton active :paragraph="{ rows: 4 }" />
+            <i-skeleton active :paragraph="{ rows: 4 }" />
         </div>
         <div v-else-if="state.error" role="alert" class="space-y-2" data-testid="report-level-error">
             <p class="m-0 text-sm text-danger">{{ state.error }}</p>
             <i-button size="sm" data-testid="report-level-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
         </div>
         <template v-else-if="state.loaded">
-            <a-alert v-if="!state.connected" type="info" show-icon :message="$t('text.modules.report.not_connected')" data-testid="report-level-not-connected" />
-            <a-alert v-else-if="state.envLocked" type="info" show-icon :message="$t('text.modules.report.env_locked')" data-testid="report-level-env-locked" />
+            <i-alert v-if="!state.connected" variant="info" show-icon :message="$t('text.modules.report.not_connected')" data-testid="report-level-not-connected" />
+            <i-alert v-else-if="state.envLocked" variant="info" show-icon :message="$t('text.modules.report.env_locked')" data-testid="report-level-env-locked" />
 
             <div role="radiogroup" aria-labelledby="report-level-title" class="flex min-w-0 flex-col gap-2">
                 <label
@@ -43,18 +43,18 @@
                     <span class="min-w-0 space-y-1">
                         <span class="flex flex-wrap items-center gap-2">
                             <span class="text-sm font-medium">{{ $t(`text.modules.report.level.${level}.label`) }}</span>
-                            <a-tag v-if="level === state.defaultLevel" class="m-0" data-testid="report-level-default">{{ $t('text.modules.report.default_tag') }}</a-tag>
-                            <a-tag v-if="state.connected && level === state.level" color="processing" class="m-0" data-testid="report-level-current">
+                            <i-tag v-if="level === state.defaultLevel" class="m-0" data-testid="report-level-default">{{ $t('text.modules.report.default_tag') }}</i-tag>
+                            <i-tag v-if="state.connected && level === state.level" color="processing" class="m-0" data-testid="report-level-current">
                                 {{ $t('text.modules.report.current_tag') }}
-                            </a-tag>
+                            </i-tag>
                         </span>
                         <span class="block break-words text-sm text-ink-muted">{{ $t(`text.modules.report.level.${level}.hint`) }}</span>
                     </span>
                 </label>
             </div>
 
-            <a-alert v-if="selected === 'off'" type="warning" show-icon :message="$t('text.modules.report.off_warning')" data-testid="report-level-off-warning" />
-            <a-alert v-if="saveError" type="error" show-icon :message="saveError" data-testid="report-level-save-error" />
+            <i-alert v-if="selected === 'off'" variant="warning" show-icon :message="$t('text.modules.report.off_warning')" data-testid="report-level-off-warning" />
+            <i-alert v-if="saveError" variant="error" show-icon :message="saveError" data-testid="report-level-save-error" />
 
             <div class="flex flex-wrap items-center justify-end gap-2">
                 <i-button :loading="preview.loading" data-testid="report-level-preview" @click="openPreview">
@@ -73,8 +73,8 @@
             </div>
         </template>
 
-        <a-modal
-            :open="preview.open"
+        <i-modal
+            :modelValue="preview.open"
             centered
             :title="$t('text.modules.report.preview_title', { level: levelLabel(preview.level) })"
             width="min(760px, calc(100vw - 32px))"
@@ -100,14 +100,14 @@
                     >{{ preview.json }}</pre>
                 </template>
             </div>
-        </a-modal>
+        </i-modal>
     </section>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import ajax from '@/ajax'
 
 /**

@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form
+    <i-form
         :model="innerForm"
         layout="vertical"
         :class="flagOn ? 'overflow-hidden rounded-lg border border-[#e5e7eb] bg-white' : 'rounded-md border border-gray-400 p-2'"
@@ -39,13 +39,13 @@
                     />
                 </div>
                 <div class="col-span-3 md:col-span-1">
-                    <a-form-item
+                    <i-form-item
                         v-if="innerForm.widget_id > 0"
                         name="template_id"
                         :label="$t('validation.attributes.widget_template')"
                     >
-                        <a-select
-                            v-model:value="innerForm.template_id"
+                        <i-select
+                            v-model="innerForm.template_id"
                             :options="
                                 (widgetTemplates || []).map((item) => ({
                                     label: designLabel(item),
@@ -54,7 +54,7 @@
                             "
                             @change="(value) => changeTemplate(value, true)"
                         />
-                    </a-form-item>
+                    </i-form-item>
                 </div>
             </div>
             <details open class="border border-rose-900/35 rounded-sm px-3 pb-3 pt-3 relative">
@@ -142,16 +142,16 @@
                 </button>
                 <span v-if="headerCount" class="shrink-0 text-[13px] text-[#0b6f7f] max-md:text-xs" data-test="repeater-header-count">{{ headerCount }}</span>
                 <div class="flex-1 max-md:hidden" />
-                <a-segmented
+                <i-segmented
                     v-if="editOnPreview && !isBlocked"
-                    class="overflow-hidden rounded-md! border border-solid border-[#d0d5db] bg-white! p-0! [&_.ant-segmented-item+.ant-segmented-item]:border-0 [&_.ant-segmented-item+.ant-segmented-item]:border-l [&_.ant-segmented-item+.ant-segmented-item]:border-solid [&_.ant-segmented-item+.ant-segmented-item]:border-[#d0d5db] [&_.ant-segmented-item-label]:min-h-0! [&_.ant-segmented-item-label]:px-3! [&_.ant-segmented-item-label]:text-[13px] [&_.ant-segmented-item-label]:leading-[30px]! max-md:[&_.ant-segmented-item-label]:leading-[44px]! max-md:[&_.ant-segmented-item-label]:px-2! [&_.ant-segmented-item-selected]:bg-[#e6f5f8]! [&_.ant-segmented-item-selected]:font-semibold [&_.ant-segmented-item-selected]:text-[#0b6f7f]! [&_.ant-segmented-item-selected]:shadow-none! [&_.ant-segmented-item:focus-within]:outline-2 [&_.ant-segmented-item:focus-within]:-outline-offset-2 [&_.ant-segmented-item:focus-within]:outline-[#0b6f7f] [&_.ant-segmented-item]:rounded-none! [&_.ant-segmented-item]:text-[#4b5563] [&_.ant-segmented-thumb]:hidden!"
+                    class="max-md:[&_[role=radio]]:h-11"
                     :aria-label="t('text.widget.edit_on_preview.edit_mode')"
-                    :value="editMode"
+                    :modelValue="editMode"
                     :options="[
                         { label: t(`text.widget.edit_on_preview.${narrow ? 'mode_preview_short' : 'mode_preview'}`), value: 'preview' },
                         { label: t('text.widget.edit_on_preview.mode_form'), value: 'form' },
                     ]"
-                    @update:value="(mode) => (editMode = mode)"
+                    @update:modelValue="(mode) => (editMode = mode)"
                 />
                 <button
                     type="button"
@@ -184,13 +184,13 @@
                     :is-admin="true"
                     @change="(value) => changeWidget(value, true)"
                 />
-                <a-form-item
+                <i-form-item
                     v-if="innerForm.widget_id > 0"
                     name="template_id"
                     :label="$t('validation.attributes.widget_template')"
                 >
-                    <a-select
-                        v-model:value="innerForm.template_id"
+                    <i-select
+                        v-model="innerForm.template_id"
                         :options="
                             (widgetTemplates || []).map((item) => ({
                                 label: designLabel(item),
@@ -199,7 +199,7 @@
                         "
                         @change="(value) => changeTemplate(value, true)"
                     />
-                </a-form-item>
+                </i-form-item>
             </div>
             <widget-preview-editor
                 v-if="editOnPreview && editMode === 'preview' && !confirmingChange && !isBlocked && !lookupPending"
@@ -231,8 +231,8 @@
                 </button>
             </div>
         </template>
-        <a-modal
-            v-model:open="isFrameExpand"
+        <i-modal
+            v-model="isFrameExpand"
             :title="$t('validation.attributes.widget_template_preview')"
             :footer="null"
             :width="1100"
@@ -252,7 +252,7 @@
                                 class="mx-auto bg-white border rounded shadow-md"
                                 :style="{ width: frameSize }"
                             >
-                                <a-spin :spinning="innerLoading">
+                                <i-spin :spinning="innerLoading">
                                     <iframe
                                         :srcdoc="innerPreview || placeholderPreview"
                                         :title="$t('validation.attributes.widget_template_preview')"
@@ -260,7 +260,7 @@
                                         referrerpolicy="no-referrer"
                                         class="w-full h-[min(65vh,600px)] border shadow-inner rounded-sm overflow-hidden"
                                     />
-                                </a-spin>
+                                </i-spin>
                             </div>
                         </div>
                     </div>
@@ -309,8 +309,8 @@
                     </aside>
                 </div>
             </div>
-        </a-modal>
-    </a-form>
+        </i-modal>
+    </i-form>
 </template>
 
 <script setup>
@@ -324,7 +324,7 @@ import { debounce } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
 import { getWidgetPreview, searchFilterWidgets } from '@/libs'
 import { designLabel, widgetLabel } from '@/libs/widget-names'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { initialItems, normalizeItemIds, repeaterDefinition } from '@/components/widget-repeater-state'
 import {
     cloneWidgetDraft,

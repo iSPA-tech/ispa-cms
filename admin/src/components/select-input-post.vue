@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,8 +22,8 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="
@@ -41,7 +41,7 @@
             @search="fetchPostDebounce"
             :disabled="disabled"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>

@@ -1,6 +1,6 @@
 <template>
-    <a-drawer
-        :open="Boolean(row)"
+    <i-drawer
+        :modelValue="Boolean(row)"
         :title="
             row
                 ? $t(readOnly ? 'text.ai_runtime.task_drawer.title_view' : 'text.ai_runtime.task_drawer.title_edit', {
@@ -36,13 +36,13 @@
                 {{ $t('text.ai_runtime.task_drawer.read_only') }}
             </p>
             <template v-else>
-            <a-alert v-if="error" :message="error" role="alert" show-icon type="error" />
+            <i-alert v-if="error" :message="error" role="alert" show-icon variant="error" />
 
             <div>
                 <label class="block text-xs font-medium text-slate-700" for="task-provider">{{ $t('text.ai_runtime.col.provider') }}</label>
-                <a-select
+                <i-select
                     id="task-provider"
-                    v-model:value="form.provider"
+                    v-model="form.provider"
                     :options="providerOptions"
                     aria-describedby="task-provider-help"
                     class="w-full"
@@ -55,9 +55,9 @@
 
             <div>
                 <label class="block text-xs font-medium text-slate-700" for="task-model">{{ $t('text.ai_runtime.col.model') }}</label>
-                <a-auto-complete
+                <i-auto-complete
                     id="task-model"
-                    v-model:value="form.model"
+                    v-model="form.model"
                     :options="modelOptions"
                     aria-describedby="task-model-help"
                     :filter-option="false"
@@ -74,9 +74,9 @@
                 <label class="block text-xs font-medium text-slate-700" for="task-temperature">
                     {{ $t('text.ai_runtime.task_drawer.temperature') }}
                 </label>
-                <a-input-number
+                <i-input-number
                     id="task-temperature"
-                    v-model:value="form.temperature"
+                    v-model="form.temperature"
                     :max="2"
                     :min="0"
                     :step="0.1"
@@ -93,9 +93,9 @@
                 <label class="block text-xs font-medium text-slate-700" for="task-reasoning">
                     {{ $t('text.ai_runtime.task_drawer.reasoning') }}
                 </label>
-                <a-select
+                <i-select
                     id="task-reasoning"
-                    v-model:value="form.reasoning_effort"
+                    v-model="form.reasoning_effort"
                     :options="reasoningEffortOptions"
                     aria-describedby="task-reasoning-help"
                     class="w-full"
@@ -110,9 +110,9 @@
                 <label class="block text-xs font-medium text-slate-700" for="task-fallback">
                     {{ $t('text.ai_runtime.task_drawer.fallback') }}
                 </label>
-                <a-select
+                <i-select
                     id="task-fallback"
-                    :value="form.fallback_list"
+                    :modelValue="form.fallback_list"
                     :options="fallbackOptions"
                     aria-describedby="task-fallback-help"
                     class="w-full"
@@ -120,7 +120,7 @@
                     :placeholder="$t('text.ai_runtime.task_drawer.fallback_placeholder')"
                     :token-separators="[',']"
                     @dropdown-visible-change="guard.onDropdownChange"
-                    @update:value="setFallback"
+                    @update:modelValue="setFallback"
                 />
                 <p id="task-fallback-help" class="mt-0.5 text-[11px] text-slate-500">
                     {{ $t('text.ai_runtime.task_drawer.fallback_help') }}
@@ -144,7 +144,7 @@
                     role="alert"
                 >
                     <span>{{ callsError }}</span>
-                    <a-button size="small" @click="loadCalls">{{ $t('text.ai_runtime.common.retry') }}</a-button>
+                    <i-button size="xs" @click="loadCalls">{{ $t('text.ai_runtime.common.retry') }}</i-button>
                 </div>
                 <div v-else-if="!calls.length" class="text-xs text-slate-500">
                     {{ $t('text.ai_runtime.task_drawer.no_calls') }}
@@ -164,7 +164,7 @@
                             {{ $t('text.ai_runtime.task_drawer.duplicate_help') }}
                         </p>
                     </div>
-                    <a-table
+                    <i-table
                         :columns="callColumns"
                         :data-source="calls"
                         :pagination="false"
@@ -179,7 +179,7 @@
                                 <div v-if="record.provider" class="text-[11px] text-slate-500">{{ record.provider }}</div>
                             </template>
                             <template v-else-if="column.key === 'result'">
-                                <a-tag :color="resultOf(record).color">{{ resultOf(record).text }}</a-tag>
+                                <i-tag :color="resultOf(record).color">{{ resultOf(record).text }}</i-tag>
                             </template>
                             <template v-else-if="column.key === 'latency'">{{ formatCallSeconds(record.latency_ms) }}</template>
                             <template v-else-if="column.key === 'tokens'">
@@ -192,39 +192,39 @@
                                     <span :title="record.request_id" class="font-mono text-[11px]">
                                         {{ truncateId(record.request_id) }}
                                     </span>
-                                    <a-button
+                                    <i-button
                                         :aria-label="$t('text.ai_runtime.task_drawer.copy_aria')"
-                                        size="small"
-                                        type="text"
+                                        size="xs"
+                                        variant="text"
                                         @click="copyId(record.request_id)"
                                     >
                                         {{ $t('text.ai_runtime.common.copy') }}
-                                    </a-button>
+                                    </i-button>
                                 </template>
                                 <template v-else>—</template>
                             </template>
                         </template>
-                    </a-table>
+                    </i-table>
                 </template>
             </section>
         </div>
 
         <template #footer>
             <div v-if="readOnly" class="flex justify-end gap-2">
-                <a-button @click="close">{{ $t('text.ai_runtime.common.close') }}</a-button>
+                <i-button size="base" @click="close">{{ $t('text.ai_runtime.common.close') }}</i-button>
             </div>
             <div v-else class="flex justify-end gap-2">
-                <a-button @click="guard.requestClose">{{ $t('text.ai_runtime.common.cancel') }}</a-button>
-                <a-button :disabled="saving" :loading="saving" type="primary" @click="save">
+                <i-button size="base" @click="guard.requestClose">{{ $t('text.ai_runtime.common.cancel') }}</i-button>
+                <i-button size="base" :disabled="saving" :loading="saving" variant="primary" @click="save">
                     {{ $t('text.ai_runtime.task_drawer.save') }}
-                </a-button>
+                </i-button>
             </div>
         </template>
-    </a-drawer>
+    </i-drawer>
 </template>
 
 <script setup>
-import { message } from 'ant-design-vue'
+import { message } from '@ispa-tech/element-vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCallSeconds, formatDateTime, formatInt, formatUsd, percent, splitModels, useAiRuntime } from './useAiRuntime'

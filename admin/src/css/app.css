@@ -6,6 +6,9 @@
  */
 
 @import 'tailwindcss' important;
+@import '@ispa-tech/element-tokens';
+/* The admin's own primitives: system fonts, slate-tinted shadows, and `neutral-*` as the slate ladder. */
+@import '@ispa-tech/element-tokens/admin.css';
 @import './tokens.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -17,6 +20,8 @@
 @source '../**/*.{css,html,vue,js}';
 @source '../../../ispa-cms/cms/*/admin/**/*.{vue,js}';
 @source '../../../cms/*/admin/**/*.{vue,js}';
+/* iSPA Element components carry their classes as utilities: scan the package build and its class list. */
+@source '../../node_modules/@ispa-tech/element-vue/dist';
 
 @theme {
     --color-blk-50: #f6f6f6;

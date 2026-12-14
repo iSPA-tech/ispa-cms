@@ -56,6 +56,7 @@ import {
     SettingWorkflowSetup,
     SettingWorkflowCredentials,
     SettingSocial,
+    SettingTheme,
     SettingUpload,
     User,
     UserCreate,
@@ -376,6 +377,7 @@ export const coreSettingRouteContributions = [
             { text: 'nav.a.settings', path: 'basic', name: 'setting-basic', load: SettingBasic },
             { text: 'nav.a.setting-contact', path: 'contact', name: 'setting-contact', load: SettingContact },
             { text: 'nav.a.setting-social', path: 'social', name: 'setting-social', load: SettingSocial },
+            { text: 'nav.a.setting-theme', path: 'theme', name: 'setting-theme', load: SettingTheme },
             { text: 'nav.a.setting-email', path: 'email', name: 'setting-email', load: SettingEmail },
             // Managed e-mail templates (subject, content, mail class, preview); the menu entry is in the shell's category list.
             {

@@ -3,6 +3,7 @@ import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
 import DetailPage from '../../../../cms/Core/admin/pages/user/detail.vue'
 import UserDataScopeCard from '@/components/data-scope/user-data-scope-card.vue'
+import { asElementButton, asElementField, componentsOf } from '@/__tests__/helpers/element-stubs'
 
 const api = vi.hoisted(() => ({
     getScopeDimensions: vi.fn(),
@@ -52,16 +53,32 @@ const stubs = {
         emits: ['update:value'],
         template: '<div class="a-select" />',
     },
+    'i-select': asElementField({
+        name: 'ASelect',
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template: '<div class="a-select" />',
+    }, 'a-select'),
     'a-radio-group': {
         name: 'ARadioGroup',
         props: ['value', 'options', 'disabled'],
         emits: ['update:value'],
         template: '<div class="a-radio" />',
     },
+    'i-radio-group': asElementField({
+        name: 'ARadioGroup',
+        props: ['value', 'options', 'disabled'],
+        emits: ['update:value'],
+        template: '<div class="a-radio" />',
+    }, 'a-radio-group'),
     'a-button': {
         props: ['htmlType', 'disabled', 'loading'],
         template: '<button :type="htmlType || \'button\'" :disabled="disabled"><slot /></button>',
     },
+    'i-button': asElementButton({
+        props: ['htmlType', 'disabled', 'loading'],
+        template: '<button :type="htmlType || \'button\'" :disabled="disabled"><slot /></button>',
+    }),
     'scope-node-picker': {
         name: 'ScopeNodePicker',
         props: ['dimension'],
@@ -132,7 +149,7 @@ describe('user data scope card', () => {
         expect(text).not.toContain('text.scope.unit')
         expect(text).not.toContain('text.perm.agent')
         expect(text).not.toContain(' | ')
-        expect(w.findComponent({ name: 'ASelect' }).props('options')[0].label).toBe(dim)
+        expect(componentsOf(w, 'Select')[0].props('options')[0].label).toBe(dim)
     })
 
     it('removes a node and sends the replacement body', async () => {
@@ -152,7 +169,7 @@ describe('user data scope card', () => {
         const w = await mountCard()
         w.findComponent({ name: 'ScopeNodePicker' }).vm.$emit('select', { key: 'org-3', label: 'Đà Nẵng', trail: ['Đà Nẵng'] })
         await flushPromises()
-        w.findAllComponents({ name: 'ARadioGroup' })[0].vm.$emit('update:value', 'branch')
+        componentsOf(w, 'RadioGroup')[0].vm.$emit('update:value', 'branch')
         await flushPromises()
         await w.find('form').trigger('submit')
         await flushPromises()

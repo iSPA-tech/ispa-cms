@@ -12,6 +12,7 @@ import {
     startExport,
     uploadPackage,
 } from '@/libs/configPackageApi'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ webmaster: true }))
 const ajaxMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
@@ -32,7 +33,9 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: 
 
 const stubs = {
     'a-tabs': { template: '<div data-testid="tabs"><slot /></div>' },
+    'i-tabs': asElementField({ template: '<div data-testid="tabs"><slot /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { props: ['tab'], template: '<section data-testid="tab-pane"><h4>{{ tab }}</h4><slot /></section>' },
+    'i-tab-panel': { props: ['tab'], template: '<section data-testid="tab-pane"><h4>{{ tab }}</h4><slot /></section>' },
     'i-icon': true,
     'router-link': { props: ['to'], template: '<a :data-to="to && to.name"><slot /></a>' },
 }

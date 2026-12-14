@@ -27,8 +27,8 @@
     </breadcrumbs>
 
     <div class="i-box">
-        <a-skeleton v-if="isLoading" active :rows="5" />
-        <a-table
+        <i-skeleton v-if="isLoading" active :rows="5" />
+        <i-table
             v-else
             :columns="columns"
             :data-source="categoryRows"
@@ -45,11 +45,11 @@
                 </template>
                 <template v-if="column.key === 'priority'">
                     <span>{{ $t('validation.attributes.priority') }}</span>
-                    <a-tooltip :title="$t('text.priority.desc')">
+                    <i-tooltip :title="$t('text.priority.desc')">
                         <span class="text-blue-600 pl-2">
                             <i-icon class="size-4" icon="help-circle-outline" />
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </template>
             </template>
             <template #bodyCell="{ column: col, record: row }">
@@ -102,8 +102,8 @@
                         {{ row.language ? row.language.name : '' }}
                     </template>
                     <template v-else-if="col.key === 'priority'">
-                        <a-input
-                            v-model:value="priorityModel[row.id]"
+                        <i-input
+                            v-model="priorityModel[row.id]"
                             :default-value="row.priority"
                             class="max-w-[100px]!"
                             type="number"
@@ -119,7 +119,7 @@
                             >
                                 <i-icon class="size-4" icon="edit" />
                             </span>
-                            <a-popconfirm
+                            <i-popconfirm
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.delete')"
                                 :title="$t('text.del-confirm')"
@@ -132,22 +132,23 @@
                                 >
                                     <i-icon class="size-4" icon="delete" />
                                 </span>
-                            </a-popconfirm>
+                            </i-popconfirm>
                         </div>
                     </template>
                 </template>
             </template>
-        </a-table>
+        </i-table>
 
-        <a-drawer
-            v-model:open="formState"
+        <i-drawer
+            v-model="formState"
             :title="`${$t(form.id > 0 ? 'nav.b.edit' : 'nav.b.create')} ${$t('nav.a.categories')}`"
             :width="$isMobile() ? '100%' : '50%'"
             @close="resetForm"
         >
-            <a-form
+            <i-form
                 :model="form"
                 class="cms-form"
+                label-spacing="tight"
                 layout="vertical"
                 @finish="submit"
                 @finishFailed="onFinishFailed"
@@ -164,12 +165,12 @@
                         />
                     </div>
                     <div>
-                        <a-form-item
+                        <i-form-item
                             :label="$t('validation.attributes.parent_id')"
                             name="parent_id"
                         >
-                            <a-cascader
-                                v-model:value="form.parent_id"
+                            <i-cascader
+                                v-model="form.parent_id"
                                 :field-names="{ label: 'name', value: 'id' }"
                                 :options="currentOptions"
                                 :placeholder="$t('text.select')"
@@ -177,7 +178,7 @@
                                 class="w-full"
                                 @change="setLanguage"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
                         <select-input-language
                             v-model="form.language_id"
@@ -188,41 +189,41 @@
                         />
                     </div>
 
-                    <a-form-item
+                    <i-form-item
                         :label="$t('validation.attributes.description')"
                         class="md:col-span-2"
                         name="description"
                     >
-                        <a-textarea
-                            v-model:value="form.description"
+                        <i-textarea
+                            v-model="form.description"
                             :auto-size="{ minRows: 3, maxRows: 10 }"
                             :maxlength="2000"
                             :placeholder="$t('validation.attributes.description')"
                             show-count
                         />
-                    </a-form-item>
+                    </i-form-item>
 
                     <i-seo v-if="rule('category.seo')" v-model="form.seos" module="category" />
 
                     <template v-if="rule('category.api')">
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.custom.showApi')"
                             :name="['config', 'showApi']"
                         >
-                            <a-switch
-                                v-model:checked="form.config.showApi"
-                                :checked-children="$t('text.turn-on')"
-                                :un-checked-children="$t('text.turn-off')"
+                            <i-switch
+                                v-model="form.config.showApi"
+                                :text-on="$t('text.turn-on')"
+                                :text-off="$t('text.turn-off')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             v-if="form.config.showApi"
                             :label="$t('text.custom.api')"
                             :name="['config', 'apiList']"
                         >
-                            <a-checkbox-group v-model:value="form.config.apiList">
-                                <a-checkbox
+                            <i-checkbox-group v-model="form.config.apiList">
+                                <i-checkbox
                                     v-for="api in [
                                         'universal',
                                         'mobile_customer',
@@ -233,21 +234,21 @@
                                     :value="api"
                                 >
                                     {{ $t('text.api.' + api) }}
-                                </a-checkbox>
-                            </a-checkbox-group>
+                                </i-checkbox>
+                            </i-checkbox-group>
                             <p class="text-xs mt-1 text-slate-400">
                                 {{ $t('text.e.custom-api-list') }}
                             </p>
-                        </a-form-item>
+                        </i-form-item>
                     </template>
 
-                    <a-form-item :label="$t('text.custom.featured')" name="featured">
-                        <a-switch v-model:checked="form.featured" />
-                    </a-form-item>
+                    <i-form-item :label="$t('text.custom.featured')" name="featured">
+                        <i-switch v-model="form.featured" />
+                    </i-form-item>
 
-                    <a-form-item :label="$t('validation.attributes.status')" name="status">
-                        <a-select
-                            v-model:value="form.status"
+                    <i-form-item :label="$t('validation.attributes.status')" name="status">
+                        <i-select
+                            v-model="form.status"
                             :options="
                                 (statuses || [])
                                     .filter((s) => s.type === 'status')
@@ -259,45 +260,46 @@
                             :placeholder="$t('text.select')"
                             class="w-full"
                         >
-                        </a-select>
-                    </a-form-item>
+                        </i-select>
+                    </i-form-item>
 
-                    <a-form-item
+                    <i-form-item
                         v-if="rule('category.locked')"
                         :label="$t('text.config.locked')"
                         :name="['config', 'locked']"
                     >
-                        <a-switch v-model:checked="form.config.locked" />
-                    </a-form-item>
+                        <i-switch v-model="form.config.locked" />
+                    </i-form-item>
                 </div>
 
                 <media-selection v-model="form.images" :limit="6" folder="Category" />
-            </a-form>
+            </i-form>
 
             <template #footer>
                 <div class="flex flex-nowrap items-center space-x-2 pt-4 md:pt-6">
                     <div class="flex-1" />
-                    <a-button :icon="h(StopOutlined)" @click="closeForm">
+                    <i-button size="base" :icon="h(IIcon, { icon: 'ban', class: 'size-4' })" @click="closeForm">
                         {{ $t('nav.b.cancel') }}
-                    </a-button>
-                    <a-button
-                        :icon="h(SaveOutlined)"
+                    </i-button>
+                    <i-button size="base"
+                        :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                         :loading="btnState"
                         :disabled="btnState"
                         danger
-                        html-type="submit"
-                        type="primary"
+                        native-type="submit"
+                        variant="primary"
                         form="category-form"
                     >
                         {{ $t(form.id > 0 ? 'nav.b.save' : 'nav.b.create') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
-        </a-drawer>
+        </i-drawer>
     </div>
 </template>
 
 <script setup>
+import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, nextTick, ref, h } from 'vue'
 import { useRoute } from 'vue-router'
 import { getNavText, iAlert, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
@@ -311,7 +313,6 @@ import {
     CATEGORY_TYPE_STR_UPLOAD,
 } from '@/config'
 import { deleteCategory, getCategory, storeCategory, updateCategory } from '@/libs'
-import { SaveOutlined, StopOutlined } from '@ant-design/icons-vue'
 import { useAppRuntime } from '@/runtime'
 import { normalizeCategoryTreeRows } from './category-tree'
 

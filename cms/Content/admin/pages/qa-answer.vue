@@ -26,12 +26,12 @@
             ]"
         />
 
-        <a-form
+        <i-form
             v-if="can('post', 'update')"
             ref="formRef"
             :key="route.fullPath"
             :model="form"
-            class="cms-form"
+            class="cms-form" label-spacing="tight"
             layout="vertical"
             @finish="submitAnswerForm"
             @finish-failed="finishFailed"
@@ -71,7 +71,7 @@
                     <div class="i-box">
                         <h3 class="font-medium text-blk-950">{{ $t('text.qa.answer_content') }}</h3>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.qa.responder')"
                             name="responder_name"
                             :rules="[
@@ -81,10 +81,10 @@
                                 },
                             ]"
                         >
-                            <a-input v-model:value="form.responder_name" />
-                        </a-form-item>
+                            <i-input v-model="form.responder_name" />
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.qa.reply_content')"
                             name="answer_content"
                             :rules="[
@@ -94,25 +94,25 @@
                                 },
                             ]"
                         >
-                            <a-textarea
-                                v-model:value="form.answer_content"
+                            <i-textarea
+                                v-model="form.answer_content"
                                 :auto-size="{ minRows: 12, maxRows: 20 }"
                                 :placeholder="$t('text.qa.reply_placeholder')"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item>
-                            <a-checkbox
-                                v-model:checked="form.send_email"
+                        <i-form-item>
+                            <i-checkbox
+                                v-model="form.send_email"
                                 :disabled="!canSendEmail || isEmailSent"
                                 :class="{ 'cursor-not-allowed': isEmailSent }"
                             >
                                 {{ $t('text.qa.send_email') }}
-                            </a-checkbox>
+                            </i-checkbox>
                             <div v-if="isEmailSent" class="text-xs text-green-600 mt-2">
                                 {{ $t('text.qa.email_sent_at', { time: formattedEmailSentAt }) }}
                             </div>
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                 </div>
 
@@ -120,9 +120,9 @@
                     <div class="i-box">
                         <h3 class="font-medium text-blk-950">{{ $t('text.qa.config') }}</h3>
                         <div class="pt-3">
-                            <a-form-item :label="$t('validation.attributes.status')" name="status">
-                                <a-radio-group
-                                    v-model:value="form.status"
+                            <i-form-item :label="$t('validation.attributes.status')" name="status">
+                                <i-radio-group
+                                    v-model="form.status"
                                     class="flex flex-wrap gap-2"
                                     :options="
                                         (status || [])
@@ -133,7 +133,7 @@
                                             }))
                                     "
                                 />
-                            </a-form-item>
+                            </i-form-item>
 
                             <select-input-language
                                 v-model="form.language_id"
@@ -151,19 +151,19 @@
                     </div>
 
                     <div class="i-box">
-                        <a-button
-                            class="btn-danger w-full justify-center"
+                        <i-button variant="primary" danger size="base"
+                            class="w-full justify-center"
                             :loading="isSubmitting"
                             :disabled="isSubmitting"
-                            html-type="submit"
+                            native-type="submit"
                         >
                             <i-icon class="size-3.5 mr-1" icon="content-save" />
                             {{ $t('nav.b.save') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </div>
             </div>
-        </a-form>
+        </i-form>
         <no-permission-error v-else />
     </div>
 </template>

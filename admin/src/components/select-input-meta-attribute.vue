@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :label="label"
         :name="name"
         :no-style="isEmpty(label)"
@@ -22,8 +22,8 @@
                 : undefined
         "
     >
-        <a-select
-            v-model:value="innerValue"
+        <i-select
+            v-model="innerValue"
             :filter-option="false"
             :mode="multiple || undefined"
             :not-found-content="loadingState ? undefined : null"
@@ -33,15 +33,15 @@
             show-search
             @search="fetchAttributeDebounce"
         >
-            <a-select-option v-for="(attr, ind) in attributes || []" :key="ind" :value="attr.id">
+            <i-select-option v-for="(attr, ind) in attributes || []" :key="ind" :value="attr.id">
                 <div class="flex">
                     <span class="flex-1">{{ attr.name }}</span>
                     <span>{{ ' ' }}[{{ attr.type }}]{{ ' ' }}</span>
                     <span class="flex-1 text-right">({{ attr.translated_label }})</span>
                 </div>
-            </a-select-option>
-        </a-select>
-    </a-form-item>
+            </i-select-option>
+        </i-select>
+    </i-form-item>
 </template>
 
 <script setup>

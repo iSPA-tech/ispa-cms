@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import DetailPage from '../../../../cms/Core/admin/pages/user/detail.vue'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const logs = vi.hoisted(() => ({ value: [] as unknown[], status: 'user_active' as string, created: '2026-11-07 10:00:00' }))
 
@@ -40,7 +41,9 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: tr, locale: { value: 'vi' } })
 const stubs = {
     UserDataScopeCard: { name: 'UserDataScopeCard', emits: ['loaded'], template: '<div />' },
     'a-timeline': { template: '<div><slot /></div>' },
+    'i-timeline': asElementField({ template: '<div><slot /></div>' }, 'a-timeline'),
     'a-timeline-item': { template: '<div><slot /></div>' },
+    'i-timeline-item': asElementField({ template: '<div><slot /></div>' }, 'a-timeline-item'),
 }
 const asg = (key: string, expansion: string) => ({ dimension: 'organization', node_key: key, expansion })
 const entry = (before: unknown[], after: unknown[]) => ({

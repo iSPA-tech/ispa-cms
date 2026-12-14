@@ -27,25 +27,25 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <a-button v-if="!run" :disabled="loading" data-testid="import-pick" @click="fileInput && fileInput.click()">
+                <i-button size="base" v-if="!run" :disabled="loading" data-testid="import-pick" @click="fileInput && fileInput.click()">
                     {{ t('text.config_package.import_choose_file') }}
-                </a-button>
-                <a-button v-if="!run" type="primary" :disabled="!file || loading" :loading="loading" data-testid="import-check" @click="check">
+                </i-button>
+                <i-button size="base" v-if="!run" variant="primary" :disabled="!file || loading" :loading="loading" data-testid="import-check" @click="check">
                     {{ t('text.config_package.import_check') }}
-                </a-button>
-                <a-button v-if="run || error" :disabled="(loading && !finished) || (!!applyState && !applyFinished)" data-testid="import-reset" @click="reset">
+                </i-button>
+                <i-button size="base" v-if="run || error" :disabled="(loading && !finished) || (!!applyState && !applyFinished)" data-testid="import-reset" @click="reset">
                     {{ t('text.config_package.import_another') }}
-                </a-button>
+                </i-button>
             </div>
         </section>
 
-        <a-alert v-if="error" type="error" show-icon :message="t(error.title)" :description="t(error.hint)" data-testid="import-error">
+        <i-alert v-if="error" variant="error" show-icon :message="t(error.title)" :description="t(error.hint)" data-testid="import-error">
             <template #action>
-                <a-button v-if="file && !run" size="small" :disabled="loading" data-testid="import-retry" @click="check">
+                <i-button v-if="file && !run" size="xs" :disabled="loading" data-testid="import-retry" @click="check">
                     {{ t('text.config_package.export_retry') }}
-                </a-button>
+                </i-button>
             </template>
-        </a-alert>
+        </i-alert>
         <section v-if="error && error.details.length" class="i-box space-y-1" data-testid="import-error-details">
             <p class="m-0 text-sm font-semibold">{{ t('text.config_package.import_error_details') }}</p>
             <ul class="m-0 space-y-1 pl-4 text-sm text-ink-muted">
@@ -54,7 +54,7 @@
         </section>
 
         <section v-if="run && !finished" class="i-box space-y-1" data-testid="import-progress">
-            <a-spin />
+            <i-spin />
             <p class="m-0 text-sm font-semibold">{{ t(`text.config_package.import_status_${run.status}`) }}</p>
             <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.import_progress_wait') }}</p>
         </section>
@@ -62,7 +62,7 @@
         <template v-if="plan && run && run.status === 'succeeded'">
             <section class="i-box space-y-3" data-testid="import-summary">
                 <h4 class="m-0 text-sm font-semibold">{{ t('text.config_package.import_summary_title') }}</h4>
-                <a-tag class="m-0" data-testid="import-run-status">{{ t('text.config_package.import_status_succeeded') }}</a-tag>
+                <i-tag class="m-0" data-testid="import-run-status">{{ t('text.config_package.import_status_succeeded') }}</i-tag>
                 <div class="max-w-full overflow-x-auto">
                     <table class="w-full border-collapse text-left text-sm">
                         <thead>
@@ -137,9 +137,9 @@
                 <p v-if="applyBlockedReason" class="m-0 text-sm text-ink-muted" role="status" data-testid="import-apply-why">
                     {{ t(`text.config_package.apply_blocked_${applyBlockedReason}`) }}
                 </p>
-                <a-button class="mt-1" type="primary" :disabled="!!applyBlockedReason || applying" data-testid="import-apply" @click="openConfirm">
+                <i-button size="base" class="mt-1" variant="primary" :disabled="!!applyBlockedReason || applying" data-testid="import-apply" @click="openConfirm">
                     {{ t('text.config_package.apply_button') }}
-                </a-button>
+                </i-button>
             </section>
 
             <section v-if="rows.length" class="space-y-3">
@@ -171,45 +171,45 @@
                 />
 
                 <div v-if="plan.last_page > 1" class="flex flex-wrap items-center gap-2" data-testid="import-pager">
-                    <a-button size="small" :disabled="loadingPlan || plan.page <= 1" data-testid="import-prev" @click="loadPlan(plan.section, plan.page - 1)">
+                    <i-button size="xs" :disabled="loadingPlan || plan.page <= 1" data-testid="import-prev" @click="loadPlan(plan.section, plan.page - 1)">
                         {{ t('text.config_package.import_prev') }}
-                    </a-button>
+                    </i-button>
                     <span class="text-sm text-ink-muted">{{ t('text.config_package.import_page', { page: plan.page, last: plan.last_page }) }}</span>
-                    <a-button size="small" :disabled="loadingPlan || plan.page >= plan.last_page" data-testid="import-next" @click="loadPlan(plan.section, plan.page + 1)">
+                    <i-button size="xs" :disabled="loadingPlan || plan.page >= plan.last_page" data-testid="import-next" @click="loadPlan(plan.section, plan.page + 1)">
                         {{ t('text.config_package.import_next') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </section>
         </template>
 
-        <a-modal :open="confirmOpen" :footer="false" :title="t('text.config_package.apply_confirm_title', { host })" :width="480" @cancel="closeConfirm">
+        <i-modal :modelValue="confirmOpen" :footer="false" :title="t('text.config_package.apply_confirm_title', { host })" :width="480" @cancel="closeConfirm">
             <div class="space-y-3" data-testid="import-apply-dialog">
                 <p class="m-0 break-words text-sm">{{ t('text.config_package.apply_confirm_counts', counts) }}</p>
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.apply_confirm_backup') }}</p>
                 <label class="block space-y-1">
                     <span class="block break-words text-sm font-medium">{{ t('text.config_package.apply_confirm_host_label', { host }) }}</span>
-                    <a-input v-model:value="typedHost" autocomplete="off" :maxlength="255" data-testid="import-apply-host" />
+                    <i-input v-model="typedHost" autocomplete="off" :maxlength="255" data-testid="import-apply-host" />
                 </label>
                 <div class="flex flex-wrap justify-end gap-2">
-                    <a-button data-testid="import-apply-cancel" @click="closeConfirm">{{ t('text.config_package.apply_cancel') }}</a-button>
-                    <a-button type="primary" :disabled="!hostMatches || applying" :loading="applying" data-testid="import-apply-confirm" @click="confirmApply">
+                    <i-button size="base" data-testid="import-apply-cancel" @click="closeConfirm">{{ t('text.config_package.apply_cancel') }}</i-button>
+                    <i-button size="base" variant="primary" :disabled="!hostMatches || applying" :loading="applying" data-testid="import-apply-confirm" @click="confirmApply">
                         {{ t('text.config_package.apply_confirm_ok') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </div>
-        </a-modal>
+        </i-modal>
 
-        <a-alert v-if="applyError" type="error" show-icon :message="t(applyError.title)" :description="t(applyError.hint)" data-testid="import-apply-error" />
+        <i-alert v-if="applyError" variant="error" show-icon :message="t(applyError.title)" :description="t(applyError.hint)" data-testid="import-apply-error" />
 
         <section v-if="applyState && !applyFinished" class="i-box space-y-1" data-testid="import-apply-progress">
-            <a-spin />
+            <i-spin />
             <p class="m-0 text-sm font-semibold">{{ applyProgressText }}</p>
             <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.apply_progress_wait') }}</p>
         </section>
 
         <section v-if="applyState && applyFinished && applyResult" class="i-box space-y-3" data-testid="import-apply-result">
             <h4 class="m-0 text-sm font-semibold">{{ t('text.config_package.apply_result_title') }}</h4>
-            <a-tag class="m-0" data-testid="import-apply-status">{{ t(`text.config_package.apply_status_${applyState.status}`) }}</a-tag>
+            <i-tag class="m-0" data-testid="import-apply-status">{{ t(`text.config_package.apply_status_${applyState.status}`) }}</i-tag>
             <p v-if="applyResult.backup" class="m-0 text-sm text-ink-muted">{{ t('text.config_package.apply_backup_done') }}</p>
             <div v-if="applyResult.rows.length" class="max-w-full overflow-x-auto">
                 <table class="w-full border-collapse text-left text-sm" data-testid="import-apply-table">

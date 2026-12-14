@@ -26,10 +26,11 @@ vi.mock('@/mixins', () => ({ getInputVariableByTemplate: (inputs: any[]) => inpu
 vi.mock('@/mixins/types', () => ({
     contentWidgetObjectDefault: () => ({ widget_id: 0, template_id: 0, value: {}, inputs: [] }),
 }))
-vi.mock('ant-design-vue', () => ({ Modal: { confirm: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), Modal: { confirm: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 import IContentWidgetV2 from '@/components/i-content-widget-v2.vue'
+import { asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 const pass = (name: string) => defineComponent({ name, setup: (_p, { slots }) => () => h('div', slots.default?.()) })
 const saved = () => ({ type: 'widget', widget_id: 1, template_id: 2, value: { a: 'x' }, inputs: [] })
@@ -47,11 +48,15 @@ const mountIt = (props: Record<string, unknown> = {}) =>
                 WidgetInputFields: true,
                 SelectInputWidget: true,
                 'a-segmented': true,
+                'i-segmented': asElementSegmented(true),
                 'a-form': pass('a-form'),
                 'a-form-item': pass('a-form-item'),
                 'a-select': true,
+                'i-select': asElementField(true, 'a-select'),
                 'a-modal': true,
+                'i-modal': asElementField(true, 'a-modal', 'open'),
                 'a-spin': true,
+                'i-spin': true,
             },
         },
     })

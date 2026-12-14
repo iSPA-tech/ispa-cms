@@ -52,8 +52,8 @@
                             {{ t('text.acc.view-full-history') }}
                         </router-link>
                     </div>
-                    <a-spin :spinning="loadingTable" class="block">
-                        <a-table
+                    <i-spin :spinning="loadingTable" class="block">
+                        <i-table
                             size="small"
                             :columns="columns"
                             :data-source="(activities.data || []).slice(0, 5)"
@@ -62,9 +62,9 @@
                         >
                             <template #bodyCell="{ column: col, record: row }">
                                 <template v-if="col.key === 'method'">
-                                    <a-tag :color="methodColor(row.options?.method)">
+                                    <i-tag :color="methodColor(row.options?.method)">
                                         {{ row.options?.method || t('text.acc.not-applicable') }}
-                                    </a-tag>
+                                    </i-tag>
                                 </template>
                                 <template v-else-if="col.key === 'action'">
                                     {{ $t(row.action?.replace('action.', 'a.')) }}
@@ -83,8 +83,8 @@
                                     {{ formatTimestamp(row.createdAt, t('text.acc.unknown-time')) }}
                                 </template>
                             </template>
-                        </a-table>
-                    </a-spin>
+                        </i-table>
+                    </i-spin>
                 </i-box>
 
                 <i-box data-testid="account-profile-box">

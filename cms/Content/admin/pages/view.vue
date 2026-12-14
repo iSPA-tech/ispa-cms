@@ -37,19 +37,19 @@
             </i-button>
         </breadcrumbs>
 
-        <a-skeleton v-if="isLoading" :paragraph="{ rows: 12 }" active />
+        <i-skeleton v-if="isLoading" :paragraph="{ rows: 12 }" active />
 
         <template v-else-if="post.id">
             <!-- Header -->
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <a-tag :color="statusColor" class="uppercase text-xs">
+                        <i-tag :color="statusColor" class="uppercase text-xs">
                             {{ statusLabel }}
-                        </a-tag>
-                        <a-tag v-if="post.type" class="uppercase text-xs">
+                        </i-tag>
+                        <i-tag v-if="post.type" class="uppercase text-xs">
                             {{ post.type }}
-                        </a-tag>
+                        </i-tag>
                     </div>
                     <div class="text-xs text-slate-500 space-x-2">
                         <span v-if="post.slug">{{ post.slug }}</span>
@@ -95,7 +95,7 @@
                             class="prose prose-sm max-w-none text-slate-700 border-t pt-3"
                             :html="post.convert_content"
                         />
-                        <a-empty v-else :description="$t('text.post.no_content')" />
+                        <i-empty v-else :title="$t('text.post.no_content')" />
                     </div>
                 </div>
 
@@ -168,7 +168,7 @@
             </div>
         </template>
 
-        <a-empty v-else :description="$t('text.not-found')" />
+        <i-empty v-else :title="$t('text.not-found')" />
     </div>
 </template>
 

@@ -1,9 +1,9 @@
 <template>
     <section class="space-y-3" data-testid="record-timeline">
-        <a-tabs v-model:active-key="active" size="small">
-            <a-tab-pane key="notes" :tab="t('text.timeline.notes_tab')" />
-            <a-tab-pane key="history" :tab="t('text.timeline.history_tab')" />
-        </a-tabs>
+        <i-tabs v-model="active" size="xs">
+            <i-tab-panel key="notes" :tab="t('text.timeline.notes_tab')" />
+            <i-tab-panel key="history" :tab="t('text.timeline.history_tab')" />
+        </i-tabs>
         <record-notes v-if="active === 'notes'" :type="type" :uuid="uuid" :can-note="canNote" />
         <record-history v-else :type="type" :uuid="uuid" />
     </section>

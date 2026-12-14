@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <a-form-item
+    <i-form-item
         :rules="[
             {
                 required: true,
@@ -27,7 +27,7 @@
                     class="text-xs text-right text-cyan-500 line-clamp-1 inline-flex items-center space-x-1 pl-8"
                 >
                     <span v-if="!editState">{{ innerForm.slugs.slug || '-' }}</span>
-                    <a-tooltip :title="$t('text.slug.edit_tooltip')">
+                    <i-tooltip :title="$t('text.slug.edit_tooltip')">
                         <span
                             @click="toggleSlugEdit"
                             role="button"
@@ -38,34 +38,33 @@
                                 class="size-4 text-slate-600 hover:text-slate-800"
                             />
                         </span>
-                    </a-tooltip>
+                    </i-tooltip>
                 </p>
             </div>
         </template>
 
-        <a-input
-            v-model:value="innerForm[name]"
+        <i-input
+            v-model="innerForm[name]"
             :maxlength="limit > 0 ? limit : undefined"
             :placeholder="titleText"
             :show-count="limit > 0"
             @change="checkNameSlugDebounced"
         />
-    </a-form-item>
+    </i-form-item>
 
-    <a-form-item
+    <i-form-item
         v-if="rule('slug.viewAny') && innerForm.slugs && editState"
         :label="$t('validation.attributes.slug')"
         :name="['slugs', 'slug']"
         class="slug-editable"
     >
-        <a-input
-            v-model:value="innerForm.slugs.slug"
+        <i-input
+            v-model="innerForm.slugs.slug"
             :disabled="editable || slugEditLocked"
-            :loading="loadingState"
             :placeholder="$t('validation.attributes.slug')"
             @change="checkSlugDebounced"
         />
-    </a-form-item>
+    </i-form-item>
 </template>
 
 <script setup>
@@ -73,7 +72,7 @@ import { computed, defineComponent, ref, watch } from 'vue'
 import ajax from '@/ajax'
 import { iAlert, rule } from '@/mixins'
 import { isEmpty, debounce } from 'lodash-es'
-import { Modal } from 'ant-design-vue'
+import { Modal } from '@ispa-tech/element-vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 

@@ -1,10 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import Antd from 'ant-design-vue'
 import { reactive } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import MenuEditor from '@/components/menu-editor.vue'
 import MenuItemDetails from '@/components/menu-item-details.vue'
 import { prepareMenuItems } from '@/pages/setting/menu-editor-state'
+import { AdminElement } from '@/__tests__/helpers/element-plugin'
+
+// The pages under test may take message, notification and Modal from either package.
 
 vi.mock('@/mixins', () => ({ rule: () => true }))
 vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue([]) }))
@@ -42,12 +44,31 @@ const mountEditor = (form: any) =>
         props: { form },
         attachTo: document.body,
         global: {
-            plugins: [Antd],
+            plugins: [AdminElement],
             mocks: { $t: (key: string) => key },
         },
     })
 
 describe('menu validation error navigation', () => {
+    it('keeps the selected row, detail heading and nested path in sync', async () => {
+        const form = formFixture()
+        form.items[0].items[0].name = 'Đọc'
+        const wrapper = mountEditor(form)
+        const selectedTitle = () => wrapper.get('[aria-selected="true"] .menu-node-title').text()
+
+        expect(selectedTitle()).toBe('Trang chủ')
+        expect(wrapper.find('.menu-item-path').exists()).toBe(false)
+        await wrapper.get('[data-menu-key="item-2"]').trigger('click')
+        expect(selectedTitle()).toBe('Đọc')
+        expect(wrapper.get('.menu-details-panel h3').text()).toContain('Đọc')
+        expect(wrapper.get('.menu-item-path').text()).toBe('Trang chủ / Đọc')
+
+        await wrapper.get('[data-menu-key="item-4"]').trigger('click')
+        expect(selectedTitle()).toBe('Liên hệ')
+        expect(wrapper.find('.menu-item-path').exists()).toBe(false)
+        wrapper.unmount()
+    })
+
     it('shows unique item paths, selects a collapsed deep error, and clears corrected errors reactively', async () => {
         const form = formFixture()
         const wrapper = mountEditor(form)
@@ -65,6 +86,7 @@ describe('menu validation error navigation', () => {
         expect(document.activeElement).toBe(summary.element)
         await summary.findAll('button')[1].trigger('click')
         await flushPromises()
+        expect(wrapper.get('[aria-selected="true"] .menu-node-error').text()).toContain('2')
         expect(wrapper.findComponent(MenuItemDetails).props('item').id).toBe(3)
         expect((wrapper.vm as any).expanded).toEqual(expect.arrayContaining(['item-1', 'item-2']))
         expect(wrapper.findComponent(MenuItemDetails).props('errors')).toEqual({
@@ -84,7 +106,8 @@ describe('menu validation error navigation', () => {
         form.items[0].items[0].items[0].url = '/support'
         await flushPromises()
         expect(wrapper.find('[data-menu-error-summary]').exists()).toBe(false)
-        expect(nameInput.attributes('aria-invalid')).toBe('false')
+        // The element input takes its state from the form item: invalid is marked, valid carries no attribute.
+        expect(nameInput.attributes('aria-invalid')).toBeUndefined()
         expect(wrapper.findAll('.menu-node-error')).toHaveLength(0)
         await (wrapper.vm as any).submit()
         expect(wrapper.emitted('save')).toHaveLength(1)

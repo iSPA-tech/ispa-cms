@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostPreviewModal from '../../../../cms/Content/admin/pages/post-preview-modal.vue'
 import { getWidgetPreview } from '@/libs'
+import { asElementButton, asElementEmpty, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const previewExtension = vi.hoisted(() => ({
     component: {
@@ -47,10 +48,15 @@ const mountPreview = (post: Record<string, unknown>) =>
         global: {
             stubs: {
                 'a-modal': AModalStub,
+                'i-modal': asElementField(AModalStub, 'a-modal', 'open'),
                 'a-tag': { template: '<span><slot /></span>' },
+                'i-tag': { template: '<span><slot /></span>' },
                 'a-spin': { template: '<span data-test="spinner" />' },
+                'i-spin': { template: '<span data-test="spinner" />' },
                 'a-button': { template: '<button type="button"><slot /></button>' },
+                'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
                 'a-empty': { props: ['description'], template: '<div>{{ description }}</div>' },
+                'i-empty': asElementEmpty({ props: ['description'], template: '<div>{{ description }}</div>' }),
             },
         },
     })

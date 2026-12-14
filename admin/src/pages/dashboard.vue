@@ -8,10 +8,10 @@
 <template>
     <breadcrumbs :items="[{ title: $t('nav.dashboard'), text: $t('nav.dashboard') }]">
         <template v-if="canViewSummary">
-            <a-segmented
-                v-model:value="range"
+            <i-segmented
+                v-model="range"
                 :options="rangeOptions"
-                size="small"
+                size="sm"
                 @change="() => loadSummary()"
             />
             <i-button variant="default" size="sm" data-testid="dashboard-reload" :loading="loading" @click="loadSummary(true)">
@@ -34,13 +34,13 @@
                 :webmaster="webmaster"
                 :locale="adminLocale"
             />
-            <a-alert v-if="error" type="error" show-icon :message="error">
+            <i-alert v-if="error" variant="error" show-icon :message="error">
                 <template #action>
                     <i-button variant="default" size="sm" @click="loadSummary()">
                         {{ $t('nav.b.reload') }}
                     </i-button>
                 </template>
-            </a-alert>
+            </i-alert>
 
             <!-- "Cần xử lý" comes first, before settings notices (1c). -->
             <i-attention-strip v-if="summary?.attention?.length" :items="summary.attention" />
@@ -265,28 +265,28 @@
                     <h2 class="m-0 text-sm font-semibold text-ink">
                         {{ $t('text.rp.top-targets') }}
                     </h2>
-                    <a-select
+                    <i-select
                         class="min-w-40 sm:hidden"
                         data-testid="top-targets-range-select"
-                        size="small"
-                        :value="topTargets.range"
+                        size="xs"
+                        :modelValue="topTargets.range"
                         :options="topTargetRangeOptions"
                         @change="setTopTargetRange"
                     />
-                    <a-segmented
+                    <i-segmented
                         class="max-w-full overflow-x-auto max-sm:hidden"
-                        :value="topTargets.range"
+                        :modelValue="topTargets.range"
                         :options="topTargetRangeOptions"
-                        size="small"
+                        size="sm"
                         @change="setTopTargetRange"
                     />
                 </div>
-                <a-segmented
+                <i-segmented
                     v-if="topTargets.types.length"
                     class="mt-3 max-w-full overflow-x-auto"
-                    :value="topTargets.type"
+                    :modelValue="topTargets.type"
                     :options="topTargetTypeOptions"
-                    size="small"
+                    size="sm"
                     @change="setTopTargetType"
                 />
                 <p v-if="topCoverage" class="mb-0 mt-3 text-xs text-ink-faint" data-testid="top-targets-coverage">
@@ -358,9 +358,7 @@ import { numberFormat, rule } from '@/mixins'
 import { useActiveModules } from '@/hooks'
 import ajax from '@/ajax'
 import StudentReport from '@/components/student-report.vue'
-import IStatTile from '@/components/common/i-stat-tile.vue'
-import IAttentionStrip from '@/components/common/i-attention-strip.vue'
-import IChart from '@/components/common/i-chart.vue'
+import { IStatTile, IAttentionStrip, IChart } from '@ispa-tech/element-vue'
 import DashboardHubBand from '@/components/dashboard/dashboard-hub-band.vue'
 import DashboardContactsUnread from '@/components/dashboard/dashboard-contacts-unread.vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'

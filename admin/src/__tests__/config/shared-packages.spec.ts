@@ -54,7 +54,7 @@ function nodeModuleAliases(): Record<string, string> {
 }
 
 describe('shared admin packages', () => {
-    const packages = sharedPackages.packages as Record<string, { major: number; used_by: string[] }>
+    const packages = sharedPackages.packages as Record<string, { major: number; used_by: string[]; alias?: boolean }>
 
     it('uses format 1 and npm package names', () => {
         expect(sharedPackages.format).toBe(1)
@@ -79,7 +79,12 @@ describe('shared admin packages', () => {
         const aliases = nodeModuleAliases()
         const shared = Object.fromEntries(Object.entries(aliases).filter(([name]) => !(name in legacyNodeModuleAliases)))
 
-        expect(Object.keys(shared).sort()).toEqual(Object.keys(packages).sort())
+        // A package listed with `alias: false` resolves through `resolve.dedupe`, which keeps its `exports` map.
+        const deduped = Object.keys(packages).filter((name) => packages[name].alias === false)
+        expect(deduped).toEqual(['@ispa-tech/element-vue'])
+        expect((viteConfig as { resolve: { dedupe: string[] } }).resolve.dedupe).toEqual(expect.arrayContaining(deduped))
+
+        expect(Object.keys(shared).sort()).toEqual(Object.keys(packages).filter((name) => !deduped.includes(name)).sort())
         for (const [name, target] of Object.entries(shared)) {
             expect(target).toBe(name)
         }

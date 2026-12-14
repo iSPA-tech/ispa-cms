@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import ajax from '@/ajax'
 import CalendarPage from '../../../../cms/Content/admin/pages/calendar/calendar.vue'
 import { renderWithApp } from '@/test-utils/renderWithApp'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 const listDaysResponse = {
     data: {
@@ -79,6 +80,7 @@ const renderCalendar = () => {
         },
         globalStubs: {
             'a-drawer': { template: '<section><slot /><slot name="footer" /></section>' },
+            'i-drawer': asElementField({ template: '<section><slot /><slot name="footer" /></section>' }, 'a-drawer', 'open'),
             'i-icon': { template: '<span />' },
             'i-switch': { template: '<input type="checkbox" />' },
         },

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import AgenticSchedulesSection from '../../../../cms/Core/admin/pages/setting/agentic/components/AgenticSchedulesSection.vue'
+import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ATableStub = defineComponent({
     name: 'ATableStub',
@@ -128,11 +129,16 @@ const buildWrapper = (overrides = {}) =>
         global: {
             stubs: {
                 'a-input': { template: '<input />' },
+                'i-input': asElementField({ template: '<input />' }, 'a-input'),
                 'a-input-number': { template: '<input type="number" />' },
+                'i-input-number': asElementField({ template: '<input type="number" />' }, 'a-input-number'),
                 'a-select': ASelectStub,
+                'i-select': asElementField(ASelectStub, 'a-select'),
                 'a-pagination': { template: '<div />' },
+                'i-pagination': asElementField({ template: '<div />' }, 'a-pagination', 'current'),
                 'a-table': ATableStub,
                 'a-button': AButtonStub,
+                'i-button': asElementButton(AButtonStub),
             },
         },
     })

@@ -255,6 +255,40 @@ describe('Khu vực chung editor', () => {
         wrapper.unmount()
     })
 
+    it('hides a theme zone the site does not show, and greys out one that still holds widgets', async () => {
+        api.listSlotsWithAreaCount.mockResolvedValue({
+            slots: [
+                ...SLOTS,
+                { key: 'home.hero', label_key: 'widget_site_layout.slot.home_hero', supported_scope_types: ['global'], available: false },
+                { key: 'sidebar.primary', label_key: 'widget_site_layout.slot.sidebar_primary', supported_scope_types: ['global'], available: false },
+            ],
+            areaCount: 2,
+        })
+        api.getWidgetLayoutDraft.mockResolvedValue(
+            draft({ placements: [placement(), placement({ uuid: 'pl-2', slot_key: 'sidebar.primary', widget_instance_uuid: 'inst-2' })] })
+        )
+
+        const wrapper = await mountPage()
+
+        // No widgets and not shown by the theme: not listed at all.
+        expect(wrapper.find('[data-test="structure-slot-home.hero"]').exists()).toBe(false)
+        // Widgets still placed: listed, warned, and its add action really disabled.
+        expect(wrapper.find('[data-test="structure-slot-sidebar.primary"]').exists()).toBe(true)
+        expect(wrapper.find('[data-test="structure-theme-hidden-sidebar.primary"]').text()).toBe(
+            'Giao diện hiện tại không hiển thị vùng này'
+        )
+        const add = wrapper.find('[data-test="structure-add-sidebar.primary"]')
+        expect(add.attributes('disabled')).toBeDefined()
+        expect(add.attributes('aria-disabled')).toBe('true')
+        await add.trigger('click')
+        expect(wrapper.findComponent({ name: 'AreaAddDrawer' }).props('open')).toBe(false)
+        // An available area keeps its working add button.
+        expect(wrapper.find('[data-test="structure-add-site.header"]').attributes('disabled')).toBeUndefined()
+        // The widget in the greyed-out zone can still be opened (and removed).
+        expect(wrapper.find('[data-test="structure-theme-hidden-badge-sidebar.primary::global::inst-2"]').exists()).toBe(true)
+        wrapper.unmount()
+    })
+
     it('add drawer creates placement with content and default scope', async () => {
         const layout = await readyLayout()
         api.createWidgetLayoutDraftPlacement.mockResolvedValue({

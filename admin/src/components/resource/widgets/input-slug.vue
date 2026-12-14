@@ -46,5 +46,5 @@ function onInput(value) {
 </script>
 
 <template>
-    <a-input :value="modelValue" :disabled="disabled" :maxlength="field.rules?.max" @update:value="onInput" />
+    <i-input :modelValue="modelValue" :disabled="disabled" :maxlength="field.rules?.max" @update:modelValue="onInput" />
 </template>

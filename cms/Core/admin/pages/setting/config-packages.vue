@@ -17,17 +17,17 @@
                 <h3 class="m-0 text-sm font-semibold">{{ t('text.config_package.title') }}</h3>
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.description') }}</p>
             </section>
-            <a-tabs v-model:activeKey="activeTab">
-                <a-tab-pane key="export" :tab="t('text.config_package.tab_export')">
+            <i-tabs v-model="activeTab">
+                <i-tab-panel key="export" :tab="t('text.config_package.tab_export')">
                     <export-tab />
-                </a-tab-pane>
-                <a-tab-pane key="import" :tab="t('text.config_package.tab_import')">
+                </i-tab-panel>
+                <i-tab-panel key="import" :tab="t('text.config_package.tab_import')">
                     <import-tab />
-                </a-tab-pane>
-                <a-tab-pane key="history" :tab="t('text.config_package.tab_history')">
+                </i-tab-panel>
+                <i-tab-panel key="history" :tab="t('text.config_package.tab_history')">
                     <history-tab />
-                </a-tab-pane>
-            </a-tabs>
+                </i-tab-panel>
+            </i-tabs>
         </template>
     </div>
 </template>

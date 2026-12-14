@@ -1,6 +1,6 @@
 <template>
-    <a-modal
-        :open="open"
+    <i-modal
+        :modelValue="open"
         :title="t('nav.b.preview')"
         :footer="null"
         :width="1180"
@@ -54,12 +54,12 @@
                     <article class="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
                         <header class="border-b border-slate-200 pb-6">
                             <div class="mb-4 flex flex-wrap items-center gap-2">
-                                <a-tag v-if="post.type" class="m-0 uppercase">
+                                <i-tag v-if="post.type" class="m-0 uppercase">
                                     {{ post.type }}
-                                </a-tag>
-                                <a-tag v-if="post.status" class="m-0 uppercase">
+                                </i-tag>
+                                <i-tag v-if="post.status" class="m-0 uppercase">
                                     {{ post.status }}
-                                </a-tag>
+                                </i-tag>
                             </div>
 
                             <h1
@@ -155,7 +155,7 @@
                                         class="flex min-h-32 items-center justify-center"
                                         aria-live="polite"
                                     >
-                                        <a-spin />
+                                        <i-spin />
                                     </div>
                                     <iframe
                                         v-else-if="widgetState(block, index).status === 'success'"
@@ -175,12 +175,12 @@
                                                 widgetState(block, index).error || t('nav.b.retry')
                                             }}
                                         </span>
-                                        <a-button
-                                            size="small"
+                                        <i-button
+                                            size="xs"
                                             @click="loadWidgetPreview(block, index)"
                                         >
                                             {{ t('nav.b.retry') }}
-                                        </a-button>
+                                        </i-button>
                                     </div>
                                 </div>
 
@@ -199,16 +199,16 @@
                                 </div>
                             </template>
 
-                            <a-empty
+                            <i-empty
                                 v-if="previewBlocks.length === 0"
-                                :description="t('text.post.no_content')"
+                                :title="t('text.post.no_content')"
                             />
                         </div>
                     </article>
                 </div>
             </div>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

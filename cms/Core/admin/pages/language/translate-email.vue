@@ -8,7 +8,7 @@
 <template>
     <!-- E-mail wording lives in the e-mail template screen; this tab only points there. -->
     <i-box>
-        <a-result :sub-title="$t('text.translate.email_moved')" status="info" class="px-0!">
+        <i-result :sub-title="$t('text.translate.email_moved')" status="info" class="px-0!">
             <template #extra>
                 <i-button
                     v-if="rule('email_template.viewAny')"
@@ -22,7 +22,7 @@
                     <span>{{ $t('nav.a.email_templates') }}</span>
                 </i-button>
             </template>
-        </a-result>
+        </i-result>
     </i-box>
 </template>
 

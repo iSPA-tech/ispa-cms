@@ -9,6 +9,10 @@
 namespace App\Providers;
 
 use Illuminate\Support\Str;
+use App\Support\Themes\SiteTheme;
+use App\Support\Themes\ThemeCheck;
+use App\Support\Themes\ThemeTokens;
+use App\Support\Modules\ModuleDeploymentPreflightRegistry;
 use App\Composers\AppComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,9 +31,27 @@ class ViewServiceProvider extends ServiceProvider
         // The active project's views answer to its namespace (`default::` included): module pages extend
         // config('ispa-cms.folder') . 'layout.index'. Default used to be skipped, so on a fresh install every Content
         // page failed with "No hint path defined for [default]" (2026-11-19).
-        $folderPath = config('ispa-cms.folder_path')
-            ?: ($folderName === 'default' ? 'projects/Default/views' : 'resources/views');
-        View::addNamespace($folderName, base_path($folderPath));
+        View::addNamespace($folderName, SiteTheme::hostViewsPath());
+
+        // A host that declares a shared theme in projects/<Host>/site.json resolves its own views first, then the
+        // theme's. A host without a valid declaration keeps its single views path.
+        $theme = SiteTheme::current();
+        if ($theme !== null) {
+            View::addNamespace($folderName, $theme->viewsPath);
+            if (is_dir($theme->langPath)) {
+                $this->loadTranslationsFrom($theme->langPath, 'theme');
+            }
+        }
+
+        // Site look tokens for `<html {{ $siteTokens }}>`, resolved once per request or job (AppComposer shares them).
+        $this->app->scoped('site.tokens', fn () => ThemeTokens::styleAttribute());
+
+        // `cms:deploy-preflight` refuses a release whose declared theme is rejected or whose zones do not match the
+        // views. A host without site.json always passes.
+        $this->callAfterResolving(
+            ModuleDeploymentPreflightRegistry::class,
+            fn (ModuleDeploymentPreflightRegistry $registry) => $registry->register($this->app->make(ThemeCheck::class)),
+        );
     }
 
     /**

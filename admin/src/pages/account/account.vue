@@ -44,7 +44,7 @@
                 <div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
                     <div class="flex min-w-0 items-start gap-4">
                         <span class="inline-flex shrink-0 items-center justify-center">
-                            <a-avatar v-if="accountAvatarUrl" :size="72" :src="accountAvatarUrl" />
+                            <i-avatar v-if="accountAvatarUrl" :size="72" :src="accountAvatarUrl" />
                             <span
                                 v-else
                                 class="inline-flex size-[72px] items-center justify-center rounded-full bg-primary-soft text-primary-ink text-5xl"
@@ -111,28 +111,28 @@
 
                     <div class="flex flex-wrap items-center gap-2">
                         <router-link :to="{ name: 'account-update' }">
-                            <a-button>
+                            <i-button size="base">
                                 <span class="inline-flex items-center gap-2">
                                     <i-icon icon="pencil" class="size-4" />
                                     <span>{{ t('text.acc.edit-profile') }}</span>
                                 </span>
-                            </a-button>
+                            </i-button>
                         </router-link>
                         <router-link :to="{ name: 'account-setting' }">
-                            <a-button>
+                            <i-button size="base">
                                 <span class="inline-flex items-center gap-2">
                                     <i-icon icon="cog" class="size-4" />
                                     <span>{{ t('text.acc.preferences') }}</span>
                                 </span>
-                            </a-button>
+                            </i-button>
                         </router-link>
                         <router-link :to="{ name: 'account-password' }">
-                            <a-button danger type="primary">
+                            <i-button size="base" danger variant="primary">
                                 <span class="inline-flex items-center gap-2">
                                     <i-icon icon="lock" class="size-4" />
                                     <span>{{ t('text.acc.password-security') }}</span>
                                 </span>
-                            </a-button>
+                            </i-button>
                         </router-link>
                     </div>
                 </div>

@@ -21,36 +21,36 @@
         ]"
     >
         <div class="ml-auto flex items-center space-x-2">
-            <a-button
-                size="small"
-                :type="isShowroomInquiryScope ? 'default' : 'primary'"
+            <i-button
+                size="xs"
+                :variant="isShowroomInquiryScope ? 'default' : 'primary'"
                 @click="applyScope(false)"
             >
                 <span>{{ $t('text.contact.scope_all') }}</span>
-            </a-button>
-            <a-button
+            </i-button>
+            <i-button
                 v-if="canViewShowroomInquiryScope"
-                size="small"
-                :type="isShowroomInquiryScope ? 'primary' : 'default'"
+                size="xs"
+                :variant="isShowroomInquiryScope ? 'primary' : 'default'"
                 @click="applyScope(true)"
             >
                 <span>{{ $t('text.contact.scope_showroom_inquiries') }}</span>
-            </a-button>
-            <a-button size="small" @click="handleExport" :loading="exportLoading">
+            </i-button>
+            <i-button size="xs" @click="handleExport" :loading="exportLoading">
                 <i-icon icon="download" class="size-4" />
                 <span class="ml-1">{{ $t('nav.a.export') }}</span>
-            </a-button>
-            <a-button size="small" @click="importModalVisible = true">
+            </i-button>
+            <i-button size="xs" @click="importModalVisible = true">
                 <i-icon icon="upload" class="size-4" />
                 <span class="ml-1">{{ $t('nav.a.import') }}</span>
-            </a-button>
+            </i-button>
         </div>
     </breadcrumbs>
 
     <div class="i-box" v-if="rule('contact.viewAny')">
         <i-filter module="contact" status-group="user_status"></i-filter>
 
-        <a-table
+        <i-table
             :columns="columns"
             :data-source="dataRef?.data || []"
             :pagination="{
@@ -100,12 +100,12 @@
                     </p>
                 </template>
                 <template v-else-if="col.key === 'type'">
-                    <a-tag v-if="row.type" color="green">{{ row.type }}</a-tag>
+                    <i-tag v-if="row.type" color="green">{{ row.type }}</i-tag>
                     <span v-else class="text-gray-400">—</span>
                 </template>
                 <template v-else-if="col.key === 'source'">
                     <div v-if="row.showroom_context" class="space-y-1">
-                        <a-tag color="cyan">{{ $t('text.contact.showroom_inquiry') }}</a-tag>
+                        <i-tag color="cyan">{{ $t('text.contact.showroom_inquiry') }}</i-tag>
                         <p class="m-0 text-sm font-medium text-gray-700">
                             {{ row.showroom_context.name }}
                         </p>
@@ -113,13 +113,13 @@
                             {{ row.showroom_context.address || row.showroom_context.uid || row.source }}
                         </p>
                     </div>
-                    <a-tag v-else-if="row.source_label" color="blue">{{ row.source_label }}</a-tag>
+                    <i-tag v-else-if="row.source_label" color="blue">{{ row.source_label }}</i-tag>
                     <span v-else class="text-gray-400">—</span>
                 </template>
                 <template v-else-if="col.key === 'status'">
-                    <a-tag :color="statusMeta(row.status).color">
+                    <i-tag :color="statusMeta(row.status).color">
                         {{ statusMeta(row.status).label }}
-                    </a-tag>
+                    </i-tag>
                 </template>
                 <template v-else-if="col.key === 'action'">
                     <div class="flex items-center justify-end space-x-1">
@@ -137,7 +137,7 @@
                         >
                             <i-icon icon="pencil" class="size-4" />
                         </router-link>
-                        <a-popconfirm
+                        <i-popconfirm
                             v-if="rule('contact.delete')"
                             :cancel-text="$t('nav.b.cancel')"
                             :ok-text="$t('nav.b.delete')"
@@ -148,11 +148,11 @@
                             <span class="cursor-pointer text-rose-500 hover:text-rose-600 transition-all">
                                 <i-icon class="size-4" icon="delete" />
                             </span>
-                        </a-popconfirm>
+                        </i-popconfirm>
                     </div>
                 </template>
             </template>
-        </a-table>
+        </i-table>
     </div>
     <no-permission-error v-else></no-permission-error>
 

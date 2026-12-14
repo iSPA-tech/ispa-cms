@@ -7,7 +7,7 @@
 
 <template>
     <div>
-        <a-form-item
+        <i-form-item
             :name="name"
             :rules="[
                 {
@@ -23,36 +23,35 @@
             <template #label>
                 <div class="flex items-center flex-1">
                     <span class="flex-1">{{ $t('validation.attributes.tags') }}</span>
-                    <a-button
+                    <i-button variant="outline-green"
                         v-if="showCreate && rule('tag.viewAny')"
-                        class="btn-success plain text-xs"
-                        size="small"
+                        class="text-xs"
+                        size="xs"
                         @click="openTagsModal"
                     >
                         {{ $t('nav.b.add') }} {{ $t('validation.attributes.tags') }}
-                    </a-button>
+                    </i-button>
                 </div>
             </template>
 
-            <a-select
-                v-model:value="innerForm[innerName]"
+            <i-select
+                v-model="innerForm[innerName]"
                 :field-names="{ label: 'name', value: 'id' }"
                 :filter-option="false"
                 :not-found-content="loadingState ? undefined : null"
                 :options="searchTags || []"
                 :placeholder="$t('text.select')"
                 allow-clear
-                change-on-select
                 class="w-full"
                 mode="multiple"
                 show-search
                 @change="handleChange"
                 @search="fetchTagDebounce"
             />
-        </a-form-item>
+        </i-form-item>
 
-        <a-modal
-            v-model:open="tagModalState"
+        <i-modal
+            v-model="tagModalState"
             :title="$t('validation.attributes.tags')"
             class="modal-fullscreen"
             fullscreen
@@ -60,7 +59,7 @@
             :footer="null"
         >
             <tag-manage :visible="tagModalState"></tag-manage>
-        </a-modal>
+        </i-modal>
     </div>
 </template>
 

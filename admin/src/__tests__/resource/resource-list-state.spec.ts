@@ -2,11 +2,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { isUuid, listStateSchema } from '@/utils/resource/list-schema'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const nav = vi.hoisted(() => ({ route: { query: {} } as { query: Record<string, any> }, replaced: [] as any[] }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('vue-router', () => ({
     useRoute: () => nav.route,
@@ -32,9 +33,13 @@ const selectStub = {
 const stubs = {
     'i-button': { template: '<button type="button"><slot /></button>' },
     'a-alert': { template: '<div />' },
+    'i-alert': asElementAlert({ template: '<div />' }),
     'a-skeleton': { template: '<div class="skeleton" />' },
+    'i-skeleton': { template: '<div class="skeleton" />' },
     'a-input-search': inputStub,
+    'i-input': asElementField(inputStub, 'a-input-search'),
     'a-select': selectStub,
+    'i-select': asElementField(selectStub, 'a-select'),
     'a-table': {
         props: ['dataSource', 'columns'],
         emits: ['change'],

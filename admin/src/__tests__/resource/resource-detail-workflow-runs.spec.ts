@@ -1,11 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { asElementAlert, asElementField } from '@/__tests__/helpers/element-stubs'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(), resolve: (to: any) => ({ href: `/iPanel/approvals/${to.params.id}`, meta: {} }) }) }))
 const ajax = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn() }))
 const msg = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/ajax', () => ({ default: ajax }))
-vi.mock('ant-design-vue', () => ({ message: msg, Modal: { warning: vi.fn() } }))
+vi.mock('@ispa-tech/element-vue', async (importOriginal) => ({ ...(await importOriginal<object>()), message: msg, Modal: { warning: vi.fn() } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string, params?: any) => (params ? `${key} ${JSON.stringify(params)}` : key) }) }))
 vi.mock('@/components/records/record-timeline.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/resource/resource-form.vue', () => ({ default: { template: '<form />' } }))
@@ -13,9 +14,13 @@ vi.mock('@/components/resource/resource-form.vue', () => ({ default: { template:
 const stubs = {
     'i-button': { emits: ['click'], template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>' },
     'a-alert': { template: '<div role="alert" />' },
+    'i-alert': asElementAlert({ template: '<div role="alert" />' }),
     'a-skeleton': { template: '<div />' },
+    'i-skeleton': { template: '<div />' },
     'a-popconfirm': { emits: ['confirm'], template: '<div class="pop"><slot /><button class="pop-ok" @click="$emit(\'confirm\')" /></div>' },
+    'i-popconfirm': { emits: ['confirm'], template: '<div class="pop"><slot /><button class="pop-ok" @click="$emit(\'confirm\')" /></div>' },
     'a-popover': { template: '<span><slot /><slot name="content" /></span>' },
+    'i-popover': asElementField({ template: '<span><slot /><slot name="content" /></span>' }, 'a-popover', 'open'),
     'router-link': { props: ['to'], template: '<a class="rl" :data-to="JSON.stringify(to)"><slot /></a>' },
 }
 const RUN = 'workflow:p-1'

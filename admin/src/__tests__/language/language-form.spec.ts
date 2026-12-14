@@ -179,6 +179,23 @@ describe('language status radio', () => {
         expect(setForm).not.toHaveBeenCalled()
         expect(selected(wrapper)).toEqual(['published'])
     })
+
+    it('checks the published radio with the real element radio group, and no other', async () => {
+        enumerateRows.value = rows
+        const { IRadio, IRadioGroup } = await import('@ispa-tech/element-vue')
+        const { wrapper, form } = await mountWithProviders(LanguageForm, { globalStubs: { 'i-radio-group': IRadioGroup, 'i-radio': IRadio } })
+        const checked = () => wrapper.findAll<HTMLInputElement>('input[type="radio"]').filter((radio) => radio.element.checked).map((radio) => radio.element.value)
+
+        // The form starts on the normalised default.
+        form.value.status = 'published'
+        await nextTick()
+        expect(wrapper.findAll('input[type="radio"]')).toHaveLength(4)
+        expect(checked()).toEqual(['published'])
+
+        form.value.status = 'draft'
+        await nextTick()
+        expect(checked()).toEqual(['draft'])
+    })
 })
 
 describe('language wrapper setForm', () => {

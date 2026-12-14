@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import type { Component } from 'vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { resetPermissionIndexCache } from '@/hooks/useCan'
+import { asElementField } from '@/__tests__/helpers/element-stubs'
 
 type RenderRouteOption = {
     path?: string
@@ -118,15 +119,22 @@ const antStubs = () => ({
     'a-button': { template: '<button type="button"><slot /></button>' },
     'a-tag': { template: '<span><slot /></span>' },
     'a-modal': { template: '<div><slot /><slot name="footer" /></div>' },
+    'i-modal': asElementField({ template: '<div><slot /><slot name="footer" /></div>' }, 'a-modal', 'open'),
     'a-tooltip': { template: '<span><slot /><slot name="title" /></span>' },
     'a-popconfirm': { template: '<span><slot /><slot name="title" /></span>' },
     'a-dropdown': { template: '<div><slot /><slot name="overlay" /></div>' },
+    'i-dropdown': asElementField({ template: '<div><slot /><slot name="overlay" /></div>' }, 'a-dropdown', 'open'),
     'a-menu': { template: '<ul><slot /></ul>' },
+    'i-menu': { template: '<ul><slot /></ul>' },
     'a-menu-item': { template: '<li><slot /></li>' },
+    'i-menu-item': { template: '<li><slot /></li>' },
     'a-pagination': { template: '<div><slot /></div>' },
+    'i-pagination': asElementField({ template: '<div><slot /></div>' }, 'a-pagination', 'current'),
     'a-spin': { template: '<div><slot /></div>' },
     'a-tabs': { template: '<div><slot /><slot name="tabBarExtraContent" /></div>' },
+    'i-tabs': asElementField({ template: '<div><slot /><slot name="tabBarExtraContent" /></div>' }, 'a-tabs', 'activeKey'),
     'a-tab-pane': { template: '<div><slot /></div>' },
+    'i-tab-panel': { template: '<div><slot /></div>' },
     'a-row': { template: '<div><slot /></div>' },
     'a-col': { template: '<div><slot /></div>' },
     'a-space': { template: '<div><slot /></div>' },
@@ -139,6 +147,25 @@ const antStubs = () => ({
     'a-range-picker': { template: '<input type="text" v-bind="$attrs" />' },
     'a-badge': { template: '<span><slot /></span>' },
     'a-alert': { template: '<div><slot /></div>' },
+    // The element components that replaced Ant Design ones (wave A1), with the same stand-ins.
+    'i-switch': { template: '<input type="checkbox" v-bind="$attrs" />' },
+    'i-tag': { template: '<span><slot /></span>' },
+    'i-tooltip': { template: '<span><slot /><slot name="title" /></span>' },
+    'i-popconfirm': { template: '<span><slot /><slot name="title" /></span>' },
+    'i-spin': { template: '<div><slot /></div>' },
+    'i-badge-count': { template: '<span><slot /></span>' },
+    'i-alert': { template: '<div><slot /><slot name="title" /><slot name="action" /></div>' },
+    // Wave A2 inputs: the stand-ins of the Ant Design tags they replaced, fed the value the same way.
+    'i-input': asElementField({ template: '<input v-bind="$attrs" />' }, 'a-input'),
+    'i-input-number': asElementField({ template: '<input type="number" v-bind="$attrs" />' }, 'a-input-number'),
+    'i-textarea': asElementField({ template: '<textarea v-bind="$attrs"><slot /></textarea>' }, 'a-textarea'),
+    'i-select': asElementField({ template: '<select v-bind="$attrs"><slot /></select>' }, 'a-select'),
+    'i-select-option': { template: '<option><slot /></option>' },
+    'i-button': { template: '<button type="button"><slot /></button>' },
+    'i-radio-group': asElementField({ template: '<div><slot /></div>' }, 'a-radio-group'),
+    'i-radio': { template: '<label><input type="radio" /><slot /></label>' },
+    'i-checkbox': { template: '<label><input type="checkbox" /><slot /></label>' },
+    'i-checkbox-group': asElementField({ template: '<div><slot /></div>' }, 'a-checkbox-group'),
 })
 
 const permissionFlagMap: Record<

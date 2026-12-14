@@ -25,6 +25,7 @@ use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Services\CMSSettingRuntime;
 use Cms\Core\Services\Settings\EnvBoundSettings;
+use Cms\Core\Services\Settings\SettingValueRule;
 use Cms\Core\Services\ConfigPackage\SecretGuard;
 use Cms\Core\Services\Modules\Install\ModuleInstallPolicy;
 use Cms\Core\Http\Requests\Setting\StoreSettingRequest;
@@ -155,6 +156,10 @@ class SettingController extends AdminController
 
             if ($this->isMaskedSetting($inputSetting, $setting->type, $setting->setting_key, $setting->name) && ($newValue === '********' || $newValue === '')) {
                 return ires()->message('Updated successfully');
+            }
+
+            if (!SettingValueRule::passes($setting->type, $setting->setting_key, $inputSetting, $newValue)) {
+                return $this->invalidValue($inputSetting, (string)$setting->setting_key);
             }
 
             // SECURITY: must trigger cast (EncryptedSettingValue)
@@ -307,6 +312,22 @@ class SettingController extends AdminController
         //         // This code path is SECURITY-SENSITIVE.
         // Do NOT modify update strategy unless you fully understand
         // Eloquent casts + encrypted setting lifecycle.
+        // Every value is checked before anything is written, so one bad value leaves the whole page unsaved.
+        foreach ($data as $item) {
+            foreach (is_array($item) ? $item : [] as $iKey => $value) {
+                $setting = $this->model->findBy(['setting_key' => $iKey]);
+                if (!$setting) {
+                    continue;
+                }
+                $inputSetting = is_array($setting->input_setting)
+                    ? $setting->input_setting
+                    : (array)json_decode($setting->input_setting ?? '{}', true);
+                if (!SettingValueRule::passes($setting->type, $setting->setting_key, $inputSetting, $value)) {
+                    return $this->invalidValue($inputSetting, (string)$iKey);
+                }
+            }
+        }
+
         $envBoundChanged = false;
         DB::transaction(function () use ($data, &$envBoundChanged) {
             foreach ($data as $item) {
@@ -359,6 +380,22 @@ class SettingController extends AdminController
         );
 
         return ires()->message(__('Đã cập nhật thông tin Cài đặt thành công!'));
+    }
+
+    /**
+     * 422 answer for a value its setting's rule refuses (SettingValueRule), naming the setting by its title.
+     *
+     * @param array<string, mixed> $inputSetting
+     */
+    private function invalidValue(array $inputSetting, string $key): mixed
+    {
+        $title = (string)($inputSetting['title'] ?? '');
+        $name = $title !== '' ? __("core::{$title}") : $key;
+        if ($name === "core::{$title}") {
+            $name = __($title);
+        }
+
+        return ires()->error()->code(422)->message(__('core::text.setting.invalid_value', ['name' => $name]));
     }
 
     /**

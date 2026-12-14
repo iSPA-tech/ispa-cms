@@ -11,14 +11,19 @@ namespace Cms\Core\Services\Widget\Hub;
  * to `query:<type.name>` at version 1. A design cannot name a Widget module provider: provider references
  * (`provider_refs`) live on Site Layout widget instances, not on `widget_themes`, so bundle requirements carry only
  * `query:*` entries today. A `provider:<key>` requirement is still understood by {@see WidgetResolverInventory}.
+ *
+ * A design whose Blade or css uses the site palettes (`site-primary-*`, `site-ink-*`) also requires
+ * {@see WidgetResolverInventory::SITE_TOKENS}: a site's CSS is not rebuilt when a widget is installed, so an older Core
+ * would show such a design without its colors.
  */
 final class WidgetResolverRequirements
 {
     private const QUERY_PLACEHOLDER = '/\{query:(\w+)\.(\w+)/';
     private const QUERY_NAME = '/\A\w+\.\w+\z/';
+    private const SITE_PALETTE = '/[a-z]-site-(?:primary|ink)-\d{2,3}\b/';
 
     /**
-     * @param iterable<array{content?: ?string, query?: mixed}> $designs
+     * @param iterable<array{content?: ?string, css?: ?string, query?: mixed}> $designs
      * @return array<string, int> sorted by key
      */
     public static function forDesigns(iterable $designs): array
@@ -32,6 +37,10 @@ final class WidgetResolverRequirements
             }
             foreach (self::queryColumnNames($design['query'] ?? null) as $name) {
                 $requires['query:' . $name] = 1;
+            }
+            $markup = (string) ($design['content'] ?? '') . "\n" . (string) ($design['css'] ?? '');
+            if (preg_match(self::SITE_PALETTE, $markup) === 1) {
+                $requires[WidgetResolverInventory::SITE_TOKENS] = 1;
             }
         }
         ksort($requires);

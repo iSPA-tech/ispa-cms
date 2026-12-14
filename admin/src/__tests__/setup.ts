@@ -58,6 +58,18 @@ if (!window.matchMedia) {
     })
 }
 
+// jsdom has no showModal() or close() on <dialog>; the element modal and drawer open a native dialog.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+        this.setAttribute('open', '')
+    }
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+        if (!this.hasAttribute('open')) return
+        this.removeAttribute('open')
+        this.dispatchEvent(new Event('close'))
+    }
+}
+
 // ResizeObserver stub
 if (!('ResizeObserver' in window)) {
     // @ts-ignore
@@ -87,3 +99,23 @@ if (!window.scrollTo) {
     // @ts-ignore
     window.scrollTo = vi.fn()
 }
+
+// Wave A4: pages render i-form, i-form-item and i-table where they rendered a-form, a-form-item and a-table. The
+// element components take the antd names of props, events and slots (model, rules, name, columns, dataSource,
+// bodyCell...), so a spec's antd stub serves as the stub of its element twin: when a mount stubs `a-table` and not
+// `i-table`, the same stub is used for both.
+const A4_TWINS: Record<string, string> = { 'a-form': 'i-form', 'a-form-item': 'i-form-item', 'a-table': 'i-table', AForm: 'IForm', AFormItem: 'IFormItem', ATable: 'ITable' }
+vi.mock('@vue/test-utils', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@vue/test-utils')>()
+    const withTwins = (options?: Record<string, any>) => {
+        const stubs = options?.global?.stubs
+        if (!stubs || Array.isArray(stubs)) return options
+        const added = Object.fromEntries(Object.entries(A4_TWINS).filter(([antd, element]) => antd in stubs && !(element in stubs)).map(([antd, element]) => [element, stubs[antd]]))
+        return Object.keys(added).length ? { ...options, global: { ...options!.global, stubs: { ...stubs, ...added } } } : options
+    }
+    return {
+        ...actual,
+        mount: ((component: any, options?: any) => actual.mount(component, withTwins(options))) as typeof actual.mount,
+        shallowMount: ((component: any, options?: any) => actual.shallowMount(component, withTwins(options))) as typeof actual.shallowMount,
+    }
+})

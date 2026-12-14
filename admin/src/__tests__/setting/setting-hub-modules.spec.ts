@@ -103,6 +103,7 @@ describe('SettingHub', () => {
             'setting-contact',
             'setting-social',
             'setting-homepage',
+            'setting-theme',
         ])
         const contact = site.find('a[data-to="setting-contact"]')
         expect(contact.text()).toContain('Thông tin liên hệ')

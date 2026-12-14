@@ -20,8 +20,9 @@ vi.mock('@/components/workflow/inputs/ReviewerPicker.vue', () => ({
 }))
 
 import Reviewers from '@core-admin/pages/setting/workflows-manage/components/workflow-change-reviewers.vue'
+import { asElementButton } from '@/__tests__/helpers/element-stubs'
 
-const stubs = { 'a-button': { props: ['loading', 'disabled'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' } }
+const stubs = { 'a-button': { props: ['loading', 'disabled'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' }, 'i-button': asElementButton({ props: ['loading', 'disabled'], emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' }) }
 const open = async () => {
     const wrapper = mount(Reviewers, { global: { stubs, mocks: { $t: (key: string) => key } } })
     await flushPromises()

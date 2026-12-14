@@ -26,12 +26,12 @@
             ]"
         />
 
-        <a-form
+        <i-form
             v-if="can('post', isEditMode ? 'update' : 'create')"
             ref="formRef"
             :key="route.fullPath"
             :model="form"
-            class="cms-form"
+            class="cms-form" label-spacing="tight"
             layout="vertical"
             @finish="submitQuestionForm"
             @finish-failed="finishFailed"
@@ -45,7 +45,7 @@
                             module="post"
                         />
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.qa.asker_name')"
                             name="question_name"
                             :rules="[
@@ -55,22 +55,22 @@
                                 },
                             ]"
                         >
-                            <a-input
-                                v-model:value="form.question_name"
+                            <i-input
+                                v-model="form.question_name"
                                 :placeholder="$t('text.qa.asker_name')"
                                 :maxlength="255"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item :label="$t('text.qa.asker_email')" name="question_email">
-                            <a-input
-                                v-model:value="form.question_email"
+                        <i-form-item :label="$t('text.qa.asker_email')" name="question_email">
+                            <i-input
+                                v-model="form.question_email"
                                 :placeholder="$t('text.qa.asker_email_placeholder')"
                                 :maxlength="255"
                             />
-                        </a-form-item>
+                        </i-form-item>
 
-                        <a-form-item
+                        <i-form-item
                             :label="$t('text.qa.question_content')"
                             name="question_content"
                             :rules="[
@@ -80,12 +80,12 @@
                                 },
                             ]"
                         >
-                            <a-textarea
-                                v-model:value="form.question_content"
+                            <i-textarea
+                                v-model="form.question_content"
                                 :auto-size="{ minRows: 8, maxRows: 14 }"
                                 :placeholder="$t('text.qa.question_placeholder')"
                             />
-                        </a-form-item>
+                        </i-form-item>
                     </div>
                 </div>
 
@@ -93,9 +93,9 @@
                     <div class="i-box">
                         <h3 class="font-medium text-blk-950">{{ $t('text.qa.config') }}</h3>
                         <div class="pt-3">
-                            <a-form-item :label="$t('validation.attributes.status')" name="status">
-                                <a-radio-group
-                                    v-model:value="form.status"
+                            <i-form-item :label="$t('validation.attributes.status')" name="status">
+                                <i-radio-group
+                                    v-model="form.status"
                                     class="flex flex-wrap gap-2"
                                     :options="
                                         (status || [])
@@ -106,7 +106,7 @@
                                             }))
                                     "
                                 />
-                            </a-form-item>
+                            </i-form-item>
 
                             <select-input-language
                                 v-model="form.language_id"
@@ -124,19 +124,19 @@
                     </div>
 
                     <div class="i-box">
-                        <a-button
-                            class="btn-danger w-full justify-center"
+                        <i-button variant="primary" danger size="base"
+                            class="w-full justify-center"
                             :loading="isSubmitting"
                             :disabled="isSubmitting"
-                            html-type="submit"
+                            native-type="submit"
                         >
                             <i-icon class="size-3.5 mr-1" icon="content-save" />
                             {{ $t('nav.b.save') }}
-                        </a-button>
+                        </i-button>
                     </div>
                 </div>
             </div>
-        </a-form>
+        </i-form>
 
         <no-permission-error v-else />
     </div>

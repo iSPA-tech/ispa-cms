@@ -13,7 +13,7 @@
         <p v-else class="m-0 text-xs text-ink-muted">{{ t('text.custom_fields.purge_backup_note') }}</p>
         <div class="space-y-1">
             <label for="cf-purge-key" class="block text-sm font-medium">{{ t('text.custom_fields.purge_type_key', { key: field.key }) }}</label>
-            <a-input id="cf-purge-key" v-model:value="typed" :disabled="!backupReady || loading" autocomplete="off" data-testid="cf-purge-input" />
+            <i-input id="cf-purge-key" v-model="typed" :disabled="!backupReady || loading" autocomplete="off" data-testid="cf-purge-input" />
         </div>
         <p v-if="error" class="m-0 text-xs text-danger" data-testid="cf-purge-error">{{ error }}</p>
         <i-button variant="danger" :disabled="!canRun" data-testid="cf-purge-button" @click="run">

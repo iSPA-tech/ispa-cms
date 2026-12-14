@@ -14,7 +14,7 @@
     view.
 -->
 <template>
-    <a-modal :footer="null" :open="open" width="min(640px, calc(100vw - 32px))" @cancel="close">
+    <i-modal :footer="null" :modelValue="open" width="min(640px, calc(100vw - 32px))" @cancel="close">
         <template #title>
             <span class="block break-words pr-8">
                 {{ $t('text.widget_library.hub_update_title', { name: widgetLabel(widget) }) }}
@@ -150,7 +150,7 @@
             <p v-if="state === 'loading'" class="m-0 text-sm text-slate-500" data-test="update-loading">
                 {{ $t('text.widget_library.loading') }}
             </p>
-            <a-alert v-else-if="state === 'failed'" data-test="update-failed" :message="$t(errorKey)" show-icon type="warning" />
+            <i-alert v-else-if="state === 'failed'" data-test="update-failed" :message="$t(errorKey)" show-icon variant="warning" />
             <template v-else>
                 <div v-if="blocked" class="flex flex-col gap-1" data-test="update-blocked" role="alert">
                     <p class="m-0 text-sm font-medium text-amber-800">{{ $t('text.widget_library.hub_design_in_use') }}</p>
@@ -186,7 +186,7 @@
                 </i-button>
             </div>
         </div>
-    </a-modal>
+    </i-modal>
 </template>
 
 <script setup>

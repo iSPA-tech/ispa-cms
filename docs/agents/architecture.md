@@ -67,6 +67,29 @@ connection. Basics are in the root [AGENTS.md](../../AGENTS.md).
   resources/views/modules/<alias>, then `cms/<Module>/resources/views` (`getPublishableViewPaths()` in
   `app/Providers/Abstracts/ModuleServiceProvider.php`).
 
+### Site themes
+
+Several sites can share one look through a site theme. There are three layers:
+
+| Layer | Folder | Holds |
+|---|---|---|
+| Theme | `projects/<Theme>/` | `theme.json` (name, version, contract, extended zones, token defaults), `views/`, `lang/`, `dev/` (CSS), `widgets/preset.json`. No `routes/`, providers, controllers, models, migrations or seeders. |
+| Host | `projects/<Host>/` | The active project (`VITE_TEMPLATE_FOLDER`), as today, plus `site.json`: `{"theme": "<Theme>", "tokens": {...}, "zones_off": [...]}`. It keeps its `views/` directory, even when that holds only `.gitkeep`. |
+| Features | `cms/<Module>/` | Routes, controllers and the module's own fallback views. |
+
+- The theme name matches `^[A-Z][A-Za-z0-9]{1,40}$`; the theme folder contains `theme.json` and no routes of its own (a theme adds no pages).
+  A host without `site.json` behaves exactly as before. The theme is never the active project, and widget data stays
+  keyed by the host.
+- View lookup order: `projects/<Host>/views` (overrides and host-only pages), then `projects/<Theme>/views`, then each
+  module's own fallback. A host file with the same name as a theme file wins.
+- A deploy that copies `projects/<Host>` must also copy the `projects/<Theme>` it declares, and must stop when the
+  declaration or the theme folder is invalid. Theme folders are never treated as hosts.
+- After a deploy that changes `site.json` or a theme: `php artisan config:clear`, `php artisan view:clear`,
+  `php artisan cms:theme-check` (read-only; exit 1 on a rejected declaration or a zone mismatch), then reload the
+  queue and PHP workers.
+- Rollback: restore the previous release. Host views and the theme come back together because both ship in the same
+  release. There is no database step.
+
 ## Settings
 
 | Layer | Where | Read with |
