@@ -2,6 +2,17 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.08
+
+- **Ships Core module 2026.12.12, Content 2026.12.06 and Widget 2026.12.04.**
+- **PHP packages refreshed**: the bundled PHP packages are updated to their latest compatible versions (Laravel
+  13.46, Guzzle 7.18, the AWS SDK and others), which closes 14 security advisories.
+- **Core update on sites with newer PHP packages**: a Core update from the admin on a site whose PHP packages are
+  newer than the release's keeps them and installs only the packages the new version adds, instead of asking for a
+  deploy.
+- **Local admin rebuild after a Core update**: the admin build installs the Node packages again when the lockfile
+  changed, so packages a new version adds are present before it builds.
+
 ## 2026.12.07
 
 - **Ships Core module 2026.12.11, Content 2026.12.06 and Widget 2026.12.04.**

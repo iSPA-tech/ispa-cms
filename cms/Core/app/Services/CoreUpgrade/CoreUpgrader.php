@@ -63,6 +63,14 @@ class CoreUpgrader
     /** Whether the CI-deployed release's vendor/ holds its dev packages too: a Composer sync keeps that mode. */
     private bool $composerDev = false;
 
+    /**
+     * Packages the package's lock adds that the site lacks, when the site runs newer versions of others: Composer then
+     * starts from the site's own composer.lock in staging and adds only these ({@see self::prepareDeployVendor()}).
+     *
+     * @var list<string>
+     */
+    private array $siteLockAdds = [];
+
     /** Runner-only folder under the base that holds staging, backups and the upgrade state. */
     /** Failure codes the new version's finishing steps may report; any other becomes CORE_UPGRADE_FAILED. */
     private const FINISH_FAILURE_CODES = ['CORE_MIGRATE_FAILED', 'CORE_PERMISSIONS_FAILED', 'CORE_UPGRADE_FAILED'];
@@ -429,15 +437,17 @@ class CoreUpgrader
      * Refuses (before the backup and the state file, nothing changed yet) a package whose Core is older than the
      * release's own copy (CORE_PACKAGE_OLDER: never downgrade a newer deploy). Answers true when the package's
      * composer.lock has packages the release lacks or newer versions of them and Composer can bring them here (owner
-     * 2026-12-09: the admin update installs the PHP packages it needs itself, without a CI deploy). Without Composer,
-     * or when the release runs a newer version of a package (the package's set would downgrade it), a missing package
-     * refuses with CORE_NEEDS_DEPLOY and a version difference alone keeps the release's vendor/ as before. Content and
+     * 2026-12-09: the admin update installs the PHP packages it needs itself, without a CI deploy). When the release
+     * runs a newer version of a package (the package's set would downgrade it), the missing packages are added to the
+     * site's own lock instead ({@see self::$siteLockAdds}; cms.ispa.io 2026-12-15). Without Composer a missing package
+     * refuses with CORE_NEEDS_DEPLOY, and a version difference alone keeps the release's vendor/ as before. Content and
      * Widget are not compared: a Core update never writes them ({@see CoreFileSwapper::HUB_MODULE_PREFIXES}).
      *
      * @throws CoreUpgradeException
      */
     private function deployComposerSync(string $staging, string $targetVersion): bool
     {
+        $this->siteLockAdds = [];
         $tree = $this->treeOf($staging);
         $older = [];
         foreach (['Core'] as $name) {
@@ -467,19 +477,23 @@ class CoreUpgrader
         if ($missing === [] && $outdated === []) {
             return false;
         }
-        sort($newer, SORT_STRING);
-        $why = $newer !== []
-            ? 'it runs newer versions of '.implode(', ', array_slice($newer, 0, 5))
-            : ($this->composerBinary() === null ? 'Composer is not available to the user running the update' : null);
-        if ($why === null) {
+        sort($missing, SORT_STRING);
+        if ($this->composerBinary() === null) {
+            if ($missing === []) {
+                return false;
+            }
+
+            throw $this->needsDeploy($missing, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($missing, 0, 10)).') and cannot install them here: Composer is not available to the user running the update; sync the deploy repository and deploy instead.');
+        }
+        if ($newer === []) {
             return true;
         }
         if ($missing === []) {
             return false;
         }
-        sort($missing, SORT_STRING);
+        $this->siteLockAdds = $missing;
 
-        throw $this->needsDeploy($missing, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($missing, 0, 10)).') and cannot install them here: '.$why.'; sync the deploy repository and deploy instead.');
+        return true;
     }
 
     /**
@@ -495,7 +509,11 @@ class CoreUpgrader
         // Some deploys install the dev packages too (seen on a development site, 2026-12-10): its cached provider list then
         // names dev providers, so the sync installs the same way and never drops a dev package either.
         $this->composerDev = ($this->readJson($this->base.'/vendor/composer/installed.json')['dev'] ?? false) === true;
-        $this->resolveCustomDependencies($new, $tree);
+        if ($this->siteLockAdds !== []) {
+            $this->addToSiteLock($new, $tree, $targetVersion);
+        } else {
+            $this->resolveCustomDependencies($new, $tree);
+        }
         $lost = array_keys(array_diff_key(
             self::lockVersions($this->readJson($this->base.'/composer.lock'), $this->composerDev),
             self::lockVersions($this->readJson($tree.'/composer.lock'), $this->composerDev),
@@ -508,6 +526,56 @@ class CoreUpgrader
         $install = array_merge([(string) $this->composerBinary(), 'install'], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction', '--no-progress', '--no-scripts', '--no-autoloader']);
         if ($this->runner()->run($install, $tree, [], true) !== 0) {
             throw new CoreUpgradeException('CORE_COMPOSER_FAILED', 'Composer could not install the PHP packages of this core version (is the network reachable?); nothing was changed.');
+        }
+    }
+
+    /**
+     * The site runs newer PHP packages than the package's lock: start from the site's composer.lock in staging and let
+     * Composer add only {@see self::$siteLockAdds} (a partial update: every package the site has stays at its version,
+     * new dependencies may be added). When that cannot resolve without changing the site's packages, a deploy is asked.
+     *
+     * @throws CoreUpgradeException CORE_NEEDS_DEPLOY; nothing changed.
+     */
+    private function addToSiteLock(CoreManifest $new, string $tree, string $targetVersion): void
+    {
+        $packages = $this->siteLockAdds;
+        $exit = $this->withSiteComposerFiles($new, $tree, function () use ($tree, $packages): int {
+            copy($this->base.'/composer.lock', $tree.'/composer.lock');
+
+            return $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--no-install', '--no-interaction', '--no-progress', '--no-scripts']), $tree, [], false);
+        });
+        if ($exit !== 0) {
+            throw $this->needsDeploy($packages, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($packages, 0, 10)).'), and Composer cannot add them to the site\'s newer packages without changing those (see the Composer output above); sync the deploy repository and deploy instead.');
+        }
+    }
+
+    /**
+     * Run `$composer` in staging with the site's own module composer.json files copied in and the site's own root
+     * requirements merged into the shipped composer.json; the shipped composer.json is put back afterwards (it stays
+     * byte-identical to the manifest hash; only the lock keeps the result).
+     *
+     * @param callable(): int $composer
+     */
+    private function withSiteComposerFiles(CoreManifest $new, string $tree, callable $composer): int
+    {
+        foreach (glob($this->base.'/cms/*/composer.json') ?: [] as $file) {
+            $relative = 'cms/'.basename(dirname($file)).'/composer.json';
+            if (! isset($new->checked[$relative])) {
+                @mkdir(dirname($tree.'/'.$relative), 0755, true);
+                copy($file, $tree.'/'.$relative);
+            }
+        }
+        $rootFile = $tree.'/composer.json';
+        $original = (string) file_get_contents($rootFile);
+        $merged = json_decode($original, true) ?: [];
+        foreach (array_diff_key($this->requires($this->base.'/composer.json'), $this->requires($rootFile)) as $name => $constraint) {
+            $merged['require'][$name] = $constraint;
+        }
+        file_put_contents($rootFile, json_encode($merged, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        try {
+            return $composer();
+        } finally {
+            file_put_contents($rootFile, $original);
         }
     }
 
@@ -624,24 +692,7 @@ class CoreUpgrader
         if ($packages === []) {
             return; // Only the lock hash differs: nothing to resolve; install runs against the shipped lock.
         }
-        foreach (glob($this->base.'/cms/*/composer.json') ?: [] as $file) {
-            $relative = 'cms/'.basename(dirname($file)).'/composer.json';
-            if (! isset($new->checked[$relative])) {
-                @mkdir(dirname($tree.'/'.$relative), 0755, true);
-                copy($file, $tree.'/'.$relative);
-            }
-        }
-        $rootFile = $tree.'/composer.json';
-        $original = (string) file_get_contents($rootFile);
-        $merged = json_decode($original, true) ?: [];
-        foreach (array_diff_key($this->requires($this->base.'/composer.json'), $this->requires($rootFile)) as $name => $constraint) {
-            $merged['require'][$name] = $constraint;
-        }
-        file_put_contents($rootFile, json_encode($merged, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-
-        $exit = $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--with-all-dependencies', '--no-dev', '--no-install', '--no-interaction']), $tree, [], false);
-        // The shipped composer.json stays byte-identical to the manifest hash; only the lock keeps the result.
-        file_put_contents($rootFile, $original);
+        $exit = $this->withSiteComposerFiles($new, $tree, fn (): int => $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--with-all-dependencies', '--no-dev', '--no-install', '--no-interaction']), $tree, [], false));
         if ($exit !== 0) {
             throw new CoreUpgradeException('CORE_CUSTOM_DEPS_CONFLICT', 'Composer could not resolve this site\'s own packages against the new core (see the Composer output above). Packages: '.implode(', ', $packages).'.');
         }

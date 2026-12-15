@@ -550,15 +550,43 @@ test('Composer never drops a package of the site nor downgrades a newer one: it 
         ->and($e->details['modules'] ?? null)->toBe(['acme/private']));
     expect($runner->commands)->not->toContain(CDO_STAGING_INSTALL);
 
-    // The site runs a newer laravel/framework than the package ships: no Composer, a deploy brings the new packages.
-    cdoPut($this->release, 'composer.lock', '{"packages":[{"name":"laravel/framework","version":"v13.6.0"},{"name":"acme/private","version":"1.0.0"}]}');
+    // The site runs a newer laravel/framework than the package ships and Composer cannot add the new package to the
+    // site's own lock without changing it: a deploy brings the new packages.
+    $siteLock = '{"packages":[{"name":"laravel/framework","version":"v13.6.0"},{"name":"acme/private","version":"1.0.0"}]}';
+    cdoPut($this->release, 'composer.lock', $siteLock);
     $newer = cdoPackage($this->dir.'/newer', [], CDO_SYNC_LOCK);
     config(['core.module_packages.core_package_key_ids' => [array_key_first($newer[2])]]);
-    [$up, $runner, $gate] = cdoUpgrader($this->release, $newer);
+    [$up, $runner, $gate] = cdoUpgrader($this->release, $newer, null, [CDO_SITE_LOCK_ADD]);
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NEEDS_DEPLOY')
         ->and($e->details['modules'] ?? null)->toBe(['vendor/new-thing']));
-    expect($runner->commands)->not->toContain(CDO_STAGING_INSTALL)
-        ->and($gate->calls)->toBe(0);
+    expect($runner->commands)->toContain(CDO_SITE_LOCK_ADD)
+        ->and($runner->commands)->not->toContain(CDO_STAGING_INSTALL)
+        ->and($gate->calls)->toBe(0)
+        ->and(file_get_contents($this->release.'/composer.lock'))->toBe($siteLock);
+});
+
+const CDO_SITE_LOCK_ADD = 'update vendor/new-thing --no-install --no-interaction --no-progress --no-scripts';
+
+test('a site with newer PHP packages than the package keeps them and gets only the missing ones', function () {
+    // cms.ispa.io 2026-12-15: its deploy repository runs newer aws/aws-sdk-php, brick/math... than the 2026.12.07 lock,
+    // and 2026.12.07 adds ispa-tech/element-blade. Installing the package's lock would downgrade the site, so Composer
+    // starts from the site's own lock in staging and adds only the missing package.
+    $siteLock = '{"packages":[{"name":"laravel/framework","version":"v13.6.0"},{"name":"acme/private","version":"1.0.0"}]}';
+    cdoPut($this->release, 'composer.lock', $siteLock);
+    $pkg = cdoPackage($this->dir.'/newer', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up, $runner, $gate] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    $commands = $runner->commands;
+    expect($commands)->toContain(CDO_SITE_LOCK_ADD, CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+        ->and(array_search(CDO_SITE_LOCK_ADD, $commands, true))->toBeLessThan(array_search(CDO_STAGING_INSTALL, $commands, true))
+        ->and($gate->calls)->toBe(1)
+        // The staging lock started as the site's (the fake Composer leaves it as it found it), never the package's.
+        ->and(file_get_contents($this->release.'/composer.lock'))->toBe($siteLock)
+        ->and(file_get_contents($this->release.'/composer.json'))->toBe('{"private":true}')
+        ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.55');
 });
 
 test('a site whose vendor/ was installed with dev packages keeps them and boots without the stale provider cache', function () {

@@ -54,7 +54,7 @@ class BuildCommand extends Command
 
         $version = (string) config('ispa-cms.app_version', '');
 
-        if ($site && ! $this->installWhenMissing($runner, $paths->base())) {
+        if ($site && ! $this->installWhenMissing($runner, $paths->base(), $paths->base())) {
             return $this->failWith('Installing the node packages failed.', 'Read the error above, run `pnpm install` in '.$paths->base().', then try again.');
         }
 
@@ -62,7 +62,7 @@ class BuildCommand extends Command
             return $this->failWith('The site build failed.', 'Read the error above, run `pnpm install` if packages are missing, then try again.');
         }
 
-        if ($admin && $adminRoot !== null && ! $this->installWhenMissing($runner, $adminRoot)) {
+        if ($admin && $adminRoot !== null && ! $this->installWhenMissing($runner, $adminRoot, $paths->base())) {
             return $this->failWith('Installing the admin node packages failed.', 'Read the error above, run `pnpm install` in '.$adminRoot.', then try again. The released admin is still in place.');
         }
 
@@ -95,22 +95,43 @@ class BuildCommand extends Command
     }
 
     /**
-     * Install the node packages of a folder when its Vite is missing: a site that never ran `pnpm install` (the module
-     * install job rebuilds the admin with this command and nobody is there to run it). `pnpm install --frozen-lockfile`
-     * from the lockfile; in the release layout the root workspace holds the site and admin/, so one install covers both.
+     * Install the node packages of a folder when its Vite is missing (a site that never ran `pnpm install`: the module
+     * install job rebuilds the admin with this command and nobody is there to run it) or when the lockfile changed
+     * after the last install (a core update that adds a package). `pnpm install --frozen-lockfile` from the lockfile;
+     * in the release layout the root workspace holds the site and admin/, so one install covers both.
      *
      * @return bool False when the install failed
      */
-    private function installWhenMissing(ProcessRunner $runner, string $dir): bool
+    private function installWhenMissing(ProcessRunner $runner, string $dir, string $base): bool
     {
-        if (is_file($dir.'/node_modules/.bin/vite')) {
+        $stale = $this->lockfileChanged($dir, $base);
+        if (is_file($dir.'/node_modules/.bin/vite') && ! $stale) {
             return true;
         }
 
-        $this->components->info('Node packages are missing in '.$dir.'; running pnpm install.');
+        $this->components->info(($stale ? 'The lockfile changed since the last install' : 'Node packages are missing')
+            .' in '.$dir.'; running pnpm install.');
 
         // CI=true: no prompt without a terminal. NODE_ENV unset: production would skip the dev dependencies (Vite).
         return $runner->run(['pnpm', 'install', '--frozen-lockfile'], $dir, ['CI' => 'true', 'NODE_ENV' => false]) === 0;
+    }
+
+    /**
+     * Whether the lockfile that governs the folder (its own, else the workspace root's) is newer than the record pnpm
+     * writes on each install (`node_modules/.modules.yaml` beside it), or has no such record. No lockfile: false.
+     */
+    private function lockfileChanged(string $dir, string $base): bool
+    {
+        $lockDir = is_file($dir.'/pnpm-lock.yaml') ? $dir : $base;
+        $lock = $lockDir.'/pnpm-lock.yaml';
+        if (! is_file($lock)) {
+            return false;
+        }
+        $installed = $lockDir.'/node_modules/.modules.yaml';
+        clearstatcache(true, $lock);
+        clearstatcache(true, $installed);
+
+        return ! is_file($installed) || filemtime($lock) > filemtime($installed);
     }
 
     /**

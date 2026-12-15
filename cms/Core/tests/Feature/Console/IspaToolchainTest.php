@@ -154,6 +154,38 @@ test('build installs the node packages first where Vite is missing, and nowhere 
     expect($this->runner->ran('install'))->toBeEmpty()->and($this->runner->ran('build'))->toHaveCount(2);
 });
 
+test('build installs again when the lockfile changed since the last install (a core update added a package)', function () {
+    // demo.ispa.tech 2026-12-15: the 2026.12.07 core update added @ispa-tech/element-vue; Vite was there, so the
+    // rebuild skipped the install and failed with "Cannot find module '@ispa-tech/element-vue/resolver'".
+    $admin = realpath($this->site.'/admin');
+    foreach ([$this->site, $admin] as $dir) {
+        File::ensureDirectoryExists($dir.'/node_modules/.bin');
+        File::put($dir.'/node_modules/.bin/vite', '');
+    }
+    File::put($this->site.'/pnpm-lock.yaml', 'lockfileVersion: 9.0');
+    File::put($this->site.'/node_modules/.modules.yaml', '');
+    touch($this->site.'/node_modules/.modules.yaml', time() - 3600);
+    touch($this->site.'/pnpm-lock.yaml', time());
+
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+    $installs = $this->runner->ran('install');
+    expect($installs)->toHaveCount(1)
+        ->and($installs[0]['cmd'])->toBe(['pnpm', 'install', '--frozen-lockfile'])
+        ->and($installs[0]['cwd'])->toBe($admin);
+
+    // installed after the lockfile changed: no install
+    touch($this->site.'/node_modules/.modules.yaml', time() + 10);
+    $this->runner->runs = [];
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+    expect($this->runner->ran('install'))->toBeEmpty();
+
+    // a lockfile but no install record: install
+    File::delete($this->site.'/node_modules/.modules.yaml');
+    $this->runner->runs = [];
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+    expect($this->runner->ran('install'))->toHaveCount(1);
+});
+
 test('a failed package install stops the build: exit 1, the fix, nothing built, no marker', function () {
     $this->runner->codes = ['install' => 1];
 
