@@ -236,6 +236,19 @@ test('a hub that refuses this site with 401 answers MODULE_HUB_NOT_RECOGNISED, a
         ->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
 });
 
+test('a hub that limits this site with 429 answers 429 MODULE_HUB_BUSY, not "cannot reach the hub"', function () {
+    Sanctum::actingAs(catalogAdmin('catalog-webmaster-busy@test.local', true));
+
+    catalogFakeHub(['message' => 'Too many requests from this site. Try again later.', 'error_code' => 'PLATFORM_RATE_LIMITED', 'status' => 'error'], null, 429);
+    $this->getJson('/api/v2/admin/utilities/modules/catalog')
+        ->assertStatus(429)
+        ->assertJsonPath('error_code', 'MODULE_HUB_BUSY')
+        ->assertJsonMissingPath('data');
+    $this->getJson('/api/v2/admin/utilities/modules/catalog/Alpha/2026.1.0/preflight')
+        ->assertStatus(429)
+        ->assertJsonPath('error_code', 'MODULE_HUB_BUSY');
+});
+
 test('name and version segments are constrained', function () {
     catalogFakeHub($this->payload, $this->secret);
     Sanctum::actingAs(catalogAdmin('catalog-webmaster3@test.local', true));

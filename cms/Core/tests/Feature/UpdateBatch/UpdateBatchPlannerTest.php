@@ -98,7 +98,7 @@ it('leaves only the modules out when module installs are switched off', function
     config(['core.module_packages.install_enabled' => false]);
     $widget = Widget::query()->forceCreate(['widget_key' => 'ispa.slider', 'name' => 'Slider', 'origin' => Widget::ORIGIN_HUB, 'publisher' => 'ispa', 'version' => 20261101]);
     $this->widgets->shouldReceive('list')->andReturn([['widget_key' => 'ispa.slider', 'display_name' => 'Slider', 'latest_version' => 20261102, 'installed_widget_id' => $widget->id, 'installed_version' => 20261101]]);
-    $this->impact->shouldReceive('forUpdate')->with($widget->id)->andReturn(['pages' => 2, 'areas' => 0, 'removed_designs_in_use' => [], 'new_input_labels' => []]);
+    $this->impact->shouldReceive('forUpdate')->with($widget->id, Mockery::type('int'))->andReturn(['pages' => 2, 'areas' => 0, 'removed_designs_in_use' => [], 'new_input_labels' => []]);
 
     $plan = app(UpdateBatchPlanner::class)->plan($this->user, ['module', 'widget']);
 
@@ -112,8 +112,8 @@ it('never offers a site copy and leaves out an update that drops a design in use
     $copy = Widget::query()->forceCreate(['widget_key' => 'ispa.copy', 'name' => 'Copy', 'origin' => Widget::ORIGIN_SITE, 'publisher' => 'ispa', 'version' => 20261101]);
     $row = static fn (Widget $w, string $label): array => ['widget_key' => $w->widget_key, 'display_name' => $label, 'latest_version' => 20261102, 'installed_widget_id' => $w->id, 'installed_version' => 20261101];
     $this->widgets->shouldReceive('list')->andReturn([$row($kept, 'Tin tức'), $row($dropping, 'Menu'), $row($copy, 'Copy')]);
-    $this->impact->shouldReceive('forUpdate')->with($kept->id)->andReturn(['pages' => 3, 'areas' => 1, 'removed_designs_in_use' => [], 'new_input_labels' => []]);
-    $this->impact->shouldReceive('forUpdate')->with($dropping->id)->andReturn(['pages' => 1, 'areas' => 0, 'removed_designs_in_use' => ['Dọc'], 'new_input_labels' => []]);
+    $this->impact->shouldReceive('forUpdate')->with($kept->id, Mockery::type('int'))->andReturn(['pages' => 3, 'areas' => 1, 'removed_designs_in_use' => [], 'new_input_labels' => []]);
+    $this->impact->shouldReceive('forUpdate')->with($dropping->id, Mockery::type('int'))->andReturn(['pages' => 1, 'areas' => 0, 'removed_designs_in_use' => ['Dọc'], 'new_input_labels' => []]);
 
     $plan = app(UpdateBatchPlanner::class)->plan($this->user, ['widget']);
 

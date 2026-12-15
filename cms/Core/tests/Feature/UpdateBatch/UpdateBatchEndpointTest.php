@@ -11,6 +11,8 @@ use Cms\Core\Services\UpdateBatch\UpdateBatches;
 use Cms\Core\Services\Widget\Hub\WidgetHubCatalog;
 use Cms\Core\Services\Workflow\Hub\WorkflowHubCatalog;
 use Cms\Core\Tests\Feature\UpdateBatch\UpdateBatchFixtures;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -123,6 +125,30 @@ it('refuses a confirmation the plan no longer matches and records nothing', func
     $this->postJson(UPA_BASE, upeConfirmed('2026.11.05'))->assertStatus(409)->assertJsonPath('error_code', 'UPDATE_BATCH_PLAN_CHANGED');
 
     expect(BackgroundTask::query()->where('type', UpdateBatches::TASK_TYPE)->count())->toBe(0);
+});
+
+// The hub limits its catalog per IP and sites on one server share it: opening the dialog and pressing "Nâng cấp tất
+// cả" at once must not read the hub catalog again, or the start fails with a hub 429 the person sees as "cannot reach".
+it('starts right after the plan with one hub catalog read', function (): void {
+    $this->getJson(UPA_BASE . '/plan')->assertOk();
+    $this->postJson(UPA_BASE, upeConfirmed())->assertStatus(202);
+
+    Http::assertSentCount(1);
+});
+
+it('reads the hub catalog again once the last read is over a minute old', function (): void {
+    $this->getJson(UPA_BASE . '/plan')->assertOk();
+    $this->travel(61)->seconds();
+    $this->getJson(UPA_BASE . '/plan')->assertOk();
+
+    Http::assertSentCount(2);
+});
+
+it('answers busy, not unreachable, when the hub limits its catalog', function (): void {
+    Http::swap(new HttpFactory());
+    Http::fake(fn () => Http::response('{"message":"Too Many Attempts."}', 429));
+
+    $this->getJson(UPA_BASE . '/plan')->assertStatus(429)->assertJsonPath('error_code', 'MODULE_HUB_BUSY');
 });
 
 it('hides a finished run and refuses to stop it again', function (): void {

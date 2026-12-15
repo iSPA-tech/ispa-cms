@@ -64,6 +64,7 @@ const ERRORS = {
     MODULE_INSTALL_RUNNING: 'install_running',
     UPDATE_BATCH_EMPTY: 'empty',
     MODULE_CATALOG_UNAVAILABLE: 'unreachable',
+    MODULE_HUB_BUSY: 'busy',
 }
 
 /**

@@ -105,6 +105,10 @@ final class ModuleInstallController extends AdminController
                 $result = $preflight->check($name, $version);
             } catch (PlatformHubException $e) {
                 Log::warning('Module install preflight could not reach the platform hub.', ['reason' => $e->reason(), 'status' => $e->status()]);
+                if ($e->hubBusy()) {
+                    return ires()->error()->code(429)->errorCode(PlatformHubException::HUB_BUSY_CODE)
+                        ->message('The platform hub is limiting requests from this site; try again in a minute.');
+                }
 
                 return ires()->error()
                     ->code(502)

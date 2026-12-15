@@ -202,6 +202,17 @@ test('a blocked preflight answers 422 with its own code', function () {
     expect(ModuleInstall::query()->count())->toBe(0);
 });
 
+test('a hub that limits this site with 429 answers 429 MODULE_HUB_BUSY and starts nothing', function () {
+    Http::fake(fn () => Http::response(['message' => 'Too many requests from this site.', 'error_code' => 'PLATFORM_RATE_LIMITED', 'status' => 'error'], 429));
+    Sanctum::actingAs(ieAdmin('install-webmaster-busy@test.local', true));
+
+    $this->postJson('/api/v2/admin/utilities/modules/install', ['name' => 'Probe', 'version' => '2026.1.0'])
+        ->assertStatus(429)
+        ->assertJsonPath('error_code', 'MODULE_HUB_BUSY');
+    expect(ModuleInstall::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
 test('the backup choice is stored; it defaults to on when the request does not say', function () {
     ieFakeHub($this->secret, $this->version);
     Sanctum::actingAs(ieAdmin('install-webmaster5@test.local', true));

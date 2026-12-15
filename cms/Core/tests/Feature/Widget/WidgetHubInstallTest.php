@@ -399,6 +399,30 @@ it('a request that cannot get the widget lock answers key taken or up to date', 
     expect($widget->fresh()->version)->toBe(2);
 });
 
+// Upgrade-all plans every hub widget with a newer version: given the catalog's latest version it asks no version
+// list, and a repeat plan reuses the signed bundle, so the plan does not run into the hub's per-IP limit (429).
+it('impact with a known latest version reads the signed bundle once and no version list', function () {
+    ($this->serve)([1 => widgetHubSigned($this->secretKey, 1, ['default' => '<p>v1</p>'])]);
+    Sanctum::actingAs($this->admin);
+    $this->postJson(WIDGET_HUB_BASE . '/hub/example.hero/download')->assertOk();
+    $widget = Widget::query()->where('widget_key', 'example.hero')->sole();
+    ($this->serve)([
+        1 => widgetHubSigned($this->secretKey, 1, ['default' => '<p>v1</p>']),
+        2 => widgetHubSigned($this->secretKey, 2, ['default' => '<p>v2</p>'], ['subtitle' => 'Phụ đề']),
+    ]);
+    $this->hubRequests = [];
+
+    $impact = app(\Cms\Core\Services\Widget\Hub\WidgetHubImpact::class);
+    expect($impact->forUpdate($widget->id, 2)['new_input_labels'])->toBe(['Phụ đề'])
+        ->and($impact->forUpdate($widget->id, 2)['new_input_labels'])->toBe(['Phụ đề'])
+        ->and($this->hubRequests)->toBe([WIDGET_HUB_PATH . '/example.hero/versions/2']);
+
+    // The install itself still reads the hub.
+    $this->postJson(WIDGET_HUB_BASE . "/{$widget->id}/hub-update")->assertOk();
+    expect($this->hubRequests)->toContain(WIDGET_HUB_PATH . '/example.hero/versions')
+        ->and(array_count_values($this->hubRequests)[WIDGET_HUB_PATH . '/example.hero/versions/2'])->toBe(2);
+});
+
 it('update keeps design ids and refuses removed design in use', function () {
     ($this->serve)([1 => widgetHubSigned($this->secretKey, 1, ['default' => '<p>v1</p>', 'old' => '<p>old</p>'], ['title' => 'Tiêu đề', 'gone' => 'Bỏ'])]);
     Sanctum::actingAs($this->admin);

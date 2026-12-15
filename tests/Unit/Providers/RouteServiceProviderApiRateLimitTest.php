@@ -133,7 +133,21 @@ test('website hub calls get a budget per website and server IP', function (strin
     'mail spoke read' => ['GET', '/api/v2/mail/account', 'domain-name'],
     'mail spoke write' => ['POST', '/api/v2/mail/send', 'domain-name'],
     'domain verification' => ['GET', '/api/v2/public/verify', 'x-domain'],
+    // 2026-12-15: signed platform calls name the website in X-Ispa-Domain.
+    'platform catalog' => ['GET', '/api/v2/public/platform/catalog', 'X-Ispa-Domain'],
+    'platform download ticket' => ['POST', '/api/v2/public/platform/download-tickets', 'X-Ispa-Domain'],
+    'platform site status' => ['POST', '/api/platform/v1/site/status', 'X-Ispa-Domain'],
 ]);
+
+test('platform calls without X-Ispa-Domain, and the header outside platform routes, keep the per-IP limit', function (): void {
+    $unsigned = apiRateLimitFor('GET', '/api/v2/public/platform/catalog', '203.0.113.20');
+    $elsewhere = apiRateLimitForSite('GET', '/api/v2/public/settings', 'X-Ispa-Domain', 'site-a.example');
+
+    expect($unsigned->maxAttempts)->toBe(60)
+        ->and($unsigned->key)->toBe('203.0.113.20')
+        ->and($elsewhere->maxAttempts)->toBe(60)
+        ->and($elsewhere->key)->toBe('203.0.113.20');
+});
 
 test('requests without a website header, or outside the website hub calls, keep the per-IP limit', function (): void {
     $tracking = apiRateLimitFor('GET', '/api/v2/mail/t/o/abc.gif', '203.0.113.20');

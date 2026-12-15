@@ -741,6 +741,97 @@ test('an unknown failure code from the new version becomes CORE_UPGRADE_FAILED',
     expect(fn () => $up->run('2026.12.1', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_UPGRADE_FAILED'));
 });
 
+/** The 2026.12.1 package with `cms:core-upgrade-finish` and `cms:core-health` in it, its key trusted. */
+function cuHealthPackage(string $dir): array
+{
+    $pkg = cuPackage($dir, [], [
+        'cms/Core/app/Console/Commands/CoreUpgradeFinishCommand.php' => '<?php // finish',
+        'cms/Core/app/Console/Commands/CoreHealthCheckCommand.php' => '<?php // health',
+    ]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+
+    return $pkg;
+}
+
+/** Runner whose new version finishes fine and answers `cms:core-health` with $outcome in its --result file (null: nothing). */
+function cuHealthRunner(?array $outcome): object
+{
+    return new class($outcome) extends ProcessRunner {
+        /** @var list<list<string>> */
+        public array $commands = [];
+
+        /** @var list<?string> */
+        public array $healthCwd = [];
+
+        public function __construct(private ?array $outcome)
+        {
+        }
+
+        public function run(array $cmd, ?string $cwd, array $env = [], bool $quiet = false): int
+        {
+            $this->commands[] = $cmd;
+            $answer = match (true) {
+                in_array('cms:core-upgrade-finish', $cmd, true) => ['ok' => true, 'warnings' => []],
+                in_array('cms:core-health', $cmd, true) => $this->outcome,
+                default => false,
+            };
+            if ($answer === false) {
+                return 0;
+            }
+            if (in_array('cms:core-health', $cmd, true)) {
+                $this->healthCwd[] = $cwd;
+            }
+            foreach ($cmd as $arg) {
+                if (str_starts_with($arg, '--result=') && $answer !== null) {
+                    file_put_contents(substr($arg, 9), json_encode($answer));
+                }
+            }
+
+            return ($answer['ok'] ?? false) === true ? 0 : 1;
+        }
+
+        public function joined(): string
+        {
+            return implode("\n", array_map(static fn (array $c): string => implode(' ', array_slice($c, 1)), $this->commands));
+        }
+    };
+}
+
+test('the version being installed runs the health check in a process of its own', function () {
+    // cms.ispa.io 2026-12-15: the check rendered GET / inside the old runner, whose container lacked a binding the new
+    // code adds in a provider (`site.tokens`), so a healthy update failed and rolled back. A fresh process boots the new
+    // code as the web server will.
+    $pkg = cuHealthPackage($this->dir.'/package');
+    $runner = cuHealthRunner(['ok' => true, 'failures' => []]);
+    [$up, , $health] = cuUpgrader($this->tree, $pkg, $runner);
+
+    $up->run('2026.12.1', false);
+
+    expect(CoreManifest::installed($this->tree)->version)->toBe('2026.12.1')
+        ->and($runner->joined())->toContain('artisan cms:core-health --result='.$this->tree.'/.ispa-runner/health-result-')
+        ->and($runner->healthCwd)->toBe([$this->tree])
+        ->and($health->calls)->toBe(0)
+        ->and(glob($this->tree.'/.ispa-runner/health-result-*'))->toBe([]);
+});
+
+test('a failure the fresh health check reports puts the old files back', function () {
+    $pkg = cuHealthPackage($this->dir.'/package');
+    [$up] = cuUpgrader($this->tree, $pkg, cuHealthRunner(['ok' => false, 'failures' => ['GET / answered HTTP 500']]));
+
+    expect(fn () => $up->run('2026.12.1', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_HEALTH_FAILED')
+        ->and($e->getMessage())->toContain('GET / answered HTTP 500'));
+    cuExpectUntouched($this->tree);
+});
+
+test('new code that cannot even start the health check puts the old files back', function () {
+    $pkg = cuHealthPackage($this->dir.'/package');
+    [$up] = cuUpgrader($this->tree, $pkg, cuHealthRunner(null));
+
+    expect(fn () => $up->run('2026.12.1', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_HEALTH_FAILED')
+        ->and($e->getMessage())->toContain('did not start'));
+    cuExpectUntouched($this->tree);
+});
+
 test('a release-zip update that cannot write the language packs only warns', function () {
     $runner = new class extends ProcessRunner {
         /** @var list<list<string>> */

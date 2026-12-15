@@ -80,6 +80,7 @@ describe('update batch api', () => {
         expect(batchError(refused(502, 'MODULE_CATALOG_UNAVAILABLE')).kind).toBe('unreachable')
         expect(batchError(refused(403)).kind).toBe('forbidden')
         expect(batchError(refused(429)).kind).toBe('busy')
+        expect(batchError(refused(429, 'MODULE_HUB_BUSY')).kind).toBe('busy')
         expect(batchError(refused(500)).kind).toBe('failed')
         expect(batchError(new Error('network')).kind).toBe('failed')
     })

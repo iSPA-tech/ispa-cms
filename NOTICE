@@ -34,7 +34,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - guzzlehttp/uri-template v2.0.1 - MIT
 - intervention/gif 4.2.4 - MIT
 - intervention/image 3.11.10 - MIT
-- ispa-tech/element-blade v2026.12.0 - MIT
+- ispa-tech/element-blade v2026.12.1 - MIT
 - jaybizzle/crawler-detect v1.4.3 - MIT
 - jenssegers/agent v2.6.4 - MIT
 - laravel/framework v13.46.0 - MIT
@@ -182,9 +182,9 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @floating-ui/core 1.8.0 - MIT
 - @floating-ui/dom 1.8.0 - MIT
 - @floating-ui/utils 0.2.12 - MIT
-- @ispa-tech/element-alpine 2026.12.0 - MIT
-- @ispa-tech/element-core 2026.12.0 - MIT
-- @ispa-tech/element-tokens 2026.12.0 - MIT
+- @ispa-tech/element-alpine 2026.12.1 - MIT
+- @ispa-tech/element-core 2026.12.1 - MIT
+- @ispa-tech/element-tokens 2026.12.1 - MIT
 - @jridgewell/gen-mapping 0.3.13 - MIT
 - @jridgewell/remapping 2.3.5 - MIT
 - @jridgewell/resolve-uri 3.1.2 - MIT
@@ -508,7 +508,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @intlify/message-compiler 11.4.23 - MIT
 - @intlify/shared 11.4.23 - MIT
 - @isaacs/nonrecursive-glob-match 1.1.0 - BlueOak-1.0.0
-- @ispa-tech/element-vue 2026.12.0 - MIT
+- @ispa-tech/element-vue 2026.12.1 - MIT
 - @jamescoyle/vue-icon 0.1.2 - MIT
 - @lezer/common 1.5.2 - MIT
 - @lezer/highlight 1.2.3 - MIT

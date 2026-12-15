@@ -31,6 +31,12 @@ final class PlatformHubException extends RuntimeException
     public const SITE_NOT_RECOGNISED_CODE = 'MODULE_HUB_NOT_RECOGNISED';
 
     /**
+     * Admin error code for a hub that answered 429: it limits this site's requests for now. The hub is reachable, so
+     * the answer is "wait a minute", not "cannot reach the hub".
+     */
+    public const HUB_BUSY_CODE = 'MODULE_HUB_BUSY';
+
+    /**
      * @param  string  $reason  One of the reason constants.
      * @param  string  $message  Generic, secret-free description.
      * @param  int  $status  HTTP status when relevant, otherwise 0.
@@ -67,5 +73,13 @@ final class PlatformHubException extends RuntimeException
     public function siteNotRecognised(): bool
     {
         return $this->reason === self::HTTP_STATUS && $this->status === 401;
+    }
+
+    /**
+     * True when the hub answered 429: it limits requests from this website (or from its server IP) for now.
+     */
+    public function hubBusy(): bool
+    {
+        return $this->reason === self::HTTP_STATUS && $this->status === 429;
     }
 }

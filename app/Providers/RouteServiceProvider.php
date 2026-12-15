@@ -103,9 +103,17 @@ class RouteServiceProvider extends ServiceProvider
             //  budget per IP. The header is only a claim at this point (the spoke and
             //  verify checks run later); a forged one splits the caller's own budget, and
             //  the route limits (mail `throttle:300,1`, `domain-verify`) still cap the IP.
+            //  The signed platform calls (module/widget/workflow catalogs, downloads, listings, site status) name the
+            //  website in `X-Ispa-Domain` and get the same split (2026-12-15: "Nâng cấp tất cả" on one website
+            //  answered 429 because its neighbours on the server had used the shared budget); their routes keep a
+            //  per-IP flood limit before the signature check and a per-website limit after it.
             $site = strtolower(trim((string) ($request->header('domain-name') ?: $request->header('x-domain'))));
             if ($site !== '' && ($request->is('api/v2/mail/*') || $request->is('api/v2/public/verify'))) {
                 return Limit::perMinute(120)->by('site:' . $site . '|' . $request->ip());
+            }
+            $platformSite = strtolower(trim((string) $request->header('x-ispa-domain')));
+            if ($platformSite !== '' && ($request->is('api/v2/public/platform/*') || $request->is('api/platform/v1/site/*'))) {
+                return Limit::perMinute(120)->by('site:' . $platformSite . '|' . $request->ip());
             }
 
             return Limit::perMinute(60)->by($user?->id ?: $request->ip());

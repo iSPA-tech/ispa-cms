@@ -33,6 +33,11 @@ class WidgetHubCatalog
 
     public const PREVIEW_TTL_SECONDS = 86400;
 
+    public const BUNDLE_CACHE_KEY = 'widget-hub:bundle';
+
+    /** A published version never changes, so its signed bundle may be kept for previews (verified on every use). */
+    public const BUNDLE_TTL_SECONDS = 86400;
+
     /** Site route that proxies one hub preview image ({@see previewImage()}). */
     public const PREVIEW_ROUTE = 'api.v2.widget-hub.preview';
 
@@ -132,16 +137,26 @@ class WidgetHubCatalog
     }
 
     /**
-     * The signed bundle (sig.json) of one version, not verified yet.
+     * The signed bundle (sig.json) of one version, not verified yet. With `$cached` a copy read in the last 24 hours is
+     * reused (previews such as the upgrade-all plan, which would otherwise read every widget from the hub each time);
+     * installs read the hub.
      *
      * @throws WidgetHubException|WidgetHubUnreachable
      */
-    public function signedBundle(string $widgetKey, int $version): string
+    public function signedBundle(string $widgetKey, int $version, bool $cached = false): string
     {
+        $cacheKey = self::BUNDLE_CACHE_KEY . ':' . sha1((string) config('app.url', '')) . ':' . sha1($widgetKey . '|' . $version);
+        if ($cached) {
+            $sig = Cache::get($cacheKey);
+            if (is_string($sig) && $sig !== '') {
+                return $sig;
+            }
+        }
         $sig = $this->widgetGet($widgetKey, '/versions/' . $version)['sig_json'] ?? null;
         if (!is_string($sig) || $sig === '') {
             throw new WidgetHubUnreachable();
         }
+        Cache::put($cacheKey, $sig, self::BUNDLE_TTL_SECONDS);
 
         return $sig;
     }

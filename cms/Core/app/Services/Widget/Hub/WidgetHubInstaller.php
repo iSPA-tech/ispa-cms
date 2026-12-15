@@ -119,17 +119,19 @@ class WidgetHubInstaller
 
     /**
      * The latest hub version of a downloaded hub widget, verified and newer than installed (for the impact dialog).
+     * `$version` is the latest version the caller already read from the hub catalog (saves one hub call per widget);
+     * the signed bundle may come from the 24-hour preview cache.
      *
      * @throws WidgetHubException|WidgetBundleUntrusted
      */
-    public function latestBundleFor(Widget $widget): WidgetBundle
+    public function latestBundleFor(Widget $widget, ?int $version = null): WidgetBundle
     {
-        $version = $this->catalog->latestVersion((string) $widget->widget_key);
+        $version ??= $this->catalog->latestVersion((string) $widget->widget_key);
         if ($version <= (int) $widget->version) {
             throw WidgetHubException::upToDate();
         }
 
-        return $this->fetchVerified((string) $widget->widget_key, $version);
+        return $this->fetchVerified((string) $widget->widget_key, $version, cached: true);
     }
 
     /**
@@ -206,9 +208,9 @@ class WidgetHubInstaller
         return $this->lastSync;
     }
 
-    private function fetchVerified(string $widgetKey, int $version): WidgetBundle
+    private function fetchVerified(string $widgetKey, int $version, bool $cached = false): WidgetBundle
     {
-        $bundle = $this->verifier->verify($this->catalog->signedBundle($widgetKey, $version));
+        $bundle = $this->verifier->verify($this->catalog->signedBundle($widgetKey, $version, $cached));
         if ($bundle->widgetKey !== $widgetKey || $bundle->version !== $version) {
             throw new WidgetBundleUntrusted('bundle is not the requested widget version');
         }

@@ -332,6 +332,10 @@ final class ModuleCatalogController extends AdminController
             return ires()->error()->code(502)->errorCode(PlatformHubException::SITE_NOT_RECOGNISED_CODE)
                 ->message('iSPA Hub does not recognise the connection of this website.');
         }
+        if ($e->hubBusy()) {
+            return ires()->error()->code(429)->errorCode(PlatformHubException::HUB_BUSY_CODE)
+                ->message('The platform hub is limiting requests from this site; try again in a minute.');
+        }
 
         return ires()->error()
             ->code(502)

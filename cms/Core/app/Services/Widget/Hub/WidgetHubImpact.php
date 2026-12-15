@@ -22,12 +22,14 @@ class WidgetHubImpact
     /**
      * @return array{pages: int, areas: int, removed_designs_in_use: list<string>, new_input_labels: list<string>}
      *
+     * `$latestVersion`: the latest version the caller read from the hub catalog, so no extra hub call asks for it.
+     *
      * @throws WidgetHubException|WidgetBundleUntrusted
      */
-    public function forUpdate(int $widgetId): array
+    public function forUpdate(int $widgetId, ?int $latestVersion = null): array
     {
         $widget = $this->installer->updatable($widgetId);
-        $bundle = $this->installer->latestBundleFor($widget);
+        $bundle = $this->installer->latestBundleFor($widget, $latestVersion);
         $summary = $this->usage->summaries([$widget])[(int) $widget->id] ?? ['pages' => 0, 'areas' => 0];
 
         $installedInputs = $widget->inputs()->pluck('input_key')->map(static fn ($k): string => (string) $k)->all();

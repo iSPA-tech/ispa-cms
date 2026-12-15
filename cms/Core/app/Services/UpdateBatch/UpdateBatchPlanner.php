@@ -39,6 +39,12 @@ final class UpdateBatchPlanner
 {
     public const KINDS = ['module', 'widget', 'workflow'];
 
+    /**
+     * Seconds a hub catalog read stays fresh for a plan. The band, the dialog and the start each plan within seconds;
+     * reading the hub each time ran into the hub's per-IP limit (429), which the start showed as "cannot reach".
+     */
+    public const FRESH_SECONDS = 60;
+
     public function __construct(
         private readonly ModuleCatalog $modules,
         private readonly ModuleInstallPolicy $policy,
@@ -98,7 +104,7 @@ final class UpdateBatchPlanner
      */
     private function planModules(array &$items, array &$leftOut): void
     {
-        $this->modules->forget();
+        $this->modules->forgetOlderThan(self::FRESH_SECONDS);
         $allowed = $this->policy->allowed();
         $core = $this->modules->installedState('Core')['installed_version'];
 
@@ -191,7 +197,7 @@ final class UpdateBatchPlanner
                 continue;
             }
             try {
-                $impact = $this->impact->forUpdate((int) $id);
+                $impact = $this->impact->forUpdate((int) $id, (int) $entry['latest_version']);
             } catch (WidgetHubException $e) {
                 $leftOut[] = $row + ['reason_code' => $e->errorCode];
 

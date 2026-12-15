@@ -2,6 +2,20 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.10
+
+- **Ships Core module 2026.12.14, Content 2026.12.06 and Widget 2026.12.04.**
+- **Core update health check in a new process**: after a Core update the site is checked by a fresh process of the
+  version just installed, so classes and configuration still loaded from the old version can no longer make a good
+  update fail or a broken one pass.
+- **Update all from the hub**: planning and starting "update all" share one read of the hub catalog and read each
+  hub widget once, so a site no longer hits the hub's rate limit; when the hub is busy the admin says so and asks to
+  try again, instead of saying the hub cannot be reached.
+- **iSPA Element 2026.12.1**: the admin and the Blade components move to iSPA Element 2026.12.1, which adds
+  breadcrumb, carousel, lightbox, image, banner, action bar, command palette, code input, copy button, table of
+  contents, logo marquee, testimonial, rating summary, plan comparison and text effect components, with Vietnamese
+  and English admin wording for their labels.
+
 ## 2026.12.09
 
 - **Ships Core module 2026.12.13, Content 2026.12.06 and Widget 2026.12.04.**

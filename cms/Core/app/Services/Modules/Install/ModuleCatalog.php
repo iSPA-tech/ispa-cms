@@ -14,6 +14,7 @@ use App\Support\Modules\RuntimeModules;
 use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\Platform\PlatformHubClient;
 use Cms\Core\Services\Platform\PlatformHubException;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 use Nwidart\Modules\Facades\Module as ModuleFacade;
@@ -154,6 +155,7 @@ final class ModuleCatalog
         $client = $this->clientFactory !== null ? ($this->clientFactory)() : new PlatformHubClient();
         $entries = $this->validated($client->get(self::HUB_PATH));
         Cache::put($key, $entries, self::TTL_SECONDS);
+        Cache::put($key . ':read-at', Carbon::now()->getTimestamp(), self::TTL_SECONDS);
 
         return $entries;
     }
@@ -187,6 +189,19 @@ final class ModuleCatalog
     public function forget(): void
     {
         Cache::forget($this->cacheKey());
+        Cache::forget($this->cacheKey() . ':read-at');
+    }
+
+    /**
+     * Drop the cached hub answer unless it was read from the hub in the last $seconds, so reads close together (a plan,
+     * then its start) share one hub call: the hub limits its catalog per IP, and sites on one server share that IP.
+     */
+    public function forgetOlderThan(int $seconds): void
+    {
+        $readAt = Cache::get($this->cacheKey() . ':read-at');
+        if (! is_int($readAt) || Carbon::now()->getTimestamp() - $readAt > $seconds) {
+            $this->forget();
+        }
     }
 
     /**

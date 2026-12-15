@@ -227,6 +227,12 @@ final class UpdateBatchController extends AdminController
 
     private function hubUnavailable(PlatformHubException $e): mixed
     {
+        // The hub was reached but limits this site for now: "wait a minute", not "cannot reach the hub".
+        if ($e->hubBusy()) {
+            return ires()->error()->code(429)->errorCode(PlatformHubException::HUB_BUSY_CODE)
+                ->message('The platform hub is limiting requests from this site; try again in a minute.');
+        }
+
         return ires()->error()->code(502)->errorCode('MODULE_CATALOG_UNAVAILABLE')
             ->message('The module catalog is not available from the platform hub (' . $e->reason() . ').');
     }

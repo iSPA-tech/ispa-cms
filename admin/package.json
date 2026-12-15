@@ -21,8 +21,8 @@
     },
     "dependencies": {
         "@ant-design/icons-vue": "^7.0.1",
-        "@ispa-tech/element-tokens": "2026.12.0",
-        "@ispa-tech/element-vue": "2026.12.0",
+        "@ispa-tech/element-tokens": "2026.12.1",
+        "@ispa-tech/element-vue": "2026.12.1",
         "@vue-flow/core": "^1.48.2",
         "@vueuse/integrations": "^14.3.0",
         "acorn": "^8.16.0",

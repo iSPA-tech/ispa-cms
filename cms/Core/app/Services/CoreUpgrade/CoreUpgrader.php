@@ -274,7 +274,7 @@ class CoreUpgrader
             }
 
             $this->progress($task, 88, 'health');
-            $failures = $this->checkHealthIsolated();
+            $failures = $this->checkHealth($swapDir);
             if ($failures !== []) {
                 throw new CoreUpgradeException('CORE_HEALTH_FAILED', 'The upgraded site did not pass the health check ('.implode('; ', $failures).').', $backupUuid);
             }
@@ -1372,6 +1372,50 @@ class CoreUpgrader
     }
 
     /**
+     * Check the updated site from a new PHP process of the version just installed (`cms:core-health`).
+     *
+     * The updater's own process keeps the providers, bindings and classes of the old version, so a check run there can
+     * fail a healthy update (cms.ispa.io 2026-12-15: the new layout composer asked for `site.tokens`, which only the new
+     * ViewServiceProvider binds) or pass a broken one. A version without the command gets the check in this process.
+     *
+     * @return list<string> One line per failing probe; empty when healthy.
+     */
+    private function checkHealth(string $root): array
+    {
+        if (! is_file($root.'/'.CoreHealthCheck::COMMAND_FILE)) {
+            return $this->checkHealthIsolated();
+        }
+        $this->privateDir($this->runnerDir(), 'CORE_STATE_INVALID');
+        $result = $this->runnerDir().'/health-result-'.bin2hex(random_bytes(8)).'.json';
+        $php = (new PhpExecutableFinder())->find() ?: 'php';
+        $exit = $this->runner()->run([$php, 'artisan', CoreHealthCheck::COMMAND, '--result='.$result], $root, [], true);
+        $data = is_file($result) && ! is_link($result) ? json_decode((string) file_get_contents($result), true) : null;
+        @unlink($result);
+        if (! is_array($data) || ! is_bool($data['ok'] ?? null)) {
+            return ["the new version did not start (exit {$exit})"];
+        }
+        if ($data['ok'] === true) {
+            return [];
+        }
+        $failures = array_values(array_filter(
+            array_map(static fn (mixed $f): string => is_scalar($f) ? (string) $f : '', (array) ($data['failures'] ?? [])),
+            static fn (string $f): bool => $f !== '',
+        ));
+
+        return $failures !== [] ? $failures : ["the health check failed (exit {$exit})"];
+    }
+
+    /**
+     * The check inside this process, for an installed version without `cms:core-health`.
+     *
+     * @return list<string>
+     */
+    private function checkHealthIsolated(): array
+    {
+        return self::healthWithPrivateViews($this->health());
+    }
+
+    /**
      * Run the health check with Blade compiling into a private temporary folder.
      *
      * The check runs in this (runner) process, which is the code owner, while the web server compiles views as
@@ -1383,9 +1427,11 @@ class CoreUpgrader
      * (forgetting those singletons left the `default` theme namespace undefined and the check answered 500). The
      * resolved blade engine is dropped so it does not reuse the compiled-path cache of the shared folder.
      *
+     * Static so `cms:core-health` runs the same isolation in the new version's own process.
+     *
      * @return list<string>
      */
-    private function checkHealthIsolated(): array
+    public static function healthWithPrivateViews(CoreHealthCheck $check): array
     {
         $shared = config('view.compiled');
         $dir = sys_get_temp_dir().'/ispa-core-health-views-'.bin2hex(random_bytes(6));
@@ -1407,7 +1453,7 @@ class CoreUpgrader
         $previous = $compiler instanceof \Illuminate\View\Compilers\Compiler ? $setPath($compiler, (string) $target) : null;
         $dropEngine();
         try {
-            return $this->health()->check();
+            return $check->check();
         } finally {
             config(['view.compiled' => $shared]);
             if ($compiler instanceof \Illuminate\View\Compilers\Compiler && $previous !== null) {
