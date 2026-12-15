@@ -247,7 +247,7 @@ class CoreUpgrader
             $state = [
                 'from' => $from, 'to' => $new->version, 'layout' => $layout === null ? 'flat' : 'release',
                 'started_at' => date('c'), 'stamp' => $stamp, 'run' => $tar === null ? null : basename(dirname($tar)), 'backup_uuid' => $backupUuid,
-                'added' => $added, 'aside' => [], 'staging' => $staging,
+                'added' => $added, 'aside' => [], 'staging' => $staging, 'deploy' => $installed->fromDeploy(),
                 'aside_planned' => array_map(static fn (string $p): array => ['path' => $p, 'old' => $p.'.old-'.$stamp], $plan['replace']),
             ];
 
@@ -1123,8 +1123,34 @@ class CoreUpgrader
         } else {
             [$tar, $aside, $added] = $this->validFlatState($state);
             (new CoreFileSwapper($this->base))->revert($tar, $aside, $added);
+            $this->recacheRestored(($state['deploy'] ?? false) === true);
         }
         $this->clearState($state);
+    }
+
+    /**
+     * After the files of a failed in-place update went back: bootstrap/cache is never part of the swap, so it still
+     * holds what the new code built (cms.ispa.io 2026-12-15: the provider list named a package of the new vendor/ the
+     * restored one lacks, and every page answered 500). The two provider lists go first, because a stale one keeps
+     * artisan from booting; then the restored code clears the rest and, on a CI-deployed release, caches config and
+     * routes again as its deploy did. Best effort: a failing step leaves that cache cleared, never the old files.
+     */
+    private function recacheRestored(bool $deploy): void
+    {
+        foreach (['packages.php', 'services.php'] as $cached) {
+            @unlink($this->base.'/bootstrap/cache/'.$cached);
+        }
+        $php = (new PhpExecutableFinder())->find() ?: 'php';
+        $artisan = fn (string $command): int => $this->runner()->run([$php, 'artisan', $command], $this->base, [], true);
+        foreach (['config:clear', 'route:clear', 'event:clear', 'view:clear'] as $command) {
+            $artisan($command);
+        }
+        if ($deploy) {
+            $artisan('config:cache');
+            if ($artisan('route:cache') !== 0) {
+                $artisan('route:clear');
+            }
+        }
     }
 
     /**

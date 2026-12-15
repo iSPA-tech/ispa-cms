@@ -2,6 +2,17 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.09
+
+- **Ships Core module 2026.12.13, Content 2026.12.06 and Widget 2026.12.04.**
+- **Core update health check**: a site updating from an older Core no longer fails the check after the update because
+  the page layout asks for the site look tokens before the new code registered them; the layout resolves them itself.
+- **Failed Core update rollback**: when an update on a site updated in place is rolled back, the cached provider lists,
+  configuration and routes the new code built are cleared and rebuilt with the restored code, so the site keeps
+  answering instead of naming packages it no longer has.
+- **Widget seed catalog**: new installs seed the shared widgets at their 2026.12.01 versions, which use the site palette
+  colours.
+
 ## 2026.12.08
 
 - **Ships Core module 2026.12.12, Content 2026.12.06 and Widget 2026.12.04.**

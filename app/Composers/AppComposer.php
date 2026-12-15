@@ -9,6 +9,7 @@
 namespace App\Composers;
 
 use App\Helpers\AppHelpers;
+use App\Support\Themes\ThemeTokens;
 use Cms\Core\Models\Language;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
@@ -19,7 +20,9 @@ class AppComposer
     public function compose(?View $view = null): void
     {
         // `style="--site-…"` (or '') for the <html> element of public layouts: colors, fonts and radius (ThemeTokens).
-        $view?->with('siteTokens', app('site.tokens'));
+        // A core update checks the new code inside its runner, where the old ViewServiceProvider never bound
+        // `site.tokens`: resolve the tokens directly there instead of failing every page of the check.
+        $view?->with('siteTokens', app()->bound('site.tokens') ? app('site.tokens') : ThemeTokens::styleAttribute());
 
         $cacheTime = config('setting.cache.locale', 3600);
 

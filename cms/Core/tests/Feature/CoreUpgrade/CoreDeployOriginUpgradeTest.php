@@ -364,6 +364,29 @@ test('a failed health check leaves the admin workspace as the deploy left it', f
         ->and(file_get_contents($this->dir.'/runtime/admin-workspace/admin/src/main.js'))->toBe('admin-source-v1');
 });
 
+test('a failed update clears the caches the new code built and caches them again with the restored code', function () {
+    // cms.ispa.io 2026-12-15: the health check failed and the files went back, but bootstrap/cache kept the provider
+    // list of the new vendor/ (a package the restored vendor/ lacks), so every page answered 500 until someone cleared it.
+    cdoPut($this->release, 'bootstrap/cache/packages.php', '<?php return ["new/package" => []];');
+    cdoPut($this->release, 'bootstrap/cache/services.php', '<?php return ["providers" => ["New\\Provider"]];');
+    $health = new class extends CoreHealthCheck {
+        public function check(): array
+        {
+            return ['/ answered 500'];
+        }
+    };
+    [$up, $runner] = cdoUpgrader($this->release, $this->pkg, $health);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(CoreUpgradeException::class);
+
+    $cachedByNew = array_search('artisan config:cache', $runner->commands, true);
+    $after = array_slice($runner->commands, (int) $cachedByNew + 1);
+    expect(is_file($this->release.'/bootstrap/cache/packages.php'))->toBeFalse()
+        ->and(is_file($this->release.'/bootstrap/cache/services.php'))->toBeFalse()
+        ->and($after)->toContain('artisan config:clear', 'artisan route:clear', 'artisan view:clear', 'artisan config:cache', 'artisan route:cache')
+        ->and(array_search('artisan config:clear', $after, true))->toBeLessThan(array_search('artisan config:cache', $after, true));
+});
+
 test('the health check compiles views in a folder of its own, never in the folder the web server uses', function () {
     // The runner and the web server (www-data) cannot touch each other's compiled views, which Blade
     // does when a view's source is as new as its compiled copy: the in-process health check then answered 500 and

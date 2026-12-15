@@ -3,7 +3,7 @@
 return array (
   'core.widget-1' => 
   array (
-    'version' => 20261102,
+    'version' => 20261201,
     'inputs' => 
     array (
       'input-19' => 'image',
@@ -25,7 +25,7 @@ return array (
   ),
   'core.widget-3' => 
   array (
-    'version' => 20261102,
+    'version' => 20261201,
     'inputs' => 
     array (
       'input-5' => 'text',
@@ -33,7 +33,7 @@ return array (
   ),
   'core.widget-4' => 
   array (
-    'version' => 20261102,
+    'version' => 20261201,
     'inputs' => 
     array (
       'input-23' => 'query',
@@ -43,7 +43,7 @@ return array (
   ),
   'core.widget-5' => 
   array (
-    'version' => 20261102,
+    'version' => 20261201,
     'inputs' => 
     array (
       'input-26' => 'iSeo',
@@ -57,7 +57,7 @@ return array (
   ),
   'core.widget-6' => 
   array (
-    'version' => 20261102,
+    'version' => 20261201,
     'inputs' => 
     array (
       'input-29' => 'image',
@@ -135,7 +135,7 @@ return array (
   ),
   'core.testimonials' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -156,7 +156,7 @@ return array (
   ),
   'core.stats-band' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'st1-num' => 'text',
@@ -171,7 +171,7 @@ return array (
   ),
   'core.partners-strip' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -193,7 +193,7 @@ return array (
   ),
   'core.gallery-section' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -211,7 +211,7 @@ return array (
   ),
   'core.card-grid' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -248,7 +248,7 @@ return array (
   ),
   'core.checklist-band' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -259,7 +259,7 @@ return array (
   ),
   'core.feature-split' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'image' => 'image',
@@ -270,7 +270,7 @@ return array (
   ),
   'core.value-cards-section' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -300,7 +300,7 @@ return array (
   ),
   'core.cta-band' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',
@@ -312,7 +312,7 @@ return array (
   ),
   'core.story-section' => 
   array (
-    'version' => 20261101,
+    'version' => 20261201,
     'inputs' => 
     array (
       'eyebrow' => 'text',

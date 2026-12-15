@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Composers\AppComposer;
 use App\Support\Themes\SiteTheme;
 use App\Support\Themes\ThemeTokens;
 use Cms\Core\Services\CMSSettingUnified;
+use Illuminate\Support\Facades\Session;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -78,4 +80,22 @@ it('shares the attribute with every view as siteTokens', function () {
     tokenFixtureHost('FixtureHost');
 
     expect((string) app('site.tokens'))->toBe('style="--site-color-primary:#112233;"');
+});
+
+it('gives views the attribute even when the container has no site.tokens binding', function () {
+    // A core update checks the new code inside the runner process, whose service providers are the old ones: the new
+    // AppComposer is loaded from disk while the binding of the new ViewServiceProvider was never registered there.
+    tokenFixtureHost('FixtureHost');
+    app()->offsetUnset('site.tokens');
+    $locale = (string) config('app.locale');
+    Session::put('language-locale-' . $locale, ['path' => $locale]);
+    Session::put('language-locales', []);
+    $file = tempnam(sys_get_temp_dir(), 'tokens') . '.blade.php';
+    file_put_contents($file, '');
+    $view = view()->file($file);
+
+    (new AppComposer())->compose($view);
+
+    expect((string) $view->getData()['siteTokens'])->toBe('style="--site-color-primary:#112233;"');
+    @unlink($file);
 });
