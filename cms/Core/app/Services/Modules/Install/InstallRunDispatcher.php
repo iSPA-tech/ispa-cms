@@ -54,6 +54,21 @@ final class InstallRunDispatcher
     public const STALE_MARGIN_SECONDS = 300;
 
     /**
+     * Cache lock key held while an install is started (unfinished check, preflight, row recorded), unique per site.
+     * Every path that starts an install takes it, so two starts never both pass the unfinished check.
+     */
+    public static function startLockKey(): string
+    {
+        return 'core:module-install:start:' . self::siteHash();
+    }
+
+    /** This site's hash for cache and lock keys that sites sharing one cache store must not share. */
+    public static function siteHash(): string
+    {
+        return sha1((string) config('ispa-cms.cms_domain', '') . '|' . (string) config('app.url', ''));
+    }
+
+    /**
      * @param string|null $coreBase Base folder of the core upgrade runner files (default base_path()).
      */
     public function __construct(private readonly SchedulerHeartbeat $heartbeat, private readonly ?string $coreBase = null)

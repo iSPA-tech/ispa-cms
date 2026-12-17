@@ -1,0 +1,6 @@
+[
+  {"slug": "home", "name": "Home", "seo": {"title": "Home", "description": "Sample"}, "page_layout": "full-width",
+   "blocks": [{"type": "widget", "widget_key": "sample.hero", "theme_key": "x", "value": {"image": "media/photo.jpg"}}]},
+  {"slug": "contact", "name": "Contact", "seo": {"title": "Contact", "description": "Sample"}, "page_layout": "full-width",
+   "blocks": [{"type": "text", "value": "Call us."}]}
+]

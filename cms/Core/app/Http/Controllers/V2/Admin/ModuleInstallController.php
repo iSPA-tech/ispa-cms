@@ -596,6 +596,6 @@ final class ModuleInstallController extends AdminController
      */
     private function lockKey(): string
     {
-        return 'core:module-install:start:' . sha1((string) config('ispa-cms.cms_domain', '') . '|' . (string) config('app.url', ''));
+        return InstallRunDispatcher::startLockKey();
     }
 }

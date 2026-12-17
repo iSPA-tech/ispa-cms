@@ -115,6 +115,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // One importer per application, so every module's translation seeder in an install knows the rows created before it.
         $this->app->singleton(\Cms\Core\Services\TranslationModuleSeederImporter::class);
         $this->app->singleton(\Cms\Core\Services\Toolchain\ProcessRunner::class);
+        $this->app->singleton(\Cms\Core\Services\SiteTemplates\TemplateImporterRegistry::class);
+        $this->app->make(\Cms\Core\Services\SiteTemplates\TemplateImporterRegistry::class)->register(
+            'core.menus',
+            fn () => $this->app->make(\Cms\Core\Services\SiteTemplates\Importers\MenusImporter::class),
+        );
         $this->app->singleton(\Cms\Core\Services\CoreUpgrade\CorePackageSource::class);
         $this->app->singleton(\Cms\Core\Services\CoreUpgrade\CoreHealthCheck::class);
         $this->app->singleton(\Cms\Core\Records\RecordRegistry::class);
@@ -274,6 +279,17 @@ final class CoreServiceProvider extends ModuleServiceProvider
         }
 
         parent::boot();
+        // `cms:theme-check` and the deploy preflight report a website template switch whose active.json does not
+        // match the database (repaired by "Hoàn tất"); only Default runs website templates.
+        \App\Support\Themes\ThemeCheck::extend('core.site-template-state', static function (string $host): array {
+            if ($host !== \App\Support\Themes\SiteTheme::RUNTIME_HOST) {
+                return [];
+            }
+
+            return app(\Cms\Core\Services\SiteTemplates\SiteTemplateSwitcher::class)->reconcile() === null
+                ? []
+                : [\Cms\Core\Services\SiteTemplates\SiteTemplateSwitcher::STATE_MISMATCH];
+        });
         // `@moduleVite('<Module>', [...])` renders runtime-published or release assets.
         \Illuminate\Support\Facades\Blade::directive('moduleVite', static fn (string $expression): string => '<?php echo \\Cms\\Core\\Support\\ModuleAssets::tags(' . $expression . '); ?>');
         // API token audiences: Sanctum stores and loads tokens through the model with the audience and device columns.
@@ -471,6 +487,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
                         return false;
                     }
                 });
+            // Website template runs: the stale sweep runs on every site; continuing a run happens here only where the
+            // scheduler runs installs (the command checks the same rule), since a delaying queue continues runs itself.
+            $schedule->command(\Cms\Core\Console\Commands\SiteTemplateResumeCommand::NAME)
+                ->everyMinute()->name(\Cms\Core\Console\Commands\SiteTemplateResumeCommand::NAME)
+                ->withoutOverlapping(\Cms\Core\Services\Modules\Install\InstallRunDispatcher::lockMinutes())->runInBackground()
+                ->when(static fn (): bool => \Cms\Core\Console\Commands\SiteTemplateResumeCommand::hasWork());
             if (! \Cms\Core\Services\Modules\Install\InstallRunDispatcher::schedulerRunsInstalls()) {
                 return;
             }
@@ -707,6 +729,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\BackupRestoreTestCommand::class,
             \Cms\Core\Console\Commands\ModulePackageKeygenCommand::class,
             \Cms\Core\Console\Commands\ModulePackageSignCommand::class,
+            \Cms\Core\Console\Commands\MakeSiteTemplateCommand::class,
+            \Cms\Core\Console\Commands\SiteTemplateDevCommand::class,
+            \Cms\Core\Console\Commands\SiteTemplateExportCommand::class,
+            \Cms\Core\Console\Commands\SiteTemplateBuildCommand::class,
+            \Cms\Core\Console\Commands\SiteTemplateScreenshotCommand::class,
             \Cms\Core\Console\Commands\WidgetBundleBuildCommand::class,
             \Cms\Core\Console\Commands\WidgetBundleSignCommand::class,
             \Cms\Core\Console\Commands\WidgetBundleMarkPublishedCommand::class,
@@ -731,6 +758,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\ModulePackageAuditCommand::class,
             \Cms\Core\Console\Commands\ModuleInstallCommandRunCommand::class,
             \Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::class,
+            \Cms\Core\Console\Commands\SiteTemplateResumeCommand::class,
             \Cms\Core\Console\Commands\UpdateBatchAdvanceCommand::class,
         ]);
     }

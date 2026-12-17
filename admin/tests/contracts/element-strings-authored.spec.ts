@@ -16,18 +16,32 @@ const bundle = path.resolve(root, 'node_modules/@ispa-tech/element-vue/dist/inde
 // Pricing toggles appear only on public sites, never in the admin.
 const PUBLIC_ONLY = /^ispa\.pricing\./
 
-// The package builds pagination and table keys from a template (`ispa.pagination.${key}`), so they are not literal
-// in the bundle.
+// The package builds pagination, table, picker, password strength and usage meter keys from a template
+// (`ispa.pagination.${key}`), so they are not literal in the bundle.
 const TEMPLATE_KEYS = [
     ...['label', 'prev', 'next', 'prev5', 'next5', 'prev3', 'next3', 'perPage', 'pageSize'].map((key) => `ispa.pagination.${key}`),
     ...['selectAll', 'selectRow', 'expand', 'collapse', 'sortAsc', 'sortDesc', 'cancelSort'].map((key) => `ispa.table.${key}`),
     ...['previous_year', 'previous_month', 'next_month', 'next_year', 'previous_decade', 'next_decade', 'choose_month', 'choose_year'].map((key) => `ispa.datepicker.${key}`),
     ...['hour', 'minute', 'second', 'period'].map((key) => `ispa.timepicker.${key}`),
+    ...['label', 'weak', 'fair', 'good', 'strong', 'length', 'lower', 'upper', 'number', 'symbol', 'met', 'unmet'].map((key) => `ispa.password-strength.${key}`),
+    ...['used', 'warning', 'full'].map((key) => `ispa.usage-meter.${key}`),
+    ...['label', 'days', 'hours', 'minutes', 'seconds', 'ended', 'left'].map((key) => `ispa.countdown.${key}`),
+    ...['label', 'light', 'dark', 'system'].map((key) => `ispa.theme-switch.${key}`),
+    ...['saving', 'saved', 'saved-at', 'error', 'retry'].map((key) => `ispa.save-status.${key}`),
+    ...['label', 'download', 'error'].map((key) => `ispa.qr-code.${key}`),
+    ...['pause', 'play', 'previous', 'next'].map((key) => `ispa.banner.${key}`),
+    ...['edit', 'save', 'cancel', 'required', 'saving'].map((key) => `ispa.editable-text.${key}`),
+    ...['label', 'close'].map((key) => `ispa.float-button.${key}`),
+    ...['offline', 'online'].map((key) => `ispa.network-status.${key}`),
+    ...['more', 'less'].map((key) => `ispa.read-more.${key}`),
+    ...['label', 'copy', 'copied', 'email'].map((key) => `ispa.share-button.${key}`),
+    'ispa.checkbox-group.max',
+    'ispa.button.done',
 ]
 
 function packageKeys(): string[] {
     const source = readFileSync(bundle, 'utf8')
-    const literal = [...source.matchAll(/['"`](ispa\.[a-z-]+\.[A-Za-z0-9_]+)['"`]/g)].map((match) => match[1])
+    const literal = [...source.matchAll(/['"`](ispa\.[a-z-]+\.[A-Za-z0-9_-]+)['"`]/g)].map((match) => match[1])
     return [...new Set([...literal, ...TEMPLATE_KEYS])].filter((key) => !PUBLIC_ONLY.test(key)).sort()
 }
 

@@ -56,7 +56,19 @@ final readonly class WidgetPreviewContext
         public string $mintedAt,
         public ?string $viewport,
         public ?string $editorNonce = null,
+        public ?string $siteTemplate = null,
+        public ?string $siteTemplateVersion = null,
+        public ?string $draftPageUuid = null,
     ) {
+    }
+
+    /**
+     * Whether this session previews a downloaded website template: its draft page `draftPageUuid` rendered in the
+     * look of `siteTemplate` at `siteTemplateVersion`. Only a session that names all three counts.
+     */
+    public function isSiteTemplate(): bool
+    {
+        return $this->siteTemplate !== null && $this->siteTemplateVersion !== null && $this->draftPageUuid !== null;
     }
 
     /**
@@ -81,6 +93,9 @@ final readonly class WidgetPreviewContext
             'minted_at' => $this->mintedAt,
             'viewport' => $this->viewport,
             'editor_nonce' => $this->editorNonce,
+            'site_template' => $this->siteTemplate,
+            'site_template_version' => $this->siteTemplateVersion,
+            'draft_page_uuid' => $this->draftPageUuid,
         ];
     }
 
@@ -106,6 +121,14 @@ final readonly class WidgetPreviewContext
             mintedAt: (string) ($data['minted_at'] ?? ''),
             viewport: isset($data['viewport']) ? (string) $data['viewport'] : null,
             editorNonce: isset($data['editor_nonce']) && $data['editor_nonce'] !== '' ? (string) $data['editor_nonce'] : null,
+            siteTemplate: self::optionalString($data['site_template'] ?? null),
+            siteTemplateVersion: self::optionalString($data['site_template_version'] ?? null),
+            draftPageUuid: self::optionalString($data['draft_page_uuid'] ?? null),
         );
+    }
+
+    private static function optionalString(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

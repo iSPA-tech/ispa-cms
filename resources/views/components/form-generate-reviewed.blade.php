@@ -356,7 +356,9 @@
                         state.waiting = filters === null; state.error = ''; state.invalidValues = [];
                         if (state.waiting) { state.loading = false; this.sourceOptions[name] = []; return; }
                         state.loading = true;
-                        const selected = Array.isArray(this.values[name]) ? this.values[name] : (this.values[name] ? [this.values[name]] : []);
+                        const extras = item.source.extra || [];
+                        const isExtra = value => extras.some(option => option.value === value);
+                        const selected = (Array.isArray(this.values[name]) ? this.values[name] : (this.values[name] ? [this.values[name]] : [])).filter(value => !isExtra(value));
                         const query = new URLSearchParams({q: this.sourceSearch[name] || '', page: more ? state.page + 1 : 1});
                         Object.entries(filters).forEach(([key, value]) => query.set(`filters[${key}]`, value));
                         selected.forEach(value => query.append('selected[]', value));
@@ -366,8 +368,9 @@
                             if (!response.ok || body.status !== 'success') throw new Error('Không thể tải danh sách. Vui lòng thử lại.');
                             if (sequence !== state.sequence) return;
                             const data = body.data;
-                            const options = [...(more ? this.sourceOptions[name] : []), ...data.options, ...data.selected];
+                            const options = [...(more ? this.sourceOptions[name].filter(option => !isExtra(option.value)) : []), ...data.options, ...data.selected];
                             item.options.filter(option => selected.includes(option.value)).forEach(option => options.push(option));
+                            options.push(...extras);
                             this.sourceOptions[name] = [...new Map(options.map(option => [option.value, option])).values()];
                             state.hasMore = data.hasMore; state.page = data.page;
                             state.invalidValues = selected.filter(value => !data.selected.some(option => option.value === value));

@@ -3,7 +3,7 @@
     "edition": "open",
     "alias": "widget",
     "description": "Site Layout widget slots bounded context: instances, placements, drafts/releases, and rendering (scaffold only).",
-    "version": "2026.12.04",
+    "version": "2026.12.05",
     "keywords": [
         "widget",
         "site-layout",
@@ -18,7 +18,7 @@
     ],
     "files": [],
     "requires": {
-        "core": ">=2026.12.10,<2027.00.00",
+        "core": ">=2026.12.15,<2027.00.00",
         "content": ">=2026.11.00,<2027.00.00"
     }
 }

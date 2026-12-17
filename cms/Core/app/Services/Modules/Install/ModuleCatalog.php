@@ -153,11 +153,62 @@ final class ModuleCatalog
         }
 
         $client = $this->clientFactory !== null ? ($this->clientFactory)() : new PlatformHubClient();
-        $entries = $this->validated($client->get(self::HUB_PATH));
+        $payload = $client->get(self::HUB_PATH);
+        $entries = $this->validated($payload);
+        Cache::put($key . ':site-templates', self::siteTemplatesFrom($payload['site_templates'] ?? null), self::TTL_SECONDS);
         Cache::put($key, $entries, self::TTL_SECONDS);
         Cache::put($key . ':read-at', Carbon::now()->getTimestamp(), self::TTL_SECONDS);
 
         return $entries;
+    }
+
+    /**
+     * Website templates listed by the hub catalog (`site_templates`), each
+     * `{name, title: {vi?, en?}, category, latest_version, screenshots: [url], version?}` with capped strings. A hub
+     * that does not have the key gives an empty list.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws PlatformHubException when the hub cannot be reached or its answer is not trusted
+     */
+    public function siteTemplates(): array
+    {
+        $this->hubEntries();
+        $listed = Cache::get($this->cacheKey() . ':site-templates');
+
+        return is_array($listed) ? $listed : [];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function siteTemplatesFrom(mixed $raw): array
+    {
+        $out = [];
+        foreach (is_array($raw) && array_is_list($raw) ? $raw : [] as $row) {
+            $name = is_array($row) ? ($row['name'] ?? null) : null;
+            $version = is_array($row) ? ($row['latest_version'] ?? $row['version'] ?? null) : null;
+            if (! is_string($name) || preg_match('/^[A-Z][A-Za-z0-9]{1,40}$/', $name) !== 1
+                || ! is_string($version) || preg_match('/^\d{4}\.(?:0[1-9]|1[0-2])\.\d{2}$/', $version) !== 1) {
+                continue;
+            }
+            $title = [];
+            foreach (['vi', 'en'] as $locale) {
+                if (is_string($row['title'][$locale] ?? null)) {
+                    $title[$locale] = mb_substr($row['title'][$locale], 0, 120);
+                }
+            }
+            $out[] = [
+                'name' => $name,
+                'title' => $title,
+                'category' => is_string($row['category'] ?? null) ? mb_substr($row['category'], 0, 40) : null,
+                'latest_version' => $version,
+                'screenshots' => array_values(array_filter(array_slice((array) ($row['screenshots'] ?? []), 0, 8),
+                    static fn ($url): bool => is_string($url) && str_starts_with($url, 'https://') && strlen($url) <= 500)),
+            ];
+        }
+
+        return $out;
     }
 
     /**
@@ -190,6 +241,7 @@ final class ModuleCatalog
     {
         Cache::forget($this->cacheKey());
         Cache::forget($this->cacheKey() . ':read-at');
+        Cache::forget($this->cacheKey() . ':site-templates');
     }
 
     /**

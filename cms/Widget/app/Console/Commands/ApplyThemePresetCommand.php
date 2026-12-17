@@ -7,15 +7,12 @@ namespace Cms\Widget\Console\Commands;
 use App\Contracts\Modules\ModuleLifecycleBarrier;
 use App\Models\User;
 use App\Support\Themes\SiteTheme;
-use App\Support\Themes\ThemeZones;
-use Cms\Core\Models\Widget;
-use Cms\Core\Models\WidgetTheme;
 use Cms\Widget\Models\WidgetLayout;
 use Cms\Widget\SiteLayout\Drafts\WidgetLayoutBootstrapService;
 use Cms\Widget\SiteLayout\Drafts\WidgetLayoutDraftService;
 use Cms\Widget\SiteLayout\Drafts\WidgetPlacementContentService;
-use Cms\Widget\SiteLayout\Slots\WidgetSlotRegistry;
-use Cms\Widget\SiteLayout\Slots\WidgetTemplateContextRegistry;
+use Cms\Widget\SiteLayout\Presets\ThemePresetEntries;
+use Cms\Widget\Support\Concurrency\OperatorWindowBarrier;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -36,7 +33,7 @@ use RuntimeException;
  * Writes follow the rule of the admin's "add widget", not of module lifecycle tooling: they are refused while the site
  * is down for maintenance (when the Widget module may be disabled) or the module is off. The bound console barrier
  * (MaintenanceOnlyModuleLifecycleBarrier) only lets console writes run DURING maintenance, which would make this
- * command unusable on a live site, so a real run binds {@see self::operatorWindowBarrier()} before it resolves the
+ * command unusable on a live site, so a real run binds {@see OperatorWindowBarrier} before it resolves the
  * placement service. The disable/mutation windows stay disjoint, as for HTTP requests.
  *
  * Lives in the Widget module because the root app never imports it: with the module off, the command does not exist.
@@ -51,13 +48,10 @@ final class ApplyThemePresetCommand extends Command
 
     private const LAYOUT_KEY = 'site';
 
-    private const SCOPE_TYPES = ['global', 'template', 'target'];
-
     public function __construct(
         private readonly WidgetLayoutBootstrapService $layouts,
         private readonly WidgetLayoutDraftService $drafts,
-        private readonly WidgetSlotRegistry $slots,
-        private readonly WidgetTemplateContextRegistry $templateContexts,
+        private readonly ThemePresetEntries $presets,
     ) {
         parent::__construct();
     }
@@ -120,7 +114,7 @@ final class ApplyThemePresetCommand extends Command
 
             return self::FAILURE;
         }
-        $this->laravel->instance(ModuleLifecycleBarrier::class, self::operatorWindowBarrier($this->laravel));
+        $this->laravel->instance(ModuleLifecycleBarrier::class, new OperatorWindowBarrier($this->laravel));
         $placements = $this->laravel->make(WidgetPlacementContentService::class);
 
         try {
@@ -155,24 +149,6 @@ final class ApplyThemePresetCommand extends Command
     }
 
     /**
-     * The admin's window for widget writes, for this console run: refused while the site is down for maintenance
-     * (WidgetInstanceService rechecks that the module is enabled inside it).
-     */
-    private static function operatorWindowBarrier(\Illuminate\Contracts\Foundation\Application $app): ModuleLifecycleBarrier
-    {
-        return new class ($app) implements ModuleLifecycleBarrier {
-            public function __construct(private readonly \Illuminate\Contracts\Foundation\Application $app)
-            {
-            }
-
-            public function transition(string $moduleName, callable $onAcquired, bool $maintenanceConfirmed = false): ?string
-            {
-                return $this->app->isDownForMaintenance() ? 'SITE_DOWN_FOR_MAINTENANCE' : $onAcquired();
-            }
-        };
-    }
-
-    /**
      * @return list<array{slot_key: string, scope_type: string, scope_key: ?string, widget_key: string, design_key: string, input: array<string, mixed>}>
      */
     private function resolveEntries(SiteTheme $theme, string $host): array
@@ -182,73 +158,6 @@ final class ApplyThemePresetCommand extends Command
             throw new RuntimeException("Theme {$theme->name} has no widgets/preset.json.");
         }
 
-        $preset = json_decode((string) file_get_contents($file), true);
-        if (!is_array($preset) || ($preset['contract'] ?? null) !== 1 || !is_array($preset['placements'] ?? null)) {
-            throw new RuntimeException("Theme {$theme->name}: widgets/preset.json must be {\"contract\": 1, \"placements\": [...]}.");
-        }
-
-        $entries = [];
-        foreach (array_values($preset['placements']) as $index => $raw) {
-            $at = "Preset entry {$index}";
-            if (!is_array($raw)) {
-                throw new RuntimeException("{$at} is not an object.");
-            }
-
-            $slot = (string) ($raw['slot_key'] ?? '');
-            if ($this->slots->declarationFor($slot) === null) {
-                throw new RuntimeException("{$at}: slot '{$slot}' is not registered.");
-            }
-            if (!ThemeZones::isAvailable($slot)) {
-                throw new RuntimeException("{$at}: slot '{$slot}' is not available on {$host}.");
-            }
-
-            $scopeType = (string) ($raw['scope_type'] ?? '');
-            if (!in_array($scopeType, self::SCOPE_TYPES, true)) {
-                throw new RuntimeException("{$at}: scope_type '{$scopeType}' must be one of " . implode(', ', self::SCOPE_TYPES) . '.');
-            }
-            $scopeKey = isset($raw['scope_key']) ? (string) $raw['scope_key'] : null;
-            if ($scopeType === 'template' && !in_array($slot, $this->templateContexts->slotKeysFor((string) $scopeKey) ?? [], true)) {
-                throw new RuntimeException("{$at}: '{$scopeKey}' is not a registered template context of slot '{$slot}'.");
-            }
-
-            $widgetKey = (string) ($raw['widget_key'] ?? '');
-            $widget = Widget::query()->where('widget_key', $widgetKey)->first();
-            if ($widget === null) {
-                throw new RuntimeException("{$at}: widget '{$widgetKey}' does not exist on this site.");
-            }
-
-            $designKey = (string) ($raw['design_key'] ?? '');
-            $design = WidgetTheme::query()->where('theme_key', $designKey)->first();
-            if ($design === null) {
-                throw new RuntimeException("{$at}: design '{$designKey}' does not exist on this site.");
-            }
-            if ((int) $design->widget_id !== (int) $widget->id) {
-                throw new RuntimeException("{$at}: design '{$designKey}' belongs to another widget than '{$widgetKey}'.");
-            }
-            if (!WidgetTheme::projectListAllows($design->project_name, $host)) {
-                throw new RuntimeException("{$at}: design '{$designKey}' is not available to {$host}.");
-            }
-
-            $entries[] = [
-                'slot_key' => $slot,
-                'scope_type' => $scopeType,
-                'scope_key' => $scopeKey,
-                'widget_key' => $widgetKey,
-                'design_key' => $designKey,
-                'input' => [
-                    'slot_key' => $slot,
-                    'scope_type' => $scopeType,
-                    'scope_key' => $scopeKey,
-                    'target_type' => isset($raw['target_type']) ? (string) $raw['target_type'] : null,
-                    'target_id' => isset($raw['target_id']) ? (string) $raw['target_id'] : null,
-                    'widget_id' => (int) $widget->id,
-                    'widget_theme_id' => (int) $design->id,
-                    'values' => is_array($raw['values'] ?? null) ? $raw['values'] : [],
-                    'locales' => is_array($raw['locales'] ?? null) ? array_values($raw['locales']) : [],
-                ],
-            ];
-        }
-
-        return $entries;
+        return $this->presets->resolve(json_decode((string) file_get_contents($file), true), $host, "Theme {$theme->name}");
     }
 }

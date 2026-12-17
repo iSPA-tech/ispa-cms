@@ -9,7 +9,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Published pages (`/about/{slug}`).
+ * Published pages: at their root address (`/{slug}`) on a Default site, where the root page route serves them (the
+ * rule MenuItemUrlResolver uses for page links), and at `/about/{slug}` everywhere else.
  */
 class PageSitemapSource implements SitemapSource
 {
@@ -35,7 +36,8 @@ class PageSitemapSource implements SitemapSource
 
     public function entries(array $filters): iterable
     {
-        if (! Route::has('reader')) {
+        $rootAddresses = config('ispa-cms.folder_name', 'Default') === 'Default';
+        if (! $rootAddresses && ! Route::has('reader')) {
             return;
         }
 
@@ -50,7 +52,7 @@ class PageSitemapSource implements SitemapSource
 
         foreach ($query->lazyById(1000, $table . '.id', 'id') as $row) {
             if ($row->page_slug) {
-                yield new SitemapEntry(route('reader', ['slug' => $row->page_slug]), $row->updated_at ? Carbon::parse($row->updated_at) : null);
+                yield new SitemapEntry($rootAddresses ? url($row->page_slug) : route('reader', ['slug' => $row->page_slug]), $row->updated_at ? Carbon::parse($row->updated_at) : null);
             }
         }
     }

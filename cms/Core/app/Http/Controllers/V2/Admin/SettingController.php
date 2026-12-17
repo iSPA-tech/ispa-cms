@@ -17,6 +17,7 @@ use Cms\Core\Services\Environment\EnvironmentSettingService;
 use Cms\Core\Helpers\RedisHelper;
 use App\Constants\CacheConstants;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Artisan;
 use Cms\Core\Interfaces\SettingInterface;
@@ -25,6 +26,7 @@ use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Services\CMSSettingRuntime;
 use Cms\Core\Services\Settings\EnvBoundSettings;
+use Cms\Core\Services\Settings\HomepageSetting;
 use Cms\Core\Services\Settings\SettingValueRule;
 use Cms\Core\Services\ConfigPackage\SecretGuard;
 use Cms\Core\Services\Modules\Install\ModuleInstallPolicy;
@@ -500,19 +502,38 @@ class SettingController extends AdminController
     }
 
     /**
-     * Update homepage settings stored in the environment file.
+     * Update the homepage choice: in the environment file, or on a Default site in the database ({@see HomepageSetting}).
      *
      * @param UpdateHomepageSettingRequest $request Validated request data.
+     * @param HomepageSetting $homepage The database home page of a Default site.
      *
      * @return mixed
      *
      * @author malayvuong
      * @since 7.160.1175 - 2025-04-03, 14:47 ICT
      */
-    public function updateHomePageSetting(UpdateHomepageSettingRequest $request): mixed
+    public function updateHomePageSetting(UpdateHomepageSettingRequest $request, HomepageSetting $homepage): mixed
     {
+        $data = $request->validated();
+
+        // A Default site keeps its home page in the database (setting homepage.page_uuid) and never writes .env: a
+        // static page stores that page, any other choice goes back to the site's own home.
+        if (HomepageSetting::appliesToSite()) {
+            $uuid = null;
+            if ($data['homepage'] === 'static-page') {
+                $uuid = $homepage->uuidOfPage((int) ($data['static_id'] ?? 0));
+                if ($uuid === null) {
+                    throw ValidationException::withMessages([
+                        'static_id' => __('validation.required', ['attribute' => __('text.s.select_static_page')]),
+                    ]);
+                }
+            }
+            $homepage->store($uuid);
+
+            return ires()->message('Updated homepage settings successfully');
+        }
+
         try {
-            $data = $request->validated();
 
             //  Write to env file
             $envData = [
@@ -553,6 +574,15 @@ class SettingController extends AdminController
      */
     public function getHomePageSetting(): mixed
     {
+        if (HomepageSetting::appliesToSite()) {
+            $pageId = app(HomepageSetting::class)->pageId();
+
+            return ires()->data([
+                'homepage' => $pageId !== null ? 'static-page' : 'default',
+                'static_id' => $pageId,
+            ]);
+        }
+
         return ires()->data([
             'homepage' => config('ispa-cms.homepage', 'default'),
             'static_id' => config('ispa-cms.homepage_static_id'),

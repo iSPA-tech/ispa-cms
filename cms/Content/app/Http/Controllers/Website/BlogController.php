@@ -12,6 +12,7 @@ use App\Constants\Constant;
 use App\Enums\StatusEnum;
 use App\Events\SaveTracking;
 use App\Support\Widget\WidgetRenderTarget;
+use Cms\Content\Support\PageLayoutView;
 use Cms\Content\Widget\PageWidgetTargetContextResolver;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
@@ -300,6 +301,11 @@ class BlogController extends Controller
     protected function pageView(string $page, array $data): Factory|View|Application
     {
         $folder = (string) config('ispa-cms.folder');
+        // A page that names a page style of the active website template renders that view, with the same data.
+        $layoutView = $page === 'reader' ? PageLayoutView::resolve($data['view'] ?? null) : null;
+        if ($layoutView !== null) {
+            return view($layoutView, $data);
+        }
         $projectView = $folder . 'pages.' . $page;
         if (view()->exists($projectView)) {
             return view($projectView, $data);

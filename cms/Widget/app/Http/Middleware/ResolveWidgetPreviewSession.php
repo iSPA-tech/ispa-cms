@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Widget\Http\Middleware;
 
 use App\Http\Middleware\PrepareAnonymousWidgetPreviewRequest;
+use App\Support\SiteTemplates\SiteTemplatePreview;
 use Cms\Widget\Http\Support\WidgetApiErrorResponse;
 use Cms\Widget\Preview\WidgetPreviewConsumeResult;
 use Cms\Widget\Preview\WidgetPreviewContext;
@@ -90,6 +91,18 @@ final class ResolveWidgetPreviewSession
             );
         }
 
+        // Website template preview: hand the candidate template, version and draft page to the root lookup
+        // middleware (ApplyPreviewTemplateLookup), which runs next. A request attribute cannot come from the visitor,
+        // so only a consumed session can ever set it.
+        if ($result->context->isSiteTemplate()) {
+            $request->attributes->set(SiteTemplatePreview::ATTRIBUTE, [
+                'template' => $result->context->siteTemplate,
+                'version' => $result->context->siteTemplateVersion,
+                'page_uuid' => $result->context->draftPageUuid,
+                'locale' => $result->context->locale,
+            ]);
+        }
+
         try {
             return $next($request);
         } finally {
@@ -97,6 +110,7 @@ final class ResolveWidgetPreviewSession
             // thrown by $next()/downstream -- no request-scoped preview
             // state may ever survive past this one request (DoD 1108).
             app()->forgetInstance(WidgetPreviewContext::class);
+            $request->attributes->remove(SiteTemplatePreview::ATTRIBUTE);
         }
     }
 

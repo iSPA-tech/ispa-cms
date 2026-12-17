@@ -308,13 +308,18 @@ const postOptions = computed(() => {
         })
     return options
 })
+// A post link targets the Content post model; other kinds keep their `App\\Models\\<Type>` class.
+function menuTargetType(type) {
+    return type === 'post'
+        ? 'Cms\\Content\\Models\\Post'
+        : `App\\Models\\${type.charAt(0).toUpperCase() + type.slice(1)}`
+}
 function changeType(type) {
     if (type === props.item.type) return
     Object.assign(props.item, {
         type,
         target_id: 0,
-        target_type:
-            type === 'url' ? '' : `App\\Models\\${type.charAt(0).toUpperCase() + type.slice(1)}`,
+        target_type: type === 'url' ? '' : menuTargetType(type),
         url: '',
         target: null,
     })
@@ -341,7 +346,7 @@ function choosePost(id) {
     const target = posts.value.find((node) => Number(node.id) === Number(id))
     if (!target) return
     props.item.target_id = Number(id)
-    props.item.target_type = 'App\\Models\\Post'
+    props.item.target_type = menuTargetType('post')
     props.item.url = target.slug || ''
     props.item.target = { id, name: target.name, slug: target.slug, route: target.route }
     if (!props.item.name) props.item.name = target.name

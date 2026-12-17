@@ -133,6 +133,7 @@
                             <i-select v-model="form.type" :options="postMedia()" class="w-full" />
                         </i-form-item>
                     </div>
+                    <page-style-select v-if="form.type === 'page'" v-model:config="form.config" />
                     <div class="i-box">
                         <div class="flex items-center space-x-2">
                             <div class="flex-1">
@@ -310,6 +311,7 @@ import { useAppRuntime } from '@/runtime'
 import { adminPostEditorExtensions } from '@/config/admin-modules'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import PostPreviewModal from './post-preview-modal.vue'
+import PageStyleSelect from './page-style-select.vue'
 
 defineComponent({
     name: 'PostCreate',

@@ -5,12 +5,15 @@ use Cms\Content\Http\Controllers\V2\Admin\PostController;
 use Cms\Content\Http\Controllers\V2\Admin\ContentController;
 use Cms\Content\Http\Controllers\V2\Admin\DashboardController;
 use Cms\Content\Http\Controllers\V2\Admin\TagController;
+use Cms\Content\Http\Controllers\V2\Admin\PageLayoutController;
 
 
 Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
     // Admin APIs routes
     Route::prefix('admin')->group(static function () {
         Route::middleware(['auth:sanctum', 'api.admin', 'throttle:500,1'])->group(function () {
+            //  Page styles of the active website template (before the content resource, whose {uuid} would match)
+            Route::get('content/page-layouts', [PageLayoutController::class, 'index']);
             //  Content
             Route::prefix('content')->controller(ContentController::class)->group(function () {
                 Route::put('{uuid}/quick', 'quickUpdate')->name('content.quick');

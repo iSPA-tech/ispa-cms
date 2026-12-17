@@ -1,3 +1,5 @@
+{{-- Content blocks of a page. Text, image and video blocks sit in `$columnClass` (default `container`); widget blocks
+     are full width. --}}
 @if (isset($content) && count($content) > 0)
     @include('components.inline-media-style')
     @foreach($content as $key => $item)
@@ -6,12 +8,12 @@
         @endif
         <section id="page-content-{{ $key }}" class="page-content">
             @if ($item['type'] === 'text' || $item['type'] === 'glossary')
-                <div class="container{{ $key > 0 ? ' py-3 md:py-4' : '' }}">
+                <div class="{{ $columnClass ?? 'container' }}{{ $key > 0 ? ' py-3 md:py-4' : '' }}">
                     {!! str($item['value'])->replace(htmlentities('<p><br></p>'), '') !!}
                 </div>
             @elseif ($item['type'] === 'image')
                 @if (! empty($item['value']))
-                    <div class="container">
+                    <div class="{{ $columnClass ?? 'container' }}">
                         @include('components.content-image-block', ['item' => $item])
                     </div>
                 @endif
@@ -32,7 +34,7 @@
                     }
                 @endphp
                 @if (! empty($url))
-                    <div class="container py-3 md:py-4">
+                    <div class="{{ $columnClass ?? 'container' }} py-3 md:py-4">
                         <iframe class="w-full aspect-video" src="{{ $url }}" frameborder="0" allowfullscreen></iframe>
                     </div>
                 @endif

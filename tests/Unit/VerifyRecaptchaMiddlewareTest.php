@@ -71,3 +71,18 @@ test('the recaptcha:login route middleware alias hands the action to the captcha
         ->assertJsonPath('data.provider', 'cloudflare')
         ->assertDontSee('reached');
 });
+
+test('a failed captcha check answers in the language of the page', function (string $locale, string $message): void {
+    $captcha = Mockery::mock(CaptchaServiceInterface::class);
+    $captcha->shouldReceive('verify')
+        ->andReturn(new CaptchaVerifyResult(ok: false, provider: 'cloudflare', error: 'missing_token'));
+    app()->setLocale($locale);
+
+    $request = Request::create('/login', 'POST', [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+    $response = (new VerifyRecaptchaMiddleware($captcha))->handle($request, fn () => response('ok'));
+
+    expect(json_decode($response->toResponse($request)->getContent(), true)['message'])->toBe($message);
+})->with([
+    'English' => ['en', 'Captcha verification failed. Please try again.'],
+    'Vietnamese' => ['vi', 'Xác minh captcha không thành công. Vui lòng thử lại.'],
+]);

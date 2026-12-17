@@ -16,6 +16,14 @@ const PACKAGE_PREFIX = 'ispa.'
 const ADMIN_PREFIX = 'text.element.'
 const ELEMENT_PLACEHOLDERS = { label: '${label}', name: '${name}' }
 
+// vue-i18n replaces a named placeholder it has no value for with nothing. The package fills its own placeholders
+// (`{value}`, `{count}`, `{n}`, `{used}` ...) after `t` returns, so every name other than the two above comes back
+// as written.
+const KEEP_PLACEHOLDERS = new Proxy(ELEMENT_PLACEHOLDERS, {
+    get: (target, name) => (typeof name !== 'string' ? undefined : name in target ? target[name] : `{${name}}`),
+    has: () => true,
+})
+
 /**
  * Map a package key to the admin key that holds its wording.
  *
@@ -34,6 +42,6 @@ export const elementTextKey = (key) =>
 export const createElementTranslator = (i18n) => (key, fallback) => {
     const adminKey = elementTextKey(key)
     // The package fills `${label}` and `${name}` itself (form messages); the admin wording writes them `{label}`
-    // and `{name}`, which vue-i18n hands back in the package's form.
-    return i18n.te(adminKey) ? i18n.t(adminKey, ELEMENT_PLACEHOLDERS) : fallback
+    // and `{name}`, which vue-i18n hands back in the package's form. Any other placeholder stays `{name}`.
+    return i18n.te(adminKey) ? i18n.t(adminKey, KEEP_PLACEHOLDERS) : fallback
 }

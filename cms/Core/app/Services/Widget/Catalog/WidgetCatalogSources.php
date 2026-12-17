@@ -6,10 +6,13 @@ namespace Cms\Core\Services\Widget\Catalog;
  * The widget catalogs the deploy sync reads, keyed by publisher.
  *
  * Each catalog directory holds `widgets.php`, `widget_themes.php` and `widget_inputs.php`. Publishers are the core
- * catalog (iSPA) and every project folder that ships `Database/Seeders/exported`; the publisher name is the project
- * folder name. A project without that directory yet is still a valid publisher (its first export creates it) but is
- * not listed. Tests may replace the map through `ispa-cms.widget_catalog_sources` (publisher => directory) or the
- * projects folder through `ispa-cms.widget_catalog_projects_path`.
+ * catalog (iSPA), every project folder that ships `Database/Seeders/exported`, and every website template source that
+ * ships `widgets/catalog` (`site-templates/<Name>/widgets/catalog`); the publisher name is the project or template
+ * folder name. A project or template without that directory yet is still a valid publisher (its first export creates
+ * it) but is not listed. Template catalogs are authoring sources only: their designs reach customer sites from the
+ * hub, so the seeder skips them outside local (see {@see self::isTemplatePublisher()}). Tests may replace the map
+ * through `ispa-cms.widget_catalog_sources` (publisher => directory), the projects folder through
+ * `ispa-cms.widget_catalog_projects_path` and the templates folder through `ispa-cms.widget_catalog_templates_path`.
  */
 final class WidgetCatalogSources
 {
@@ -17,6 +20,11 @@ final class WidgetCatalogSources
 
     /** Catalog directory inside a project folder. */
     private const PROJECT_CATALOG = 'Database/Seeders/exported';
+
+    /** Catalog directory inside a website template source folder. */
+    private const TEMPLATE_CATALOG = 'widgets/catalog';
+
+    private const NAME = '/\A[A-Za-z0-9_-]+\z/';
 
     /** @return array<string, string> publisher => catalog directory */
     private static function map(): array
@@ -32,6 +40,12 @@ final class WidgetCatalogSources
         foreach ($projects as $directory) {
             $map[basename(dirname($directory, 3))] = $directory;
         }
+        $templates = glob(self::templatesPath() . '/*/' . self::TEMPLATE_CATALOG, GLOB_ONLYDIR) ?: [];
+        sort($templates);
+        foreach ($templates as $directory) {
+            // A project of the same name keeps its own catalog.
+            $map[basename(dirname($directory, 2))] ??= $directory;
+        }
 
         return $map;
     }
@@ -39,6 +53,29 @@ final class WidgetCatalogSources
     private static function projectsPath(): string
     {
         return rtrim((string) (config('ispa-cms.widget_catalog_projects_path') ?: base_path('projects')), '/');
+    }
+
+    private static function templatesPath(): string
+    {
+        return rtrim((string) (config('ispa-cms.widget_catalog_templates_path') ?: base_path('site-templates')), '/');
+    }
+
+    /**
+     * True when the publisher's catalog is a website template source (`site-templates/<Name>/widgets/catalog`) and not
+     * a project folder; such designs reach customer sites only from the hub.
+     */
+    public static function isTemplatePublisher(string $publisher): bool
+    {
+        if ($publisher === self::ISPA || preg_match(self::NAME, $publisher) !== 1) {
+            return false;
+        }
+        try {
+            $directory = self::directory($publisher);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+
+        return $directory === self::templatesPath() . '/' . $publisher . '/' . self::TEMPLATE_CATALOG;
     }
 
     /** @return list<string> */
@@ -53,11 +90,14 @@ final class WidgetCatalogSources
         if (array_key_exists($publisher, $map)) {
             return $map[$publisher];
         }
-        // A project folder without a catalog yet: its first export creates the directory.
-        if (!is_array(config('ispa-cms.widget_catalog_sources'))
-            && preg_match('/\A[A-Za-z0-9_-]+\z/', $publisher) === 1
-            && is_dir(self::projectsPath() . '/' . $publisher)) {
-            return self::projectsPath() . '/' . $publisher . '/' . self::PROJECT_CATALOG;
+        // A project or template folder without a catalog yet: its first export creates the directory.
+        if (!is_array(config('ispa-cms.widget_catalog_sources')) && preg_match(self::NAME, $publisher) === 1) {
+            if (is_dir(self::projectsPath() . '/' . $publisher)) {
+                return self::projectsPath() . '/' . $publisher . '/' . self::PROJECT_CATALOG;
+            }
+            if (is_file(self::templatesPath() . '/' . $publisher . '/template.json')) {
+                return self::templatesPath() . '/' . $publisher . '/' . self::TEMPLATE_CATALOG;
+            }
         }
 
         throw new \InvalidArgumentException("Unknown widget catalog publisher: {$publisher}");

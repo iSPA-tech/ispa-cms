@@ -314,6 +314,10 @@ class ModuleInstaller
 
             // 3. Hash and size, safe unzip, module rules.
             $this->step($install, $task, ModuleInstall::STATUS_VERIFYING, 45, 'Verifying the module package.');
+            // A signed core or website template package is never placed as a module.
+            if ($manifest->kind !== ReleaseManifest::KIND_MODULE) {
+                throw new PackageVerificationException(self::ERROR_PACKAGE_MISMATCH, 'signed package is a ' . $manifest->kind . ' package, not a module');
+            }
             $refused = InstallPreflight::packageBlocking($manifest);
             if ($refused !== []) {
                 Log::warning('Module install refused a package this site can not run.', ['install' => $install->uuid, 'codes' => array_column($refused, 'code')]);
@@ -1281,8 +1285,58 @@ class ModuleInstaller
      */
     private function ticket(ModuleInstall $install): array
     {
+        return $this->ticketFor(['name' => $install->name, 'version' => $install->version, 'licensee' => true]);
+    }
+
+    /**
+     * Download another kind of signed hub package (a website template) through the same ticket and capped download a
+     * module install uses: ask for a ticket with `$request` (for example `{kind, name, version}`), verify the ticket's
+     * signature JSON, stream the zip into `$zipTarget` (capped at the signed `zip_size`) and write the signature JSON
+     * to `$sigTarget`. Both files are written under temporary names and renamed at the end, the signature last, so a
+     * reader that sees the signature file sees a complete download. The caller verifies the package again before use.
+     *
+     * @param array<string, mixed> $request ticket request body
+     *
+     * @throws PackageVerificationException|PlatformHubException
+     */
+    public function fetchPackage(array $request, string $zipTarget, string $sigTarget): ReleaseManifest
+    {
+        $ticket = $this->ticketFor($request);
+        $manifest = $this->verifier->verify($ticket['signature_json']);
+        // The signed manifest must be the package asked for, before a byte of the zip is downloaded.
+        foreach (['name' => $manifest->name, 'version' => $manifest->version, 'kind' => $manifest->kind] as $field => $signed) {
+            if (array_key_exists($field, $request) && $request[$field] !== $signed) {
+                throw new PackageVerificationException(self::ERROR_PACKAGE_MISMATCH, 'signed manifest names another package, version or kind');
+            }
+        }
+
+        $zipPart = $zipTarget . '.part';
+        $sigPart = $sigTarget . '.part';
+        @unlink($zipPart);
+        @unlink($sigPart);
+        try {
+            $this->download($ticket['download_url'], $zipPart, $manifest->zipSize);
+            if (@file_put_contents($sigPart, $ticket['signature_json']) === false
+                || ! @rename($zipPart, $zipTarget) || ! @rename($sigPart, $sigTarget)) {
+                throw new PackageVerificationException(self::ERROR_STAGING, 'cannot write the package files');
+            }
+        } finally {
+            @unlink($zipPart);
+            @unlink($sigPart);
+        }
+
+        return $manifest;
+    }
+
+    /**
+     * @param array<string, mixed> $request ticket request body
+     *
+     * @return array{download_url: string, signature_json: string, expires_at: ?string, licensee: array{zip_sha256: string, zip_size: int}|null}
+     */
+    private function ticketFor(array $request): array
+    {
         $client = $this->clientFactory !== null ? ($this->clientFactory)() : new PlatformHubClient();
-        $answer = $client->post(self::TICKET_PATH, ['name' => $install->name, 'version' => $install->version, 'licensee' => true]);
+        $answer = $client->post(self::TICKET_PATH, $request);
 
         $url = $answer['download_url'] ?? null;
         $sig = $answer['signature_json'] ?? null;

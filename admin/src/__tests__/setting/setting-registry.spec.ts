@@ -52,7 +52,7 @@ describe('settings registry', () => {
     it('orders the groups: website, email, display, module groups, other modules, account, automation, technical', () => {
         expect(keys(settingGroups)).toEqual(['site', 'email', 'display', 'selling', 'modules', 'account', 'automation', 'technical'])
         expect(group(settingGroups, 'technical').folded).toBe(true)
-        expect(names(group(settingGroups, 'site'))).toEqual(['setting-basic', 'setting-contact', 'setting-social', 'setting-homepage', 'setting-theme'])
+        expect(names(group(settingGroups, 'site'))).toEqual(['setting-basic', 'setting-contact', 'setting-social', 'setting-homepage', 'setting-theme', 'setting-site-templates'])
         expect(names(group(settingGroups, 'display'))).toEqual(['setting-menu', 'setting-ads', 'setting-sitemap', 'setting-upload'])
         expect(names(group(settingGroups, 'account'))).toEqual(['setting-security-tokens', 'setting-sign-in-security', 'setting-backups'])
         expect(names(group(settingGroups, 'technical'))).toEqual([
@@ -113,7 +113,7 @@ describe('settings registry', () => {
 
     it('gives every Core page a title, a one-line purpose and search words', () => {
         const core = settingGroups.flatMap((item: any) => item.entries).filter((entry: any) => !entry.module)
-        expect(core.length).toBe(30)
+        expect(core.length).toBe(31)
         for (const entry of core) {
             expect(entry.text, entry.name).toBeTruthy()
             expect(entry.desc, entry.name).toBeTruthy()
@@ -166,6 +166,7 @@ describe('settings registry', () => {
 
     it('shows Webmaster-only pages to Webmasters only, whatever the rules say', () => {
         const shown = () => visibleSettingGroups().flatMap((item: any) => names(item))
+        expect(shown()).not.toContain('setting-site-templates')
         expect(shown()).not.toContain('setting-backups')
         expect(shown()).not.toContain('setting-sign-in-security')
         expect(shown()).not.toContain('setting-config-packages')
@@ -174,6 +175,7 @@ describe('settings registry', () => {
         state.webmaster = true
         state.allowed = () => false
         expect(shown()).toEqual([
+            'setting-site-templates',
             'setting-sign-in-security',
             'setting-backups',
             'setting-ai-runtime',

@@ -123,7 +123,7 @@ test('v3 public contact rejects submissions when captcha verification fails', fu
         ->postJson('/api/v3/contact', $payload)
         ->assertStatus(400)
         ->assertJsonPath('status', 'error')
-        ->assertJsonPath('message', 'Captcha verification failed. Please try again.')
+        ->assertJsonPath('message', __('mgs.captcha.failed'))
         ->assertJsonPath('data.provider', 'cloudflare')
         ->assertJsonPath('data.error', 'missing_token');
 

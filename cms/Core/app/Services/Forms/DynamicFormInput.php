@@ -134,7 +134,7 @@ final class DynamicFormInput
         $condition = (array) ($custom['visibleWhen'] ?? []);
         $conditionField = (string) ($condition['field'] ?? '');
 
-        return [
+        $snapshot = [
             'field_name' => (string) $item->field_name,
             'name' => (string) $item->name,
             'type' => (string) $item->type,
@@ -148,6 +148,12 @@ final class DynamicFormInput
             'section' => (string) ($custom['section'] ?? ''),
             'upload' => in_array($item->type, ['file', 'document', 'image'], true) ? $this->fileSettings($item->type, $custom) : null,
         ];
+        // Fixed choices next to a source (only recorded when the item has them, so other snapshots keep their shape).
+        if ($extras = $this->optionSources->extras($item)) {
+            $snapshot['extraOptions'] = $extras;
+        }
+
+        return $snapshot;
     }
 
     /** Shared by validation and the visible upload guidance. */

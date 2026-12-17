@@ -183,6 +183,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->applyMailRuntimeSettings();
+        \App\Support\SiteTemplates\DesignUsageCache::listen();
         $this->applyEnvBoundRuntimeSettings();
         $this->registerQueuedMailRuntimeRefresh();
         $this->warnAboutSkippedRuntimeModules();

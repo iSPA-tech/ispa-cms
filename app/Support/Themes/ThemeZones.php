@@ -65,7 +65,8 @@ final class ThemeZones
     }
 
     /**
-     * Blade files by view path, host first: a host file hides the theme file with the same relative path.
+     * Blade files by view path in lookup order: a host file hides the shared theme file with the same relative path,
+     * and Default's website template file hides Default's.
      *
      * @return array<string, string> relative path => absolute file
      */
@@ -73,8 +74,9 @@ final class ThemeZones
     {
         $theme = SiteTheme::current();
         $views = $theme !== null ? self::bladeFiles($theme->viewsPath) : [];
+        $host = self::bladeFiles(SiteTheme::hostViewsPath());
 
-        return array_replace($views, self::bladeFiles(SiteTheme::hostViewsPath()));
+        return $theme?->source === SiteTheme::SOURCE_RUNTIME ? array_replace($host, $views) : array_replace($views, $host);
     }
 
     /** @return array<string, string> */

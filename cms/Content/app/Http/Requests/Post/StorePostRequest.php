@@ -10,8 +10,10 @@ namespace Cms\Content\Http\Requests\Post;
 
 
 use App\Rules\ContentRequired;
+use Cms\Content\Rules\PageSlugNotReserved;
 use Cms\Content\Rules\StructuredContentBlocks;
 use Cms\Core\Http\RedirectFailedTrait;
+use Cms\Content\Support\PageLayoutView;
 use Illuminate\Foundation\Http\FormRequest;
 use Cms\Core\Constants\CoreTableConstant;
 
@@ -61,8 +63,20 @@ class StorePostRequest extends FormRequest
             'review_pipeline.editorial_comparison.suggestion_meta' => 'nullable|array',
             'review_pipeline.editorial_comparison.review' => 'nullable|array',
             'review_pipeline.editorial_comparison.review_meta' => 'nullable|array',
+            // The page style the active website template offers (Kiểu trang); a key, never a path.
+            'config.page_layout' => ['nullable', 'string', 'regex:' . PageLayoutView::KEY_PATTERN],
             'status' => 'required|exists:' . CoreTableConstant::ENUMERATES . ',enum_key',
-            'slugs.slug' => 'string|required',
+            'slugs.slug' => ['string', 'required', ...$this->pageSlugRules()],
         ];
+    }
+
+    /**
+     * A page is served at its root address, so its slug may not be a reserved address.
+     *
+     * @return list<PageSlugNotReserved>
+     */
+    private function pageSlugRules(): array
+    {
+        return $this->input('type') === 'page' ? [new PageSlugNotReserved()] : [];
     }
 }

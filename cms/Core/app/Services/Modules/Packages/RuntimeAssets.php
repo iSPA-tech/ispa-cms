@@ -30,6 +30,10 @@ use Throwable;
  * Folders get mode 0755 and files 0644 so the web server user can read what the queue worker published. A publish
  * copies into a hidden temp folder next to the target and renames it into place, so readers see either nothing or the
  * complete version.
+ *
+ * Website templates publish their built CSS under the explicit root `templates/<Name>` (so `<root>/templates/<Name>/
+ * <version>/`), with a CalVer version (`2026.12.01`) or `dev` for a local build. The same file rules apply; a template
+ * build holds no SVG, and any SVG is still never published.
  */
 final class RuntimeAssets
 {
@@ -44,6 +48,15 @@ final class RuntimeAssets
 
     /** Error code of every publish failure. */
     public const PUBLISH_FAILED = 'MODULE_ASSETS_PUBLISH_FAILED';
+
+    /** Folder under the root that holds website template assets. */
+    public const TEMPLATES_FOLDER = 'templates';
+
+    /** `templates/<Name>`: the name a website template's assets are published under. */
+    public const TEMPLATE_NAME_PATTERN = '#^templates/[A-Z][A-Za-z0-9]{1,40}$#';
+
+    /** A website template asset version: CalVer, or `dev` for a local build. */
+    public const TEMPLATE_VERSION_PATTERN = '/^(?:\d{4}\.(?:0[1-9]|1[0-2])\.\d{2}|dev)$/';
 
     /** Test override for the root folder. */
     private static ?string $pathOverride = null;
@@ -104,7 +117,7 @@ final class RuntimeAssets
     public static function versions(string $name): array
     {
         $root = self::path();
-        if ($root === null || preg_match(ReleaseManifest::NAME_PATTERN, $name) !== 1) {
+        if ($root === null || !self::validName($name)) {
             return [];
         }
         $moduleDir = $root . '/' . $name;
@@ -113,7 +126,7 @@ final class RuntimeAssets
         }
         $versions = [];
         foreach (@scandir($moduleDir) ?: [] as $entry) {
-            if (preg_match(ReleaseManifest::VERSION_PATTERN, $entry) === 1 && !is_link($moduleDir . '/' . $entry) && is_dir($moduleDir . '/' . $entry)) {
+            if (self::validVersion($name, $entry) && !is_link($moduleDir . '/' . $entry) && is_dir($moduleDir . '/' . $entry)) {
                 $versions[] = $entry;
             }
         }
@@ -134,7 +147,7 @@ final class RuntimeAssets
      */
     public static function publish(string $name, string $version, string $sourceDir): int
     {
-        if (preg_match(ReleaseManifest::NAME_PATTERN, $name) !== 1 || preg_match(ReleaseManifest::VERSION_PATTERN, $version) !== 1) {
+        if (!self::validName($name) || !self::validVersion($name, $version)) {
             throw self::fail('module name or version is not valid');
         }
         if (is_link($sourceDir) || !is_dir($sourceDir)) {
@@ -142,6 +155,9 @@ final class RuntimeAssets
         }
 
         $root = self::root();
+        if (self::isTemplate($name)) {
+            self::ensureTemplatesFolder($root);
+        }
         $moduleDir = $root . '/' . $name;
         $createdModuleDir = false;
         if (@lstat($moduleDir) === false) {
@@ -186,8 +202,7 @@ final class RuntimeAssets
      */
     public static function remove(string $name, ?string $version = null): bool
     {
-        if (preg_match(ReleaseManifest::NAME_PATTERN, $name) !== 1
-            || ($version !== null && preg_match(ReleaseManifest::VERSION_PATTERN, $version) !== 1)) {
+        if (!self::validName($name) || ($version !== null && !self::validVersion($name, $version))) {
             return false;
         }
         $root = self::path();
@@ -209,6 +224,44 @@ final class RuntimeAssets
         }
 
         return $removed;
+    }
+
+    /**
+     * A module name, or `templates/<Name>` for a website template.
+     */
+    private static function validName(string $name): bool
+    {
+        return preg_match(ReleaseManifest::NAME_PATTERN, $name) === 1 || self::isTemplate($name);
+    }
+
+    private static function isTemplate(string $name): bool
+    {
+        return preg_match(self::TEMPLATE_NAME_PATTERN, $name) === 1;
+    }
+
+    private static function validVersion(string $name, string $version): bool
+    {
+        return preg_match(self::isTemplate($name) ? self::TEMPLATE_VERSION_PATTERN : ReleaseManifest::VERSION_PATTERN, $version) === 1;
+    }
+
+    /**
+     * Create `<root>/templates` when missing; refuse a link or a file there.
+     *
+     * @throws PackageVerificationException MODULE_ASSETS_PUBLISH_FAILED
+     */
+    private static function ensureTemplatesFolder(string $root): void
+    {
+        $dir = $root . '/' . self::TEMPLATES_FOLDER;
+        if (@lstat($dir) === false) {
+            if ((!@mkdir($dir, 0755) && !is_dir($dir)) || !@chmod($dir, 0755)) {
+                throw self::fail('cannot create the template asset folder');
+            }
+
+            return;
+        }
+        if (is_link($dir) || !is_dir($dir)) {
+            throw self::fail('the template asset path is not a folder');
+        }
     }
 
     /**

@@ -142,7 +142,14 @@ final class FormOptionSourceRegistry
         if ($page < 1 || $page > 1000 || strlen($search) > 100) throw ValidationException::withMessages(['optionsSource' => 'Yêu cầu tìm danh sách không hợp lệ.']);
         $source = $this->definition($key);
         $query = $this->query($key, $filters);
-        if (trim($search) !== '') $query->where($source['label'], 'like', '%' . trim($search) . '%');
+        if (trim($search) !== '') {
+            // Optional `search` columns (e.g. a short name) widen the match; the label column is the default.
+            $columns = array_values(array_filter((array) ($source['search'] ?? [$source['label']]), 'is_string')) ?: [$source['label']];
+            $term = '%' . trim($search) . '%';
+            $query->where(static function (Builder $match) use ($columns, $term): void {
+                foreach ($columns as $column) $match->orWhere($column, 'like', $term);
+            });
+        }
         $rows = $query->orderBy($source['label'])->orderBy($source['value'])->skip(($page - 1) * 50)->take(51)->toBase()->get([$source['value'], $source['label']]);
         return ['options' => $this->project($rows->take(50), $source), 'hasMore' => $rows->count() > 50,
             'page' => $page, 'selected' => $this->selected($key, $filters, $selected)];

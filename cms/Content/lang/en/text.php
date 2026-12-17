@@ -29,6 +29,7 @@ return [
         'published_at' => 'Published at',
         'published_at_future' => 'Will become visible on',
         'select-parent' => 'Select Parent Article',
+        'slug_reserved' => 'The website already uses this address for something else. Please choose another address for the page.',
         'thumbnail' => 'Thumbnail',
         'total_views_note' => 'Total page views (all time)',
     ],

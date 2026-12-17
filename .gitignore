@@ -45,6 +45,7 @@ output
 # Local M1 portal sandbox (sqlite + sanctum fixture tokens)
 /storage/sandbox/
 /storage/app
+/site-templates/*/theme/dev/
 
 # The release commits the built site and admin (public/build, public/iPanel); only the generated config stays out.
 /public/iPanel/config.js

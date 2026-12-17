@@ -13,6 +13,7 @@ use Cms\Widget\Models\WidgetInstance;
 use Cms\Widget\Models\WidgetInstanceVersion;
 use Cms\Widget\Models\WidgetLayout;
 use Cms\Widget\Models\WidgetLayoutVersion;
+use Cms\Widget\Models\WidgetPlacement;
 use Cms\Widget\Observability\WidgetRuntimeTelemetry;
 use Cms\Widget\Rendering\DataProviders\CanonicalJson;
 use Cms\Widget\Rendering\Eligibility\WidgetBlockedException;
@@ -252,6 +253,86 @@ final class WidgetPreviewSessionService
             editorNonce: $editorNonce,
         );
 
+        return $this->issue($previewContext);
+    }
+
+    /**
+     * A one-time preview of a downloaded website template: the draft page `$draftPageUuid` rendered through the public
+     * route `$routeName` in the look of `$siteTemplate` at `$siteTemplateVersion`. The caller (the website template
+     * admin) has already checked that the template is downloaded and that the page is one of its records.
+     *
+     * The site layout shows as it is published: its published placements are copied into the overlay, so the render
+     * takes the overlay path and never reads or fills the published placement cache. Every call answers a new token.
+     *
+     * @param array<string, mixed> $routeParameters
+     */
+    public function mintSiteTemplate(
+        string $projectName,
+        ?int $actorId,
+        string $siteTemplate,
+        string $siteTemplateVersion,
+        string $draftPageUuid,
+        string $locale,
+        string $targetType,
+        string $routeName,
+        array $routeParameters,
+    ): WidgetPreviewMintResult {
+        if (!Route::has($routeName)) {
+            return WidgetPreviewMintResult::validationFailed("Unknown preview route '{$routeName}'.");
+        }
+
+        $layout = WidgetLayout::query()->where('project_name', $projectName)->first();
+        $release = $layout?->current_published_version_id === null
+            ? null
+            : WidgetLayoutVersion::query()->find($layout->current_published_version_id);
+        $rows = $release === null ? [] : $this->publishedRows((int) $release->id);
+        $mintedAt = (new DateTimeImmutable())->format(DATE_ATOM);
+
+        $fingerprint = CanonicalJson::hash([
+            'project_name' => $projectName,
+            'layout_uuid' => (string) ($layout?->uuid ?? ''),
+            'locale' => $locale,
+            'target_type' => $targetType,
+            'target_id' => $draftPageUuid,
+            'canonical_route_name' => $routeName,
+            'canonical_route_parameters' => $routeParameters,
+            'release_baseline' => $release?->version,
+            'overlay_placements' => $rows,
+            'site_template' => $siteTemplate,
+            'site_template_version' => $siteTemplateVersion,
+        ]);
+
+        $result = $this->issue(new WidgetPreviewContext(
+            projectName: $projectName,
+            layoutUuid: (string) ($layout?->uuid ?? ''),
+            locale: $locale,
+            templateContext: '',
+            targetType: $targetType,
+            targetId: $draftPageUuid,
+            canonicalRouteName: $routeName,
+            canonicalRouteParameters: $routeParameters,
+            releaseBaseline: $release === null ? null : (int) $release->version,
+            overlayPlacements: $rows,
+            manifestIds: [],
+            fingerprint: $fingerprint,
+            mintedBy: $actorId,
+            mintedAt: $mintedAt,
+            viewport: null,
+            siteTemplate: $siteTemplate,
+            siteTemplateVersion: $siteTemplateVersion,
+            draftPageUuid: $draftPageUuid,
+        ));
+        $this->telemetry->recordPreview($projectName, (string) ($layout?->uuid ?? ''), 'mint', true);
+
+        return $result;
+    }
+
+    /**
+     * Encrypts the session record, stores it under a new single-use token and signs the canonical destination URL
+     * with that token (mint steps 5 and 6).
+     */
+    private function issue(WidgetPreviewContext $previewContext): WidgetPreviewMintResult
+    {
         $token = bin2hex(random_bytes(self::TOKEN_BYTES));
         $ciphertext = Crypt::encryptString(json_encode($previewContext->toArray(), JSON_THROW_ON_ERROR));
         $this->store->put($token, $ciphertext, $this->ttlSeconds);
@@ -259,14 +340,47 @@ final class WidgetPreviewSessionService
         $expiresAt = (new DateTimeImmutable())->modify(sprintf('+%d seconds', $this->ttlSeconds));
 
         $previewUrl = URL::temporarySignedRoute(
-            $resolvedTarget->routeName,
+            $previewContext->canonicalRouteName,
             $expiresAt,
-            array_merge($resolvedTarget->routeParameters, [
+            array_merge($previewContext->canonicalRouteParameters, [
                 PrepareAnonymousWidgetPreviewRequest::TOKEN_PARAMETER => $token,
             ]),
         );
 
-        return WidgetPreviewMintResult::success($previewUrl, $expiresAt, $fingerprint, $previewContext);
+        return WidgetPreviewMintResult::success($previewUrl, $expiresAt, $previewContext->fingerprint, $previewContext);
+    }
+
+    /**
+     * The enabled placements of one published release, in the normalized overlay row shape.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function publishedRows(int $releaseId): array
+    {
+        return WidgetPlacement::query()
+            ->where('layout_version_id', $releaseId)
+            ->where('enabled', true)
+            ->orderBy('id')
+            ->get(['slot_key', 'scope_type', 'scope_key', 'target_type', 'target_id', 'position', 'widget_instance_version_id', 'enabled', 'rules'])
+            ->map(static fn (WidgetPlacement $placement): array => [
+                'slot_key' => (string) $placement->slot_key,
+                'scope_type' => (string) $placement->scope_type,
+                'scope_key' => $placement->scope_key,
+                'target_type' => $placement->target_type,
+                'target_id' => $placement->target_id === null ? null : (string) $placement->target_id,
+                'scope_identity' => WidgetPlacementResolver::scopeIdentity(
+                    (string) $placement->scope_type,
+                    $placement->scope_key,
+                    $placement->target_type,
+                    $placement->target_id === null ? null : (string) $placement->target_id,
+                ),
+                'widget_instance_version_id' => (int) $placement->widget_instance_version_id,
+                'position' => (int) $placement->position,
+                'enabled' => true,
+                'rules' => $placement->rules ?? [],
+            ])
+            ->values()
+            ->all();
     }
 
     /**

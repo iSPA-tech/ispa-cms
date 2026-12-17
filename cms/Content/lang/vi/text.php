@@ -29,6 +29,7 @@ return [
         'published_at' => 'Ngày đăng',
         'published_at_future' => 'Sẽ hiển thị công khai lúc',
         'select-parent' => 'Chọn bài viết Cha',
+        'slug_reserved' => 'Địa chỉ này đã được website dùng cho phần khác. Vui lòng chọn địa chỉ khác cho trang.',
         'thumbnail' => 'Ảnh đại diện',
         'total_views_note' => 'Tổng lượt xem trang (toàn thời gian)',
     ],

@@ -1,0 +1,6 @@
+[
+  {"slug": "trang-chu", "name": "Trang chủ", "seo": {"title": "Trang chủ", "description": "Mẫu"}, "page_layout": "full-width",
+   "blocks": [{"type": "widget", "widget_key": "sample.hero", "theme_key": "x", "value": {"image": "media/photo.jpg"}}]},
+  {"slug": "lien-he", "name": "Liên hệ", "seo": {"title": "Liên hệ", "description": "Mẫu"}, "page_layout": "full-width",
+   "blocks": [{"type": "text", "value": "Gọi cho chúng tôi."}]}
+]

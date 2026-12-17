@@ -10,6 +10,7 @@
 namespace Cms\Core\Services\Widget\Catalog;
 
 use App\Contracts\Widget\WidgetAreaUsageCounter;
+use App\Enums\StatusEnum;
 use Cms\Core\Models\Widget;
 use Cms\Core\Services\Widget\PageWidgetBlockWalker;
 use Illuminate\Support\Collection;
@@ -118,6 +119,78 @@ class WidgetUsageService
         sort($ids);
 
         return $ids;
+    }
+
+    /**
+     * Which of the given designs are shown by a published page or by a shared-area placement.
+     *
+     * A block matches by `widget_key` + `theme_key`, or, when it holds ids only, by the widget and design rows of the
+     * given keys. Pages count only when published and not deleted; areas count placements of any layout version, like
+     * {@see self::themeIdsInUse()}. A design nobody uses is left out of the answer.
+     *
+     * @param array<string, list<string>> $designs widget key => design (theme) keys
+     * @return array<string, list<string>> the subset of $designs that is in use
+     */
+    public function designsInUse(array $designs): array
+    {
+        if ($designs === []) {
+            return [];
+        }
+
+        $used = [];
+        $idPairs = [];
+        $themeKeyById = [];
+        $widgetKeyById = [];
+        foreach (Widget::query()->whereIn('widget_key', array_keys($designs))->get() as $widget) {
+            $widgetKeyById[(int) $widget->id] = (string) $widget->widget_key;
+            foreach ($widget->template()->pluck('theme_key', 'id') as $id => $themeKey) {
+                $idPairs[(int) $widget->id . ':' . (int) $id] = [(string) $widget->widget_key, (string) $themeKey];
+                $themeKeyById[(int) $id] = (string) $themeKey;
+            }
+        }
+
+        $mark = static function (string $widgetKey, string $themeKey) use ($designs, &$used): void {
+            if (in_array($themeKey, $designs[$widgetKey] ?? [], true)) {
+                $used[$widgetKey][$themeKey] = true;
+            }
+        };
+        $collect = function (array $block) use ($mark, $idPairs): array {
+            $key = (string) ($block['widget_key'] ?? '');
+            $themeKey = (string) ($block['theme_key'] ?? '');
+            if ($key !== '' && $themeKey !== '') {
+                $mark($key, $themeKey);
+            } elseif (isset($idPairs[(int) ($block['widget_id'] ?? 0) . ':' . (int) ($block['template_id'] ?? 0)])) {
+                $mark(...$idPairs[(int) ($block['widget_id'] ?? 0) . ':' . (int) ($block['template_id'] ?? 0)]);
+            }
+
+            return $block;
+        };
+
+        if (Schema::hasTable('posts') && Schema::hasColumn('posts', 'content')) {
+            $query = DB::table('posts')->select(['id', 'content'])->whereNotNull('content')->where('content', 'like', '%widget%')
+                ->where('status', StatusEnum::STATUS_PUBLISHED->value);
+            if (Schema::hasColumn('posts', 'deleted_at')) {
+                $query->whereNull('deleted_at');
+            }
+            $query->orderBy('id')->chunkById(200, function (Collection $rows) use ($collect): void {
+                foreach ($rows as $row) {
+                    $decoded = json_decode((string) $row->content, true);
+                    if (is_array($decoded)) {
+                        $this->walker->walk($decoded, $collect);
+                    }
+                }
+            });
+        }
+
+        foreach ($widgetKeyById as $widgetId => $widgetKey) {
+            foreach ($this->areas->themeIdsInUse($widgetId) as $themeId) {
+                if (isset($themeKeyById[(int) $themeId])) {
+                    $mark($widgetKey, $themeKeyById[(int) $themeId]);
+                }
+            }
+        }
+
+        return array_map(static fn (array $keys): array => array_keys($keys), $used);
     }
 
     /**

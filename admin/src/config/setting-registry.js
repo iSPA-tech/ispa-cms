@@ -74,6 +74,13 @@ const LEADING_GROUPS = [
                 keywords: ['màu', 'màu sắc', 'phông chữ', 'font chữ', 'bo góc', 'giao diện', 'color', 'colour', 'font', 'radius', 'theme'],
                 rule: 'setting.viewAny',
             },
+            {
+                name: 'setting-site-templates',
+                text: 'nav.a.setting-site-templates',
+                desc: 'setting.hub.desc.site_templates',
+                keywords: ['mẫu website', 'mẫu giao diện', 'mẫu trang web', 'trang chủ mẫu', 'website template', 'template', 'demo'],
+                webmasterOnly: true,
+            },
         ],
     },
     {

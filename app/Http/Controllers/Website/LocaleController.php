@@ -34,7 +34,7 @@ class LocaleController extends Controller
             abort(404);
         }
 
-        session(['locale' => $normalizedLocale]);
+        LocaleManager::rememberChoice($request, $normalizedLocale);
         app()->setLocale($normalizedLocale);
 
         //  Get Language and set to cookie

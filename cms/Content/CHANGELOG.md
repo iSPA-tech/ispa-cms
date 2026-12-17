@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.07 - 2026-12-17
+- Website templates can create pages and posts, publish them or keep them as drafts, and remove them again when a template cannot be used.
+- Page styles: a page can use one of the styles its theme or template offers.
+- A page can no longer take an address a site route already uses, and the sitemap lists Default pages at their root address.
+- This version needs Core 2026.12.15 or later.
+
 ## 2026.12.06 - 2026-12-14
 - The admin pages now use the new iSPA Element interface. Nothing changes in how you use them. This version needs iSPA CMS 2026.12.10 or later.
 

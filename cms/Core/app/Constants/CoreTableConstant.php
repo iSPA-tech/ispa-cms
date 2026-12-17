@@ -87,6 +87,15 @@ class CoreTableConstant
     /** One config package export, dry run or apply: metadata row plus a compressed, prunable payload */
     public const CONFIG_PACKAGE_RUNS = 'core_config_package_runs';
 
+    /** One website template download: verify, files, content; status, step and error code */
+    public const SITE_TEMPLATE_RUNS = 'core_site_template_runs';
+
+    /** Every record a website template created, with its content hash at import time */
+    public const SITE_TEMPLATE_RECORDS = 'core_site_template_records';
+
+    /** Each use of a website template and each switch back: the intended active state, written before active.json */
+    public const SITE_TEMPLATE_SWITCHES = 'core_site_template_switches';
+
     /** Which starter pack and version was applied to a site, by whom, and what each step did */
     public const STARTER_PACK_APPLICATIONS = 'core_starter_pack_applications';
 

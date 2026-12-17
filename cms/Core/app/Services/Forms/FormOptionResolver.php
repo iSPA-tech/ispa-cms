@@ -18,6 +18,24 @@ final class FormOptionResolver
             'dependsOn' => array_filter((array) ($binding['dependsOn'] ?? []), fn ($value) => $value !== null && $value !== '')];
     }
 
+    /**
+     * Fixed choices offered after the source options of a source-bound item (e.g. "Other, write it below"), stored in
+     * `custom.extraOptions`. Their values never reach the source lookup.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function extras($item): array
+    {
+        if (!$this->binding($item)) return [];
+        return collect((array) ($item->custom['extraOptions'] ?? []))
+            ->map(static fn ($option): array => (array) $option)
+            ->filter(static fn (array $option): bool => isset($option['value']) && is_scalar($option['value']) && (string) $option['value'] !== '')
+            ->map(static fn (array $option): array => [
+                'value' => (string) $option['value'],
+                'label' => (string) ($option['label'] ?? $option['value']),
+            ])->unique('value')->values()->all();
+    }
+
     public function hasSources(Field $form): bool
     {
         return $form->items->contains(fn ($item) => $this->binding($item) !== null);
@@ -94,12 +112,22 @@ final class FormOptionResolver
         $selection = is_array($selected) ? $selected : (($selected === null || $selected === '') ? [] : [$selected]);
         if (!$selection) return [];
         $binding = $this->binding($item);
-        $filters = $this->filters($form, $item, $values);
-        $options = $filters === null ? [] : $this->sources->selected($binding['source'], $filters, $selection);
-        if (count($options) !== count(array_unique(array_map('strval', $selection)))) {
-            throw ValidationException::withMessages([$item->field_name => 'Lựa chọn ở mục “' . $item->name . '” không còn phù hợp. Vui lòng chọn lại.']);
+        $extras = collect($this->extras($item))->keyBy('value');
+        $chosenExtras = [];
+        $sourceValues = [];
+        foreach ($selection as $value) {
+            if (is_scalar($value) && $extras->has((string) $value)) $chosenExtras[(string) $value] = $extras->get((string) $value);
+            else $sourceValues[] = $value;
         }
-        return $options;
+        $options = [];
+        if ($sourceValues) {
+            $filters = $this->filters($form, $item, $values);
+            $options = $filters === null ? [] : $this->sources->selected($binding['source'], $filters, $sourceValues);
+            if (count($options) !== count(array_unique(array_map('strval', $sourceValues)))) {
+                throw ValidationException::withMessages([$item->field_name => 'Lựa chọn ở mục “' . $item->name . '” không còn phù hợp. Vui lòng chọn lại.']);
+            }
+        }
+        return array_merge($options, array_values($chosenExtras));
     }
 
     public function presentation(Field $form, $item, array $values = [], array $historical = []): array
@@ -112,15 +140,16 @@ final class FormOptionResolver
             $filters = $this->filters($form, $item, $values);
             $selected = $values[$item->field_name] ?? [];
             $selected = is_array($selected) ? $selected : ($selected === '' ? [] : [$selected]);
+            $selected = array_values(array_diff(array_map('strval', $selected), array_column($this->extras($item), 'value')));
             $page = $filters === null ? ['options' => [], 'selected' => [], 'hasMore' => false] : $this->sources->lookup($binding['source'], $filters, '', 1, $selected);
             $historicSelection = array_filter($historical, fn ($option) => in_array($option['value'], $selected, true));
-            $options = collect(array_merge($historicSelection, $page['selected'], $page['options']))->unique('value')->values()->all();
+            $options = collect(array_merge($historicSelection, $page['selected'], $page['options'], $this->extras($item)))->unique('value')->values()->all();
         } catch (ValidationException) {
             $error = 'Không thể tải danh sách. Vui lòng liên hệ nơi tiếp nhận hồ sơ.';
         }
         return ['options' => $options, 'source' => array_merge($binding, [
             'url' => route('api.v2.form-option-sources.options', ['source' => $binding['source']]),
-            'error' => $error, 'hasMore' => $page['hasMore'] ?? false,
+            'error' => $error, 'hasMore' => $page['hasMore'] ?? false, 'extra' => $this->extras($item),
         ])];
     }
 

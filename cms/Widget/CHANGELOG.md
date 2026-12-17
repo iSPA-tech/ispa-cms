@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.05 - 2026-12-17
+- Website templates can place their widgets on the site layout and show them in the template preview.
+- This version needs Core 2026.12.15 or later.
+
 ## 2026.12.04 - 2026-12-14
 - The admin pages now use the new iSPA Element interface. Nothing changes in how you use them. This version needs iSPA CMS 2026.12.10 or later.
 - The theme check can count how many widgets are currently placed in each slot.

@@ -9,7 +9,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@yield('title', iSeo('brand'))</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @vite([config('ispa-cms.template_tailwind_css')])
+        <x-theme-styles />
         @component('components.seo')@endcomponent
         @stack('head')
     </head>
@@ -24,5 +24,6 @@
         @include(config('ispa-cms.folder') . 'components.footer')
         <x-widget-slot slot-key="site.footer.after"></x-widget-slot>
         @stack('end-script')
+        @include('components.site-html-footer', ['consentAsked' => false])
     </body>
 </html>

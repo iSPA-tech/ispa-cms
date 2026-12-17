@@ -289,11 +289,8 @@ if (!function_exists('get_lang_id')) {
      */
     function get_lang_id(): int
     {
-        $locale = Cookie::get('locale');
-
-        if (empty($locale)) {
-            $locale = getenv('DEFAULT_LOCALE', 'vi');
-        }
+        // The visitor's cookie, else the page language (browser language or site default, see LocaleManager).
+        $locale = Cookie::get('locale') ?: app()->getLocale();
 
         return $locale === 'vi' ? 1 : 2;
     }

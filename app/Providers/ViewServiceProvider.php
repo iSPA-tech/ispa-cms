@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use App\Support\Themes\SiteTheme;
 use App\Support\Themes\ThemeCheck;
 use App\Support\Themes\ThemeTokens;
+use App\Support\Themes\ViewSourceComments;
 use App\Support\Modules\ModuleDeploymentPreflightRegistry;
 use App\Composers\AppComposer;
 use Illuminate\Support\Facades\View;
@@ -35,9 +36,16 @@ class ViewServiceProvider extends ServiceProvider
 
         // A host that declares a shared theme in projects/<Host>/site.json resolves its own views first, then the
         // theme's. A host without a valid declaration keeps its single views path.
+        // Default running a downloaded website template resolves the template's views first, then its own.
         $theme = SiteTheme::current();
         if ($theme !== null) {
-            View::addNamespace($folderName, $theme->viewsPath);
+            if ($theme->source === SiteTheme::SOURCE_RUNTIME) {
+                if (is_dir($theme->viewsPath)) {
+                    View::prependNamespace($folderName, $theme->viewsPath);
+                }
+            } else {
+                View::addNamespace($folderName, $theme->viewsPath);
+            }
             if (is_dir($theme->langPath)) {
                 $this->loadTranslationsFrom($theme->langPath, 'theme');
             }
@@ -73,6 +81,11 @@ class ViewServiceProvider extends ServiceProvider
         }
         // Using class based composers...
         View::composer('*', AppComposer::class);
+
+        // Local debugging only: mark which template or Default file rendered. Nothing is registered otherwise.
+        if ($this->app->environment('local') && config('app.debug')) {
+            ViewSourceComments::register($this->app);
+        }
     }
 
     /**

@@ -78,6 +78,15 @@ final class ContentServiceProvider extends ModuleServiceProvider
             $resources->register('content/contents', \Cms\Content\Admin\Resources\ContentResource::class);
         }
 
+        $this->app->make(\Cms\Core\Services\SiteTemplates\TemplateImporterRegistry::class)->register(
+            'content.pages',
+            fn () => $this->app->make(\Cms\Content\SiteTemplates\PagesImporter::class),
+        );
+        $this->app->make(\Cms\Core\Services\SiteTemplates\TemplateImporterRegistry::class)->register(
+            'content.posts',
+            fn () => $this->app->make(\Cms\Content\SiteTemplates\PostsImporter::class),
+        );
+
         $this->registerPostComponents();
         $this->registerWorkflowNodes();
 

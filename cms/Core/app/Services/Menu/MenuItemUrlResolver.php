@@ -51,9 +51,19 @@ class MenuItemUrlResolver
 
         return match ($type) {
             'category' => route('category.' . lang('path', 'vi'), ['slug' => $slug]),
-            'post' => route('reader', ['slug' => $slug]),
+            'post' => $this->isRootPage($target) ? url($slug) : route('reader', ['slug' => $slug]),
+            // A `page` item and any other kind link to the root address.
             default => url($slug),
         };
+    }
+
+    /**
+     * A Content page on a Default site lives at its root address (`/lien-he`), so a `post` item that targets a page
+     * links there; articles and every other site keep the reader address.
+     */
+    private function isRootPage(mixed $target): bool
+    {
+        return data_get($target, 'type') === 'page' && config('ispa-cms.folder_name', 'Default') === 'Default';
     }
 
     private function categoryUrl(string $rawUrl, string $prefix): string

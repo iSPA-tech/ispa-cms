@@ -69,31 +69,57 @@ final class FrontendBuilder
      */
     public function build(string $module, string $moduleDir, array $entries): array
     {
+        $moduleDir = (string) (realpath($moduleDir) ?: $moduleDir);
+        $out = $this->run($module, self::CONFIG, [
+            'ISPA_MODULE_NAME' => $module,
+            'ISPA_MODULE_DIR' => $moduleDir,
+            'ISPA_MODULE_ENTRIES' => json_encode(array_values($entries), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        ], self::ALLOWED_EXTENSIONS, [$moduleDir]);
+        $this->checkViteManifest($module, $out, $entries);
+
+        return $out;
+    }
+
+    /**
+     * Run one Vite build with the shared process handling (pnpm lookup, cleaned environment, timeout, temp folder that
+     * is always removed, output allowlist, no absolute builder path) and return the output: relative path => bytes.
+     * ISPA_MODULE_OUT_DIR and ISPA_MODULE_CACHE_DIR are added to the environment for the config to read.
+     *
+     * @param string               $label             name used in messages
+     * @param string               $config            Vite config file in the working folder
+     * @param array<string, string> $env               build variables set for the config
+     * @param list<string>         $allowedExtensions extensions an output file may have (besides the manifest)
+     * @param list<string>         $forbiddenPaths    extra absolute paths that must not appear in the output
+     *
+     * @return array<string, string>
+     *
+     * @throws PackageBuildException FRONTEND_BUILD when the tools are missing, the build fails or the output is refused
+     */
+    public function run(string $label, string $config, array $env, array $allowedExtensions, array $forbiddenPaths = []): array
+    {
+        $module = $label;
         $cwd = $this->workingDir ?? base_path();
         $pnpm = $this->pnpm ?? (new ExecutableFinder())->find('pnpm');
         if ($pnpm === null || !is_file($pnpm) || !is_executable($pnpm)) {
             throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'Building the front-end assets of ' . $module . ' needs Node and pnpm on PATH (pnpm was not found).');
         }
-        if (!is_file($cwd . '/' . self::CONFIG) || !is_dir($cwd . '/node_modules/vite')) {
-            throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'Building the front-end assets of ' . $module . ' needs ' . self::CONFIG . ' and an installed node_modules (pnpm install) in ' . $cwd . '.');
+        if (!is_file($cwd . '/' . $config) || !is_dir($cwd . '/node_modules/vite')) {
+            throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'Building the front-end assets of ' . $module . ' needs ' . $config . ' and an installed node_modules (pnpm install) in ' . $cwd . '.');
         }
 
         $tmp = sys_get_temp_dir() . '/pkgbuild-fe-' . bin2hex(random_bytes(6));
-        $moduleDir = (string) (realpath($moduleDir) ?: $moduleDir);
         if (!@mkdir($tmp . '/out', 0700, true)) {
             throw new PackageBuildException(PackageBuildException::IO, 'Cannot create a temp folder for the front-end build.');
         }
         try {
-            $process = new Process([$pnpm, 'exec', 'vite', 'build', '--config', self::CONFIG], $cwd, $this->environment([
-                'ISPA_MODULE_NAME' => $module,
-                'ISPA_MODULE_DIR' => $moduleDir,
+            $process = new Process([$pnpm, 'exec', 'vite', 'build', '--config', $config], $cwd, $this->environment([
+                // The builder's own keys come first and win: a caller never moves the output or cache folder.
                 'ISPA_MODULE_OUT_DIR' => $tmp . '/out',
                 'ISPA_MODULE_CACHE_DIR' => $tmp . '/cache',
-                'ISPA_MODULE_ENTRIES' => json_encode(array_values($entries), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 'NODE_ENV' => 'production',
                 'NO_COLOR' => '1',
                 'FORCE_COLOR' => '0',
-            ]), null, $this->timeout);
+            ] + $env), null, $this->timeout);
             try {
                 $process->run();
             } catch (Throwable $e) {
@@ -103,10 +129,9 @@ final class FrontendBuilder
                 throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'The front-end build of ' . $module . ' failed (exit ' . $process->getExitCode() . '): ' . $this->tail($process->getErrorOutput() . "\n" . $process->getOutput()));
             }
 
-            $out = $this->collect($module, $tmp . '/out', [$moduleDir, (string) realpath($moduleDir), $cwd, (string) realpath($cwd), $tmp, (string) realpath($tmp)]);
-            $this->checkViteManifest($module, $out, $entries);
+            $forbidden = [...$forbiddenPaths, ...array_map('realpath', array_filter($forbiddenPaths, 'is_dir')), $cwd, (string) realpath($cwd), $tmp, (string) realpath($tmp)];
 
-            return $out;
+            return $this->collect($module, $tmp . '/out', $forbidden, $allowedExtensions);
         } finally {
             $this->remove($tmp);
         }
@@ -116,11 +141,12 @@ final class FrontendBuilder
      * Read the build output: allowed extensions only, regular files only, the Vite manifest required, and no file
      * holding one of the builder's absolute paths.
      *
-     * @param array<int, string> $forbidden absolute paths that must not appear in any output file
+     * @param array<int, string> $forbidden         absolute paths that must not appear in any output file
+     * @param list<string>       $allowedExtensions extensions an output file may have
      *
      * @return array<string, string>
      */
-    private function collect(string $module, string $outDir, array $forbidden): array
+    private function collect(string $module, string $outDir, array $forbidden, array $allowedExtensions): array
     {
         $forbidden = array_values(array_unique(array_filter($forbidden, static fn (string $p): bool => strlen($p) > 1)));
         $out = [];
@@ -130,8 +156,8 @@ final class FrontendBuilder
                 throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'The front-end build of ' . $module . ' produced something that is not a regular file: ' . $relative);
             }
             $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
-            if ($relative !== self::MANIFEST && !in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
-                throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'The front-end build of ' . $module . ' produced ' . $relative . ' (.' . $extension . '); allowed: ' . implode(', ', self::ALLOWED_EXTENSIONS) . ' and ' . self::MANIFEST . '.');
+            if ($relative !== self::MANIFEST && !in_array($extension, $allowedExtensions, true)) {
+                throw new PackageBuildException(PackageBuildException::FRONTEND_BUILD, 'The front-end build of ' . $module . ' produced ' . $relative . ' (.' . $extension . '); allowed: ' . implode(', ', $allowedExtensions) . ' and ' . self::MANIFEST . '.');
             }
             $bytes = (string) file_get_contents($full);
             foreach ($forbidden as $path) {

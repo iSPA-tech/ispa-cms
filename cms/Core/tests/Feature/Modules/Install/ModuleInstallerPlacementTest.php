@@ -327,3 +327,23 @@ test('a validly signed package for another version is refused', function () {
         ->and(is_link($this->runtimeDir.'/'.MIP_NAME))->toBeFalse()
         ->and(mipStaging($this))->toBe([]);
 });
+
+test('a validly signed website template package is never placed as a module', function () {
+    mipBackupOk($this);
+    $manifest = json_decode($this->manifestBytes, true);
+    unset($manifest['irreversible'], $manifest['custom_code'], $manifest['php_min']);
+    $manifest = array_merge($manifest, [
+        'version' => '2026.01.01',
+        'requires' => ['core' => '*'],
+        'kind' => ReleaseManifest::KIND_SITE_TEMPLATE,
+        'widgets' => [],
+    ]);
+    $bytes = str_replace('"widgets":[]', '"widgets":{}', json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    $this->hub->signature_json = (new PackageSigner())->envelope($bytes, $this->signKey);
+    $install = mipInstall();
+    $install->forceFill(['version' => '2026.01.01'])->save();
+
+    mipInstaller($this)->run($install);
+
+    mipAssertFailed($this, $install, ModuleInstaller::ERROR_PACKAGE_MISMATCH);
+});

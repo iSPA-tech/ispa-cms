@@ -47,6 +47,7 @@ final class SafeExtractor
     public const FILE_SET = 'MODULE_EXTRACT_FILE_SET';
     public const FILE_HASH = 'MODULE_EXTRACT_FILE_HASH';
     public const MODULE_JSON = 'MODULE_EXTRACT_MODULE_JSON';
+    public const TEMPLATE_JSON = 'MODULE_EXTRACT_TEMPLATE_JSON';
     public const WRITE = 'MODULE_EXTRACT_WRITE';
     public const ENTRY_TOO_LARGE = 'MODULE_PACKAGE_ENTRY_TOO_LARGE';
     public const SIZE_MISMATCH = 'MODULE_PACKAGE_SIZE_MISMATCH';
@@ -557,6 +558,20 @@ final class SafeExtractor
         ksort($expected);
         if ($found !== $expected) {
             throw new PackageVerificationException(self::FILE_SET, 'staged files differ from the manifest');
+        }
+
+        if ($manifest->kind === ReleaseManifest::KIND_SITE_TEMPLATE) {
+            // A website template has no module.json and is never a licensed copy; its template.json must name the
+            // signed name and version.
+            if ($licensee !== []) {
+                throw new PackageVerificationException(self::LICENSEE, 'a website template package carries no licensee files');
+            }
+            $template = json_decode((string) @file_get_contents($stagingDir . '/' . $manifest->name . '/template.json'), true);
+            if (!is_array($template) || ($template['name'] ?? null) !== $manifest->name || ($template['version'] ?? null) !== $manifest->version) {
+                throw new PackageVerificationException(self::TEMPLATE_JSON, 'template.json name or version differs from the manifest');
+            }
+
+            return;
         }
 
         $jsonPath = $manifest->name . '/module.json';

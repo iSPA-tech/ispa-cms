@@ -106,8 +106,8 @@ describe('config packages navigation', () => {
 
     const hubLinks = () => hub().findAll('a').map((link) => link.attributes('data-to'))
 
-    it('lists the hub entry only for a Webmaster (Backups, Configuration packages, Sign-in security, System logs and AI Runtime are Webmaster-only)', () => {
-        const webmasterOnly = ['setting-sign-in-security', 'setting-backups', 'setting-config-packages', 'setting-system-logs', 'setting-ai-runtime']
+    it('lists the hub entry only for a Webmaster (Backups, Configuration packages, Sign-in security, System logs, AI Runtime and Website templates are Webmaster-only)', () => {
+        const webmasterOnly = ['setting-sign-in-security', 'setting-backups', 'setting-config-packages', 'setting-system-logs', 'setting-ai-runtime', 'setting-site-templates']
         state.webmaster = true
         const withWebmaster = hubLinks()
         expect(withWebmaster).toEqual(expect.arrayContaining(webmasterOnly))

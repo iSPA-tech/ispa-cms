@@ -2,6 +2,24 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.11
+
+- **Ships Core module 2026.12.15, Content 2026.12.07 and Widget 2026.12.05.**
+- **Website templates**: in iPanel (Settings → Appearance → Website templates) a site owner picks a ready-made website
+  from the hub, previews it, and uses it. A template brings its look, its widget designs and sample pages and menus in
+  each language; the chosen pages are published and the others are kept as drafts. The owner can switch to another
+  template or go back to the previous look, and pages, menus and the home page the owner edited are kept.
+  Developers build a template from `site-templates/<Name>` with `cms:make-site-template`, `cms:site-template-dev`,
+  `cms:site-template-export`, `cms:site-template-screenshot` and `cms:site-template-build`.
+- **Page styles**: a page can use one of the styles its theme or template offers.
+- **Reserved page addresses**: a page can no longer take an address a site route already uses.
+- **Sitemap**: pages of the Default theme are listed at their root address.
+- **Default contact form**: the contact form posts through its own rate-limited, captcha-protected route.
+- **Forms with an option source**: a source can be searched by more columns and can add fixed extra choices.
+- **Language of the site**: the captcha failure message and the web two-step sign-in follow the site language.
+- **iSPA Element 2026.12.4**: the admin moves to iSPA Element 2026.12.4, with Vietnamese and English wording for the
+  new component strings.
+
 ## 2026.12.10
 
 - **Ships Core module 2026.12.14, Content 2026.12.06 and Widget 2026.12.04.**

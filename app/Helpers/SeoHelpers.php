@@ -28,13 +28,15 @@ if (!function_exists('iSeo')) {
      *
      * @param string $key
      * @param string $default
+     * @param bool $consentAsked False on a layout that shows no cookie banner: there the visitor is never asked, so the
+     *                           consent-sensitive keys are printed instead of staying empty for every visitor.
      *
      * @return mixed
      * @throws Throwable
      * @since 6.62.6 - 2023-08-22, 20:26 ICT
      * @author malayvuong
      */
-    function iSeo(string $key, string $default = ''): mixed
+    function iSeo(string $key, string $default = '', bool $consentAsked = true): mixed
     {
         //  Split key with dot and get first key
         $split = explode('.', $key, 2);
@@ -76,6 +78,7 @@ if (!function_exists('iSeo')) {
             'widget' => 'setting.chat.chat.widget',
             'html' => 'setting.html.html-1',
             'html-footer' => 'setting.html.html-footer',
+            'tracking_html' => 'setting.tracking.tracking.html',
             //  Ads
             'ads_auto' => 'setting.ads.ads.global_ads',
             'ads_banner_top' => 'setting.ads.ads.banner_top',
@@ -120,7 +123,7 @@ if (!function_exists('iSeo')) {
             'ads_banner_top',
             'ads_content_view',
         ];
-        if (in_array($key, $consentSensitive, true) && !has_cookie_consent()) {
+        if ($consentAsked && in_array($key, $consentSensitive, true) && !has_cookie_consent()) {
             return $default;
         }
 

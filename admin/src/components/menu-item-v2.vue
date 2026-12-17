@@ -406,11 +406,14 @@ const urlType = [
     { value: 'product', text: ['nav.a.products'], role: 'product.viewAny' },
     { value: 'url', text: ['text.custom-url'], role: '' },
 ]
+//  A post link targets the Content post model; other kinds keep their `App\\Models\\<Type>` class.
+const menuTargetType = (type) =>
+    type === 'post' ? 'Cms\\Content\\Models\\Post' : `App\\Models\\${ucfirst(type)}`
 //  Change categories and target
 const onChangeCategory = (val) => {
     innerElement.value.target_id = val.id || val.node || 0
     if (innerElement.value.type !== 'url') {
-        innerElement.value.target_type = `App\\Models\\${ucfirst(innerElement.value.type)}`
+        innerElement.value.target_type = menuTargetType(innerElement.value.type)
         innerElement.value.url = val.slug || ''
         innerElement.value.custom.slugs = val.slugs || {}
         if (innerElement.value.name === '') {
@@ -532,7 +535,7 @@ watch(
         if (val === 'url') {
             innerElement.value.target_type = ''
         } else {
-            innerElement.value.target_type = `App\\Models\\${ucfirst(val)}`
+            innerElement.value.target_type = menuTargetType(val)
         }
 
         updateElement()

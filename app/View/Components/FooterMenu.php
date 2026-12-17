@@ -13,6 +13,8 @@ use App\Constants\Constant;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Cms\Core\Interfaces\MenuInterface;
+use App\Support\SiteTemplates\SiteTemplatePreview;
+use Cms\Core\Services\SiteTemplates\SiteTemplatePreviewer;
 
 class FooterMenu extends Component
 {
@@ -37,7 +39,10 @@ class FooterMenu extends Component
      */
     public function render(): View|string|Closure
     {
-        $menu = $this->menu->getMenuByGroupKey(Constant::CACHE_KEY_MENU_FOOTER);
+        // A website template preview shows the template's draft menu, read without the public menu cache.
+        $preview = SiteTemplatePreview::current();
+        $menu = $preview !== null ? app(SiteTemplatePreviewer::class)->menuWithItems($preview, Constant::CACHE_KEY_MENU_FOOTER) : null;
+        $menu ??= $this->menu->getMenuByGroupKey(Constant::CACHE_KEY_MENU_FOOTER);
 
         if (!$menu) {
             return '';

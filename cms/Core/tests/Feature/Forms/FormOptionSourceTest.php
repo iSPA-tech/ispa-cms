@@ -140,3 +140,42 @@ test('settings reject foreign projects, missing sources, and invalid parent bind
     $this->registry->register('test.private', ['public' => false, 'model' => FormOptionTestEntry::class, 'value' => 'uuid', 'label' => 'name']);
     $this->getJson('/api/v2/public/form-option-sources/test.private/options')->assertUnprocessable();
 });
+
+test('a source can widen search to extra columns while the label stays the default', function () {
+    Schema::table('form_option_test_entries', fn (Blueprint $table) => $table->string('code')->nullable());
+    FormOptionTestEntry::where('uuid', 'child-a')->update(['code' => 'XYZ']);
+    expect($this->registry->lookup('test.entries', [], 'XYZ')['options'])->toBe([]);
+
+    $this->registry->register('test.coded', ['module' => 'Core', 'public' => true, 'model' => FormOptionTestEntry::class,
+        'query' => [FormOptionTestEntry::class, 'publicOptionsQuery'], 'value' => 'uuid', 'label' => 'name',
+        'search' => ['name', 'code'], 'title' => 'Coded']);
+    expect($this->registry->lookup('test.coded', [], 'XYZ')['options'])->toBe([['value' => 'child-a', 'label' => 'Mục A']])
+        ->and(collect($this->registry->lookup('test.coded', [], 'Mục')['options'])->pluck('value')->all())->toBe(['child-a']);
+});
+
+test('fixed extra choices sit next to a source without reaching the lookup', function () {
+    $item = ['name' => 'Lựa chọn', 'field_name' => 'choice', 'type' => 'select', 'status' => true, 'options' => [],
+        'custom' => ['required' => true, 'optionsSource' => ['source' => 'test.entries', 'filters' => [], 'dependsOn' => []],
+            'extraOptions' => [['value' => 'other', 'label' => 'Khác']]]];
+    $form = sourceTestForm([$item]);
+
+    $other = app(DynamicFormInput::class)->validate(Request::create('/', 'POST', ['choice' => 'other']), $form);
+    expect($other['answers']['choice'])->toBe('other')
+        ->and($other['snapshot']['items'][0]['options'])->toBe([['value' => 'other', 'label' => 'Khác']])
+        ->and($other['snapshot']['items'][0]['extraOptions'])->toBe([['value' => 'other', 'label' => 'Khác']]);
+    $listed = app(DynamicFormInput::class)->validate(Request::create('/', 'POST', ['choice' => 'child-a']), $form);
+    expect($listed['snapshot']['items'][0]['options'])->toBe([['value' => 'child-a', 'label' => 'Mục A']]);
+    expect(fn () => app(DynamicFormInput::class)->validate(Request::create('/', 'POST', ['choice' => 'draft-a']), $form))
+        ->toThrow(ValidationException::class);
+
+    $presentation = app(FormOptionResolver::class)->presentation($form, $form->items[0], ['choice' => 'other']);
+    expect(end($presentation['options']))->toBe(['value' => 'other', 'label' => 'Khác'])
+        ->and($presentation['source']['extra'])->toBe([['value' => 'other', 'label' => 'Khác']])
+        ->and($presentation['source']['error'])->toBeNull();
+
+    // Plain static items and source items without extras keep their snapshot shape.
+    $plain = sourceTestForm([array_merge($item, ['custom' => ['required' => true, 'optionsSource' => $item['custom']['optionsSource']]])]);
+    expect(app(DynamicFormInput::class)->snapshot($plain)['items'][0])->not->toHaveKey('extraOptions');
+    $static = sourceTestForm([array_merge($item, ['custom' => ['extraOptions' => [['value' => 'x']]], 'options' => [['value' => 'a', 'label' => 'A']]])]);
+    expect(app(FormOptionResolver::class)->extras($static->items[0]))->toBe([]);
+});

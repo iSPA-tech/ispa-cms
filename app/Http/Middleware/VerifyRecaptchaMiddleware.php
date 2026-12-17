@@ -49,7 +49,7 @@ class VerifyRecaptchaMiddleware
             : $this->captcha->verify($token, $request->ip());
 
         if (!$result->ok) {
-            $message = 'Captcha verification failed. Please try again.';
+            $message = __('mgs.captcha.failed');
 
             if ($request->expectsJson()) {
                 return ires()

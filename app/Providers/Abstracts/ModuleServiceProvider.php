@@ -5,6 +5,7 @@ namespace App\Providers\Abstracts;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
+use App\Support\Themes\SiteTheme;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -185,7 +186,8 @@ abstract class ModuleServiceProvider extends ServiceProvider
     /**
      * Get the override view paths searched before the module's own views.
      *
-     * The active project's `projects/<Folder>/views/modules/<module>` comes first, so a project replaces
+     * Default's active website template (`theme/views/modules/<module>`) comes first. Then the active project's
+     * `projects/<Folder>/views/modules/<module>`, so a project replaces
      * a module template by adding a file with the same relative name; it never re-declares the module route
      * for that. App-wide overrides under `resources/views/modules/<module>` follow.
      */
@@ -193,6 +195,12 @@ abstract class ModuleServiceProvider extends ServiceProvider
     {
         $nameLower = $this->getModuleNameLower();
         $paths = [];
+
+        // Default's active website template overrides module views first, from theme/views/modules/<module>.
+        $theme = SiteTheme::current();
+        if ($theme !== null && $theme->source === SiteTheme::SOURCE_RUNTIME && is_dir($theme->viewsPath . '/modules/' . $nameLower)) {
+            $paths[] = $theme->viewsPath . '/modules/' . $nameLower;
+        }
 
         $folder = (string) config('ispa-cms.folder_name', 'Default');
         $projectPath = base_path('projects/' . $folder . '/views/modules/' . $nameLower);

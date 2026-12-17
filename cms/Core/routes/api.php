@@ -853,6 +853,24 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                             ->where(['name' => '[A-Z][A-Za-z0-9]{1,63}', 'version' => '\d+\.\d+\.\d+']);
                     });
 
+                // Website template library (Webmaster only). Writes are limited to 20 per minute per user.
+                Route::prefix('site-templates')
+                    ->controller(\Cms\Core\Http\Controllers\V2\Admin\SiteTemplateController::class)
+                    ->middleware('admin.webmaster')
+                    ->group(function () {
+                        Route::get('/', 'index');
+                        Route::post('download', 'download')->middleware('throttle.route:20,1,site-templates:');
+                        Route::get('runs/{uuid}', 'run')->where('uuid', '[A-Fa-f0-9-]{1,64}');
+                        Route::post('back', 'back')->middleware('throttle.route:20,1,site-templates:');
+                        Route::post('reconcile', 'reconcile')->middleware('throttle.route:20,1,site-templates:');
+                        Route::post('{name}/use', 'use')->where('name', '[A-Z][A-Za-z0-9]{1,63}')
+                            ->middleware('throttle.route:20,1,site-templates:');
+                        Route::post('{name}/preview', 'preview')->where('name', '[A-Z][A-Za-z0-9]{1,63}')
+                            ->middleware('throttle.route:60,1,site-templates-preview:');
+                        Route::delete('{name}', 'destroy')->where('name', '[A-Z][A-Za-z0-9]{1,63}')
+                            ->middleware('throttle.route:20,1,site-templates:');
+                    });
+
                 // Masked diagnostic bundle and support request for one installed module (, Webmaster only).
                 // Preview only reads the site; sending reaches the hub, 3 per hour per user.
                 Route::controller(ModuleSupportController::class)

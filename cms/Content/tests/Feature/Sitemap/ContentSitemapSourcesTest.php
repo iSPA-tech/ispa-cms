@@ -116,8 +116,15 @@ it('filters articles by category', function (): void {
 });
 
 it('lists published pages and categories', function (): void {
+    config(['ispa-cms.folder_name' => 'ExampleClient']);
     $prefix = LocaleManager::siteDefault() === 'vi' ? '/bai-viet' : '/blog';
 
     expect(sitemapLocs((new PageSitemapSource())->entries([])))->toBe(['/about/gioi-thieu'])
         ->and(sitemapLocs((new CategorySitemapSource())->entries([])))->toBe([$prefix . '/tin-tuc']);
+});
+
+it('lists published pages at their root address on a Default site', function (): void {
+    config(['ispa-cms.folder_name' => 'Default']);
+
+    expect(sitemapLocs((new PageSitemapSource())->entries([])))->toBe(['/gioi-thieu']);
 });

@@ -141,7 +141,7 @@ final class PackageBuilder
             throw new PackageBuildException(PackageBuildException::IO, 'Cannot create output folder: ' . $outDir);
         }
         $zipPath = rtrim($outDir, '/\\') . '/' . $module . '-' . $version . '.zip';
-        $this->writeZip($zipPath, $contents);
+        self::writeZip($zipPath, $contents);
         $zipSize = (int) filesize($zipPath);
         if ($zipSize > (int) $limits['max_zip_bytes']) {
             @unlink($zipPath);
@@ -305,7 +305,7 @@ final class PackageBuilder
      *
      * @param array<string, string> $contents entry name => bytes
      */
-    private function writeZip(string $zipPath, array $contents): void
+    public static function writeZip(string $zipPath, array $contents): void
     {
         @unlink($zipPath);
         $zip = new ZipArchive();

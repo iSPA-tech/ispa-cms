@@ -15,7 +15,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('Xác thực đăng nhập') }}</title>
+    <title>{{ __('text.mfa.complete-verification-title') }}</title>
     <style>
         body { align-items: center; background: #f8fafc; color: #172033; display: flex; font-family: system-ui, sans-serif; justify-content: center; margin: 0; min-height: 100vh; }
         main { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 12px 32px rgb(15 23 42 / 8%); max-width: 430px; padding: 32px; width: calc(100% - 48px); }
@@ -32,13 +32,15 @@
 </head>
 <body>
 <main>
-    <h1>Xác thực đăng nhập</h1>
+    {{-- Every line is a translation key, so the page follows the language of the site the person signs in to. --}}
+    <h1>{{ __('text.mfa.complete-verification-title') }}</h1>
     @if ($isRecovery)
-        <p>Nhập một mã khôi phục chưa sử dụng từ khi bạn thiết lập ứng dụng xác thực.</p>
+        <p>{{ __('text.mfa.recovery-code-desc') }}</p>
     @elseif ($currentMethod === \Cms\Core\Services\Security\AdminMfaService::METHOD_TOTP)
-        <p>Mở ứng dụng xác thực và nhập mã gồm 6 chữ số.</p>
+        <p>{{ __('text.mfa.authenticator-code-desc') }}</p>
     @else
-        <p>Mã xác thực đã được gửi đến <strong>{{ $challenge['email'] }}</strong>.</p>
+        {{-- Older sites hold "Send code to" (the address follows), newer ones a sentence with :email. --}}
+        <p>{{ __('text.mfa.email-code-desc-to', ['email' => $challenge['email'] ?? '']) }}@unless (str_contains(__('text.mfa.email-code-desc-to'), ':email')) <strong>{{ $challenge['email'] ?? '' }}</strong>@endunless</p>
     @endif
 
     @if ($errors->any())
@@ -53,21 +55,21 @@
         @if ($isRecovery)
             <input type="hidden" name="method" value="recovery_code">
         @endif
-        <label for="code">{{ $isRecovery ? 'Mã khôi phục' : 'Mã xác thực' }}</label>
+        <label for="code">{{ __($isRecovery ? 'text.mfa.recovery-code' : ($currentMethod === \Cms\Core\Services\Security\AdminMfaService::METHOD_TOTP ? 'text.mfa.authenticator-code' : 'text.mfa.email-code')) }}</label>
         <input id="code" name="code" autocomplete="one-time-code" autofocus required>
-        <button type="submit">Xác nhận</button>
+        <button type="submit">{{ __('text.mfa.submit-verification') }}</button>
     </form>
 
     @if (! $isRecovery && ! empty($challenge['can_resend']))
         <form class="secondary-form" method="post" action="{{ route('core.web-mfa.resend') }}">
             @csrf
-            <button class="secondary" type="submit">Gửi lại mã</button>
+            <button class="secondary" type="submit">{{ __('text.mfa.resend-code') }}</button>
         </form>
     @endif
     @if (! $isRecovery && ! empty($challenge['can_use_recovery_code']))
         <form class="secondary-form" method="get" action="{{ route('core.web-mfa.show') }}">
             <input type="hidden" name="method" value="recovery_code">
-            <button class="secondary" type="submit">Dùng mã khôi phục</button>
+            <button class="secondary" type="submit">{{ __('text.mfa.use-recovery-code') }}</button>
         </form>
     @endif
 

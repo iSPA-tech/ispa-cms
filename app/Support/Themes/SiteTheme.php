@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Themes;
 
+use App\Support\SiteTemplates\RuntimeTemplates;
+use App\Support\SiteTemplates\SiteTemplateException;
+use App\Support\SiteTemplates\SiteTemplateManifest;
 use Illuminate\Support\Str;
 
 /**
@@ -13,15 +16,31 @@ use Illuminate\Support\Str;
  * The host stays the active project: its own views resolve first and the theme's views after them. A declaration that
  * cannot be honoured is ignored silently, so the host renders exactly as it did without one; `cms:theme-check` reports
  * the reason.
+ *
+ * The Default project without a site.json may instead run a downloaded website template (source `runtime`): the one
+ * `storage/app/runtime-templates/active.json` names, read through {@see RuntimeTemplates}. Its views come before
+ * projects/Default's (the template wins), and its manifest() is the `theme` part of template.json plus name and version.
  */
 final class SiteTheme
 {
     public const NAME_PATTERN = '/^[A-Z][A-Za-z0-9]{1,40}$/';
 
+    /** A shared theme declared in projects/<Host>/site.json; host views first, theme views after. */
+    public const SOURCE_HOST = 'host';
+
+    /** A downloaded website template made active for Default; template views first, Default views after. */
+    public const SOURCE_RUNTIME = 'runtime';
+
+    /** The host folder that may run a downloaded website template. */
+    public const RUNTIME_HOST = 'Default';
+
     private static ?string $projectsPath = null;
 
     /** @var array<string, array{declared: ?string, theme: ?self, reason: ?string}> */
     private static array $resolved = [];
+
+    /** @var array{0: int, 1: string, 2: string}|null request object id, active.json path, its stat key */
+    private static ?array $activeStat = null;
 
     /**
      * @param  array<string, string>  $hostTokens  Token defaults from the host's site.json.
@@ -36,6 +55,8 @@ final class SiteTheme
         public readonly array $hostTokens,
         public readonly array $zonesOff,
         private readonly array $manifest,
+        public readonly string $source = self::SOURCE_HOST,
+        public readonly ?string $version = null,
     ) {
     }
 
@@ -60,13 +81,16 @@ final class SiteTheme
     /**
      * The declaration and its outcome. reason is null when the theme applies, otherwise one of: no_declaration,
      * invalid_declaration, invalid_name, self_reference, nonstandard_views_path, theme_missing, invalid_manifest,
-     * theme_has_routes.
+     * theme_has_routes, and for Default's website template runtime_template_missing, runtime_template_invalid.
      *
      * @return array{declared: ?string, theme: ?self, reason: ?string}
      */
     public static function resolve(string $folderName): array
     {
         $key = $folderName . '|' . self::hostViewsPath() . '|' . self::projectsPath();
+        if ($folderName === self::RUNTIME_HOST) {
+            $key .= '|' . self::activeStatKey() . '|' . RuntimeTemplates::pretendKey();
+        }
 
         return self::$resolved[$key] ??= self::load($folderName);
     }
@@ -84,6 +108,31 @@ final class SiteTheme
         return base_path($folderPath);
     }
 
+    /**
+     * The path, mtime and inode of active.json. A switch rewrites it by rename, so its inode changes even within the same
+     * second. The stat runs once per HTTP request (the memo is keyed on the request object, never the process); a
+     * console process, a queue worker included, stats on every call, and a write of active.json drops the memo.
+     */
+    private static function activeStatKey(): string
+    {
+        $active = RuntimeTemplates::activeFile();
+        $request = ! app()->runningInConsole() && app()->bound('request') ? spl_object_id(app('request')) : null;
+        if ($request !== null && self::$activeStat !== null && self::$activeStat[0] === $request && self::$activeStat[1] === $active) {
+            return self::$activeStat[2];
+        }
+        clearstatcache(true, $active);
+        $key = $active . '|' . (int) @filemtime($active) . '|' . (int) @fileinode($active);
+        self::$activeStat = $request === null ? null : [$request, $active, $key];
+
+        return $key;
+    }
+
+    /** Forget the per-request stat of active.json (after it is written). */
+    public static function forgetActiveStat(): void
+    {
+        self::$activeStat = null;
+    }
+
     /** Points the lookup at another projects folder (tests); null restores base_path('projects'). */
     public static function useProjectsPath(?string $path): void
     {
@@ -91,7 +140,8 @@ final class SiteTheme
         self::$resolved = [];
     }
 
-    private static function projectsPath(): string
+    /** The projects folder themes and hosts live in: base_path('projects'), or the folder a test set. */
+    public static function projectsPath(): string
     {
         return self::$projectsPath ?? base_path('projects');
     }
@@ -102,7 +152,7 @@ final class SiteTheme
         $projects = self::projectsPath();
         $siteFile = "{$projects}/{$folderName}/site.json";
         if (! is_file($siteFile)) {
-            return self::reject(null, 'no_declaration');
+            return $folderName === self::RUNTIME_HOST ? self::loadRuntime() : self::reject(null, 'no_declaration');
         }
 
         $site = json_decode((string) file_get_contents($siteFile), true);
@@ -149,7 +199,55 @@ final class SiteTheme
 
         return [
             'declared' => $name,
-            'theme' => new self($name, $themePath, "{$themePath}/views", "{$themePath}/lang", $tokens, $zonesOff, $manifest),
+            'theme' => new self($name, $themePath, "{$themePath}/views", "{$themePath}/lang", $tokens, $zonesOff, $manifest, self::SOURCE_HOST),
+            'reason' => null,
+        ];
+    }
+
+    /**
+     * Default's active website template, or no_declaration when none is active.
+     *
+     * @return array{declared: ?string, theme: ?self, reason: ?string}
+     */
+    private static function loadRuntime(): array
+    {
+        try {
+            $active = RuntimeTemplates::active();
+        } catch (SiteTemplateException) {
+            return self::reject(null, 'runtime_template_invalid');
+        }
+        if ($active === null) {
+            return self::reject(null, 'no_declaration');
+        }
+
+        $name = $active['template'];
+        $dir = RuntimeTemplates::versionDir($name, $active['version']);
+        if (! is_file("{$dir}/template.json") || ! is_dir("{$dir}/theme/views")) {
+            return self::reject($name, 'runtime_template_missing');
+        }
+
+        try {
+            $manifest = SiteTemplateManifest::fromFile("{$dir}/template.json");
+        } catch (SiteTemplateException) {
+            return self::reject($name, 'runtime_template_invalid');
+        }
+        if ($manifest->name !== $name || ($active['version'] !== 'dev' && $manifest->version !== $active['version'])) {
+            return self::reject($name, 'runtime_template_invalid');
+        }
+
+        return [
+            'declared' => $name,
+            'theme' => new self(
+                $name,
+                $dir,
+                "{$dir}/theme/views",
+                "{$dir}/theme/lang",
+                [],
+                [],
+                [...$manifest->theme, 'name' => $name, 'version' => $active['version']],
+                self::SOURCE_RUNTIME,
+                $active['version'],
+            ),
             'reason' => null,
         ];
     }

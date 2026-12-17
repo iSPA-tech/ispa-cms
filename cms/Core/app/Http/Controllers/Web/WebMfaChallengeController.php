@@ -76,7 +76,7 @@ final class WebMfaChallengeController
             return back()->withErrors([$exception->getMessage()]);
         }
 
-        return back()->with('success', 'Mã xác thực mới đã được gửi.');
+        return back()->with('success', __('text.mfa.resend-success'));
     }
 
     public function cancel(Request $request, WebMfaSessionService $mfa): RedirectResponse

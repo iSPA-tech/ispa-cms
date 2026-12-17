@@ -12,6 +12,8 @@ use Closure;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Cms\Core\Interfaces\MenuItemInterface;
+use App\Support\SiteTemplates\SiteTemplatePreview;
+use Cms\Core\Services\SiteTemplates\SiteTemplatePreviewer;
 
 class MainMenu extends Component
 {
@@ -35,7 +37,10 @@ class MainMenu extends Component
      */
     public function render(): View|Closure|string
     {
-        $menu = $this->item->getMenuItemListByMenuGroup('main_menu', config('ispa-cms.cache_enable', false));
+        // A website template preview shows the template's draft menu, read without the public menu cache.
+        $preview = SiteTemplatePreview::current();
+        $menu = $preview !== null ? app(SiteTemplatePreviewer::class)->menuItems($preview, 'main_menu') : null;
+        $menu ??= $this->item->getMenuItemListByMenuGroup('main_menu', config('ispa-cms.cache_enable', false));
 
         return view(($this->template ? config('ispa-cms.folder') : '') . 'components.main-menu', compact('menu'));
     }

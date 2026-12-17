@@ -128,7 +128,7 @@ class HomeController extends Controller
 
         // Draft or not-yet-due Content posts (pages, reader pages) are not public, even by direct URL.
         $target = $slugDetail->target;
-        if ($target instanceof \Cms\Content\Models\Post && !$target->newQuery()->whereKey($target->getKey())->publicAt(now())->exists()) {
+        if ($target instanceof \Cms\Content\Models\Post && !$this->isPublicPost($target)) {
             abort(404, __('web.abort.404', ['slug' => $slug]));
         }
 
@@ -150,6 +150,24 @@ class HomeController extends Controller
         }
 
         abort(404, 'This URL not ready for connect.');
+    }
+
+    /**
+     * The published Content page served at the root address `/{slug}` (the `page` slug row {@see findRootSlug} picks),
+     * or null when there is none or it is a draft or not yet due.
+     */
+    protected function publishedRootPage(string $slug): ?\Cms\Content\Models\Post
+    {
+        $slugDetail = CMSCache::rememberRandom(CacheKeyHelper::slugDetail($slug), fn () => $this->findRootSlug($slug));
+        $target = $slugDetail?->category === 'page' ? $slugDetail->target : null;
+
+        return $target instanceof \Cms\Content\Models\Post && $this->isPublicPost($target) ? $target : null;
+    }
+
+    /** Whether a Content post is public now: published, and its publish time (if any) has come. */
+    protected function isPublicPost(\Cms\Content\Models\Post $post): bool
+    {
+        return $post->newQuery()->whereKey($post->getKey())->publicAt(now())->exists();
     }
 
     /**

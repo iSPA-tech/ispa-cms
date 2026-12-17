@@ -44,6 +44,8 @@
     <link rel="shortcut icon" href="{{ iSeo('favicon.url') }}" type="image/x-icon">
 @endif
 
+@include('components.site-html-head')
+
 @stack('seo')
 
 @push('end-script')

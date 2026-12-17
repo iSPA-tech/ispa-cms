@@ -45,6 +45,7 @@ use Cms\Core\Interfaces\CategoryTargetInterface;
 use Cms\Content\Models\Post;
 use Cms\Content\Events\AdminPostSaving;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
+use Cms\Content\Services\PostPersistence;
 use Cms\Content\Http\Requests\Post\QuickUpdatePostRequest;
 use Cms\Content\Http\Requests\Post\PostSaveCrawlDataRequest;
 use App\Services\Pipelines\DetachImagesInsideContent;
@@ -872,18 +873,7 @@ class PostController extends AdminController
      */
     protected function contentUpdate(Request $request, $model): void
     {
-        $service = new AdminUpdateContentService();
-        $service->syncCategory($request, $model);
-        $service->syncTag($request, $model);
-
-        //  Attach and detach image inside content using Concurrency Service
-//        Concurrency::defer(static function () use ($model) {
-        // Using app pipeline to detach before attach
-        Pipeline::send($model)->through([
-            DetachImagesInsideContent::class,
-            AttachImagesInsideContent::class,
-        ])->thenReturn();
-//        });
+        app(PostPersistence::class)->syncContentLinks($request, $model);
     }
 
     protected function removeCache(mixed $model): void
@@ -902,32 +892,12 @@ class PostController extends AdminController
 
     protected function postCacheSnapshot(mixed $model, bool $withTrashed = false): array
     {
-        $post = $this->freshPostForCacheSnapshot($model, $withTrashed);
-
-        return $this->postCacheInvalidator()->snapshot($post);
+        return app(PostPersistence::class)->cacheSnapshot($model, $withTrashed);
     }
 
     protected function freshPostForCacheSnapshot(mixed $model, bool $withTrashed = false): ?Post
     {
-        $id = $model instanceof Post ? $model->getKey() : $model;
-
-        if (empty($id)) {
-            return null;
-        }
-
-        $query = Post::query();
-
-        if ($withTrashed) {
-            $query->withTrashed();
-        }
-
-        return $query
-            ->with([
-                'slugs:id,slug,target_id,target_type,language_id',
-                'categories:id,parent_id,language_id,type,status',
-                'images:id',
-            ])
-            ->find((int) $id);
+        return app(PostPersistence::class)->freshPost($model, $withTrashed);
     }
 
     protected function postCacheInvalidator(): ContentPostCacheInvalidationService
@@ -1097,26 +1067,7 @@ class PostController extends AdminController
         DB::beginTransaction();
 
         try {
-            $model->save();
-
-            //  Update Content
-            $this->contentUpdate($request, $model);
-            //  Sync images
-            $model->syncImages($request->input('images', []));
-            //  Sync Attachments
-            $model->syncAttachments($request->input('attachments', []));
-            //  Sync slug
-            $model->syncSlug([
-                ...$request->input('slugs', []), 'language_id' => $model->language_id,
-                'type' => $model->type,
-            ]);
-            //  Sync SEO
-            $model->syncSeo($request->input('seos', []));
-            $this->warmPostCoverVariants($model);
-            $this->warmPostContentImageVariants($model);
-
-            $cacheAfter = $this->postCacheSnapshot($model);
-            $this->schedulePostCacheInvalidation([], $cacheAfter);
+            app(PostPersistence::class)->persistNew($model, $request);
         } catch (Exception $e) {
             Log::debug($e->getMessage());
             DB::rollBack();
@@ -1185,49 +1136,12 @@ class PostController extends AdminController
 
     protected function warmPostCoverVariants(Post $post): void
     {
-        if ($post->exists && method_exists($post, 'unsetRelation')) {
-            $post->unsetRelation('image');
-        }
-
-        $image = $post->relationLoaded('image') ? $post->getRelation('image') : ($post->image ?? null);
-
-        if (!$image instanceof Upload) {
-            return;
-        }
-
-        try {
-            app(ImageVariantService::class)->ensureContext($image, 'post.cover');
-        } catch (Throwable $e) {
-            Log::warning('Post cover variant warmup failed', [
-                'post_id' => $post->id,
-                'upload_id' => $image->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        app(PostPersistence::class)->warmCoverVariants($post);
     }
 
     protected function warmPostContentImageVariants(Post $post): void
     {
-        $imageIds = AttachAndDetachImages::imageIdsFromContent($post->content ?? []);
-
-        if (empty($imageIds)) {
-            return;
-        }
-
-        Upload::query()
-            ->whereIn('id', $imageIds)
-            ->get()
-            ->each(function (Upload $upload) use ($post): void {
-                try {
-                    app(ImageVariantService::class)->ensureContext($upload, 'post.content');
-                } catch (Throwable $e) {
-                    Log::warning('Post content image variant warmup failed', [
-                        'post_id' => $post->id,
-                        'upload_id' => $upload->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            });
+        app(PostPersistence::class)->warmContentImageVariants($post);
     }
 
     /**

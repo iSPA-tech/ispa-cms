@@ -11,6 +11,7 @@ namespace App\Http\Middleware;
 use App\Support\LocaleManager;
 use Closure;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class Localization
 {
@@ -25,14 +26,20 @@ class Localization
     public function handle(Request $request, Closure $next): mixed
     {
         $lang = LocaleManager::determineForWeb($request);
+
         app()->setLocale($lang);
-
-        if ($request->hasSession()) {
-            $request->session()->put('locale', $lang);
-        }
-
+        // Only a choice of the visitor is kept in the session (LocaleManager::rememberChoice): a language worked out
+        // from the browser or the site default is worked out again on the next visit.
         $request->attributes->add(['locale' => $lang]);
 
-        return $next($request);
+        $response = $next($request);
+
+        // Without a choice the page language comes from the browser, so shared caches must keep one copy per language.
+        if ($response instanceof Response && LocaleManager::isMultilingual() && LocaleManager::chosenForWeb($request) === null
+            && !in_array('Accept-Language', $response->getVary(), true)) {
+            $response->setVary('Accept-Language', false);
+        }
+
+        return $response;
     }
 }

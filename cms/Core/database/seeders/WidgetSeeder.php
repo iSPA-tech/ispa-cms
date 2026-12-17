@@ -50,6 +50,10 @@ class WidgetSeeder extends Seeder
             if (!is_dir(WidgetCatalogSources::directory($publisher))) {
                 continue;
             }
+            // A website template's catalog is its authoring source; outside local its designs come only from the hub.
+            if (!app()->environment('local') && WidgetCatalogSources::isTemplatePublisher($publisher)) {
+                continue;
+            }
 
             $this->syncPublisher($publisher);
         }

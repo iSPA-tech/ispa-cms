@@ -121,4 +121,10 @@ return [
     $entry(null, 'sitemap', 'sitemap.pages', 'Pages', 'Trang', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
     $entry(null, 'sitemap', 'sitemap.categories', 'Article categories', 'Danh mục bài viết', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
     $entry(null, 'sitemap', 'sitemap.filter_categories', 'Only articles in these categories', 'Chỉ lấy bài trong các danh mục', forWeb: true, forAdm: false, createdAt: '2026-12-05 10:00:00'),
+    // A page lives at its root address, so the page editor refuses an address a fixed route already uses.
+    $entry(null, 'text', 'text.post.slug_reserved', 'The website already uses this address for something else. Please choose another address for the page.', 'Địa chỉ này đã được website dùng cho phần khác. Vui lòng chọn địa chỉ khác cho trang.', forWeb: true, createdAt: '2026-12-16 10:00:00'),
+    // The page style (Kiểu trang) a page takes from the active website template, chosen in the page editor.
+    $entry(null, 'text', 'text.post.page_style', 'Page style', 'Kiểu trang', createdAt: '2026-12-16 11:00:00'),
+    $entry(null, 'text', 'text.post.page_style_desc', 'The frame this page is shown in. The choices come from your website template.', 'Khung hiển thị của trang này. Các kiểu có sẵn do mẫu website của bạn quy định.', createdAt: '2026-12-16 11:00:00'),
+    $entry(null, 'text', 'text.post.page_style_default', 'Default', 'Mặc định', createdAt: '2026-12-16 11:00:00'),
 ];

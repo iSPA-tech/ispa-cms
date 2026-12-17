@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.15 - 2026-12-17
+- Website templates: pick, preview, use and switch ready-made websites from the hub in iPanel (Settings → Appearance → Website templates), and go back to the previous look. Pages, menus and the home page you edited are kept.
+- Forms with an option source can search more columns and add fixed extra choices.
+- The captcha failure message and the web two-step sign-in follow the site language.
+- Admin wording for the iSPA Element 2026.12.2 to 2026.12.4 components.
+
 ## 2026.12.11 - 2026-12-15
 - Site themes: the iPanel has a theme group (colors, fonts, corner radius), the site palettes serve shared widget designs, and themes declare which widget zones they show.
 - The admin runs on the new iSPA Element interface. Ant Design Vue stays only as a compatibility bridge, so module versions installed from the hub before this change still build.

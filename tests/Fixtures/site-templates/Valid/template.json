@@ -1,0 +1,19 @@
+{
+  "name": "SampleTemplate",
+  "version": "2026.12.01",
+  "contract": 1,
+  "title": {"vi": "Mẫu thử", "en": "Sample"},
+  "description": {"vi": "Mẫu dùng cho kiểm thử.", "en": "A template used by tests."},
+  "category": "business",
+  "screenshots": ["screenshots/home.webp"],
+  "requires": {"core": ">=2026.12.20", "modules": {"Content": "*", "Widget": "*"}},
+  "widgets": {"sample.hero": ["x"]},
+  "languages": {"default": "vi", "available": ["vi", "en"]},
+  "theme": {
+    "zones": ["home.hero"],
+    "tokens": {"color_primary": "#9d174d"},
+    "options": {"container": ["boxed", "full"]},
+    "page_layouts": [{"key": "full-width", "title": {"vi": "Tràn màn hình", "en": "Full width"}}]
+  },
+  "content": {"home": "trang-chu"}
+}

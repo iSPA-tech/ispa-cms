@@ -3728,4 +3728,19 @@ return array (
     'updated_at' => '2026-12-14 10:00:00',
     'deleted_at' => NULL,
   ),
+  248 =>
+  array (
+    'id' => 249,
+    'setting_key' => 'homepage.page_uuid',
+    'type' => 'text',
+    'group_name' => 'homepage',
+    'name' => 'page_uuid',
+    'value' => NULL,
+    'enumerate_id' => NULL,
+    'language_id' => NULL,
+    'input_setting' => '{"required":false,"multiple":false,"min":-1,"max":-1,"language":false,"title":"setting.homepage.page_uuid","description":"setting.homepage.page_uuid_desc","rows":3,"editor":null,"options":[],"parent_group":null,"isEnv":false,"isPublic":false}',
+    'created_at' => '2026-12-16 10:00:00',
+    'updated_at' => '2026-12-16 10:00:00',
+    'deleted_at' => NULL,
+  ),
 );

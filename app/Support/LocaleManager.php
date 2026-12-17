@@ -16,6 +16,12 @@ use Throwable;
 class LocaleManager
 {
     /**
+     * Session flag set beside `locale` when the visitor chose the language (language switch, URL language, cookie).
+     * A `locale` without it was stored by an older release for every visit and is not a choice.
+     */
+    public const SESSION_CHOICE = 'locale_chosen';
+
+    /**
      * Return the configured list of supported locales.
      */
     public static function available(): array
@@ -89,27 +95,94 @@ class LocaleManager
     }
 
     /**
-     * Resolve the best-fit locale for web (session-aware) traffic.
+     * The best language of an Accept-Language header that the website has: highest q first, header order on ties,
+     * q=0 never.
      */
-    public static function determineForWeb(Request $request): string
+    public static function browserLocale(?string $header): ?string
     {
-        $sessionLocale = null;
-        if ($request->hasSession()) {
-            $session = $request->session();
-            if ($session->has('locale')) {
-                $sessionLocale = self::sanitize($session->get('locale'));
+        if (!$header) {
+            return null;
+        }
+
+        $candidates = [];
+        foreach (explode(',', $header) as $position => $segment) {
+            $parts = array_map('trim', explode(';', $segment));
+            $quality = 1.0;
+            foreach (array_slice($parts, 1) as $parameter) {
+                if (preg_match('/^q=([0-9.]+)$/i', $parameter, $match)) {
+                    $quality = (float) $match[1];
+                }
+            }
+            if ($parts[0] !== '' && $quality > 0) {
+                $candidates[] = [$parts[0], $quality, $position];
             }
         }
-        if ($sessionLocale && self::isWebLocaleEnabled($sessionLocale)) {
-            return $sessionLocale;
+        usort($candidates, static fn (array $a, array $b): int => [$b[1], $a[2]] <=> [$a[1], $b[2]]);
+
+        foreach ($candidates as [$tag]) {
+            if (($locale = self::sanitize($tag)) && self::isWebLocaleEnabled($locale)) {
+                return $locale;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Keep the language the visitor chose for the rest of the session.
+     */
+    public static function rememberChoice(Request $request, string $locale): void
+    {
+        if ($request->hasSession()) {
+            $request->session()->put(['locale' => $locale, self::SESSION_CHOICE => true]);
+        }
+    }
+
+    /**
+     * The visitor's own choice of language, when there is one: the session choice, else the `locale` cookie.
+     */
+    public static function chosenForWeb(Request $request): ?string
+    {
+        if ($request->hasSession() && $request->session()->get(self::SESSION_CHOICE)) {
+            $sessionLocale = self::sanitize($request->session()->get('locale'));
+            if ($sessionLocale && self::isWebLocaleEnabled($sessionLocale)) {
+                return $sessionLocale;
+            }
         }
 
         if (($cookieLocale = self::sanitize($request->cookie('locale'))) && self::isWebLocaleEnabled($cookieLocale)) {
-            if ($request->hasSession()) {
-                $request->session()->put('locale', $cookieLocale);
-            }
+            self::rememberChoice($request, $cookieLocale);
 
             return $cookieLocale;
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the website is shown in more than one language.
+     */
+    public static function isMultilingual(): bool
+    {
+        try {
+            return self::webLocales()->count() > 1;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Resolve the best-fit locale for web (session-aware) traffic: the visitor's choice, else (on a website with
+     * several languages) the best browser language the site has, else the site default.
+     */
+    public static function determineForWeb(Request $request): string
+    {
+        if ($chosen = self::chosenForWeb($request)) {
+            return $chosen;
+        }
+
+        if (self::isMultilingual() && ($browser = self::browserLocale($request->header('Accept-Language')))) {
+            return $browser;
         }
 
         if ($default = self::projectDefaultLocale()) {

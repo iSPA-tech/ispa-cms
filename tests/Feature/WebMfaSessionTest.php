@@ -119,7 +119,7 @@ test('Acme password login completes email MFA and enters the partner portal', fu
 
     $this->get(route('core.web-mfa.show'))
         ->assertOk()
-        ->assertSee('Mã xác thực');
+        ->assertSee(__('text.mfa.email-code'));
 
     $event = Event::dispatched(SendCodeVerify::class)[0][0] ?? null;
     expect($event)->not->toBeNull();
@@ -178,6 +178,39 @@ test('website MFA cancellation copy matches the active method', function (
     'email code' => [AdminMfaService::METHOD_EMAIL_CODE, false, 'Tôi không thể truy cập email lúc này'],
     'authenticator app' => [AdminMfaService::METHOD_TOTP, false, 'Tôi không thể dùng ứng dụng xác thực lúc này'],
     'recovery code' => [AdminMfaService::METHOD_TOTP, true, 'Tôi không có mã khôi phục lúc này'],
+]);
+
+test('the website MFA page is written in the language of the site', function (
+    string $locale,
+    string $method,
+    bool $isRecovery,
+): void {
+    // Bug 2026-12-16: the page was written in Vietnamese, so an English site showed a Vietnamese verification step.
+    app()->setLocale($locale);
+    request()->query->replace($isRecovery ? ['method' => 'recovery_code'] : []);
+
+    $html = view('core::auth.mfa', [
+        'errors' => new ViewErrorBag(),
+        'challenge' => [
+            'current_method' => $method,
+            'email' => 'user@example.test',
+            'can_resend' => true,
+            'can_use_recovery_code' => true,
+        ],
+    ])->render();
+
+    preg_match('#<main>.*</main>#s', $html, $main);
+    expect($main[0] ?? '')->toContain(e(__('text.mfa.complete-verification-title')))
+        ->and($main[0] ?? '')->toContain(e(__('text.mfa.submit-verification')));
+    if ($locale === 'en') {
+        expect(preg_match('/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/iu', $main[0] ?? '', $hit))
+            ->toBe(0, 'Vietnamese text on the English page: ' . ($hit[0] ?? ''));
+    }
+})->with([
+    'english email code' => ['en', AdminMfaService::METHOD_EMAIL_CODE, false],
+    'english authenticator' => ['en', AdminMfaService::METHOD_TOTP, false],
+    'english recovery code' => ['en', AdminMfaService::METHOD_TOTP, true],
+    'vietnamese email code' => ['vi', AdminMfaService::METHOD_EMAIL_CODE, false],
 ]);
 
 test('a website session bypasses MFA when account mode is missing or off', function (?string $mode): void {

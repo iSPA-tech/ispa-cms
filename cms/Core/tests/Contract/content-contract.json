@@ -265,6 +265,26 @@
             "getConstants": "public static function getConstants(): array"
         }
     },
+    "App\\Contracts\\SiteTemplates\\PublishesImportedRecords": {
+        "kind": "interface",
+        "methods": {
+            "setImportedPublished": "abstract public function setImportedPublished(array $records, bool $published): void"
+        }
+    },
+    "App\\Contracts\\SiteTemplates\\RemovesImportedRecords": {
+        "kind": "interface",
+        "methods": {
+            "removeImported": "abstract public function removeImported(array $records): void"
+        }
+    },
+    "App\\Contracts\\SiteTemplates\\TemplateContentImporter": {
+        "kind": "interface",
+        "methods": {
+            "export": "abstract public function export(App\\Support\\SiteTemplates\\TemplateExportContext $context): array",
+            "id": "abstract public function id(): string",
+            "import": "abstract public function import(array $records, App\\Support\\SiteTemplates\\TemplateImportContext $context): void"
+        }
+    },
     "App\\Contracts\\Widget\\DTO\\AuthorizedProjectContext": {
         "kind": "final class",
         "properties": {
@@ -854,13 +874,20 @@
     },
     "App\\Support\\LocaleManager": {
         "kind": "class",
+        "constants": {
+            "SESSION_CHOICE": "locale_chosen"
+        },
         "methods": {
             "available": "public static function available(): array",
+            "browserLocale": "public static function browserLocale(?string $header): ?string",
+            "chosenForWeb": "public static function chosenForWeb(Illuminate\\Http\\Request $request): ?string",
             "determineForApi": "public static function determineForApi(Illuminate\\Http\\Request $request): string",
             "determineForWeb": "public static function determineForWeb(Illuminate\\Http\\Request $request): string",
             "forgetCache": "public static function forgetCache(?string $locale = NULL, ?string $original = NULL): void",
+            "isMultilingual": "public static function isMultilingual(): bool",
             "isWebLocaleEnabled": "public static function isWebLocaleEnabled(?string $locale): bool",
             "parseAcceptLanguage": "public static function parseAcceptLanguage(?string $header): ?string",
+            "rememberChoice": "public static function rememberChoice(Illuminate\\Http\\Request $request, string $locale): void",
             "sanitize": "public static function sanitize(?string $locale): ?string",
             "siteDefault": "public static function siteDefault(): string"
         }
@@ -870,6 +897,75 @@
         "methods": {
             "enabledNames": "public static function enabledNames(): array",
             "isEnabled": "public static function isEnabled(string $name): bool"
+        }
+    },
+    "App\\Support\\SiteTemplates\\SiteTemplateException": {
+        "kind": "final class",
+        "extends": "RuntimeException",
+        "implements": [
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $errorCode, string $message = '')",
+            "code": "public function code(): string"
+        }
+    },
+    "App\\Support\\SiteTemplates\\TemplateExportContext": {
+        "kind": "final class",
+        "properties": {
+            "locale": "public readonly string $locale",
+            "slugs": "public readonly array $slugs"
+        },
+        "methods": {
+            "__construct": "public function __construct(array $slugs, string $locale, Closure $exportMedia)",
+            "exportMedia": "public function exportMedia(string $url): string"
+        }
+    },
+    "App\\Support\\SiteTemplates\\TemplateImportContext": {
+        "kind": "final class",
+        "properties": {
+            "locale": "public readonly string $locale",
+            "packDir": "public readonly string $packDir",
+            "status": "public readonly string $status"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $packDir, string $locale, Closure $record, Closure $media, string $status = 'draft')",
+            "createdMedia": "public function createdMedia(): array",
+            "media": "public function media(string $relative, ?string $ownerType = NULL, ?int $ownerId = NULL): string",
+            "mediaWithId": "public function mediaWithId(string $relative, ?string $ownerType = NULL, ?int $ownerId = NULL): array",
+            "pageIdForSlug": "public function pageIdForSlug(string $templateSlug): ?int",
+            "pageImported": "public function pageImported(string $templateSlug, int $id): void",
+            "record": "public function record(string $type, int $id, ?string $uuid = NULL): void"
+        }
+    },
+    "App\\Support\\Themes\\SiteTheme": {
+        "kind": "final class",
+        "constants": {
+            "NAME_PATTERN": "/^[A-Z][A-Za-z0-9]{1,40}$/",
+            "RUNTIME_HOST": "Default",
+            "SOURCE_HOST": "host",
+            "SOURCE_RUNTIME": "runtime"
+        },
+        "properties": {
+            "hostTokens": "public readonly array $hostTokens",
+            "langPath": "public readonly string $langPath",
+            "name": "public readonly string $name",
+            "path": "public readonly string $path",
+            "source": "public readonly string $source",
+            "version": "public readonly ?string $version",
+            "viewsPath": "public readonly string $viewsPath",
+            "zonesOff": "public readonly array $zonesOff"
+        },
+        "methods": {
+            "current": "public static function current(): ?self",
+            "forHost": "public static function forHost(string $folderName): ?self",
+            "forgetActiveStat": "public static function forgetActiveStat(): void",
+            "hostViewsPath": "public static function hostViewsPath(): string",
+            "manifest": "public function manifest(): array",
+            "projectsPath": "public static function projectsPath(): string",
+            "resolve": "public static function resolve(string $folderName): array",
+            "useProjectsPath": "public static function useProjectsPath(?string $path): void"
         }
     },
     "App\\Support\\Widget\\StandardWidgetSiteAreas": {
@@ -1262,6 +1358,9 @@
             "SEED_FINGERPRINTS": "core_seed_fingerprints",
             "SEOS": "seos",
             "SETTINGS": "settings",
+            "SITE_TEMPLATE_RECORDS": "core_site_template_records",
+            "SITE_TEMPLATE_RUNS": "core_site_template_runs",
+            "SITE_TEMPLATE_SWITCHES": "core_site_template_switches",
             "SLUGS": "slugs",
             "STARTER_PACK_APPLICATIONS": "core_starter_pack_applications",
             "STORAGES": "storages",
@@ -2429,6 +2528,31 @@
         "methods": {
             "__construct": "public function __construct(Cms\\Core\\Services\\Search\\OrderedKeywordSearchPatternBuilder $patterns = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchPatternBuilder, Cms\\Core\\Services\\Search\\OrderedKeywordSearchCapabilities $capabilities = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchCapabilities, Cms\\Core\\Services\\Search\\OrderedKeywordSearchSql $sql = new Cms\\Core\\Services\\Search\\OrderedKeywordSearchSql)",
             "apply": "public function apply(Illuminate\\Database\\Eloquent\\Builder $query, ?string $keyword, array $columns, Closure $businessOrder, string $uniqueKey, string $direction, ?string $scoreAlias = NULL): Illuminate\\Database\\Eloquent\\Builder"
+        }
+    },
+    "Cms\\Core\\Services\\SiteTemplates\\TemplateImporterRegistry": {
+        "kind": "final class",
+        "methods": {
+            "get": "public function get(string $id): ?App\\Contracts\\SiteTemplates\\TemplateContentImporter",
+            "has": "public function has(string $id): bool",
+            "ids": "public function ids(): array",
+            "register": "public function register(string $id, App\\Contracts\\SiteTemplates\\TemplateContentImporter|callable $importer): void"
+        }
+    },
+    "Cms\\Core\\Services\\SiteTemplates\\TemplateMedia": {
+        "kind": "final class",
+        "constants": {
+            "HASH_KEY": "template_media_sha256",
+            "TARGET_CATEGORY": "content"
+        },
+        "methods": {
+            "__construct": "public function __construct(Cms\\Core\\Services\\Uploads\\UploadFileStore $store, Cms\\Core\\Services\\StorageReconciliationService $storage)",
+            "discard": "public function discard(array $created): void",
+            "exists": "public function exists(string $packDir, string $relative): bool",
+            "export": "public function export(string $url, string $packDir): string",
+            "import": "public function import(string $packDir, string $relative, string $ownerType, int $ownerId): string",
+            "importDetailed": "public function importDetailed(string $packDir, string $relative, ?string $ownerType = NULL, ?int $ownerId = NULL): array",
+            "syncToCloud": "public function syncToCloud(array $created): void"
         }
     },
     "Cms\\Core\\Services\\Sitemap\\SitemapEntry": {

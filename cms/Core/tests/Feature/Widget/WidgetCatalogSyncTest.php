@@ -244,3 +244,29 @@ it('per-language names go catalog -> seed -> sync -> export and back unchanged',
     $this->artisan('cms:sync-widgets')->assertSuccessful();
     expect($widget->fresh()->name_translations)->toBe(['en' => 'Hero', 'vi' => 'Ảnh bìa']);
 });
+
+it('seeds a website template catalog only on a local site; elsewhere its designs come from the hub', function () {
+    config()->set('ispa-cms.widget_catalog_projects_path', $this->catalogRoot . '/projects');
+    config()->set('ispa-cms.widget_catalog_templates_path', $this->catalogRoot . '/templates');
+    File::ensureDirectoryExists($this->catalogRoot . '/projects');
+    writeTestCatalog($this->catalogRoot . '/templates/Sample/widgets/catalog', [['id' => 1, 'widget_key' => 'sample.hero', 'name' => 'Hero']]);
+    File::put($this->catalogRoot . '/templates/Sample/template.json', '{}');
+    expect(WidgetCatalogSources::isTemplatePublisher('Sample'))->toBeTrue();
+
+    $environment = app()->environment();
+    app()->detectEnvironment(fn (): string => 'production');
+    try {
+        $this->seed(WidgetSeeder::class);
+    } finally {
+        app()->detectEnvironment(fn (): string => $environment);
+    }
+    expect(Widget::where('widget_key', 'sample.hero')->exists())->toBeFalse();
+
+    app()->detectEnvironment(fn (): string => 'local');
+    try {
+        $this->seed(WidgetSeeder::class);
+    } finally {
+        app()->detectEnvironment(fn (): string => $environment);
+    }
+    expect(Widget::where('widget_key', 'sample.hero')->value('publisher'))->toBe('Sample');
+});

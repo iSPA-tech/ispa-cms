@@ -425,4 +425,8 @@ return [
         'font_body' => 'Body font',
         'radius' => 'Corner roundness',
     ],
+    'homepage' => [
+        'page_uuid' => 'Home page',
+        'page_uuid_desc' => 'The page visitors see first when they open the website.',
+    ],
 ];

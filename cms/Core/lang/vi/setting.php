@@ -425,4 +425,8 @@ return [
         'font_body' => 'Phông chữ nội dung',
         'radius' => 'Bo góc',
     ],
+    'homepage' => [
+        'page_uuid' => 'Trang chủ',
+        'page_uuid_desc' => 'Trang khách thấy đầu tiên khi mở website.',
+    ],
 ];

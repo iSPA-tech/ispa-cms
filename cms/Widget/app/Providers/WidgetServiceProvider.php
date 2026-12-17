@@ -145,6 +145,17 @@ final class WidgetServiceProvider extends ModuleServiceProvider
 
         $this->app->singleton(WidgetRenderer::class, WidgetRenderService::class);
 
+        // The site layout as the website template switcher (Core) uses it.
+        $this->app->bind(\App\Contracts\SiteTemplates\TemplateLayoutPlacements::class, \Cms\Widget\SiteTemplates\SiteLayoutTemplatePlacements::class);
+        // Website template previews (Core admin) are signed preview sessions of this module.
+        $this->app->bind(\App\Contracts\SiteTemplates\SiteTemplatePreviewIssuer::class, \Cms\Widget\SiteTemplates\SiteTemplatePreviewSessions::class);
+        // A saved or deleted layout, layout release or placement can change which template designs are in use (Core).
+        \App\Support\SiteTemplates\DesignUsageCache::forgetOnChangesOf(
+            \Cms\Widget\Models\WidgetLayout::class,
+            \Cms\Widget\Models\WidgetLayoutVersion::class,
+            \Cms\Widget\Models\WidgetPlacement::class,
+        );
+
         // Widget library area counts (unified widget catalog part 2, Task 4); root default answers 0.
         $this->app->singleton(WidgetPlacementUsageCounter::class);
         $this->app->singleton(WidgetAreaUsageCounter::class, fn ($app) => $app->make(WidgetPlacementUsageCounter::class));
@@ -285,6 +296,9 @@ final class WidgetServiceProvider extends ModuleServiceProvider
         ));
 
         $this->app->make(Router::class)->pushMiddlewareToGroup('web', ResolveWidgetPreviewSession::class);
+        // Right after the consume: a website template preview session switches the view lookup, the site
+        // stylesheets and the menus to the candidate template for that one request.
+        $this->app->make(Router::class)->pushMiddlewareToGroup('web', \App\Http\Middleware\ApplyPreviewTemplateLookup::class);
     }
 
     /**

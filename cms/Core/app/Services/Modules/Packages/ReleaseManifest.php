@@ -41,7 +41,17 @@ final class ReleaseManifest
      * the module's prebuilt front-end assets under `<Name>/frontend-build/`. A reader that predates a field
      * refuses manifests carrying it.
      */
-    public const OPTIONAL_FIELDS = ['uninstall', 'admin_packages', 'frontend', 'kind'];
+    public const OPTIONAL_FIELDS = ['uninstall', 'admin_packages', 'frontend', 'kind', 'widgets'];
+
+    /**
+     * Fields of a kind `site-template` manifest (a website template), in canonical order: the module-only fields
+     * (`irreversible`, `custom_code`, `php_min`, `uninstall`, `admin_packages`, `frontend`) are refused, `requires` maps
+     * `core` and module names to a constraint, and `widgets` maps a widget key to the list of its design keys.
+     */
+    public const SITE_TEMPLATE_FIELDS = [
+        'format', 'name', 'version', 'zip_sha256', 'zip_size', 'unpacked_size', 'files', 'requires', 'built_at', 'key_id',
+        'kind', 'widgets',
+    ];
 
     /**
      * Package kinds (open-source distribution B1): `module` (the default when the field is absent, so every manifest
@@ -50,7 +60,13 @@ final class ReleaseManifest
      */
     public const KIND_MODULE = 'module';
     public const KIND_CORE = 'core';
-    public const KINDS = [self::KIND_MODULE, self::KIND_CORE];
+    public const KIND_SITE_TEMPLATE = 'site-template';
+    public const KINDS = [self::KIND_MODULE, self::KIND_CORE, self::KIND_SITE_TEMPLATE];
+    /** Name and CalVer version of a website template (SiteTheme::NAME_PATTERN, SiteTemplateManifest::VERSION_PATTERN). */
+    public const SITE_TEMPLATE_NAME_PATTERN = '/^[A-Z][A-Za-z0-9]{1,40}$/';
+    public const SITE_TEMPLATE_VERSION_PATTERN = '/^\d{4}\.(0[1-9]|1[0-2])\.\d{2}$/';
+    public const WIDGET_KEY_PATTERN = '/^[a-z0-9][a-z0-9_.\-]{0,80}$/';
+    public const MAX_TEMPLATE_WIDGETS = 200;
     public const CORE_NAME = 'ispa-cms';
     public const FRONTEND_BUILD_DIR = 'frontend-build';
     public const FRONTEND_STYLES = ['module', 'project-theme', 'none'];
@@ -69,7 +85,8 @@ final class ReleaseManifest
      * @param list<string>|null $uninstallRefuseWhileRows tables whose rows refuse any uninstall (`uninstall.refuse_while_rows`); null when absent
      * @param array<string, int>|null $adminPackages shared admin package name => major (`admin_packages`); null when absent
      * @param array{entries: list<string>, styles: string, build: string}|null $frontend prebuilt front-end assets (`frontend`); null when absent
-     * @param string $kind `module` or `core` ({@see self::KINDS}); `module` when the field is absent
+     * @param string $kind `module`, `core` or `site-template` ({@see self::KINDS}); `module` when the field is absent
+     * @param array<string, list<string>>|null $widgets widget key => design keys of a `site-template`; null for other kinds
      */
     private function __construct(
         public readonly int $format,
@@ -92,6 +109,7 @@ final class ReleaseManifest
         public readonly ?array $frontend = null,
         public readonly ?array $uninstallRefuseWhileRows = null,
         public readonly string $kind = self::KIND_MODULE,
+        public readonly ?array $widgets = null,
     ) {
     }
 
@@ -115,6 +133,12 @@ final class ReleaseManifest
         $unknown = array_diff($keys, self::FIELDS, self::OPTIONAL_FIELDS);
         if ($unknown !== []) {
             throw self::schema('unknown field(s): ' . self::list($unknown));
+        }
+        if (($data['kind'] ?? null) === self::KIND_SITE_TEMPLATE) {
+            return self::siteTemplate($data, $keys);
+        }
+        if (in_array('widgets', $keys, true)) {
+            throw self::schema('only a kind site-template manifest carries widgets');
         }
         $missing = array_diff(self::FIELDS, $keys);
         if ($missing !== []) {
@@ -185,6 +209,22 @@ final class ReleaseManifest
      */
     public function toArray(): array
     {
+        if ($this->kind === self::KIND_SITE_TEMPLATE) {
+            return [
+                'format' => $this->format,
+                'name' => $this->name,
+                'version' => $this->version,
+                'zip_sha256' => $this->zipSha256,
+                'zip_size' => $this->zipSize,
+                'unpacked_size' => $this->unpackedSize,
+                'files' => $this->files,
+                'requires' => $this->requires,
+                'built_at' => $this->builtAt,
+                'key_id' => $this->keyId,
+                'kind' => $this->kind,
+                'widgets' => $this->widgets ?? [],
+            ];
+        }
         $fields = [
             'format' => $this->format,
             'name' => $this->name,
@@ -217,6 +257,101 @@ final class ReleaseManifest
         }
 
         return $fields;
+    }
+
+    /**
+     * Parse a kind `site-template` manifest: exactly SITE_TEMPLATE_FIELDS, a template name and CalVer version, files
+     * under `<Name>/`, `requires` with `core`, and `widgets`.
+     *
+     * @param array<string, mixed> $data
+     * @param list<string> $keys
+     */
+    private static function siteTemplate(array $data, array $keys): self
+    {
+        $extra = array_diff($keys, self::SITE_TEMPLATE_FIELDS);
+        if ($extra !== []) {
+            throw self::schema('a kind site-template manifest carries no module-only fields: ' . self::list($extra));
+        }
+        $missing = array_diff(self::SITE_TEMPLATE_FIELDS, $keys);
+        if ($missing !== []) {
+            throw self::schema('missing field(s): ' . self::list($missing));
+        }
+        if (!is_int($data['format'])) {
+            throw self::schema('format must be an integer');
+        }
+        if ($data['format'] !== 1) {
+            throw new PackageVerificationException(PackageVerificationException::FORMAT, 'unsupported manifest format ' . $data['format']);
+        }
+        $name = self::string($data, 'name');
+        if (preg_match(self::SITE_TEMPLATE_NAME_PATTERN, $name) !== 1) {
+            throw self::schema('name is not a valid website template name');
+        }
+        $version = self::string($data, 'version');
+        if (preg_match(self::SITE_TEMPLATE_VERSION_PATTERN, $version) !== 1) {
+            throw self::schema('version must look like 2026.12.01');
+        }
+        $zipSha = self::string($data, 'zip_sha256');
+        if (!self::isSha256($zipSha)) {
+            throw self::schema('zip_sha256 must be 64 lowercase hex chars');
+        }
+        $zipSize = self::size($data, 'zip_size');
+        $unpackedSize = self::size($data, 'unpacked_size');
+        $files = self::files($data['files'], $name);
+
+        $requires = $data['requires'];
+        if (!is_array($requires) || array_is_list($requires) || !is_string($requires['core'] ?? null)) {
+            throw self::schema('requires must be an object holding core');
+        }
+        $core = $requires['core'];
+        unset($requires['core']);
+        if ($core === '' || strlen($core) > 64) {
+            throw self::schema('requires.core must be a non-empty string');
+        }
+        $requires = ['core' => $core] + self::requires($requires);
+
+        $builtAt = self::string($data, 'built_at');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/', $builtAt) !== 1
+            || self::invalidDate($builtAt)) {
+            throw self::schema('built_at must be an ISO-8601 timestamp with a zone');
+        }
+        $keyId = self::string($data, 'key_id');
+        if (preg_match('/^[0-9a-f]{16}$/', $keyId) !== 1) {
+            throw self::schema('key_id must be 16 lowercase hex chars');
+        }
+
+        return new self(1, $name, $version, $zipSha, $zipSize, $unpackedSize, $files, $requires,
+            false, false, '', $builtAt, $keyId, kind: self::KIND_SITE_TEMPLATE, widgets: self::widgets($data['widgets']));
+    }
+
+    /**
+     * Validate `widgets`: an object (possibly empty) of widget key => non-empty list of unique design keys.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function widgets(mixed $value): array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value)) || count($value) > self::MAX_TEMPLATE_WIDGETS) {
+            throw self::schema('widgets must be an object of widget key => design keys');
+        }
+        $out = [];
+        foreach ($value as $key => $designs) {
+            $key = (string) $key;
+            if (preg_match(self::WIDGET_KEY_PATTERN, $key) !== 1 || !is_array($designs) || $designs === []
+                || !array_is_list($designs) || count($designs) > self::MAX_TEMPLATE_WIDGETS) {
+                throw self::schema('widgets entry #' . (count($out) + 1) . ' is not a widget key => design keys');
+            }
+            foreach ($designs as $design) {
+                if (!is_string($design) || preg_match(self::WIDGET_KEY_PATTERN, $design) !== 1) {
+                    throw self::schema('widgets entry #' . (count($out) + 1) . ' has an invalid design key');
+                }
+            }
+            if (count(array_unique($designs)) !== count($designs)) {
+                throw self::schema('widgets entry #' . (count($out) + 1) . ' repeats a design key');
+            }
+            $out[$key] = $designs;
+        }
+
+        return $out;
     }
 
     /**

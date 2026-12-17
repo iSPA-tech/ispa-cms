@@ -40,4 +40,17 @@ describe('createElementTranslator with vue-i18n', () => {
         expect(t('ispa.form.required', 'Please enter ${label}')).toBe('Vui lòng nhập ${label}')
         expect(t('ispa.form.invalid', '${label} is not valid')).toBe('${label} không hợp lệ')
     })
+
+    it('keeps every other placeholder as {name}, for the package to fill', async () => {
+        // vue-i18n replaces a named placeholder it has no value for with nothing, which left "trên  sao".
+        const { createI18n } = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+        const i18n = createI18n({
+            legacy: false,
+            locale: 'vi',
+            messages: { vi: { text: { element: { rate: { value: '{value} trên {count} sao' }, 'password-strength': { length: 'Ít nhất {n} ký tự' } } } } },
+        })
+        const t = createElementTranslator(i18n.global)
+        expect(t('ispa.rate.value', '{value} of {count} stars')).toBe('{value} trên {count} sao')
+        expect(t('ispa.password-strength.length', 'At least {n} characters')).toBe('Ít nhất {n} ký tự')
+    })
 })

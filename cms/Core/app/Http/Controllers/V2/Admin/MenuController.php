@@ -266,6 +266,18 @@ class MenuController extends AdminController
      *
      * @author malayvuong
      */
+    /**
+     * Older editors send `App\Models\Post` for a post or page link. No such class exists, so the item's `target` would
+     * never resolve; it is saved as the Content post model. Classes that exist (including `App\Models\Category`) are
+     * kept as sent.
+     */
+    private function resolvableTargetType(mixed $type): mixed
+    {
+        $known = ['App\\Models\\Post' => 'Cms\\Content\\Models\\Post'];
+
+        return is_string($type) && isset($known[$type]) && ! class_exists($type) ? $known[$type] : $type;
+    }
+
     public function storeItem(mixed $data, int $menu_id, int $idParent, int $index): void
     {
         if (!$data || (is_array($data) && count($data) < 1)) {
@@ -284,7 +296,7 @@ class MenuController extends AdminController
         $model->name = $data->get('name');
         $model->title = $data->get('title');
         $model->url = $data->get('url');
-        $model->target_type = $data->get('target_type');
+        $model->target_type = $this->resolvableTargetType($data->get('target_type'));
         $model->target_id = $data->get('target_id');
         $model->type = $data->get('type');
         $model->custom = $data->get('type') === 'category'

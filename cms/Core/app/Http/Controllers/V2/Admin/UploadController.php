@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Cms\Core\Events\AuditLogEvent;
+use Cms\Core\Services\Uploads\UploadFileStore;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -256,20 +257,10 @@ class UploadController extends AdminController
                     ->replaceLast($fileExtension, '')
                     ->slug() . '-' . time();
             $fullFileName = $fileName . '.' . $fileExtension;
-            //  Make directory if not exists
-            //  Explicit 0775 matches config/filesystems.php's public disk dir
-            //  permission; the implicit 0755 default strips group-write, so a
-            //  non-owner CLI process can't write into a dir this created.
-            File::ensureDirectoryExists(Storage::disk($disk)->path($uploadFolder), 0775);
-            //  Process to save file into host by Storage (Not optimized)
-            Storage::disk($disk)->putFileAs($uploadFolder, $file, $fullFileName);
             //  Prepare data to save into db
             $targetFolder = $request->input('folder', $type === 'page' ? 'page' : ($type === 'avatar' ? 'avatar' : 'images'));
             $data = [
-                'disk' => $disk,
                 'type' => $type,
-                'name' => $fullFileName,
-                'path' => $uploadFolder,
                 'extension' => $fileExtension,
                 'file_size' => $fileSize,
                 'mime_type' => $fileMimeType,
@@ -295,7 +286,7 @@ class UploadController extends AdminController
                 ],
             ];
 
-            $created = $this->model->create($data);
+            $created = $this->uploadStore()->store($file, $disk, $uploadFolder, $fullFileName, $data);
             $this->warmUploadPreviewVariants($created);
 
             event(new AuditLogEvent('upload.' . $type, $created->toArray(), Upload::class, $created->id, 'fa fa-cloud-upload', 'success'));
@@ -427,8 +418,6 @@ class UploadController extends AdminController
             $fileName = str()->uuid();
             $extension = '.jpg';
 
-            Storage::disk($disk)->makeDirectory($uploadFolder);
-
             //  Check the optimized quota limit
 //            $tinyOptimized = new OptimizedImageService();
 //            if ($tinyOptimized->count() > 0) {
@@ -436,19 +425,15 @@ class UploadController extends AdminController
 //            } else {
 //                $extension = '.' . $file->getExtension();
             //  Process to save image into host by Storage (Not optimized)
-            Storage::disk($disk)->putFileAs($uploadFolder, $file, $fileName . $extension);
 //            }
 
-            $imageInfo = getimagesize(Storage::disk('public')->path($uploadFolder . '/' . $fileName . $extension));
+            $imageInfo = getimagesize($file->getRealPath());
 
-            $size = Storage::disk('public')->size($uploadFolder . '/' . $fileName . $extension);
+            $size = $file->getSize();
 
             //  Process to save to database
-            $upload = $this->model->create([
-                'disk' => 'public',
+            $upload = $this->uploadStore()->store($file, $disk, $uploadFolder, $fileName . $extension, [
                 'type' => 'image',
-                'name' => $fileName . $extension,
-                'path' => $uploadFolder,
                 'extension' => str($extension)->replace('.', ''),
                 'file_size' => $size,
                 'mime_type' => $imageInfo['mime'],
@@ -479,28 +464,12 @@ class UploadController extends AdminController
 
     private function warmUploadPreviewVariants(Upload $upload): void
     {
-        try {
-            $variantService = app(ImageVariantService::class);
-            // Original first (already on disk from the write above), then every variant this
-            // upload's contexts actually produce — smallest-first ordering happens inside
-            // UploadR2EagerSyncService, not here.
-            $paths = [$upload->getTargetFile()];
+        $this->uploadStore()->warmPreview($upload);
+    }
 
-            foreach ($variantService->contextsForUpload($upload) as $context) {
-                foreach ($variantService->ensureContext($upload, $context) as $variant) {
-                    if (($variant['status'] ?? null) === 'ready' && !empty($variant['path'])) {
-                        $paths[] = $variant['path'];
-                    }
-                }
-            }
-
-            app(UploadR2EagerSyncService::class)->syncEagerly($upload->id, $paths, $upload->disk ?: 'public');
-        } catch (Throwable $e) {
-            Log::warning('Upload preview variant warmup failed', [
-                'upload_id' => $upload->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+    private function uploadStore(): UploadFileStore
+    {
+        return new UploadFileStore($this->model);
     }
 
     /**
