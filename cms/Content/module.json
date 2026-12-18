@@ -3,7 +3,7 @@
     "edition": "open",
     "alias": "content",
     "description": "Deliver articles, media pages, and storytelling blocks for the CMS front office.",
-    "version": "2026.12.07",
+    "version": "2026.12.18",
     "keywords": [],
     "admin": {
         "custom_code": true
@@ -23,10 +23,13 @@
             "2026_04_07_100000_add_review_pipeline_to_posts_table.php",
             "2026_11_21_000001_add_posts_feed_and_dashboard_indexes.php",
             "2026_11_21_200000_grant_tag_permissions_to_post_roles.php",
-            "2026_11_21_210000_fill_slug_category_from_target.php"
+            "2026_11_21_210000_fill_slug_category_from_target.php",
+            "2026_12_17_100000_create_content_authors_tables.php",
+            "2026_12_17_100001_grant_content_author_permissions_to_post_roles.php",
+            "2026_12_18_000001_add_workflow_origin_key_to_posts_table.php"
         ]
     },
     "requires": {
-        "core": ">=2026.12.15,<2027.00.00"
+        "core": ">=2026.12.17,<2027.00.00"
     }
 }

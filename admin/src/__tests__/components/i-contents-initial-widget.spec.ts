@@ -33,10 +33,11 @@ const stubs = {
     'a-form-item': { template: '<div><slot /></div>' },
     'a-switch': true,
     'i-switch': asElementSwitch(true),
-    draggable: {
+    'i-sortable-list': {
+        name: 'i-sortable-list',
+        emits: ['update:modelValue'],
         props: ['modelValue'],
-        template:
-            '<div><slot v-for="(element, index) in modelValue" name="item" :element="element" :index="index" :isDragging="false" /></div>',
+        template: `<div><slot v-for="(item, index) in modelValue" name="item" :item="item" :index="index" /></div>`,
     },
     'tip-tap-editor': { template: '<div class="tiptap-stub" />' },
     'i-content-video': true,
@@ -87,6 +88,17 @@ describe('i-contents initial widget', () => {
         expect(lastContent(wrapper)).toHaveLength(3)
         expect(wrapper.emitted('initial-widget-handled')).toHaveLength(1)
         expect(libs.searchFilterWidgets).toHaveBeenCalledTimes(1)
+    })
+
+    it('emits the reordered blocks when the sortable list reports a drop', async () => {
+        const wrapper = mountIt()
+        await flushPromises()
+
+        const [first, second] = saved()
+        wrapper.findComponent({ name: 'i-sortable-list' }).vm.$emit('update:modelValue', [second, first])
+        await flushPromises()
+
+        expect(lastContent(wrapper)!.map((block) => block.id)).toEqual(['content_9_1', 'content_9_0'])
     })
 
     it('reload with the query already cleared appends nothing', async () => {

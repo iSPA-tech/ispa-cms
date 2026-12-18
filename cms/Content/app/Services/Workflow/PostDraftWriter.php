@@ -8,11 +8,14 @@ use App\Enums\StatusEnum;
 use App\Services\AdminUpdateContentService;
 use Carbon\CarbonImmutable;
 use Cms\Content\Models\Post;
+use Cms\Content\Services\Workflow\Exceptions\DraftChangedSinceApproval;
+use Cms\Content\Services\Workflow\Exceptions\OriginPostAlreadyPublished;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use Cms\Core\Models\Category;
 use Cms\Core\Models\Language;
 use Cms\Core\Models\Tag;
 use Cms\Core\Models\Upload;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,6 +36,7 @@ class PostDraftWriter
 {
     public const TITLE_MAX = 255;
     public const DESCRIPTION_MAX = 500;
+    public const ORIGIN_KEY_PATTERN = '/^[A-Za-z0-9:._\-]{1,191}$/';
 
     /** Fields a draft proposal may carry (payload `proposed_change`). */
     public const DRAFT_FIELDS = ['title', 'slug', 'description', 'content', 'post_type', 'language', 'category', 'tags', 'thumbnail_upload_id'];
@@ -47,13 +51,48 @@ class PostDraftWriter
      * @param array<string, mixed> $fields title (required on create), slug, description, content (HTML string or block
      *                                     list), post_type, language (code/path), category (name or uuid), tags (names),
      *                                     thumbnail_upload_id, create_missing_tags
+     * @param string|null $originKey when creating (no `$postUuid`): the key that makes the create idempotent. A draft
+     *                               with the key is updated instead of duplicated; a post with the key that is no
+     *                               longer a draft is refused.
      */
-    public function saveDraft(array $fields, ?string $postUuid = null, ?int $userId = null): Post
+    public function saveDraft(array $fields, ?string $postUuid = null, ?int $userId = null, ?string $originKey = null): Post
+    {
+        if ($originKey !== null && !preg_match(self::ORIGIN_KEY_PATTERN, $originKey)) {
+            throw new InvalidArgumentException('origin_key must be 1-191 characters of letters, digits and : . _ -');
+        }
+
+        try {
+            return $this->persistDraft($fields, $postUuid, $userId, $originKey);
+        } catch (UniqueConstraintViolationException $e) {
+            if ($originKey === null || ($postUuid !== null && $postUuid !== '')) {
+                throw $e;
+            }
+
+            // A concurrent create won the key; the retry finds its row and updates it.
+            return $this->persistDraft($fields, $postUuid, $userId, $originKey);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    protected function persistDraft(array $fields, ?string $postUuid, ?int $userId, ?string $originKey): Post
     {
         $before = null;
 
-        $post = DB::transaction(function () use ($fields, $postUuid, $userId, &$before): Post {
-            if ($postUuid !== null && $postUuid !== '') {
+        $post = DB::transaction(function () use ($fields, $postUuid, $userId, $originKey, &$before): Post {
+            $origin = ($postUuid === null || $postUuid === '') && $originKey !== null
+                ? Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)->withTrashed()
+                    ->where('workflow_origin_key', $originKey)->lockForUpdate()->first()
+                : null;
+
+            if ($origin !== null) {
+                if ($origin->trashed() || $origin->status !== StatusEnum::DRAFT->value) {
+                    throw new OriginPostAlreadyPublished("A post for {$originKey} is already published.");
+                }
+                $post = $origin;
+                $before = $this->cache->snapshot($post);
+            } elseif ($postUuid !== null && $postUuid !== '') {
                 $post = $this->lockedPost($postUuid);
                 $this->assertDraft($post);
                 $before = $this->cache->snapshot($post);
@@ -62,6 +101,9 @@ class PostDraftWriter
                 $post->uuid = (string) Str::uuid();
                 $post->type = 'post';
                 $post->user_id = $userId;
+                if ($originKey !== null) {
+                    $post->forceFill(['workflow_origin_key' => $originKey]);
+                }
             }
 
             $title = array_key_exists('title', $fields) ? $this->text($fields['title'], 'title', self::TITLE_MAX) : null;
@@ -120,7 +162,25 @@ class PostDraftWriter
 
         $this->invalidate($before ?? [], $post);
 
-        return $post->fresh() ?? $post;
+        $fresh = $post->fresh();
+        if ($fresh === null) {
+            return $post;
+        }
+        // Callers report whether this save created the post (an origin key may have reused an existing draft).
+        $fresh->wasRecentlyCreated = $post->wasRecentlyCreated;
+
+        return $fresh;
+    }
+
+    /**
+     * The draft a create with this origin key would update, or null when it would create a post.
+     */
+    public function findDraftByOriginKey(string $originKey): ?Post
+    {
+        return Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)
+            ->where('workflow_origin_key', $originKey)
+            ->where('status', StatusEnum::DRAFT->value)
+            ->first();
     }
 
     /**
@@ -138,6 +198,12 @@ class PostDraftWriter
                 throw new InvalidArgumentException('A draft without a title cannot be published.');
             }
 
+            // A draft that went through an approval is published only while it still matches what was approved.
+            $approved = data_get($post->config, 'workflow.approved_draft.hash');
+            if (is_string($approved) && !hash_equals($approved, self::draftHash($this->draftView($post)))) {
+                throw new DraftChangedSinceApproval("Post {$postUuid} changed after its approval; approve it again before publishing.");
+            }
+
             $before = $this->cache->snapshot($post);
             $post->forceFill(['status' => StatusEnum::PUBLISHED->value, 'published_at' => $when])->save();
 
@@ -147,6 +213,30 @@ class PostDraftWriter
         $this->invalidate($before, $post);
 
         return $post->fresh() ?? $post;
+    }
+
+    /**
+     * Record the fingerprint of the draft an approval accepted. Touches only `config`, never `updated_at`, so a pending
+     * proposal's `draft_updated_at` stays valid.
+     *
+     * @return string the approved draft hash
+     */
+    public function markApproved(Post $post, int $approvalId): string
+    {
+        $post = $post->fresh() ?? $post;
+        $hash = self::draftHash($this->draftView($post));
+
+        $config = is_array($post->config) ? $post->config : [];
+        data_set($config, 'workflow.approved_draft', ['hash' => $hash, 'approval_id' => $approvalId, 'at' => now()->toJSON()]);
+
+        $post->timestamps = false;
+        try {
+            $post->forceFill(['config' => $config])->save();
+        } finally {
+            $post->timestamps = true;
+        }
+
+        return $hash;
     }
 
     /**

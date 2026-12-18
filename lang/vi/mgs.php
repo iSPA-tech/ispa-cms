@@ -214,6 +214,16 @@ return [
     'product' => [
         'empty' => 'Chưa có sản phẩm nào được thêm.',
     ],
+    'rating' => [
+        'already_rated' => 'Bạn đã chấm bài này rồi. Điểm đầu tiên của bạn được giữ nguyên.',
+        'already_voided' => 'Điểm này đã được hủy trước đó.',
+        'invalid_stars' => 'Hãy chọn từ 1 đến 5 sao.',
+        'not_achievement' => 'Đây không phải điểm thành tích.',
+        'own_post' => 'Bạn không thể chấm bài của chính mình.',
+        'saved' => 'Cảm ơn bạn đã chấm.',
+        'void_reason_required' => 'Hãy nhập lý do hủy điểm.',
+        'voided_locked' => 'Điểm này đã bị hủy nên không sửa được.',
+    ],
     'register' => [
         'error' => 'Có lỗi trong quá trình đăng ký tài khoản. Vui lòng thử lại.',
         'success' => 'Tài khoản của bạn đã được khởi tạo thành công! Vui lòng kiểm tra email của bạn để hoàn tất bước xác minh cuối cùng. Xin cảm ơn.',

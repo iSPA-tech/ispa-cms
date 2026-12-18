@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.17 - 2026-12-18
+- Workflows can start child workflows and wait for them: a child declares its outcomes, the parent branches on them, several children can run in a join group, and cancelling or timing out a parent also ends its waiting children. A workflow whose declared outcomes are not all connected is refused, also on package import and hub install.
+- Workflow cost caps per day and per run chain; AI calls and web search fees are counted against the run that made them, retries included.
+- A workflow step is retried only when running it again is harmless.
+- Comment requests can carry a rating only.
+- Admin wording for the iSPA Element 2026.12.5 and 2026.12.7 components (calendar, color input).
+- Module packages leave out internal project notes.
+- Security: Carbon 3.16, Symfony 7.4.27, Guzzle 7.19.1, Predis 3.8, openai-php 0.22 and Vite 8.1.7.
+
 ## 2026.12.15 - 2026-12-17
 - Website templates: pick, preview, use and switch ready-made websites from the hub in iPanel (Settings → Appearance → Website templates), and go back to the previous look. Pages, menus and the home page you edited are kept.
 - Forms with an option source can search more columns and add fixed extra choices.

@@ -100,7 +100,8 @@ if (config('ispa-cms.folder_name', 'Default') !== 'Default') {
             Route::controller('AjaxController')->group(function () {
                 Route::get('language', 'languages');
                 Route::post('maps-search', 'mapSearch');
-                Route::post('comment-request', 'storeComment')->name('comment-request')->middleware('recaptcha');
+                //  Throttle per IP before the captcha check (reader score plan 4.3: 10 per minute).
+                Route::post('comment-request', 'storeComment')->name('comment-request')->middleware(['throttle:10,1', 'recaptcha']);
                 Route::post('contact-request', 'storeContact')->name('contact-request')->middleware('recaptcha');
                 Route::post('register', 'register')->name('register-account')->middleware('recaptcha');
                 Route::post('sign-in', 'signIn')->name('sign-in')->middleware(['recaptcha', 'throttle:web-login']);

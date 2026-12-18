@@ -205,6 +205,16 @@ return [
         'usage_label' => 'Tình trạng sử dụng',
         'view_project_detail' => 'Xem chi tiết dự án',
     ],
+    'rating' => [
+        'average' => 'Điểm trung bình :average/5 từ :count lượt chấm',
+        'hint' => 'Điểm của bạn chỉ mang tính tham khảo.',
+        'not_public' => 'Điểm trung bình sẽ hiện khi có từ :min lượt chấm.',
+        'star' => ':n sao',
+        'submit' => 'Gửi điểm',
+        'thanks' => 'Cảm ơn bạn đã chấm.',
+        'title' => 'Chấm điểm bài viết',
+        'your_vote' => 'Bạn đã chấm :n/5 sao.',
+    ],
     'read-more' => 'Xem thêm',
     'recent' => [
         'bookmark' => 'Bookmark vừa lưu',

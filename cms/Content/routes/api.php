@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Cms\Content\Http\Controllers\V2\Admin\AuthorController;
 use Cms\Content\Http\Controllers\V2\Admin\PostController;
 use Cms\Content\Http\Controllers\V2\Admin\ContentController;
 use Cms\Content\Http\Controllers\V2\Admin\DashboardController;
@@ -14,6 +15,17 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
         Route::middleware(['auth:sanctum', 'api.admin', 'throttle:500,1'])->group(function () {
             //  Page styles of the active website template (before the content resource, whose {uuid} would match)
             Route::get('content/page-layouts', [PageLayoutController::class, 'index']);
+            //  Post authors and translators (contract 9.1; before the content resource, whose {uuid} would match)
+            Route::prefix('content')->controller(AuthorController::class)->group(function () {
+                Route::get('authors/lookup', 'lookup');
+                Route::get('authors/user-options', 'userOptions');
+                Route::post('posts/bulk-authors', 'bulkAssign');
+                Route::get('authors', 'index');
+                Route::post('authors', 'store');
+                Route::get('authors/{uuid}', 'show')->whereUuid('uuid');
+                Route::put('authors/{uuid}', 'update')->whereUuid('uuid');
+                Route::delete('authors/{uuid}', 'destroy')->whereUuid('uuid');
+            });
             //  Content
             Route::prefix('content')->controller(ContentController::class)->group(function () {
                 Route::put('{uuid}/quick', 'quickUpdate')->name('content.quick');

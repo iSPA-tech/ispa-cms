@@ -319,3 +319,22 @@ it('guards the package API with the workflow management permission', function ()
     expect(json_decode($download->getContent(), true)['format'])->toBe('ispa-workflow-package')
         ->and($download->headers->get('Content-Disposition'))->toContain('api.workflow.json');
 });
+
+it('refuses a package with an unwired switch case and accepts an execute_workflow whose child is not installed yet', function (): void {
+    $user = pkgUser();
+    $inspector = app(WorkflowPackageInspector::class);
+
+    pkgWorkflow('switchy', [
+        'pick' => ['switch', ['valueExpr' => 'root.id', 'cases' => [['key' => 'a'], ['key' => 'b']]]],
+        'one' => ['set_variable', ['path' => 'vars.x', 'valueExpr' => '1']],
+    ], [['pick', 'one', 'case:a']]);
+    $report = $inspector->inspect(app(WorkflowPackageExporter::class)->export('switchy'), $user, [], 'switchy-copy');
+    expect(pkgCodes($report))->toContain('outcome_not_wired');
+
+    pkgWorkflow('parent-first', [
+        'go' => ['execute_workflow', ['project' => 'child-not-installed-yet']],
+        'after' => ['set_variable', ['path' => 'vars.x', 'valueExpr' => '1']],
+    ]);
+    $report = $inspector->inspect(app(WorkflowPackageExporter::class)->export('parent-first'), $user, [], 'parent-copy');
+    expect(pkgCodes($report))->not->toContain('outcome_not_wired')->not->toContain('outcome_unknown');
+});

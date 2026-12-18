@@ -35,7 +35,7 @@ class WorkflowRetryTest extends TestCase
         $project = WorkflowProject::create(['name' => 'Retry']);
         $step = WorkflowStep::create([
             'project_id' => $project->id,
-            'step_type' => 'retryable',
+            'step_type' => 'rss_read', // read-class: retried (P0-3)
             'step_code' => 'retryable',
             'step_config' => ['retry' => ['max' => 2, 'backoffSeconds' => [0]]],
         ]);
@@ -50,7 +50,7 @@ class WorkflowRetryTest extends TestCase
         ]);
 
         $registry = app(StepRunnerRegistry::class);
-        $registry->register('retryable', new FlakyRunner());
+        $registry->register('rss_read', new FlakyRunner());
 
         $executor = app(WorkflowGraphExecutor::class);
         $executor->execute($instance->id, false);
@@ -68,7 +68,7 @@ class WorkflowRetryTest extends TestCase
         $project = WorkflowProject::create(['name' => 'Queued Retry']);
         $step = WorkflowStep::create([
             'project_id' => $project->id,
-            'step_type' => 'queued_retryable',
+            'step_type' => 'rss_read', // read-class: retried (P0-3)
             'step_code' => 'queued_retryable',
             'step_config' => ['retry' => ['max' => 2, 'backoffSeconds' => [5]]],
         ]);
@@ -78,7 +78,7 @@ class WorkflowRetryTest extends TestCase
         ]);
 
         $registry = app(StepRunnerRegistry::class);
-        $registry->register('queued_retryable', new FlakyRunner());
+        $registry->register('rss_read', new FlakyRunner());
 
         app(WorkflowGraphExecutor::class)->execute($instance->id, true);
 

@@ -34,7 +34,7 @@ use Cms\Core\Workflows\Nodes\NodeRegistry;
  *                                                              // one of the first three
  *   unguarded: [<step_code>, ..],                              // write/publish steps reachable without an approval
  *   projection: <int>,                                         // version of this projection
- *   budgets: {cost_per_run, runs_per_day} }
+ *   budgets: {cost_per_run, runs_per_day, cost_per_day, cost_per_chain} }
  * ```
  *
  * An approval guards only along an edge it takes once approved (`approved`, or a plain edge: the executor never
@@ -232,7 +232,7 @@ final class WorkflowSensitiveFingerprint
             }
         }
 
-        foreach (['cost_per_run', 'runs_per_day'] as $key) {
+        foreach (['cost_per_run', 'runs_per_day', 'cost_per_day', 'cost_per_chain'] as $key) {
             $before = data_get($old, 'budgets.' . $key);
             $after = data_get($new, 'budgets.' . $key);
             if (self::raised($before, $after)) {
@@ -332,6 +332,8 @@ final class WorkflowSensitiveFingerprint
             'budgets' => [
                 'cost_per_run' => is_numeric($settings['budget_max_cost_per_run'] ?? null) ? number_format((float) $settings['budget_max_cost_per_run'], 4, '.', '') : null,
                 'runs_per_day' => is_numeric($settings['budget_max_runs_per_day'] ?? null) ? (int) $settings['budget_max_runs_per_day'] : null,
+                'cost_per_day' => is_numeric($settings['budget_max_cost_per_day'] ?? null) ? number_format((float) $settings['budget_max_cost_per_day'], 4, '.', '') : null,
+                'cost_per_chain' => is_numeric($settings['budget_max_cost_per_chain'] ?? null) ? number_format((float) $settings['budget_max_cost_per_chain'], 4, '.', '') : null,
             ],
         ];
     }

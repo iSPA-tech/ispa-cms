@@ -156,8 +156,9 @@ class WorkflowProjectRunService
 
         // Runs execute the published version only, verified before the run exists (fail closed).
         $version = RunGraph::published($locked);
+        $graph = $version->graphData();
         // A graph with a trigger node starts there; a legacy graph keeps the executor's own start pick.
-        $startStepId = RunGraph::triggerStart(RunGraph::hydrate($version->graphData(), (int) $locked->getKey())['steps'])?->getKey();
+        $startStepId = RunGraph::triggerStart(RunGraph::hydrate($graph, (int) $locked->getKey())['steps'])?->getKey();
 
         // One open run per record, asked first so the refusal names the record rather than the project.
         $subject = is_array($trigger['subject'] ?? null) ? $trigger['subject'] : null;
@@ -165,7 +166,10 @@ class WorkflowProjectRunService
             throw new WorkflowRecordRunOpen();
         }
 
-        if ($this->hasRunInProgress($locked)) {
+        // A join child (start_children) is one of several runs of this project a parent starts on purpose; it skips
+        // one-open-run but keeps every other limit (breaker, chain depth, actor, cost caps).
+        $joinChild = $source === 'sub_workflow' && ($trigger['mode'] ?? null) === 'join';
+        if (! $joinChild && $this->hasRunInProgress($locked)) {
             throw new WorkflowAlreadyRunning();
         }
 
@@ -179,8 +183,23 @@ class WorkflowProjectRunService
             $locked->forceFill(['last_scheduled_run_at' => $scheduledAt->format('Y-m-d H:i:s')])->save();
         }
 
+        // Run attribution: a sub-workflow run belongs to its parent's chain root and record unless it names its own.
+        // A soft-deleted parent still hands down its root, subject and chain budget (final review F3).
+        $parent = isset($trigger['parent_instance_id'])
+            ? WorkflowInstance::query()->withTrashed()->find((int) $trigger['parent_instance_id'], ['id', 'root_instance_id', 'subject_resource', 'subject_uuid', 'chain_budget_usd'])
+            : null;
+        // Chain cost cap: a root run takes its version's, a child keeps its parent's (its own version's is ignored).
+        $chainBudget = $parent !== null ? $parent->chain_budget_usd : ($graph['settings']['budget_max_cost_per_chain'] ?? null);
+        $subjectResource = (string) ($subject['resource'] ?? '');
+        $subjectUuid = (string) ($subject['uuid'] ?? '');
+
         return WorkflowInstance::query()->create([
             'project_id' => $locked->id,
+            'root_instance_id' => $parent !== null ? ($parent->root_instance_id ?? $parent->id) : null,
+            'parent_instance_id' => $parent?->id,
+            'subject_resource' => $subjectResource !== '' && $subjectUuid !== '' ? mb_substr($subjectResource, 0, 100) : $parent?->subject_resource,
+            'subject_uuid' => $subjectResource !== '' && $subjectUuid !== '' ? mb_substr($subjectUuid, 0, 64) : $parent?->subject_uuid,
+            'chain_budget_usd' => $chainBudget,
             // No root record: authored project runs start from their trigger, not from a target row.
             'target_type' => WorkflowProject::class,
             'target_id' => null,
@@ -375,22 +394,74 @@ class WorkflowProjectRunService
                 ]);
             }
 
-            // A conditional update fires no model events: start the error workflow here.
+            // A conditional update fires no model events: start the error workflow and cancel the run's open
+            // wait-mode and join children here.
             app(ErrorWorkflowLauncher::class)->instanceFailed((int) $id);
+            try {
+                $stale = WorkflowInstance::query()->find($id);
+                if ($stale) {
+                    app(SubWorkflowService::class)->cancelOpenChildren($stale, 'parent_failed');
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Children of a stale workflow run not cancelled', ['instance_id' => $id, 'error' => $e->getMessage()]);
+            }
 
             $failed[] = (int) $id;
         }
 
+        $this->settleStaleCancelling($cutoff);
         $this->settleOrphanedParents($cutoff);
 
         return $failed;
     }
 
     /**
-     * Parents left in `awaiting_child` with no activity since $cutoff whose child already ended (ResumeParentWorkflowJob
-     * gave up, e.g. the parent was still running all through its retries): hand them the child's result now, as the
-     * job would have. A parent whose child row is gone fails as `sub_workflow_missing`. Parents of a child still
-     * running are left alone, however long it takes (review finding 36).
+     * Runs left in `cancelling` with no activity (instance or step row update) since $cutoff: the executor that should
+     * have acknowledged the cancel died (e.g. a child a parent's cascade or a timeout cancelled while it ran). The stop
+     * is acknowledged through AgentRunControlService, an Eloquent save, so the run becomes `cancelled`, its agent run
+     * closes, and its `updated` hook cascades to its children and wakes its waiting parent.
+     */
+    protected function settleStaleCancelling(CarbonInterface $cutoff): void
+    {
+        $stepTable = (new WorkflowInstanceStep())->getTable();
+        $instanceTable = (new WorkflowInstance())->getTable();
+
+        $ids = WorkflowInstance::query()
+            ->where('status', 'cancelling')
+            ->where('updated_at', '<', $cutoff)
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from($stepTable)
+                ->whereColumn($stepTable . '.instance_id', $instanceTable . '.id')
+                ->where($stepTable . '.updated_at', '>=', $cutoff))
+            ->orderBy('id')
+            ->limit(100)
+            ->pluck('id')
+            ->all();
+
+        foreach ($ids as $id) {
+            try {
+                app(\Cms\Core\Services\Agentic\AgentRunControlService::class)
+                    ->acknowledgeRequestedStopForInstance((int) $id, 'Stale cancel acknowledged by the scheduler.');
+            } catch (\Throwable $e) {
+                Log::warning('Stale cancelling workflow run not settled', ['instance_id' => $id, 'error' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
+     * Parents left in `awaiting_child` with no activity since $cutoff whose child already ended or is gone
+     * (ResumeParentWorkflowJob gave up, e.g. the parent was still running all through its retries).
+     *
+     * - A parent paused by the current runner (`__awaiting_child.step_id` set) is only woken (`waiting` plus a
+     *   RunWorkflowInstanceJob): its execute_workflow step runs again and routes the child's end, or
+     *   `sub_workflow_missing` when the child row is gone, so its `error` edge applies.
+     * - A parent paused before that (no `step_id`) gets the child's result handed over now, as the job would have
+     *   (SubWorkflowService::resumeParent), and fails as `sub_workflow_missing` when the child row is gone.
+     * - A parent waiting for a join group (`__awaiting_children`, wait_for_children) has no single child and is
+     *   skipped here; wakeExpiredWaits() wakes it.
+     *
+     * Parents of a child still running are left alone, however long it takes (review finding 36), unless the step
+     * set a `timeout` (wakeExpiredWaits()).
      */
     protected function settleOrphanedParents(CarbonInterface $cutoff): void
     {
@@ -402,11 +473,17 @@ class WorkflowProjectRunService
             ->get(['id', 'context_snapshot']);
 
         foreach ($parents as $parent) {
-            $childId = (int) data_get($parent->context_snapshot, 'vars.' . SubWorkflowService::AWAITING_VAR . '.instance_id');
+            $awaiting = data_get($parent->context_snapshot, 'vars.' . SubWorkflowService::AWAITING_VAR);
+            $childId = (int) data_get($awaiting, 'instance_id');
             $child = $childId > 0 ? WorkflowInstance::query()->find($childId) : null;
 
             try {
-                if ($child === null) {
+                if ($child === null && (int) data_get($awaiting, 'step_id', 0) > 0) {
+                    $this->wakeAwaitingParent((int) $parent->id);
+                } elseif ($child === null && is_array(data_get($parent->context_snapshot, 'vars.' . SubWorkflowService::AWAITING_CHILDREN_VAR))) {
+                    // A group waiter (wait_for_children) has no single child: wakeExpiredWaits settles it.
+                    continue;
+                } elseif ($child === null) {
                     $gone = WorkflowInstance::query()->whereKey($parent->id)->where('status', SubWorkflowService::AWAITING_STATUS)
                         ->update(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => now(), 'updated_at' => now()]);
                     if ($gone === 1) {
@@ -423,6 +500,121 @@ class WorkflowProjectRunService
                 Log::warning('Waiting parent workflow run not settled', ['instance_id' => $parent->id, 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    /**
+     * Parents in `awaiting_child` whose wait passed its deadline (`__awaiting_child.deadline`, set from the
+     * execute_workflow `timeout`, or `__awaiting_children.deadline` of wait_for_children), and group waiters with a
+     * finished child they have not seen (a wake-up whose resume jobs ran out). No `updated_at` gate: a deadline is the
+     * author's limit. A single child still open is cancelled with reason `timed_out` (SubWorkflowService::cancelWithChildren
+     * also cancels its own open wait-mode and join children, reason `parent_cancelled`); the parent is then woken (`waiting` plus a RunWorkflowInstanceJob) so its waiting step routes the
+     * end. A child that is `running` only becomes `cancelling`: its parent is woken when it stops (its `updated`
+     * hook), so the parent does not spend steps re-entering before that. Runs from `cms:workflow-run-scheduled`, so
+     * a deadline may be passed by up to that command's cadence.
+     *
+     * @return int Number of parents woken.
+     */
+    public function wakeExpiredWaits(?CarbonInterface $now = null): int
+    {
+        $now = $now ? $now->copy() : now();
+        $woken = 0;
+
+        WorkflowInstance::query()
+            ->where('status', SubWorkflowService::AWAITING_STATUS)
+            ->select(['id', 'context_snapshot', 'resume_step_id'])
+            ->chunkById(200, function ($parents) use ($now, &$woken): void {
+                foreach ($parents as $parent) {
+                    try {
+                        if ($this->settleExpiredWait($parent, $now)) {
+                            $woken++;
+                        }
+                    } catch (\Throwable $e) {
+                        Log::warning('Expired workflow wait not settled', ['instance_id' => $parent->id, 'error' => $e->getMessage()]);
+                    }
+                }
+            });
+
+        return $woken;
+    }
+
+    /**
+     * One parent of wakeExpiredWaits(): whether it was woken.
+     */
+    protected function settleExpiredWait(WorkflowInstance $parent, CarbonInterface $now): bool
+    {
+        $single = data_get($parent->context_snapshot, 'vars.' . SubWorkflowService::AWAITING_VAR);
+        $multi = data_get($parent->context_snapshot, 'vars.' . SubWorkflowService::AWAITING_CHILDREN_VAR);
+
+        if ($this->deadlinePassed(data_get($single, 'deadline'), $now)) {
+            $child = WorkflowInstance::query()->find((int) data_get($single, 'instance_id'));
+            if ($child && ! SubWorkflowService::isFinished($child)) {
+                app(SubWorkflowService::class)->cancelWithChildren($child, 'timed_out');
+                if (! SubWorkflowService::isFinished($child->refresh())) {
+                    return false;
+                }
+            }
+
+            return $this->wakeAwaitingParent((int) $parent->id);
+        }
+
+        // A group waiter paused on its wait_for_children step (a stale `__awaiting_children` left by an earlier loop
+        // while the run waits elsewhere is not one): wake it past its deadline, or when a child of its group finished
+        // that it has not seen (its resume jobs ran out while it was still running).
+        if (is_array($multi) && (int) data_get($multi, 'step_id') > 0 && (int) $parent->resume_step_id === (int) data_get($multi, 'step_id')
+            && ($this->deadlinePassed(data_get($multi, 'deadline'), $now) || $this->groupHasUnseenFinished($parent, $multi))) {
+            return $this->wakeAwaitingParent((int) $parent->id);
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a finished child of the parent's awaited join group (`__awaiting_children.token`) is not in its `seen`.
+     *
+     * @param array<string, mixed> $awaiting
+     */
+    protected function groupHasUnseenFinished(WorkflowInstance $parent, array $awaiting): bool
+    {
+        $token = $awaiting['token'] ?? null;
+        if (! is_string($token) || $token === '') {
+            return false;
+        }
+        $seen = array_map('intval', (array) ($awaiting['seen'] ?? []));
+
+        return WorkflowInstance::query()
+            ->where('parent_instance_id', $parent->id)
+            ->whereNotNull('finished_at')
+            ->whereNotIn('id', $seen === [] ? [0] : $seen)
+            ->get(['id', 'status', 'finished_at', 'context_snapshot'])
+            ->contains(fn (WorkflowInstance $child) => data_get($child->context_snapshot, 'trigger.meta.group_token') === $token
+                && SubWorkflowService::isFinished($child));
+    }
+
+    protected function deadlinePassed(mixed $deadline, CarbonInterface $now): bool
+    {
+        if (! is_string($deadline) || $deadline === '') {
+            return false;
+        }
+
+        try {
+            return $now->gte(\Carbon\Carbon::parse($deadline));
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Move a parent from `awaiting_child` to `waiting` and queue it, so its waiting step runs again.
+     */
+    protected function wakeAwaitingParent(int $parentId): bool
+    {
+        $woken = WorkflowInstance::query()->whereKey($parentId)->where('status', SubWorkflowService::AWAITING_STATUS)
+            ->update(['status' => 'waiting', 'finished_at' => null, 'updated_at' => now()]) === 1;
+        if ($woken) {
+            RunWorkflowInstanceJob::dispatch($parentId);
+        }
+
+        return $woken;
     }
 
     /**

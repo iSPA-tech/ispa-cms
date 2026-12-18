@@ -90,7 +90,7 @@ it('creates draft pages with slug and SEO rows, resolved widget ids and records 
         ->and($pages[1]->content)->toBe([['type' => 'text', 'value' => 'Gọi cho chúng tôi.']])
         ->and($records)->toBe([
             ['page', $pages[0]->id, $pages[0]->uuid],
-            ['upload', Upload::query()->sole()->id, Upload::query()->sole()->uuid],
+            ['upload', Upload::query()->sole()->id, null],
             ['page', $pages[1]->id, $pages[1]->uuid],
         ]);
 });
@@ -194,6 +194,22 @@ it('exports the pages back to the same JSON with keys and media paths', function
     } finally {
         File::deleteDirectory($out);
     }
+});
+
+it('records an imported picture without reading a uuid column the uploads table does not have', function () {
+    sampleWidget();
+    $records = [];
+    $queries = [];
+    // SQLite answers an unknown double-quoted column with its name as text, so only the query itself shows the fault MySQL refuses.
+    DB::listen(static function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    app(PagesImporter::class)->import(templatePages(), importContext($records));
+
+    $uploadUuidReads = array_filter($queries, static fn (string $sql): bool => preg_match('/select\s+["`]?uuid["`]?\s+from\s+["`]?uploads/i', $sql) === 1);
+    expect($uploadUuidReads)->toBe([])
+        ->and(collect($records)->firstWhere(0, 'upload'))->toBe(['upload', Upload::query()->sole()->id, null]);
 });
 
 it('records only the uploads it created and attaches a reused one without recording it', function () {

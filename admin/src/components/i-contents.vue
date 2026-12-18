@@ -63,24 +63,20 @@
                 </div>
             </div>
 
-            <draggable
-                v-model="form"
+            <i-sortable-list
+                :model-value="form"
                 item-key="id"
-                handle=".drag-handle"
+                :item-label="blockLabel"
                 class="space-y-4"
-                :animation="200"
-                :clone="cloneItem"
-                @start="onDragStart"
-                @end="onDragEnd"
-                @update:modelValue="onDragUpdate"
+                @update:model-value="onReorder"
             >
-                <template #item="{ element: ct, index: ind, isDragging }">
+                <template #item="{ item: ct, index: ind }">
                     <div
                         :class="[
                             'relative ',
                             `ct-${ct.type}`,
                             ct.type === 'widget' ? 'border-rose-400' : 'border-gray-400',
-                            isDragging ? 'bg-white shadow-md' : 'bg-white',
+                            'bg-white',
                             addedBlockId === ct.id && initialNotice
                                 ? 'rounded-lg ring-2 ring-cyan-600 ring-offset-2 focus:outline-hidden'
                                 : '',
@@ -107,10 +103,8 @@
                                 (form.length > 1 || contentBlockExtensionFor(ct.type)) &&
                                 !(widgetHeaderControls && ct.type === 'widget')
                             "
-                            class="drag-handle absolute z-10 right-0 translate-x-1/2 rounded-sm shadow-sm -top-2 cursor-move bg-white px-1 py-1 border space-y-1.5 border-gray-400 flex flex-col items-center"
+                            class="absolute z-10 right-0 translate-x-1/2 rounded-sm shadow-sm -top-2 bg-white px-1 py-1 border space-y-1.5 border-gray-400 flex flex-col items-center"
                         >
-                            <i-icon class="size-4 text-gray-500" icon="arrow-up-down" />
-
                             <button
                                 type="button"
                                 :aria-label="$t('text.editor.contents.delete_block')"
@@ -307,7 +301,7 @@
                         </div>
                     </div>
                 </template>
-            </draggable>
+            </i-sortable-list>
 
             <div
                 v-if="limit === 0 || form.length <= limit"
@@ -373,7 +367,6 @@
     </div>
 </template>
 <script setup>
-import draggable from 'vuedraggable'
 import { computed, defineComponent, nextTick, onMounted, ref, toRefs, watch } from 'vue'
 import IContentVideo from './i-content-video'
 import IContentWidgetV2 from './i-content-widget-v2.vue'
@@ -485,9 +478,6 @@ const normalizeContentBlock = (block, index) => {
 }
 
 const { modelValue } = toRefs(props)
-const cloneItem = (original) => {
-    return deepClone(original)
-}
 const form = ref(
     deepClone(modelValue.value || [{ type: 'text', value: null }]).map(normalizeContentBlock)
 )
@@ -597,29 +587,6 @@ const addContent = (e) => {
     nextTick(updateModel)
 }
 
-const onDragStart = () => {
-    document.body.classList.add('dragging')
-    // Disable all contenteditable elements during drag
-    document.querySelectorAll('[contenteditable="true"]').forEach((el) => {
-        el.classList.add('editor-disabled')
-        el.setAttribute('contenteditable', 'false')
-        el.dataset._wasContentEditable = 'true'
-    })
-}
-
-const onDragEnd = () => {
-    document.body.classList.remove('dragging')
-    // Restore contenteditable to previous state
-    document.querySelectorAll('[data-_was-content-editable]').forEach((el) => {
-        el.classList.remove('editor-disabled')
-        el.setAttribute('contenteditable', 'true')
-        el.removeAttribute('data-_was-content-editable')
-    })
-
-    // Also trigger model update
-    onDragUpdate()
-}
-
 /**
  * Delete an item from Array | Object
  *-------------------
@@ -657,11 +624,11 @@ const updateVideo = (value, index) => {
         updateModel()
     })
 }
-const onDragUpdate = () => {
-    // Replace array to force reactivity and emit update
-    form.value = [...form.value]
+const onReorder = (next) => {
+    form.value = next
     nextTick(updateModel)
 }
+const blockLabel = (block) => `${block.type} ${form.value.indexOf(block) + 1}`
 
 const updateContent = (index, value) => {
     form.value[index].value = value

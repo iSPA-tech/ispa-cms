@@ -205,6 +205,16 @@ return [
         'usage_label' => 'Usage status',
         'view_project_detail' => 'View project details',
     ],
+    'rating' => [
+        'average' => 'Average :average/5 from :count ratings',
+        'hint' => 'Your rating is for reference only.',
+        'not_public' => 'The average appears once there are :min ratings.',
+        'star' => ':n stars',
+        'submit' => 'Send rating',
+        'thanks' => 'Thank you for your rating.',
+        'title' => 'Rate this post',
+        'your_vote' => 'You rated :n out of 5 stars.',
+    ],
     'read-more' => 'Read more',
     'recent' => [
         'bookmark' => 'Recent bookmark',

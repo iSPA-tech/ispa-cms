@@ -554,7 +554,9 @@
             "CATEGORY_ATTACHMENTS": "attachments",
             "CATEGORY_AVATAR": "avatar",
             "CATEGORY_IMAGES": "images",
-            "CATEGORY_LOGO": "logo"
+            "CATEGORY_LOGO": "logo",
+            "KIND_ACHIEVEMENT": "achievement",
+            "KIND_READER": "reader"
         },
         "properties": {
             "table": "public $table"
@@ -575,8 +577,10 @@
             "mainImage": "public function mainImage(string $category = self::CATEGORY_IMAGES): Illuminate\\Database\\Eloquent\\Relations\\HasOneThrough",
             "scopeArchived": "public function scopeArchived(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
             "scopeDraft": "public function scopeDraft(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
+            "scopeModerationList": "public function scopeModerationList(Illuminate\\Database\\Eloquent\\Builder $query, bool $ratingOnly = false): Illuminate\\Database\\Eloquent\\Builder",
             "scopePending": "public function scopePending(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
             "scopePublished": "public function scopePublished(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
+            "scopeTextComments": "public function scopeTextComments(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
             "scopeWhereStatus": "public function scopeWhereStatus(Illuminate\\Database\\Eloquent\\Builder $query, App\\Enums\\StatusEnum|array|string|null $status): Illuminate\\Database\\Eloquent\\Builder",
             "scopeWithImage": "public function scopeWithImage(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
             "scopeWithLogo": "public function scopeWithLogo(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
@@ -587,7 +591,9 @@
             "syncAvatar": "public function syncAvatar(array $data = array (), string $category = self::CATEGORY_AVATAR): void",
             "syncImages": "public function syncImages(array $data = array (), string $category = self::CATEGORY_IMAGES): void",
             "syncSeo": "public function syncSeo(array $data = array ()): void",
-            "target": "public function target(): Illuminate\\Database\\Eloquent\\Relations\\MorphTo"
+            "target": "public function target(): Illuminate\\Database\\Eloquent\\Relations\\MorphTo",
+            "user": "public function user(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+            "voider": "public function voider(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo"
         }
     },
     "App\\Models\\Seo": {
@@ -1566,6 +1572,19 @@
             "toArray": "public function toArray(Illuminate\\Http\\Request $request): JsonSerializable|Illuminate\\Contracts\\Support\\Arrayable|array"
         }
     },
+    "Cms\\Core\\Http\\Resources\\Upload\\UploadResource": {
+        "kind": "class",
+        "extends": "Illuminate\\Http\\Resources\\Json\\JsonResource",
+        "implements": [
+            "ArrayAccess",
+            "Illuminate\\Contracts\\Routing\\UrlRoutable",
+            "Illuminate\\Contracts\\Support\\Responsable",
+            "JsonSerializable"
+        ],
+        "methods": {
+            "toArray": "public function toArray(Illuminate\\Http\\Request $request): array"
+        }
+    },
     "Cms\\Core\\Http\\Resources\\Website\\ClientPostCollection": {
         "kind": "class",
         "extends": "Illuminate\\Http\\Resources\\Json\\ResourceCollection",
@@ -2029,6 +2048,49 @@
             "scopeWhereStatus": "public function scopeWhereStatus(Illuminate\\Database\\Eloquent\\Builder $query, App\\Enums\\StatusEnum|array|string|null $status): Illuminate\\Database\\Eloquent\\Builder",
             "setStatusAttribute": "public function setStatusAttribute(mixed $value): void",
             "status": "public function status(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo"
+        }
+    },
+    "Cms\\Core\\Models\\Permission": {
+        "kind": "class",
+        "extends": "Illuminate\\Database\\Eloquent\\Model",
+        "implements": [
+            "ArrayAccess",
+            "Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel",
+            "Illuminate\\Contracts\\Queue\\QueueableEntity",
+            "Illuminate\\Contracts\\Routing\\UrlRoutable",
+            "Illuminate\\Contracts\\Support\\Arrayable",
+            "Illuminate\\Contracts\\Support\\CanBeEscapedWhenCastToString",
+            "Illuminate\\Contracts\\Support\\Jsonable",
+            "JsonSerializable",
+            "Stringable"
+        ],
+        "properties": {
+            "table": "public $table"
+        },
+        "methods": {
+            "key": "public function key(): Illuminate\\Database\\Eloquent\\Casts\\Attribute"
+        }
+    },
+    "Cms\\Core\\Models\\Role": {
+        "kind": "class",
+        "extends": "Illuminate\\Database\\Eloquent\\Model",
+        "implements": [
+            "ArrayAccess",
+            "Illuminate\\Contracts\\Broadcasting\\HasBroadcastChannel",
+            "Illuminate\\Contracts\\Queue\\QueueableEntity",
+            "Illuminate\\Contracts\\Routing\\UrlRoutable",
+            "Illuminate\\Contracts\\Support\\Arrayable",
+            "Illuminate\\Contracts\\Support\\CanBeEscapedWhenCastToString",
+            "Illuminate\\Contracts\\Support\\Jsonable",
+            "JsonSerializable",
+            "Stringable"
+        ],
+        "properties": {
+            "table": "public $table"
+        },
+        "methods": {
+            "permissions": "public function permissions(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
+            "users": "public function users(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany"
         }
     },
     "Cms\\Core\\Models\\Tag": {

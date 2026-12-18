@@ -51,6 +51,7 @@ class PostWorkflowNodes
         description: 'text.workflow.node.content_save_post_draft.desc',
         schema: ['type' => 'object', 'properties' => [
             'post_uuid' => self::NULLABLE_TEXT,
+            'origin_key' => ['type' => ['string', 'null'], 'x-expr' => true],
             'title' => ['type' => 'string', 'x-expr' => true],
             'slug' => self::NULLABLE_TEXT,
             'description' => self::NULLABLE_TEXT,
@@ -79,10 +80,14 @@ class PostWorkflowNodes
         $postUuid = $this->optionalString($config['post_uuid'] ?? null);
         $user = $this->delegate($context);
 
+        $originKey = $this->optionalString($config['origin_key'] ?? null);
         $before = null;
         if ($postUuid !== null) {
             $this->requireRight($user, 'post.update', 'update an existing post');
             $before = $this->writer->draftView($this->writer->findByUuid($postUuid));
+        } elseif ($originKey !== null) {
+            // A create with an origin key may update the draft an earlier run made: review it as a diff.
+            $before = $this->writer->draftView($this->writer->findDraftByOriginKey($originKey));
         }
 
         $fields = array_intersect_key($config, array_flip(PostDraftWriter::DRAFT_FIELDS));
@@ -91,12 +96,15 @@ class PostWorkflowNodes
             $fields['create_missing_tags'] = true;
         }
 
-        $post = $this->writer->saveDraft($fields, $postUuid, $user?->getKey());
+        $post = $this->writer->saveDraft($fields, $postUuid, $user?->getKey(), $originKey);
+        if ($post->wasRecentlyCreated) {
+            $before = null;
+        }
         $after = $this->writer->draftView($post);
 
         return [
             'post_uuid' => $post->uuid,
-            'created' => $postUuid === null,
+            'created' => $post->wasRecentlyCreated,
             'status' => $post->status,
             'title' => $post->name,
             'slug' => $after['slug'] ?? null,
@@ -376,6 +384,7 @@ class PostWorkflowNodes
             'payload' => [
                 'summary' => ($before === null ? 'New draft: ' : 'Draft update: ') . $post->name,
                 'post_uuid' => $post->uuid,
+                'origin_key' => $post->workflow_origin_key,
                 'draft_updated_at' => $after['updated_at'] ?? null,
                 'draft_hash' => PostDraftWriter::draftHash($after),
                 'proposed_change' => $proposed,

@@ -340,3 +340,38 @@ it('summarizes the last 7 or 30 UTC days with one zero-filled row per day and a 
 
     Carbon\Carbon::setTestNow();
 });
+
+it('search requests add their fee when the provider reports no cost', function (): void {
+    $response = aiUsageOk();
+    $response['usage']['server_tool_use'] = ['web_search_requests' => 3];
+    $ledger = new AiUsageLedger();
+
+    // Token estimate 0.002 (1000 in x $1/1M + 500 out x $2/1M) plus 3 searches at the default $0.01.
+    expect($ledger->searchFeeUsd($response))->toBe(0.03)
+        ->and($ledger->responseCostUsd('m-a', $response, AiUsageTokens::fromResponse($response)))->toBe(0.032);
+
+    // The flat key some providers use counts the same way.
+    $flat = aiUsageOk();
+    $flat['usage']['web_search_requests'] = 2;
+    expect($ledger->searchFeeUsd($flat))->toBe(0.02);
+
+    // The workflow meter applies the same rule, and still reports an unpriced model as unknown spend.
+    $meter = new Cms\Core\Workflows\Runtime\Runners\Ai\AiUsageMeter('t');
+    $meter->addResponse('anthropic', 'm-a', $response);
+    expect($meter->usage()['cost_usd'])->toBe(0.032);
+    $unpriced = new Cms\Core\Workflows\Runtime\Runners\Ai\AiUsageMeter('t');
+    $unpriced->addResponse('anthropic', 'unknown-model', $response);
+    expect($unpriced->usage()['cost_usd'])->toBeNull();
+});
+
+it('reported cost is not increased by search fee', function (): void {
+    $response = aiUsageOk();
+    $response['usage']['cost_usd'] = 0.5;
+    $response['usage']['server_tool_use'] = ['web_search_requests' => 3];
+
+    expect((new AiUsageLedger())->responseCostUsd('m-a', $response, AiUsageTokens::fromResponse($response)))->toBe(0.5);
+
+    $meter = new Cms\Core\Workflows\Runtime\Runners\Ai\AiUsageMeter('t');
+    $meter->addResponse('anthropic', 'm-a', $response);
+    expect($meter->usage()['cost_usd'])->toBe(0.5);
+});

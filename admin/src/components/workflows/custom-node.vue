@@ -205,13 +205,14 @@
 
 <script setup>
 import { Handle, Position, useVueFlow } from '@vue-flow/core'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { iconMaps } from '@/config/icon-maps'
 import { GROUP_ICONS, cardBadges, labelOr, nodeDescription, nodeLabel, useNodeCatalog, useNodeIssues } from './nodeCatalog'
 import { MAIN_HANDLE, OUTPUT_GLYPHS, TARGET_HANDLE, handleLabelKey, isEndNode, isStartNode, outputTone, stepHandles } from './graphRules'
 import { PILL_CLASSES, canvasUi as ui, requestStepPicker } from './canvasUi'
 import { cardSubtitle } from '@/components/workflow/widgets/autoPublishRules.js'
+import { loadProjectOutcomes, projectOutcomes } from './projectOutcomes.js'
 
 defineOptions({
     name: 'CustomNode',
@@ -266,12 +267,14 @@ const iconClass = computed(() =>
 )
 
 const ownEdges = computed(() => (getEdges.value || []).filter((edge) => edge.source === props.id))
+// A step that calls another workflow leaves by one output per outcome that workflow declares: ask for them once.
+watch(stepType, (type) => type === 'execute_workflow' && loadProjectOutcomes(), { immediate: true })
 const handles = computed(() =>
     stepHandles(
         definition.value,
         props.data.step_config || {},
         ownEdges.value.map((edge) => edge.sourceHandle),
-        { start: isStart.value, end: isEnd.value }
+        { start: isStart.value, end: isEnd.value, projectOutcomes: projectOutcomes.map }
     )
 )
 const mainHandles = computed(() => handles.value.filter((handle) => handle.kind !== 'error'))

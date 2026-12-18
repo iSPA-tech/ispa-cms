@@ -13,6 +13,7 @@
 use Cms\Core\Services\Workflow\PreAction\PreActionTargets;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\ExecuteWorkflowRunner;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\RefuseActionRunner;
+use Cms\Core\Workflows\Runtime\Runners\Trigger\StartChildrenRunner;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\TriggerStartRunner;
 use Cms\Core\Workflows\Runtime\Runners\Trigger\WebhookRespondRunner;
 
@@ -136,6 +137,7 @@ return [
         'trigger_pre_action' => TriggerStartRunner::class,
         'refuse_action' => RefuseActionRunner::class,
         'execute_workflow' => ExecuteWorkflowRunner::class,
+        'start_children' => StartChildrenRunner::class,
         'webhook_respond' => WebhookRespondRunner::class,
     ],
 
@@ -165,7 +167,12 @@ return [
             'auth' => $enum(['hmac', 'token']),
             'respond' => $enum(['immediate', 'wait']),
         ], ['auth' => 'hmac', 'respond' => 'immediate'], true),
-        'trigger_sub_workflow' => $trigger('trigger_sub_workflow', 'enter', ['input_schema' => $map], ['input_schema' => null]),
+        // `outcomes`: the closed list of ways this child run can end (`end_with_outcome`), each {key, label}; keys match
+        // SubWorkflowService::OUTCOME_KEY_PATTERN and are unique. A parent wires one `outcome:<key>` edge per key.
+        'trigger_sub_workflow' => $trigger('trigger_sub_workflow', 'enter', [
+            'input_schema' => $map,
+            'outcomes' => ['type' => ['array', 'null'], 'maxItems' => 20, 'items' => $object(['key' => $str, 'label' => $str])],
+        ], ['input_schema' => null, 'outcomes' => []]),
         'trigger_error' => $trigger('trigger_error', 'warning', [], []),
         // Check before a staff member's create / change / delete in the admin is saved (PreActionGate). `resources`:
         // screens whose records are checked (registry keys, the screens PreActionTargets offers); `operations`: which
@@ -199,8 +206,29 @@ return [
                 'input' => $map,
                 'mode' => $enum(['wait', 'fire']),
                 'storeAs' => $storeAs,
+                // Wait mode: how long the child may run (seconds or `30m`, `4h`, `2d`); null = no limit.
+                'timeout' => ['type' => ['string', 'integer', 'null']],
             ]),
-            'default_config' => ['project' => '', 'input' => [], 'mode' => 'wait', 'storeAs' => 'vars.child'],
+            'default_config' => ['project' => '', 'input' => [], 'mode' => 'wait', 'storeAs' => 'vars.child', 'timeout' => null],
+        ],
+        // Starts one child run of `project` per item of `items` (one child when empty) in a join group and goes on;
+        // `storeAs` receives {token, instance_ids}. While an item's `input` is built, `vars.<item_var>` holds the item
+        // and `vars.<item_var>_index` its position. Never retried (internal_write).
+        'start_children' => $label('start_children') + [
+            'result' => [
+                $part('token', 'string', 'Group'),
+                $part('instance_ids', 'list', 'Run numbers'),
+            ],
+            'group' => 'flow', 'icon' => 'flow',
+            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'config_schema' => $object([
+                'project' => ['type' => ['string', 'integer', 'null']],
+                'items' => $expr,
+                'item_var' => $str,
+                'input' => $map,
+                'storeAs' => $storeAs,
+            ]),
+            'default_config' => ['project' => '', 'items' => null, 'item_var' => 'item', 'input' => [], 'storeAs' => 'vars.children'],
         ],
         'webhook_respond' => $label('webhook_respond') + [
             'group' => 'integration', 'icon' => 'reply',
@@ -213,6 +241,10 @@ return [
     'settings' => [
         // Longest chain of runs that start other runs (sub-workflows, model events raised by a run, error workflows).
         'max_chain_depth' => 5,
+        // start_children: most children one call may start, and most join children one run may start over all its
+        // groups (a call that would pass either starts none).
+        'max_children_per_group' => 20,
+        'max_children_per_parent' => 50,
         // Seconds the trigger index (projects by model / event) is cached; saves of steps and projects clear it.
         'index_cache_seconds' => 300,
         // Longest debounce a model-event trigger may ask for.

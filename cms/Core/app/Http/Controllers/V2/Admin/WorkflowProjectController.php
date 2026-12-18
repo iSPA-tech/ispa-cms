@@ -195,6 +195,10 @@ class WorkflowProjectController extends AdminController
         })->filter()->values()->toArray();
 
         $this->attachGuardState($project);
+        // Outcomes the published start declares (a parent draws one output per outcome); [] for an unpublished project.
+        $project->sub_workflow_outcomes = $project->published_version_id
+            ? \Cms\Core\Services\Workflow\Triggers\SubWorkflowService::publishedOutcomes($project)
+            : [];
 
         return $project;
     }

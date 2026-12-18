@@ -9,6 +9,7 @@ use Cms\Core\Services\Workflow\AutoApproval\WorkflowAutoApproval;
 use Cms\Core\Services\Workflow\Package\WorkflowPackageManifest;
 use Cms\Core\Workflows\Nodes\NodeConfigValidator;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
+use Cms\Core\Workflows\Nodes\OutcomeWiringValidator;
 use Cms\Core\Workflows\Runtime\Runners\Human\ApprovalAssignment;
 use Cms\Core\Workflows\Runtime\Runners\Integration\Http\HttpHostAllowlist;
 use Cms\Core\Workflows\Runtime\StepTypeCatalog;
@@ -29,6 +30,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * It also refuses `auto_approval_not_ready`: an approval step switched to auto-publish (`mode: jev` with
  * `jev.verdict_from`) while its JEV calibration is not ready (WorkflowAutoApproval). A step that is already on in the
  * published version is not refused again (its auto-pause guards it at run time), so an unrelated edit still saves.
+ *
+ * It refuses an outcome that is declared but not wired, and an edge by a handle the node does not declare
+ * (OutcomeWiringValidator: switch, execute_workflow, check_children, wait_for_children, end_with_outcome).
  *
  * problems() adds what only publishing enforces:
  * - `host_not_allowlisted`: a literal outbound host (`url` of http_request, rss_read, sitemap_read, media_import) that
@@ -108,7 +112,7 @@ class WorkflowPublishPolicy
             }
         }
 
-        return array_values(array_merge($errors, $nodeProblems, $this->verdictSourceProblems($catalogSteps), $this->autoApprovalProblems($catalogSteps, $project)));
+        return array_values(array_merge($errors, $nodeProblems, $this->verdictSourceProblems($catalogSteps), $this->autoApprovalProblems($catalogSteps, $project), OutcomeWiringValidator::problems($catalogSteps, $this->edges($graph))));
     }
 
     /**

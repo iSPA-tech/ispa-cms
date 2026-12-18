@@ -37,4 +37,10 @@ class ContentTableConstant
 
     /** Tag-to-entity assignment pivot records */
     public const TAGS_DATA = 'tags_data';
+
+    /** Admin-managed list of people credited on posts (writers and translators) */
+    public const AUTHORS = 'content_authors';
+
+    /** Post-to-author credits with a role (author or translator) and an order */
+    public const POST_AUTHORS = 'content_post_authors';
 }

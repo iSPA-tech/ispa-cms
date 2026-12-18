@@ -5,6 +5,7 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Models\Workflows\WorkflowVersion;
+use Cms\Core\Services\Workflow\Versioning\WorkflowSensitiveFingerprint;
 use Cms\Core\Services\Workflow\Versioning\WorkflowVersionSeal;
 use Cms\Core\Services\Workflow\Versioning\WorkflowVersionSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,4 +68,35 @@ it('produces the same JSON however the decimals and booleans come back from the 
     $two = WorkflowVersionSnapshot::build(['budget_max_cost_per_run' => 5, 'budget_max_runs_per_day' => 3], $rows, []);
 
     expect(WorkflowVersionSnapshot::encode($one))->toBe(WorkflowVersionSnapshot::encode($two));
+});
+
+it('freezes the daily and chain cost caps and keeps versions published before them unchanged', function () {
+    $settings = WorkflowVersionSnapshot::build(['budget_max_cost_per_day' => '2.5', 'budget_max_cost_per_chain' => 1], [], [])['settings'];
+    expect($settings['budget_max_cost_per_day'])->toBe('2.5000')
+        ->and($settings['budget_max_cost_per_chain'])->toBe('1.0000');
+
+    // A version published before the caps existed: its settings have neither key.
+    $old = WorkflowVersionSnapshot::build(['budget_max_cost_per_run' => '5.0000', 'budget_max_runs_per_day' => '3'], [], []);
+    unset($old['settings']['budget_max_cost_per_day'], $old['settings']['budget_max_cost_per_chain']);
+    expect($old['settings']['budget_max_cost_per_day'] ?? null)->toBeNull()
+        ->and($old['settings']['budget_max_cost_per_chain'] ?? null)->toBeNull();
+
+    // The same project row today, with the new columns empty, builds the same JSON: the draft is not seen as changed
+    // (draftStatus, publish's unchanged check, hub template hashes) and the old version's content hash still matches.
+    $now = WorkflowVersionSnapshot::build(['budget_max_cost_per_run' => '5.0000', 'budget_max_runs_per_day' => '3', 'budget_max_cost_per_day' => null, 'budget_max_cost_per_chain' => null], [], []);
+    expect(WorkflowVersionSnapshot::encode($now))->toBe(WorkflowVersionSnapshot::encode($old))
+        ->and(WorkflowVersionSnapshot::hash($now))->toBe(WorkflowVersionSnapshot::hash($old));
+
+    // Its sensitive fingerprint is unchanged and nothing counts as a raised budget.
+    $fpOld = WorkflowSensitiveFingerprint::of($old);
+    $fpNow = WorkflowSensitiveFingerprint::of($now);
+    expect($fpNow['hash'])->toBe($fpOld['hash'])
+        ->and(WorkflowSensitiveFingerprint::changes($fpOld['summary'], $fpNow['summary']))->toBe([]);
+
+    // Raising or removing either new cap is budget_raised; setting a first cap is not.
+    $capped = WorkflowSensitiveFingerprint::of(WorkflowVersionSnapshot::build(['budget_max_cost_per_day' => 1, 'budget_max_cost_per_chain' => 1], [], []))['summary'];
+    $raised = WorkflowSensitiveFingerprint::of(WorkflowVersionSnapshot::build(['budget_max_cost_per_day' => 2, 'budget_max_cost_per_chain' => null], [], []))['summary'];
+    expect(WorkflowSensitiveFingerprint::changes(WorkflowSensitiveFingerprint::emptySummary(), $capped))->toBe([])
+        ->and(array_column(WorkflowSensitiveFingerprint::changes($capped, $raised), 'detail'))
+        ->toBe(['cost_per_day: 1.0000 -> 2.0000', 'cost_per_chain: 1.0000 -> no limit']);
 });

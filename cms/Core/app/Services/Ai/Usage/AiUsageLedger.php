@@ -89,7 +89,25 @@ final class AiUsageLedger
     }
 
     /**
-     * Cost of one response: the provider-reported `usage.cost_usd` when present, the price estimate otherwise.
+     * Web search fee of one response: the search requests it reports (`usage.server_tool_use.web_search_requests`,
+     * else `usage.web_search_requests`) times `core.ai_usage.web_search_usd_per_request`.
+     *
+     * @param array<string, mixed> $response Raw provider response.
+     * @return float USD rounded to 6 decimals.
+     */
+    public function searchFeeUsd(array $response): float
+    {
+        $requests = $response['usage']['server_tool_use']['web_search_requests'] ?? $response['usage']['web_search_requests'] ?? 0;
+        if (! is_numeric($requests) || (float) $requests <= 0) {
+            return 0.0;
+        }
+
+        return round((float) $requests * max(0.0, (float) config('core.ai_usage.web_search_usd_per_request', 0.01)), 6);
+    }
+
+    /**
+     * Cost of one response: the provider-reported `usage.cost_usd` when present (it already includes any search fee),
+     * the price estimate plus the web search fee otherwise.
      *
      * @param string $model Model name.
      * @param array<string, mixed> $response Raw provider response.
@@ -100,7 +118,9 @@ final class AiUsageLedger
     {
         $reported = $response['usage']['cost_usd'] ?? null;
 
-        return is_numeric($reported) && (float) $reported >= 0 ? round((float) $reported, 6) : $this->estimateCostUsd($model, $tokens);
+        return is_numeric($reported) && (float) $reported >= 0
+            ? round((float) $reported, 6)
+            : round($this->estimateCostUsd($model, $tokens) + $this->searchFeeUsd($response), 6);
     }
 
     /**

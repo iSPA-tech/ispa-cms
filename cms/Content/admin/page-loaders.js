@@ -20,6 +20,7 @@ export const PostView = () => import('./pages/view.vue').then((m) => m.default)
 
 export const PostCrawl = () => import('./pages/crawl.vue').then((m) => m.default)
 export const PostQaManage = () => import('./pages/qa-manage.vue').then((m) => m.default)
+export const PostAuthor = () => import('./pages/authors.vue').then((m) => m.default)
 export const PostPage = () => import('./pages/pages.vue').then((m) => m.default)
 export const PostQaQuestion = () => import('./pages/qa-question.vue').then((m) => m.default)
 export const PostQaAnswer = () => import('./pages/qa-answer.vue').then((m) => m.default)

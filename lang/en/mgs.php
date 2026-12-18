@@ -214,6 +214,16 @@ return [
     'product' => [
         'empty' => 'No product yet. Please comeback later.',
     ],
+    'rating' => [
+        'already_rated' => 'You have already rated this. Your first rating is kept.',
+        'already_voided' => 'This score has already been voided.',
+        'invalid_stars' => 'Choose from 1 to 5 stars.',
+        'not_achievement' => 'This is not an achievement score.',
+        'own_post' => 'You cannot rate your own post.',
+        'saved' => 'Thank you for your rating.',
+        'void_reason_required' => 'Enter a reason for voiding the score.',
+        'voided_locked' => 'This score was voided and can no longer be changed.',
+    ],
     'register' => [
         'error' => 'There was an error during the account registration process. Please try again.',
         'success' => 'Your account has been successfully created! Please check your email to complete the final verification step. Thank you.',

@@ -12,9 +12,9 @@ use Cms\Core\Services\Ai\Usage\AiUsageTokens;
  * workflow steps report through StepRunResult::withUsage(), from real provider responses.
  *
  * Cost rule: the provider-reported `usage.cost_usd` when present, else the AiUsageLedger price estimate for the model
- * that answered. When neither is known (unpriced model) `cost_usd` is null, so the executor counts the step as an
- * unknown spend and a cost cap stops the next ai_spend step: unknown spend is never treated as free. A call the budget
- * refused (never sent) costs 0.
+ * that answered plus its web search fee (AiUsageLedger::searchFeeUsd). When neither is known (unpriced model)
+ * `cost_usd` is null, so the executor counts the step as an unknown spend and a cost cap stops the next ai_spend step:
+ * unknown spend is never treated as free. A call the budget refused (never sent) costs 0.
  *
  * @package Cms\Core\Workflows\Runtime\Runners\Ai
  * @since   2026-11-24
@@ -111,6 +111,6 @@ final class AiUsageMeter
             return null;
         }
 
-        return $ledger->estimateCostUsd($model, $tokens);
+        return round($ledger->estimateCostUsd($model, $tokens) + $ledger->searchFeeUsd($response), 6);
     }
 }

@@ -24,6 +24,10 @@ return [
         'grok-4.3' => ['input_per_1m_usd' => 1.25, 'cached_input_per_1m_usd' => 0.20, 'output_per_1m_usd' => 2.50],
     ],
 
+    // USD per web search request a provider reports (usage.server_tool_use.web_search_requests), added to the
+    // token estimate only when the provider reports no usage.cost_usd. Env AI_WEB_SEARCH_USD_PER_REQUEST.
+    'web_search_usd_per_request' => (float) env('AI_WEB_SEARCH_USD_PER_REQUEST', 0.01),
+
     // Percent of the monthly budget at which the one-off warning alert is raised.
     'warning_percent' => 80,
 

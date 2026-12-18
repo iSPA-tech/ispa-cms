@@ -21,6 +21,24 @@
         <EditableFieldsPicker v-else-if="kind === 'editable_fields'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
         <JevCriteriaPicker v-else-if="kind === 'jev_criteria'" :model-value="modelValue" :read-only="readOnly" :fixed="hasFixedCriteria(stepType)" />
         <SwitchCasesPicker v-else-if="kind === 'switch_cases'" :model-value="modelValue" :read-only="readOnly" :values="switchValues" @update:model-value="update" />
+        <ChildOutcomesPicker v-else-if="kind === 'child_outcomes'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
+        <ChildRulesPicker v-else-if="kind === 'child_rules'" :model-value="modelValue" :read-only="readOnly" :outcomes="childRuleOutcomes" @update:model-value="update" />
+        <template v-else-if="kind === 'end_outcome'">
+            <i-select
+                v-if="endOutcomeOptions.length"
+                class="w-full"
+                :modelValue="modelValue || undefined"
+                :disabled="readOnly"
+                :options="endOutcomeOptions"
+                :placeholder="t('text.workflow.end_outcome.pick')"
+                :aria-label="label"
+                data-testid="end-outcome-select"
+                @update:modelValue="(value) => update(value ?? '')"
+            />
+            <p v-else class="mb-0 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="end-outcome-none">
+                {{ t('text.workflow.end_outcome.none') }}
+            </p>
+        </template>
         <PermissionPicker v-else-if="kind === 'permission'" :model-value="modelValue" :read-only="readOnly" :required="required" :label="label" @update:model-value="update" />
         <ExtractSchemaPicker v-else-if="kind === 'extract_schema'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
         <ClassifyLabelsPicker v-else-if="kind === 'classify_labels'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
@@ -225,8 +243,8 @@
             <p v-else class="mb-0 text-xs text-gray-500">{{ t('text.workflow.schema_form.json_help') }}</p>
         </template>
 
-        <!-- The branches picker explains itself ("click a value"); the row wording of the plain field would mislead. -->
-        <p v-if="hint && kind !== 'switch_cases'" class="mb-0 break-words text-xs text-gray-500" data-testid="schema-field-hint">{{ hint }}</p>
+        <!-- The branches pickers explain themselves ("click a value"); the row wording of the plain field would mislead. -->
+        <p v-if="hint && !['switch_cases', 'child_outcomes', 'child_rules'].includes(kind)" class="mb-0 break-words text-xs text-gray-500" data-testid="schema-field-hint">{{ hint }}</p>
     </div>
 </template>
 
@@ -244,6 +262,8 @@ import ReviewerPicker from '@/components/workflow/inputs/ReviewerPicker.vue'
 import SlaDurationInput from '@/components/workflow/inputs/SlaDurationInput.vue'
 import { fetchSelectableModels } from '@/services/workflowApi'
 import { useStepForm } from '@/components/workflow/inputs/useStepData.js'
+import ChildOutcomesPicker from '@/components/workflow/widgets/ChildOutcomesPicker.vue'
+import ChildRulesPicker from '@/components/workflow/widgets/ChildRulesPicker.vue'
 import ClassifyLabelsPicker from '@/components/workflow/widgets/ClassifyLabelsPicker.vue'
 import EditableFieldsPicker from '@/components/workflow/widgets/EditableFieldsPicker.vue'
 import ExtractSchemaPicker from '@/components/workflow/widgets/ExtractSchemaPicker.vue'
@@ -252,7 +272,8 @@ import NameValueRows from '@/components/workflow/widgets/NameValueRows.vue'
 import PermissionPicker from '@/components/workflow/widgets/PermissionPicker.vue'
 import RubricRows from '@/components/workflow/widgets/RubricRows.vue'
 import SwitchCasesPicker from '@/components/workflow/widgets/SwitchCasesPicker.vue'
-import { COMMON_HEADERS, hasFixedCriteria, readPairs, widgetFor } from '@/components/workflow/widgets/widgetRules.js'
+import { loadProjectOutcomes, outcomesOf } from '@/components/workflows/projectOutcomes.js'
+import { COMMON_HEADERS, childProjectOf, hasFixedCriteria, readPairs, startOutcomesOf, widgetFor } from '@/components/workflow/widgets/widgetRules.js'
 import { authoredFieldText, bindingName, bindingValue, emptyValue, fieldKind, fieldLabel, modelOptionLabel } from './schemaForm.js'
 
 defineOptions({ name: 'SchemaField' })
@@ -336,6 +357,19 @@ const switchValues = computed(() => {
     const view = readPath(stepForm?.config.value?.valueExpr)
     return view.kind === 'chip' ? findDataItem(view.path, stepData.groups.value)?.item?.values || [] : []
 })
+/** The results the workflow started by this step's group declares, for the rule list of "check the other workflows". */
+const childRuleOutcomes = computed(() => outcomesOf(childProjectOf(stepData.nodes.value, stepForm?.config.value?.from)))
+/** The results the start step of this graph declares, for "end with a result": picked by label, stored by key. */
+const endOutcomeOptions = computed(() => {
+    if (widget.value !== 'end_outcome') return []
+    const options = startOutcomesOf(stepData.nodes.value).map((row) => ({ value: row.key, label: row.label }))
+    // A result the start step no longer declares stays selected, named as removed (its key is never shown).
+    const stored = typeof props.modelValue === 'string' ? props.modelValue : ''
+    if (options.length && stored !== '' && !options.some((option) => option.value === stored)) {
+        options.push({ value: stored, label: t('text.workflow.output.removed_outcome') })
+    }
+    return options
+})
 const kind = computed(() => {
     // Branches are picked only when the values are known; otherwise they stay rows of a key and a value.
     if (widget.value === 'switch_cases' && !switchValues.value.length) return baseKind.value
@@ -416,6 +450,7 @@ const loadModels = async () => {
     }
 }
 watch(kind, (value) => value === 'model' && !models.value.length && loadModels(), { immediate: true })
+watch(kind, (value) => value === 'child_rules' && loadProjectOutcomes(), { immediate: true })
 const storedModel = computed(() => (typeof props.modelValue === 'string' ? props.modelValue : ''))
 /** The saved model is no longer offered (its API key was removed, or the list changed). */
 const modelMissing = computed(

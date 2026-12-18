@@ -5,8 +5,11 @@
  * row format as in ../workflow_nodes.php.
  */
 
+use Cms\Core\Workflows\Runtime\Runners\Flow\CheckChildrenRunner;
+use Cms\Core\Workflows\Runtime\Runners\Flow\EndWithOutcomeRunner;
 use Cms\Core\Workflows\Runtime\Runners\Flow\SplitInBatchesRunner;
 use Cms\Core\Workflows\Runtime\Runners\Flow\SwitchRunner;
+use Cms\Core\Workflows\Runtime\Runners\Flow\WaitForChildrenRunner;
 use Cms\Core\Workflows\Runtime\Runners\Flow\WaitRunner;
 use Cms\Core\Workflows\Runtime\Runners\Util\CryptoRunner;
 use Cms\Core\Workflows\Runtime\Runners\Util\DatetimeRunner;
@@ -48,6 +51,9 @@ return [
         'rate_limit' => RateLimitRunner::class,
         'datetime' => DatetimeRunner::class,
         'crypto' => CryptoRunner::class,
+        'end_with_outcome' => EndWithOutcomeRunner::class,
+        'wait_for_children' => WaitForChildrenRunner::class,
+        'check_children' => CheckChildrenRunner::class,
     ],
 
     'definitions' => [
@@ -60,6 +66,64 @@ return [
             'default_config' => ['valueExpr' => 'vars.category', 'cases' => [['key' => 'a', 'match' => 'a']]],
             // Plus one `case:<key>` handle per configured case.
             'outputs' => ['default'],
+        ],
+        // End step of a child run: ends it `completed` with one of the outcomes its `trigger_sub_workflow` start node
+        // declares (`outcome`), plus `output` (key => expression) for the parent. Never retried (internal_write).
+        'end_with_outcome' => $label('end_with_outcome') + [
+            'group' => 'flow', 'icon' => 'flag-outline',
+            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'config_schema' => $object([
+                'outcome' => $str,
+                'output' => ['type' => ['object', 'array', 'null']],
+            ]),
+            'default_config' => ['outcome' => '', 'output' => []],
+            'outputs' => [],
+        ],
+        // Waits for a child of the group start_children stored at `from` to finish (`main`), or for `timeout`
+        // (`timed_out`). Pauses as `awaiting_child` in between. Never retried (internal_write).
+        'wait_for_children' => $label('wait_for_children') + [
+            'result' => [
+                $part('token', 'string', 'Group'),
+                $part('new', 'list', 'Newly finished runs'),
+                $part('finished', 'number', 'Finished'),
+                $part('total', 'number', 'Total'),
+            ],
+            'group' => 'flow', 'icon' => 'timer-sand',
+            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'config_schema' => $object(['from' => $str, 'timeout' => ['type' => ['string', 'integer', 'null']]]),
+            'default_config' => ['from' => 'vars.children', 'timeout' => null],
+            'outputs' => ['main', 'timed_out'],
+        ],
+        // Looks at how the group's children ended: `failed`, `pending`, `done`, plus one `outcome:<key>` per rule.
+        // A rule key may not be failed, pending, done or error. Never retried (internal_write).
+        'check_children' => $label('check_children') + [
+            'result' => [
+                $part('total', 'number', 'Total'),
+                $part('finished', 'number', 'Finished'),
+                $part('failed', 'number', 'Failed'),
+                $part('pending', 'number', 'Still running') + ['label_key' => 'text.workflow.result.children_pending'],
+                $part('children', 'list', 'Runs', [
+                    $part('instance_id', 'number', 'Run number'),
+                    $part('status', 'string', 'Status'),
+                    $part('outcome', 'string', 'Outcome'),
+                    $part('output', 'object', 'Output'),
+                ]),
+            ],
+            'group' => 'flow', 'icon' => 'clipboard-check-outline',
+            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'config_schema' => $object([
+                'from' => $str,
+                'rules' => ['type' => ['array', 'null'], 'items' => $object([
+                    'outcome' => $object(['key' => $str, 'label' => $str]),
+                    'when' => $enum(['any', 'all']),
+                    'child_outcome' => $str,
+                ])],
+                'cancel_rest_on_failure' => $bool,
+                'storeAs' => $storeAs,
+            ]),
+            'default_config' => ['from' => 'vars.children', 'rules' => [], 'cancel_rest_on_failure' => true, 'storeAs' => 'vars.children_status'],
+            // Plus one `outcome:<key>` handle per rule.
+            'outputs' => ['failed', 'pending', 'done'],
         ],
         'split_in_batches' => $label('split_in_batches') + [
             'result' => [], 'result_type' => 'list',

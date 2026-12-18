@@ -14,6 +14,7 @@ use Cms\Content\Models\Post;
 use Cms\Core\Models\Upload;
 use Cms\Core\Models\Category;
 use Cms\Core\Models\Language;
+use Cms\Content\Services\Authors\PostAuthorService;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Cms\Core\Http\Resources\Category\CategoryResource;
 
@@ -103,6 +104,11 @@ class PostEditResource extends JsonResource
             'categories' => $this->whenLoaded('categories'),
             'category' => $this->whenLoaded('category', new CategoryResource($this->resource->category)),
         ];
+        // Credited authors and translators (contract 9.1): [{uuid, name, slug, role, position, avatar_url, public}].
+        $post['authors'] = $this->resource instanceof Post && $this->resource->exists
+            ? app(PostAuthorService::class)->forAdmin($this->resource)
+            : [];
+        unset($post['contributors']);
         $post['content'] = $contents;
         $post['category_id'] = $editableCategories;
 

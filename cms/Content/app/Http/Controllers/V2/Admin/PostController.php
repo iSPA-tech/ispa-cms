@@ -46,6 +46,7 @@ use Cms\Content\Models\Post;
 use Cms\Content\Events\AdminPostSaving;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use Cms\Content\Services\PostPersistence;
+use Cms\Content\Services\Authors\PostAuthorService;
 use Cms\Content\Http\Requests\Post\QuickUpdatePostRequest;
 use Cms\Content\Http\Requests\Post\PostSaveCrawlDataRequest;
 use App\Services\Pipelines\DetachImagesInsideContent;
@@ -599,6 +600,7 @@ class PostController extends AdminController
             ]);
             //  Sync SEO
             $model->syncSeo($request->input('seos', []));
+            $this->syncAuthors($request, $model);
             $this->warmPostCoverVariants($model);
             $this->warmPostContentImageVariants($model);
 
@@ -876,7 +878,18 @@ class PostController extends AdminController
         app(PostPersistence::class)->syncContentLinks($request, $model);
     }
 
-    protected function removeCache(mixed $model): void
+    /**
+     * Credited authors and translators from `authors: [{author_uuid, role, position}]`: an omitted key leaves them as
+     * they are, `[]` clears them. The request already rejected unknown or foreign author uuids.
+     */
+    protected function syncAuthors(Request $request, mixed $model): void
+    {
+        if ($request->exists('authors') && $model instanceof Post) {
+            app(PostAuthorService::class)->sync($model, (array) $request->input('authors', []));
+        }
+    }
+
+        protected function removeCache(mixed $model): void
     {
         $snapshot = $this->postCacheSnapshot($model, true);
 
@@ -1068,6 +1081,7 @@ class PostController extends AdminController
 
         try {
             app(PostPersistence::class)->persistNew($model, $request);
+            $this->syncAuthors($request, $model);
         } catch (Exception $e) {
             Log::debug($e->getMessage());
             DB::rollBack();

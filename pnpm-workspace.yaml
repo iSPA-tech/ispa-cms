@@ -11,7 +11,7 @@ allowBuilds:
 overrides:
   # Newer rolldown binaries crash (Illegal instruction) on older server CPUs; scoped to the admin's Vite so the site's
   # own Vite keeps its rolldown in the release workspace.
-  'vite@8.1.6>rolldown': 1.1.5
+  'vite@8.1.7>rolldown': 1.1.5
   # Security floors for transitive packages (Dependabot, 2026-11-23).
   undici@7: ^7.30.1
   follow-redirects: ^1.16.3
@@ -32,6 +32,8 @@ overrides:
   brace-expansion@2: ^2.1.7
   brace-expansion@5: ^5.0.12
   js-cookie: ^3.0.8
+  # Dependabot 2026-12-18: CVE-2026-137201 below 7.8.6.
+  semver@7: ^7.8.6
   # Major-only fixes; the callers (js-beautify, editorconfig, eslint) use globSync / Minimatch, unchanged in these majors.
   glob: ^14.0.6
   minimatch: ^11.0.10

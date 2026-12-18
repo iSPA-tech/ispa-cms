@@ -16,7 +16,6 @@ use App\Support\SiteTemplates\TemplateImportContext;
 use Cms\Content\Models\Post;
 use Cms\Content\Support\ReservedPageSlugs;
 use Cms\Core\Models\Language;
-use Cms\Core\Models\Upload;
 use Cms\Core\Services\SiteTemplates\TemplateMedia;
 use Cms\Content\Services\PostPersistence;
 use Cms\Core\Services\Widget\LegacyWidgetReferenceResolver;
@@ -253,7 +252,8 @@ final class PagesImporter implements TemplateContentImporter, RemovesImportedRec
         foreach ($context->createdMedia() as $created) {
             if (! in_array($created['upload_id'], $recorded, true)) {
                 $recorded[] = $created['upload_id'];
-                $context->record('upload', $created['upload_id'], Upload::query()->whereKey($created['upload_id'])->value('uuid'));
+                // Uploads have no uuid column; the record keeps only the id.
+                $context->record('upload', $created['upload_id']);
             }
         }
     }

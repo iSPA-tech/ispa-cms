@@ -278,7 +278,8 @@ final class PostsImporter implements TemplateContentImporter, RemovesImportedRec
         foreach ($context->createdMedia() as $created) {
             if (! in_array($created['upload_id'], $recorded, true)) {
                 $recorded[] = $created['upload_id'];
-                $context->record('upload', $created['upload_id'], Upload::query()->whereKey($created['upload_id'])->value('uuid'));
+                // Uploads have no uuid column; the record keeps only the id.
+                $context->record('upload', $created['upload_id']);
             }
         }
     }

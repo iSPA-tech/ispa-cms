@@ -165,6 +165,7 @@
                         @else
                             <input id="{{ $inputId }}" name="{{ $name }}" type="{{ in_array($item['type'], ['image', 'document'], true) ? 'file' : $item['type'] }}"
                                    @if (in_array($item['type'], ['file', 'document', 'image'], true)) accept="{{ $item['accept'] }}" @endif
+                                   @if (in_array($item['type'], ['text', 'email', 'tel'], true)) maxlength="255" @endif
                                    @if (!in_array($item['type'], ['file', 'document', 'image'], true)) x-model="values[@js($name)]" placeholder="{{ $item['placeholder'] }}" @else x-on:change="captureFile(@js($name), $event, @js($item['type']))" @endif
                                    @required($item['required'] && !isset($existingFileNames[$name])) aria-describedby="{{ $item['description'] ? $inputId . '-help ' : '' }}{{ $describedBy }}"
                                    class="block w-full">

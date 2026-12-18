@@ -13,6 +13,7 @@ use Cms\Core\Services\ConfigPackage\Sections\WorkflowsSection;
 use Cms\Core\Services\StarterPacks\PackContentScanner;
 use Cms\Core\Workflows\Nodes\NodeConfigValidator;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
+use Cms\Core\Workflows\Nodes\OutcomeWiringValidator;
 use Cms\Core\Workflows\Runtime\Runners\Human\ApprovalAssignment;
 use Cms\Core\Workflows\Runtime\Runners\Integration\Http\HttpHostAllowlist;
 use Cms\Core\Workflows\Security\WorkflowCallableGuard;
@@ -281,13 +282,16 @@ class WorkflowPackageInspector
     private function checkGraph(array $row, ?User $user, array &$problems): void
     {
         $steps = array_values(array_filter((array) ($row['steps'] ?? []), 'is_array'));
-        $nodeProblems = (new NodeConfigValidator())->validate(
-            array_map(static fn (array $s): array => ['step_code' => (string) ($s['step_code'] ?? ''), 'step_type' => (string) ($s['step_type'] ?? ''), 'step_config' => is_array($s['step_config'] ?? null) ? $s['step_config'] : []], $steps),
-            array_map(static fn (array $c): array => ['from' => (string) ($c['from'] ?? ''), 'to' => (string) ($c['to'] ?? ''), 'handle' => NodeConfigValidator::edgeHandle($c['condition'] ?? null)], array_values(array_filter((array) ($row['connections'] ?? []), 'is_array'))),
-            $user,
-        );
+        $catalogSteps = array_map(static fn (array $s): array => ['step_code' => (string) ($s['step_code'] ?? ''), 'step_type' => (string) ($s['step_type'] ?? ''), 'step_config' => is_array($s['step_config'] ?? null) ? $s['step_config'] : []], $steps);
+        $edges = array_map(static fn (array $c): array => ['from' => (string) ($c['from'] ?? ''), 'to' => (string) ($c['to'] ?? ''), 'handle' => NodeConfigValidator::edgeHandle($c['condition'] ?? null)], array_values(array_filter((array) ($row['connections'] ?? []), 'is_array')));
+        $nodeProblems = (new NodeConfigValidator())->validate($catalogSteps, $edges, $user);
         foreach ($nodeProblems as $p) {
             $problems[] = $this->problem((string) $p['code'], (string) $p['message'], (string) $p['step_code']);
+        }
+
+        // Declared outcomes must be wired; a child that is not installed yet skips its execute_workflow row.
+        foreach (OutcomeWiringValidator::problems($catalogSteps, $edges) as $p) {
+            $problems[] = $this->problem($p['code'], $p['message'], $p['step_code']);
         }
 
         $guard = app(WorkflowCallableGuard::class);

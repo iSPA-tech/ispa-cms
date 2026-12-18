@@ -287,6 +287,26 @@ describe('Comment moderation list', () => {
         )
     })
 
+    it('lists star votes sent without a comment only when the rating filter is on', async () => {
+        const { wrapper, router } = await renderComments()
+        await flushPromises()
+
+        expect(mockedAjax.get.mock.calls.at(-1)[1].params.rating_only).toBeUndefined()
+        expect(wrapper.find('[data-testid="comment-rating-only"]').exists()).toBe(true)
+
+        wrapper.vm.toggleRatingOnly(true)
+        await flushPromises()
+        expect(router.currentRoute.value.query.rating_only).toBe('1')
+        expect(mockedAjax.get).toHaveBeenLastCalledWith(
+            '/comment',
+            expect.objectContaining({ params: expect.objectContaining({ rating_only: '1' }) })
+        )
+
+        wrapper.vm.toggleRatingOnly(false)
+        await flushPromises()
+        expect(router.currentRoute.value.query.rating_only).toBeUndefined()
+    })
+
     it('flags a row whose sender or text matches a banned word', async () => {
         const { wrapper } = await renderComments()
         await flushPromises()

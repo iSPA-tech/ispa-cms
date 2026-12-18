@@ -2,6 +2,28 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.12
+
+- **Ships Core module 2026.12.17, Content 2026.12.18 and Widget 2026.12.06.**
+- **Workflows with child workflows**: a workflow can start child workflows and wait for them. A child declares its
+  outcomes and the parent branches on them; several children can run in a join group and the parent checks how they
+  ended; cancelling or timing out a parent ends its waiting children. The editor shows the child outcomes as handles,
+  and a workflow whose declared outcomes are not all connected is refused, also on package import and hub install.
+- **Workflow cost caps**: daily and run-chain caps; AI calls and web search fees count against the run that made them,
+  retries included. A step is retried only when running it again is harmless.
+- **Post authors and translators**: an authors admin page, author and translator pickers on the post form, bulk assign,
+  and a byline and author page that respect each person's consent.
+- **Comments**: requests can carry a rating only, and the moderation list can show star ratings only.
+- **Forms**: reviewed text, email and phone inputs carry a 255 character limit.
+- **Admin**: content blocks and widget repeater rows are reordered with the sortable list.
+- **iSPA Element 2026.12.7**: the admin and the site build move to iSPA Element 2026.12.7 (calendar, color input), with
+  Vietnamese and English wording for the new component strings.
+- **Fixes**: publishing takes only the draft an approval accepted; an approved description change keeps its approval;
+  a workflow draft is created once per origin; tracking reads its UTC times as UTC, so the dispatch backoff holds and
+  replay windows no longer close hours early on sites east of UTC.
+- **Security**: Carbon 3.16, Symfony 7.4.27, Guzzle 7.19.1, Predis 3.8, openai-php 0.22, Vite 8.1.7 and the semver
+  floor 7.8.6.
+
 ## 2026.12.11
 
 - **Ships Core module 2026.12.15, Content 2026.12.07 and Widget 2026.12.05.**

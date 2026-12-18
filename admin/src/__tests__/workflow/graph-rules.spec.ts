@@ -442,3 +442,72 @@ describe('error links while error paths are hidden', () => {
         expect(errorLinkVisible(edges[0], edges)).toBe(true)
     })
 })
+
+describe('workflow designer: outputs of the child workflow steps', () => {
+    const execute = { type: 'execute_workflow', group: 'flow' }
+    const check = { type: 'check_children', group: 'flow', outputs: ['failed', 'pending', 'done'] }
+    const wait = { type: 'wait_for_children', group: 'flow', outputs: ['main', 'timed_out'] }
+    const outcomes = new Map([
+        ['child-flow', [{ key: 'found', label: 'Tìm được chủ đề' }, { key: 'none', label: 'Không có' }]],
+        ['12', [{ key: 'ok', label: 'Xong' }]],
+        ['empty-flow', []],
+    ])
+
+    it('gives execute_workflow one output per outcome of the child, and the plain one when it has none', () => {
+        const handles = stepHandles(execute, { project: 'child-flow' }, [], { projectOutcomes: outcomes })
+        expect(ids(handles)).toEqual(['outcome:found', 'outcome:none', 'error'])
+        expect(handles[0]).toMatchObject({ kind: 'outcome', name: 'Tìm được chủ đề', key: 'found' })
+        expect(ids(stepHandles(execute, { project: 12 }, [], { projectOutcomes: outcomes }))).toEqual(['outcome:ok', 'error'])
+        expect(ids(stepHandles(execute, { project: 'empty-flow' }, [], { projectOutcomes: outcomes }))).toEqual(['output', 'error'])
+        // Unknown child, no list yet, or no project chosen: the plain output, as before.
+        expect(ids(stepHandles(execute, { project: 'other' }, [], { projectOutcomes: outcomes }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(execute, { project: 'child-flow' }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(execute, {}, [], { projectOutcomes: outcomes }))).toEqual(['output', 'error'])
+    })
+
+    it('never routes a fire-mode execute_workflow by outcome', () => {
+        expect(ids(stepHandles(execute, { project: 'child-flow', mode: 'fire' }, [], { projectOutcomes: outcomes }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(execute, { project: 'child-flow', mode: 'wait' }, [], { projectOutcomes: outcomes }))).toEqual(['outcome:found', 'outcome:none', 'error'])
+    })
+
+    it('labels a link of a removed outcome generically, never by its key', () => {
+        const handle = stepHandles(execute, { project: 'child-flow' }, ['outcome:gone'], { projectOutcomes: outcomes })[2]
+        expect(handleLabelKey(handle)).toBe('text.workflow.output.removed_outcome')
+        expect(handle.name).toBe('Removed result')
+        expect(handle.name).not.toContain('gone')
+    })
+
+    it('keeps a link of a removed outcome visible so it can be removed', () => {
+        const handles = stepHandles(execute, { project: 'child-flow' }, ['outcome:gone'], { projectOutcomes: outcomes })
+        expect(ids(handles)).toEqual(['outcome:found', 'outcome:none', 'outcome:gone', 'error'])
+        expect(handles[2]).toMatchObject({ kind: 'legacy' })
+    })
+
+    it('gives check_children failed, pending, done and one output per rule', () => {
+        const config = { rules: [{ outcome: { key: 'all_found', label: 'Tất cả tìm được' }, when: 'all', child_outcome: 'found' }, { outcome: { key: 'some', label: 'Một vài' } }] }
+        const handles = stepHandles(check, config)
+        expect(ids(handles)).toEqual(['failed', 'pending', 'done', 'outcome:all_found', 'outcome:some', 'error'])
+        expect(handles[3]).toMatchObject({ kind: 'outcome', name: 'Tất cả tìm được' })
+        expect(ids(stepHandles(check, {}))).toEqual(['failed', 'pending', 'done', 'error'])
+        // A rule with a reserved or invalid key is not drawn (the server reports it), and a key is drawn once.
+        const odd = { rules: [{ outcome: { key: 'done' } }, { outcome: { key: 'Bad Key' } }, { outcome: { key: 'x' } }, { outcome: { key: 'x' } }] }
+        expect(ids(stepHandles(check, odd))).toEqual(['failed', 'pending', 'done', 'outcome:x', 'error'])
+    })
+
+    it('gives wait_for_children a timed_out output only when a timeout is set', () => {
+        expect(ids(stepHandles(wait, {}))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(wait, { timeout: null }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(wait, { timeout: '' }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(wait, { timeout: 0 }))).toEqual(['output', 'error'])
+        expect(ids(stepHandles(wait, { timeout: '30m' }))).toEqual(['output', 'timed_out', 'error'])
+        expect(ids(stepHandles(wait, { timeout: 3600 }))).toEqual(['output', 'timed_out', 'error'])
+        // A link left on timed_out after the timeout was removed stays visible.
+        expect(ids(stepHandles(wait, {}, ['timed_out']))).toEqual(['output', 'timed_out', 'error'])
+    })
+
+    it('labels the new fixed outputs by name', () => {
+        expect(handleLabelKey({ kind: 'named', name: 'failed' })).toBe('text.workflow.output.failed')
+        expect(handleLabelKey({ kind: 'named', name: 'timed_out' })).toBe('text.workflow.output.timed_out')
+        expect(handleLabelKey({ kind: 'outcome', name: 'Tìm được' })).toBe('')
+    })
+})

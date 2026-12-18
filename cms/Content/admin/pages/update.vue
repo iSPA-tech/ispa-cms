@@ -162,6 +162,7 @@
                                 <i-select v-model="form.type" :options="postMedia()" class="w-full" />
                             </i-form-item>
                         </div>
+                        <post-authors-box v-model="form.authors" />
                         <page-style-select v-if="form.type === 'page'" v-model:config="form.config" />
                         <div class="i-box">
                             <div class="flex items-center space-x-2">
@@ -396,6 +397,7 @@ import { adminPostEditorExtensions } from '@/config/admin-modules'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import PostPreviewModal from './post-preview-modal.vue'
 import PageStyleSelect from './page-style-select.vue'
+import PostAuthorsBox from '../authors/post-authors-box.vue'
 import PostEditorialReviewWarning from './post-editorial-review-warning.vue'
 
 const { t } = useI18n()

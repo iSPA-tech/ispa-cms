@@ -35,10 +35,11 @@ class WorkflowRuntimeLimitsTest extends TestCase
     public function test_queued_retry_with_backoff_stops_at_max_attempts(): void
     {
         Queue::fake();
-        app(StepRunnerRegistry::class)->register('limits_always_fails', new LimitsAlwaysFailsRunner());
+        // A read-class type: only steps that are harmless to run again are retried (P0-3).
+        app(StepRunnerRegistry::class)->register('rss_read', new LimitsAlwaysFailsRunner());
 
         $project = WorkflowProject::create(['name' => 'Retry cap', 'is_active' => true]);
-        $this->makeStep($project, 'limits_always_fails', 'post', 0, ['retry' => ['max' => 3, 'backoffSeconds' => [30, 30]]]);
+        $this->makeStep($project, 'rss_read', 'post', 0, ['retry' => ['max' => 3, 'backoffSeconds' => [30, 30]]]);
         $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
 
         // Each queued execution is one attempt; the job a reschedule dispatches is simulated by calling execute again.
@@ -56,10 +57,11 @@ class WorkflowRuntimeLimitsTest extends TestCase
     /** Finding 19: a step that finished after `timeoutSeconds` failed, but is not run again. */
     public function test_slow_step_that_succeeded_is_not_retried(): void
     {
-        app(StepRunnerRegistry::class)->register('limits_slow', new LimitsSlowRunner());
+        // A write-class type (email_send, safety external_call) that is not marked idempotent.
+        app(StepRunnerRegistry::class)->register('email_send', new LimitsSlowRunner());
 
         $project = WorkflowProject::create(['name' => 'Slow', 'is_active' => true]);
-        $this->makeStep($project, 'limits_slow', 'send', 0, ['timeoutSeconds' => 1, 'retry' => ['max' => 3, 'backoffSeconds' => [0, 0]]]);
+        $this->makeStep($project, 'email_send', 'send', 0, ['timeoutSeconds' => 1, 'retry' => ['max' => 3, 'backoffSeconds' => [0, 0]]]);
         $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
 
         app(WorkflowGraphExecutor::class)->execute($instance->id, false);
@@ -75,6 +77,52 @@ class WorkflowRuntimeLimitsTest extends TestCase
 
         $project = WorkflowProject::create(['name' => 'Slow read', 'is_active' => true]);
         $this->makeStep($project, 'limits_slow_idempotent', 'read', 0, ['timeoutSeconds' => 1, 'retry' => ['max' => 2, 'backoffSeconds' => [0]]]);
+        $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
+
+        app(WorkflowGraphExecutor::class)->execute($instance->id, false);
+
+        $this->assertSame(2, LimitsCountingRunner::$calls);
+    }
+
+    /** P0-3: a step that may write, publish or send is not run again after it failed, whatever `retry.max` says. */
+    public function test_failed_write_step_is_not_retried(): void
+    {
+        app(StepRunnerRegistry::class)->register('email_send', new LimitsThrowingRunner());
+
+        $project = WorkflowProject::create(['name' => 'Send once', 'is_active' => true]);
+        $this->makeStep($project, 'email_send', 'send', 0, ['retry' => ['max' => 3, 'backoffSeconds' => [0, 0]]]);
+        $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
+
+        app(WorkflowGraphExecutor::class)->execute($instance->id, false);
+
+        $this->assertSame('failed', $instance->refresh()->status);
+        $this->assertSame(1, LimitsCountingRunner::$calls);
+        $logs = json_encode($instance->steps()->whereNotNull('step_id')->pluck('result_data')->all());
+        $this->assertStringContainsString('Not retried', (string) $logs);
+    }
+
+    /** P0-3: a read step is retried up to `retry.max`. */
+    public function test_failed_read_step_is_retried_up_to_max(): void
+    {
+        app(StepRunnerRegistry::class)->register('rss_read', new LimitsThrowingRunner());
+
+        $project = WorkflowProject::create(['name' => 'Read again', 'is_active' => true]);
+        $this->makeStep($project, 'rss_read', 'feed', 0, ['retry' => ['max' => 3, 'backoffSeconds' => [0, 0]]]);
+        $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
+
+        app(WorkflowGraphExecutor::class)->execute($instance->id, false);
+
+        $this->assertSame('failed', $instance->refresh()->status);
+        $this->assertSame(3, LimitsCountingRunner::$calls);
+    }
+
+    /** P0-3: a read step that ran past its timeout is retried without the IdempotentStepRunner marker. */
+    public function test_timed_out_read_step_is_retried_without_the_marker(): void
+    {
+        app(StepRunnerRegistry::class)->register('rss_read', new LimitsSlowRunner());
+
+        $project = WorkflowProject::create(['name' => 'Slow feed', 'is_active' => true]);
+        $this->makeStep($project, 'rss_read', 'feed', 0, ['timeoutSeconds' => 1, 'retry' => ['max' => 2, 'backoffSeconds' => [0]]]);
         $instance = WorkflowTestVersions::instance(['project_id' => $project->id, 'status' => 'pending']);
 
         app(WorkflowGraphExecutor::class)->execute($instance->id, false);
@@ -177,6 +225,16 @@ class LimitsAlwaysFailsRunner extends LimitsCountingRunner
         self::$calls++;
 
         return StepRunResult::failed('endpoint down');
+    }
+}
+
+class LimitsThrowingRunner extends LimitsCountingRunner
+{
+    public function run(StepDefinition $step, WorkflowContext $context): StepRunResult
+    {
+        self::$calls++;
+
+        throw new \RuntimeException('provider error after the call');
     }
 }
 

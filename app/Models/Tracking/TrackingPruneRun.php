@@ -2,6 +2,7 @@
 
 namespace App\Models\Tracking;
 
+use App\Casts\UtcImmutableDatetime;
 use App\Constants\Tables;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,7 +29,7 @@ class TrackingPruneRun extends Model
     ];
 
     protected $casts = [
-        'cutoff_at' => 'immutable_datetime',
+        'cutoff_at' => UtcImmutableDatetime::class,
         'freeze_max_id' => 'integer',
         'window_size' => 'integer',
         'expected_rows' => 'integer',
@@ -38,7 +39,7 @@ class TrackingPruneRun extends Model
         'last_processed_id' => 'integer',
         'deleted_rows' => 'integer',
         'deleted_views' => 'integer',
-        'started_at' => 'immutable_datetime',
-        'completed_at' => 'immutable_datetime',
+        'started_at' => UtcImmutableDatetime::class,
+        'completed_at' => UtcImmutableDatetime::class,
     ];
 }

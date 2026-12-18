@@ -12,13 +12,13 @@ vi.mock('vue-i18n', () => ({
     }),
 }))
 
-const DraggableStub = defineComponent({
-    name: 'draggable',
-    props: ['modelValue', 'itemKey'],
+const SortableStub = defineComponent({
+    name: 'i-sortable-list',
+    props: ['modelValue', 'itemKey', 'itemLabel'],
     emits: ['update:modelValue'],
     setup(props, { slots }) {
         return () =>
-            h('div', { 'data-test': 'draggable' }, (props.modelValue || []).map((element: any, index: number) => slots.item?.({ element, index })))
+            h('div', { 'data-test': 'sortable' }, (props.modelValue || []).map((item: any, index: number) => slots.item?.({ item, index })))
     },
 })
 const FieldsStub = defineComponent({
@@ -58,7 +58,7 @@ const items = [
 const mountField = (modelValue: any[] = items, inp = input) =>
     mount(WidgetRepeaterField, {
         props: { input: inp, modelValue },
-        global: { stubs: { draggable: DraggableStub, WidgetInputFields: FieldsStub, 'a-button': AButton, 'i-button': asElementButton(AButton), 'i-icon': true } },
+        global: { stubs: { ISortableList: SortableStub, WidgetInputFields: FieldsStub, 'a-button': AButton, 'i-button': asElementButton(AButton), 'i-icon': true } },
     })
 const last = (w: any) => w.emitted('update:modelValue').at(-1)[0]
 
@@ -119,9 +119,9 @@ describe('widget-repeater-field', () => {
         expect(w.find('[role="status"] [data-test="repeater-undo"]').exists()).toBe(true)
     })
 
-    it('emits the dragged order', () => {
+    it('emits the reordered list', () => {
         const w = mountField()
-        w.findComponent(DraggableStub).vm.$emit('update:modelValue', [items[1], items[0]])
+        w.findComponent(SortableStub).vm.$emit('update:modelValue', [items[1], items[0]])
         expect(last(w).map((i: any) => i._id)).toEqual(['BBB', 'AAA'])
     })
 

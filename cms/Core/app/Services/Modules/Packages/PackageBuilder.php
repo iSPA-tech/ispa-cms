@@ -36,6 +36,10 @@ use ZipArchive;
  * Edition: a module declaring `"edition": "open"` is refused (EDITION) when it requires a module that is not
  * `open`, because it would ship without that dependency. Modules that declare no edition are not judged here.
  *
+ * Internal notes: the text files of the module lose internal project notes ({@see InternalNoteScrubber}) before
+ * hashing, the same clean-up the public release applies, so the signed `files` map and the zip hold the scrubbed bytes.
+ * Built front-end files are left as they are.
+ *
  * Determinism: entries are sorted by path, carry a fixed 1980-01-01 00:00:00 modification time and fixed 0644
  * permissions, so two builds of the same tree produce identical zip bytes (the Vite output is content-hashed).
  */
@@ -123,13 +127,16 @@ final class PackageBuilder
             if ($size > (int) $limits['max_file_bytes']) {
                 throw new PackageBuildException(PackageBuildException::LIMITS, 'File too large: ' . $relative . ' (' . $size . ' bytes).');
             }
-            $unpacked += $size;
-            if ($unpacked > (int) $limits['max_unpacked_bytes']) {
-                throw new PackageBuildException(PackageBuildException::LIMITS, 'Unpacked size exceeds ' . $limits['max_unpacked_bytes'] . ' bytes.');
-            }
             $data = $built[$relative] ?? file_get_contents($dir . '/' . $relative);
             if ($data === false) {
                 throw new PackageBuildException(PackageBuildException::IO, 'Cannot read ' . $relative);
+            }
+            if (!isset($built[$relative])) {
+                $data = self::withoutInternalNotes($relative, $data);
+            }
+            $unpacked += strlen($data);
+            if ($unpacked > (int) $limits['max_unpacked_bytes']) {
+                throw new PackageBuildException(PackageBuildException::LIMITS, 'Unpacked size exceeds ' . $limits['max_unpacked_bytes'] . ' bytes.');
             }
             $entry = $module . '/' . $relative;
             $contents[$entry] = $data;
@@ -265,6 +272,37 @@ final class PackageBuilder
         }
 
         return array_values($names);
+    }
+
+    /**
+     * The bytes of one source file as they go into the package: internal project notes removed by
+     * {@see InternalNoteScrubber}. A PHP file that parsed before and no longer parses after the scrub stops the build.
+     *
+     * @throws PackageBuildException NOTE_SCRUB when the scrub would break a PHP file
+     */
+    private static function withoutInternalNotes(string $relative, string $data): string
+    {
+        // The scrubber is internal tooling of the iSPA hub; the public release leaves it out and builds packages as they are.
+        if (!class_exists(InternalNoteScrubber::class) || !InternalNoteScrubber::applies($relative, strlen($data))) {
+            return $data;
+        }
+        $scrubbed = InternalNoteScrubber::scrub($data, $relative);
+        if ($scrubbed !== $data && str_ends_with($relative, '.php') && self::parses($data) && !self::parses($scrubbed)) {
+            throw new PackageBuildException(PackageBuildException::NOTE_SCRUB, 'Removing internal notes would break ' . $relative . '; reword its comments.');
+        }
+
+        return $scrubbed;
+    }
+
+    private static function parses(string $php): bool
+    {
+        try {
+            \PhpToken::tokenize($php, TOKEN_PARSE);
+
+            return true;
+        } catch (\ParseError) {
+            return false;
+        }
     }
 
     /**

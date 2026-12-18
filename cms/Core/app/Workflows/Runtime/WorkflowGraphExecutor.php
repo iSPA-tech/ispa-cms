@@ -8,14 +8,16 @@
 
 namespace Cms\Core\Workflows\Runtime;
 
+use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Services\Agentic\AgentRunControlService;
+use Cms\Core\Services\Agentic\AgentRunOperationsService;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
-use Cms\Core\Workflows\Runtime\Contracts\IdempotentStepRunner;
+use Cms\Core\Workflows\Nodes\NodeDefinition;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\StepRunnerRegistry;
 use Cms\Core\Workflows\Runtime\StepRunResult;
@@ -30,6 +32,7 @@ use Cms\Core\Services\Workflow\Triggers\TriggerChain;
 use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\Versioning\WorkflowIntegrity;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -61,20 +64,26 @@ class WorkflowGraphExecutor
 
     /**
      * Named outputs that are specific branches. A lone edge on one of them is not a catch-all.
-     * `case:<key>` handles count too.
+     * `case:<key>` and `outcome:<key>` handles count too.
+     *
+     * These names are shared by every node type: a name added for one node (orchestration added `timed_out`,
+     * `failed` and `pending`) is a branch, and strict when listed in STRICT_OUTPUTS, for any node that returns it.
      */
     public const BRANCH_OUTPUTS = [
         'true', 'false', 'yes', 'no', 'default', 'each', 'loop', 'done',
         'approved', 'rejected', 'expired', 'changes_requested', 'no_proposal', self::ERROR_OUTPUT,
         // Flow and utility nodes (lock, rate_limit, json_transform, dedupe, split_in_batches).
         'acquired', 'busy', 'ok', 'limited', 'valid', 'invalid', 'new', 'seen', 'batch',
+        // Orchestration (wait_for_children, check_children).
+        'timed_out', 'failed', 'pending',
     ];
 
     /**
      * Outputs that follow only their own edge or the `default` edge, never a legacy fallback edge:
      * "nothing to do" or "not approved" must not run the steps meant for the normal path.
+     * Shared by every node type, like BRANCH_OUTPUTS (orchestration added `timed_out`, `failed` and `pending`).
      */
-    public const STRICT_OUTPUTS = ['no_proposal', 'rejected', 'expired', 'changes_requested', self::ERROR_OUTPUT, 'busy', 'limited', 'invalid', 'seen'];
+    public const STRICT_OUTPUTS = ['no_proposal', 'rejected', 'expired', 'changes_requested', self::ERROR_OUTPUT, 'busy', 'limited', 'invalid', 'seen', 'timed_out', 'failed', 'pending'];
 
     /** Legacy runner outputs and the catalog handle names they are equal to. */
     /** Edge handles that mean the step's plain output (no named branch). */
@@ -198,6 +207,8 @@ class WorkflowGraphExecutor
         $project = clone $project;
         $project->budget_max_cost_per_run = $graph['settings']['budget_max_cost_per_run'] ?? null;
         $project->budget_max_runs_per_day = $graph['settings']['budget_max_runs_per_day'] ?? null;
+        $project->budget_max_cost_per_day = $graph['settings']['budget_max_cost_per_day'] ?? null;
+        $project->budget_max_cost_per_chain = $graph['settings']['budget_max_cost_per_chain'] ?? null;
 
         $instance->started_at = $instance->started_at ?: now();
         $instance->save();
@@ -223,6 +234,15 @@ class WorkflowGraphExecutor
                     $this->runControlService->acknowledgeRequestedStopForInstance(
                         $instance,
                         'Stop acknowledged before next workflow step.'
+                    );
+                    return;
+                }
+
+                // A cancel written by another process since the claim (a parent's cancel cascade, a stop): stop here.
+                if (in_array(WorkflowInstance::query()->whereKey($instance->getKey())->value('status'), ['cancelling', 'cancelled'], true)) {
+                    $this->runControlService->acknowledgeRequestedStopForInstance(
+                        $instance,
+                        'Cancel acknowledged before next workflow step.'
                     );
                     return;
                 }
@@ -330,12 +350,21 @@ class WorkflowGraphExecutor
                 $maxRetry = min((int) ($definition->stepConfig['retry']['max'] ?? 0), $this->maxRetryAttempts);
                 $backoffs = $definition->stepConfig['retry']['backoffSeconds'] ?? [];
                 $eligible = !in_array($definition->stepType, ['decision', 'condition', 'set_variable'], true);
+                // Run a step again only when that is harmless: a step that writes, publishes or sends may already have
+                // taken effect before it failed (P0-3).
+                $retrySafe = RetryPolicy::allows($this->nodeDefinition($definition->stepType), $definition->stepConfig, $runner);
                 $result = null;
                 $stepTimeout = isset($definition->stepConfig['timeoutSeconds']) ? (int) $definition->stepConfig['timeoutSeconds'] : null;
 
                 do {
                     $attempt++;
-                    $result = $this->runStep($runner, $definition, $context, $attempt, $maxRetry);
+                    // AI calls made by the step are attributed to this run and step (AiCallLog reads hidden Context).
+                    $previousAttribution = $this->enterStepAttribution((int) $instance->id, $this->resolveStepCode($current));
+                    try {
+                        $result = $this->runStep($runner, $definition, $context, $attempt, $maxRetry);
+                    } finally {
+                        $this->leaveStepAttribution($previousAttribution);
+                    }
                     $timedOut = false;
 
                     if ($stepTimeout && $result->startedAt && $result->finishedAt) {
@@ -349,13 +378,18 @@ class WorkflowGraphExecutor
                     }
 
                     // A step that finished late may have taken effect (a slow POST or email): run it again only when its
-                    // runner says running twice is harmless (review finding 19).
-                    if ($timedOut && !$runner instanceof IdempotentStepRunner) {
+                    // RetryPolicy says running twice is harmless (review finding 19, P0-3).
+                    if ($timedOut && !$retrySafe) {
                         $result->logs[] = ['level' => 'warning', 'message' => 'Not retried: a step that ran past its timeout may already have taken effect.'];
                         break;
                     }
 
                     if ($result->status !== 'failed' || !$eligible || $attempt >= $maxRetry) {
+                        break;
+                    }
+
+                    if (!$retrySafe) {
+                        $result->logs[] = ['level' => 'warning', 'message' => "Not retried: {$definition->stepType} may write, publish or send."];
                         break;
                     }
 
@@ -365,7 +399,20 @@ class WorkflowGraphExecutor
                         'message' => "Retrying step (attempt {$attempt} of {$maxRetry}) after {$delay}s",
                     ];
 
+                    if ($delay > 1 && !$queued) {
+                        $result->logs[] = [
+                            'level' => 'error',
+                            'message' => 'Retry requires async execution; aborting.',
+                        ];
+                        break;
+                    }
+
+                    // This attempt will be retried, so record its usage now: a failed attempt may have made paid calls,
+                    // and only the last attempt is recorded after the loop (final review F1).
+                    $this->recordUsage($instance, $context, (string) $current->step_type, $result, $spendsAi);
+
                     if ($queued && $delay > 0) {
+                        // The resumed run passes the pre-step budget check before the next attempt.
                         $retryState[$retryCode] = $attempt;
                         $context->setRuntime('retry', $retryState);
                         $this->persistStepExecution($instanceStep, $current, $result, $attempt);
@@ -374,12 +421,16 @@ class WorkflowGraphExecutor
                         return;
                     }
 
-                    if ($delay > 1 && !$queued) {
-                        $result->logs[] = [
-                            'level' => 'error',
-                            'message' => 'Retry requires async execution; aborting.',
-                        ];
-                        break;
+                    // An inline re-attempt of a paid step passes the same budget gate as the first attempt.
+                    if ($spendsAi) {
+                        $budgetStop = $this->budgetStopReason($instance, $project, $current);
+                        if ($budgetStop !== null) {
+                            $result->logs[] = ['level' => 'error', 'message' => 'Not retried: ' . $budgetStop];
+                            $this->persistStepExecution($instanceStep, $current, $result, $attempt);
+                            $this->persistInstanceResumeState($instance, $context, $current->id);
+                            $this->markInstanceTerminated($instance, 'budget_exceeded', $budgetStop);
+                            return;
+                        }
                     }
 
                     if ($delay > 0) {
@@ -447,15 +498,21 @@ class WorkflowGraphExecutor
                     continue;
                 }
 
-                if (!$this->isTermination($definition, $result) && $result->status !== 'failed') {
+                if ($result->resumesAtSelf()) {
+                    // The step runs again when the run wakes and routes then (execute_workflow waiting for its child).
+                    $this->persistInstanceResumeState($instance, $context, $current->id);
+                } elseif (!$this->isTermination($definition, $result) && $result->status !== 'failed') {
                     $nextId = $this->nextStepId($current->id, $connections, $result->nextEdgeHint);
                     $this->persistInstanceResumeState($instance, $context, $nextId);
                 }
 
                 if ($this->isTermination($definition, $result)) {
-                    $status = $result->resultData['status'] ?? 'success';
-                    $message = $result->resultData['message'] ?? null;
-                    $this->markInstanceTerminated($instance, $status, $message);
+                    // runStep() wrapped the runner's data as {payload, retry}: the status and message are in payload.
+                    $status = (string) (data_get($result->resultData, 'payload.status') ?? 'success');
+                    $message = data_get($result->resultData, 'payload.message');
+                    // `success` is the node's default and means a good end: store it as `completed`, the status a
+                    // waiting parent and the run lists read as finished well.
+                    $this->markInstanceTerminated($instance, $status === 'success' ? 'completed' : $status, is_string($message) && $message !== '' ? $message : null);
                     return;
                 }
 
@@ -480,7 +537,9 @@ class WorkflowGraphExecutor
             $instance->status = 'completed';
             $instance->resume_step_id = null;
             $instance->finished_at = now();
-            $instance->save();
+            if (!$this->saveClaimed($instance)) {
+                return;
+            }
             $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
             $this->afterTerminal($instance);
         } catch (\Throwable $e) {
@@ -633,7 +692,77 @@ class WorkflowGraphExecutor
     ): void {
         $instance->context_snapshot = $context->toArray();
         $instance->resume_step_id = $resumeStepId;
-        $instance->save();
+        // Skipped once the run is being cancelled, so the cancel reason written into the snapshot stays.
+        $this->saveClaimed($instance);
+    }
+
+    /**
+     * Save a run this execution claimed only while it is still `running`, so a cancel written meanwhile (a parent's
+     * cascade sets `cancelling`) is never overwritten. When the save is refused and the run is `cancelling`, the stop
+     * is acknowledged (the run becomes `cancelled`). A run not claimed yet (its stored status before this execution
+     * is not `running`) saves as before.
+     *
+     * @return bool Whether the instance was saved.
+     */
+    protected function saveClaimed(WorkflowInstance $instance): bool
+    {
+        if ($instance->getOriginal('status') !== 'running') {
+            $instance->save();
+
+            return true;
+        }
+
+        $saved = DB::transaction(function () use ($instance): bool {
+            $stored = WorkflowInstance::query()->whereKey($instance->getKey())->lockForUpdate()->value('status');
+            if ($stored !== 'running') {
+                return false;
+            }
+            $instance->save();
+
+            return true;
+        });
+
+        if (!$saved && WorkflowInstance::query()->whereKey($instance->getKey())->value('status') === 'cancelling') {
+            $this->runControlService->acknowledgeRequestedStopForInstance($instance, 'Cancel acknowledged; the run was cancelled while it ran.');
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Set the hidden Context keys that attribute AI calls to the running step.
+     *
+     * @return array<string, mixed> The values they had before (absent keys are not listed).
+     */
+    protected function enterStepAttribution(int $instanceId, string $stepCode): array
+    {
+        $previous = [];
+        foreach (['workflow_instance_id', 'workflow_step_code'] as $key) {
+            if (Context::hasHidden($key)) {
+                $previous[$key] = Context::getHidden($key);
+            }
+        }
+        Context::addHidden('workflow_instance_id', $instanceId);
+        Context::addHidden('workflow_step_code', $stepCode);
+
+        return $previous;
+    }
+
+    /**
+     * Give back the attribution that was set before the step: a child run executed inline inside a parent's step must
+     * not erase the parent step's attribution for the AI calls it makes after the child returns.
+     *
+     * @param array<string, mixed> $previous What enterStepAttribution() returned.
+     */
+    protected function leaveStepAttribution(array $previous): void
+    {
+        foreach (['workflow_instance_id', 'workflow_step_code'] as $key) {
+            if (array_key_exists($key, $previous)) {
+                Context::addHidden($key, $previous[$key]);
+            } else {
+                Context::forgetHidden($key);
+            }
+        }
     }
 
     protected function resolveStepCode(WorkflowStep $step): string
@@ -734,60 +863,139 @@ class WorkflowGraphExecutor
             return false;
         }
 
-        $alias = config('core.workflow_step_aliases.' . $stepType);
-        $types = array_values(array_unique(array_filter([$stepType, is_string($alias) ? $alias : null])));
-
-        $registryClass = 'Cms\\Core\\Workflows\\Nodes\\NodeRegistry';
-        if (class_exists($registryClass)) {
-            try {
-                $registry = app($registryClass);
-                foreach (['definition', 'get', 'find'] as $method) {
-                    if (!method_exists($registry, $method)) {
-                        continue;
-                    }
-                    foreach ($types as $type) {
-                        $definition = $registry->{$method}($type);
-                        if (is_object($definition) && isset($definition->safety)) {
-                            $safety = method_exists($definition, 'safetyFor') ? $definition->safetyFor($config) : (array) $definition->safety;
-
-                            return in_array('ai_spend', $safety, true);
-                        }
-                    }
-                    break;
-                }
-            } catch (\Throwable) {
-                // Registry not usable for this type: fall back to the config list.
-            }
+        $definition = $this->nodeDefinition($stepType);
+        if ($definition !== null) {
+            return in_array('ai_spend', RetryPolicy::safety($definition, $config), true);
         }
 
+        $alias = config('core.workflow_step_aliases.' . $stepType);
+        $types = array_values(array_unique(array_filter([$stepType, is_string($alias) ? $alias : null])));
         $spendTypes = (array) config('core.workflow_budget.ai_spend_step_types', []);
 
         return array_intersect($types, $spendTypes) !== [];
     }
 
     /**
+     * The node definition of a step type (or of its legacy alias), or null when the node registry does not know it.
+     */
+    protected function nodeDefinition(string $stepType): ?NodeDefinition
+    {
+        $stepType = trim($stepType);
+        if ($stepType === '') {
+            return null;
+        }
+
+        $alias = config('core.workflow_step_aliases.' . $stepType);
+        $types = array_values(array_unique(array_filter([$stepType, is_string($alias) ? $alias : null])));
+
+        $registryClass = 'Cms\\Core\\Workflows\\Nodes\\NodeRegistry';
+        if (!class_exists($registryClass)) {
+            return null;
+        }
+
+        try {
+            $registry = app($registryClass);
+            foreach (['definition', 'get', 'find'] as $method) {
+                if (!method_exists($registry, $method)) {
+                    continue;
+                }
+                foreach ($types as $type) {
+                    $definition = $registry->{$method}($type);
+                    if ($definition instanceof NodeDefinition) {
+                        return $definition;
+                    }
+                }
+                break;
+            }
+        } catch (\Throwable) {
+            // Registry not usable for this type: callers fall back to their own default.
+        }
+
+        return null;
+    }
+
+    /**
      * Why the run must stop before this ai_spend step, or null when it may run.
      *
-     * Caps: the project's `budget_max_cost_per_run` / `budget_max_runs_per_day`, else the config
-     * defaults (null = no cap). Totals are read fresh from the database inside the claimed run.
-     * The cost cap stops the run when spent >= cap, when spent + the step's declared
-     * `limits.usd_per_call` > cap, or when an earlier ai_spend step reported no cost (unknown spend
-     * is never treated as free).
+     * Caps, checked in this order:
+     * - runs per day: the version's `budget_max_runs_per_day`, else the config default;
+     * - cost per day: the version's `budget_max_cost_per_day`, else the config default; spend of the project's runs
+     *   started today (app timezone), this run included;
+     * - cost per run chain: the run's `chain_budget_usd` (copied from the root's version when the chain started);
+     *   spend of the root run and every run with that root;
+     * - cost per run: the version's `budget_max_cost_per_run`, else the config default.
+     * Null means no cap. Totals are read fresh from the database inside the claimed run. Each run's own columns hold
+     * only its own steps' usage (nothing is rolled up into a parent), so summing runs counts every call once.
+     * A cost cap stops the run when spent >= cap or spent + the step's estimate (`limits.usd_per_call`, else the
+     * config default) > cap. Unknown spend (an ai_spend step that reported no cost) stops the run against the run and
+     * chain caps; it is never treated as free.
      */
     protected function budgetStopReason(WorkflowInstance $instance, WorkflowProject $project, WorkflowStep $step): ?string
     {
         $maxCost = $project->budget_max_cost_per_run ?? config('core.workflow_budget.default_max_cost_per_run');
         $maxRuns = $project->budget_max_runs_per_day ?? config('core.workflow_budget.default_max_runs_per_day');
+        $maxDay = $project->budget_max_cost_per_day ?? config('core.workflow_budget.default_max_cost_per_day');
+        $maxChain = $instance->chain_budget_usd;
 
         if ($maxRuns !== null && $maxRuns !== '') {
             $maxRuns = (int) $maxRuns;
-            $runsToday = WorkflowInstance::query()
+            // Soft-deleted runs still count: deleting runs must not loosen a cap (final review F3).
+            $runsToday = WorkflowInstance::query()->withTrashed()
                 ->where('project_id', $project->id)
                 ->where(fn($q) => $q->where('started_at', '>=', now()->startOfDay())->orWhereKey($instance->id))
                 ->count();
 
             if ($runsToday > $maxRuns) {
                 return "budget_exceeded: {$runsToday} runs today, daily cap is {$maxRuns}";
+            }
+        }
+
+        $config = is_array($step->step_config) ? $step->step_config : [];
+        // A step that declares no per-call price is not assumed free against a cap (review finding 26).
+        $estimate = data_get($config, 'limits.usd_per_call');
+        $estimate = is_numeric($estimate)
+            ? max(0.0, (float) $estimate)
+            : max(0.0, (float) config('core.workflow_budget.default_usd_per_call', 0.01));
+        $over = static fn(float $spent, float $cap): bool => $spent >= $cap || $spent + $estimate > $cap;
+
+        if ($maxDay !== null && $maxDay !== '') {
+            $maxDay = (float) $maxDay;
+            $spentToday = (float) WorkflowInstance::query()->withTrashed()
+                ->where('project_id', $project->id)
+                ->where(fn($q) => $q->where('started_at', '>=', now()->startOfDay())->orWhereKey($instance->id))
+                ->sum('usage_cost_usd');
+
+            if ($over($spentToday, $maxDay)) {
+                return sprintf(
+                    'budget_exceeded: project spent %.6f USD today, next AI step may add %.6f, daily cap is %.6f',
+                    $spentToday,
+                    $estimate,
+                    $maxDay
+                );
+            }
+        }
+
+        if ($maxChain !== null && $maxChain !== '') {
+            $maxChain = (float) $maxChain;
+            $rootId = (int) ($instance->root_instance_id ?? $instance->id);
+            $chain = WorkflowInstance::query()->withTrashed()
+                ->where(fn($q) => $q->whereKey($rootId)->orWhere('root_instance_id', $rootId))
+                ->selectRaw('COALESCE(SUM(usage_cost_usd), 0) AS cost_usd, COALESCE(SUM(usage_unknown_calls), 0) AS unknown_calls')
+                ->first();
+
+            if ((int) ($chain?->unknown_calls ?? 0) > 0) {
+                return 'budget_exceeded: a run in this chain reported no cost, so spend against the chain cap '
+                    . "of {$maxChain} USD is unknown";
+            }
+
+            $spentChain = (float) ($chain?->cost_usd ?? 0);
+            if ($over($spentChain, $maxChain)) {
+                return sprintf(
+                    'budget_exceeded: run chain spent %.6f USD, next AI step may add %.6f, chain cap is %.6f',
+                    $spentChain,
+                    $estimate,
+                    $maxChain
+                );
             }
         }
 
@@ -803,14 +1011,7 @@ class WorkflowGraphExecutor
                 . "of {$maxCost} USD is unknown";
         }
 
-        $config = is_array($step->step_config) ? $step->step_config : [];
-        // A step that declares no per-call price is not assumed free against a cap (review finding 26).
-        $estimate = data_get($config, 'limits.usd_per_call');
-        $estimate = is_numeric($estimate)
-            ? max(0.0, (float) $estimate)
-            : max(0.0, (float) config('core.workflow_budget.default_usd_per_call', 0.01));
-
-        if ($totals['cost_usd'] >= $maxCost || $totals['cost_usd'] + $estimate > $maxCost) {
+        if ($over($totals['cost_usd'], $maxCost)) {
             return sprintf(
                 'budget_exceeded: run spent %.6f USD, next AI step may add %.6f, cap is %.6f',
                 $totals['cost_usd'],
@@ -932,7 +1133,8 @@ class WorkflowGraphExecutor
      */
     protected function isBranchHandle(string $handle): bool
     {
-        return in_array($handle, self::BRANCH_OUTPUTS, true) || str_starts_with($handle, 'case:');
+        return in_array($handle, self::BRANCH_OUTPUTS, true) || str_starts_with($handle, 'case:')
+            || str_starts_with($handle, \Cms\Core\Services\Workflow\Triggers\SubWorkflowService::OUTCOME_HANDLE_PREFIX);
     }
 
     /**
@@ -966,7 +1168,9 @@ class WorkflowGraphExecutor
     {
         $instance->status = 'waiting';
         $instance->finished_at = null;
-        $instance->save();
+        if (!$this->saveClaimed($instance)) {
+            return;
+        }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
 
         $pending = RunWorkflowInstanceJob::dispatch($instance->id);
@@ -988,7 +1192,9 @@ class WorkflowGraphExecutor
         $instance->status = 'failed';
         $instance->resume_step_id = null;
         $instance->finished_at = now();
-        $instance->save();
+        if (!$this->saveClaimed($instance)) {
+            return;
+        }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
 
         WorkflowInstanceStep::create([
@@ -1028,8 +1234,37 @@ class WorkflowGraphExecutor
     {
         $instance->status = $result->status;
         $instance->finished_at = null;
-        $instance->save();
+        if (!$this->saveClaimed($instance)) {
+            $this->cancelOpenApprovalsOfStoppedRun($instance);
+
+            return;
+        }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
+    }
+
+    /**
+     * The pause write of a run that was cancelled while its step ran was refused: an approval that step opened would
+     * stay pending on a cancelled run, so its agent run and approval are cancelled through the operator cancel path.
+     * A failure is reported and never changes the run's status.
+     */
+    protected function cancelOpenApprovalsOfStoppedRun(WorkflowInstance $instance): void
+    {
+        try {
+            $stored = WorkflowInstance::query()->whereKey($instance->getKey())->first(['id', 'status', 'context_snapshot']);
+            if (!$stored || $stored->status !== 'cancelled') {
+                return;
+            }
+            $reason = data_get($stored->context_snapshot, 'vars.__runtime.cancel_reason');
+            $operations = app(AgentRunOperationsService::class);
+            AgentRun::query()
+                ->where('workflow_instance_id', $stored->id)
+                ->whereIn('status', ['awaiting_approval', 'awaiting_apply'])
+                ->orderBy('id')
+                ->get()
+                ->each(fn (AgentRun $run) => $operations->cancel($run, null, is_string($reason) ? $reason : 'Run cancelled while its step ran.'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     protected function markInstanceTerminated(WorkflowInstance $instance, string $status, ?string $message = null): void
@@ -1037,7 +1272,9 @@ class WorkflowGraphExecutor
         $instance->status = $status;
         $instance->resume_step_id = null;
         $instance->finished_at = now();
-        $instance->save();
+        if (!$this->saveClaimed($instance)) {
+            return;
+        }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
 
         if ($message) {
@@ -1059,7 +1296,7 @@ class WorkflowGraphExecutor
             return true;
         }
 
-        return (bool) ($result->resultData['terminated'] ?? false);
+        return (bool) data_get($result->resultData, 'payload.terminated', false);
     }
 
     protected function restoreContext(WorkflowInstance $instance, $rootModel): WorkflowContext

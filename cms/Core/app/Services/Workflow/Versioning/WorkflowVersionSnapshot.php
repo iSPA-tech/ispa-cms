@@ -17,8 +17,12 @@ use Illuminate\Support\Facades\DB;
  *   steps: [{ id, step_code, name, step_type, step_config, input_schema, output_schema, is_start, position_x, position_y }],
  *   connections: [{ from, to, from_step_id, to_step_id, condition }],
  *   settings: { trigger_event, target_entity_type, schedule_cron, schedule_timezone, error_workflow_project_id,
- *               budget_max_cost_per_run, budget_max_runs_per_day } }
+ *               budget_max_cost_per_run, budget_max_runs_per_day, budget_max_cost_per_day?, budget_max_cost_per_chain? } }
  * ```
+ *
+ * `budget_max_cost_per_day` / `budget_max_cost_per_chain` (P0-5, 2026-12-18) appear only when set: a project that
+ * leaves them empty builds the same JSON as before they existed, so versions published earlier keep matching their
+ * draft (draft status, the unchanged-publish check, hub template hashes). Readers use `?? null`.
  *
  * Steps are sorted by step_code (then id) and keep the draft row `id`, so step executions of a run keep their
  * foreign key to `workflow_steps`. Connections are sorted by from/to step code and condition; their row ids are not
@@ -43,6 +47,8 @@ final class WorkflowVersionSnapshot
         'error_workflow_project_id',
         'budget_max_cost_per_run',
         'budget_max_runs_per_day',
+        'budget_max_cost_per_day',
+        'budget_max_cost_per_chain',
     ];
 
     private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
@@ -167,7 +173,7 @@ final class WorkflowVersionSnapshot
         $runs = $project['budget_max_runs_per_day'] ?? null;
         $errorWorkflow = $project['error_workflow_project_id'] ?? null;
 
-        return [
+        $settings = [
             'trigger_event' => self::stringOrNull($project['trigger_event'] ?? null),
             'target_entity_type' => self::stringOrNull($project['target_entity_type'] ?? null),
             'schedule_cron' => self::stringOrNull($project['schedule_cron'] ?? null),
@@ -177,6 +183,15 @@ final class WorkflowVersionSnapshot
             'budget_max_cost_per_run' => is_numeric($cost) ? number_format((float) $cost, 4, '.', '') : null,
             'budget_max_runs_per_day' => is_numeric($runs) ? (int) $runs : null,
         ];
+
+        // Added after versions were first frozen: written only when set, so an empty cap keeps the earlier JSON.
+        foreach (['budget_max_cost_per_day', 'budget_max_cost_per_chain'] as $key) {
+            if (is_numeric($project[$key] ?? null)) {
+                $settings[$key] = number_format((float) $project[$key], 4, '.', '');
+            }
+        }
+
+        return $settings;
     }
 
     /**

@@ -30,6 +30,7 @@ import {
     MediaGalleryUpdate,
     MediaManage,
     Post,
+    PostAuthor,
     PostCrawl,
     PostCreate,
     PostDashboard,
@@ -156,6 +157,12 @@ export const contentRouteConfig = {
             path: 'category',
             name: 'post-category',
             load: CategoryManage,
+        },
+        {
+            text: 'nav.a.authors',
+            path: 'author',
+            name: 'post-author',
+            load: PostAuthor,
         },
         {
             text: 'nav.a.post-crawl',

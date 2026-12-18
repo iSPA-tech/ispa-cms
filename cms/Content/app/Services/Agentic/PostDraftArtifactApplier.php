@@ -54,11 +54,15 @@ class PostDraftArtifactApplier implements ArtifactApplierInterface
             }
         }
 
-        $post = $this->writer->saveDraft($fields, $uuid, $approval->reviewed_by_user_id !== null ? (int) $approval->reviewed_by_user_id : null);
+        $originKey = $uuid === null && is_string($payload['origin_key'] ?? null) && $payload['origin_key'] !== '' ? $payload['origin_key'] : null;
+        $post = $this->writer->saveDraft($fields, $uuid, $approval->reviewed_by_user_id !== null ? (int) $approval->reviewed_by_user_id : null, $originKey);
+
+        $hash = $this->writer->markApproved($post, (int) $approval->id);
 
         return [
+            'draft_hash' => $hash,
             'post_uuid' => $post->uuid,
-            'created' => $uuid === null,
+            'created' => $post->wasRecentlyCreated,
             'status' => $post->status,
             'approval_id' => $approval->id,
         ];

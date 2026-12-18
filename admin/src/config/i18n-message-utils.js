@@ -59,7 +59,9 @@
 // v200: pull the Settings home labels (setting.hub.group.*, entry.*, desc.*, search_*, setup.*) and the module rows
 // text.<module>.setting_hub.*.
 // v201: pull the header search labels (text.ui.shell.search_*) and the "Frequently used" label of the Settings home (setting.hub.quick).
-export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v201'
+// v202: pull the DigitalLibrary entry-type labels (text.digital-library.add_type.*, change_type.*, contributors.*, host_book.*, bibliography_preview.*, new fields.* and options.record_type.journal).
+// v204: pull the ClassOnline post-score labels (nav.a.class-online-post-scores, text.class-online.post_scores.*).
+export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v204'
 
 /**
  * Human-readable fallback for a missing translation key.

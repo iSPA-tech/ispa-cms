@@ -8,7 +8,9 @@ import SchemaFormEditor from '@/components/workflow/node-editors/SchemaFormEdito
 import { resolveEditorComponent } from '@/components/workflow/node-editors/editorRegistry.js'
 import { bindingName, bindingValue, emptyValue, fieldKind, fieldLabel } from '@/components/workflow/node-editors/schemaForm.js'
 import { applyNodeCatalog } from '@/components/workflows/nodeCatalog'
+import ChildRulesPicker from '@/components/workflow/widgets/ChildRulesPicker.vue'
 import { antdStubs } from './antd-stubs'
+import { childProjectOf, deriveOutcomeKey, uniqueOutcomeKey, widgetFor } from '@/components/workflow/widgets/widgetRules.js'
 
 const schema = {
     type: 'object',
@@ -204,5 +206,156 @@ describe('editor choice', () => {
         // No definition, or one without settings: the shell shows the JSON view.
         expect(resolveEditorComponent('mystery', null)).toBeNull()
         expect(resolveEditorComponent('mystery', { type: 'mystery', config_schema: { type: 'object', properties: [] } })).toBeNull()
+    })
+})
+
+describe('child outcome keys', () => {
+    it('derives the key from the label the operator typed', () => {
+        expect(deriveOutcomeKey('Tìm được chủ đề')).toBe('tim_duoc_chu_de')
+        expect(deriveOutcomeKey('  Đã XONG!! ')).toBe('da_xong')
+        expect(deriveOutcomeKey('Không có')).toBe('khong_co')
+        expect(deriveOutcomeKey('?!')).toBe('')
+        expect(deriveOutcomeKey('a'.repeat(60))).toBe('a'.repeat(40))
+        expect(deriveOutcomeKey(`${'a'.repeat(39)} b`)).toBe('a'.repeat(39))
+    })
+
+    it('adds _2, _3 on a collision and never passes 40 characters', () => {
+        expect(uniqueOutcomeKey('Xong', [])).toBe('xong')
+        expect(uniqueOutcomeKey('Xong', ['xong'])).toBe('xong_2')
+        expect(uniqueOutcomeKey('Xong', ['xong', 'xong_2'])).toBe('xong_3')
+        expect(uniqueOutcomeKey('Done', ['done'])).toBe('done_2')
+        expect(uniqueOutcomeKey('???', [])).toBe('outcome')
+        const long = 'a'.repeat(40)
+        expect(uniqueOutcomeKey(long, [long])).toBe(`${'a'.repeat(38)}_2`)
+    })
+
+    it('finds the workflow a check step looks at through the step that stores its group', () => {
+        const nodes = [
+            { id: 'a', data: { step_type: 'start_children', step_config: { project: 'child-flow', storeAs: 'vars.kids' } } },
+            { id: 'b', data: { step_type: 'start_children', step_config: { project: 7, storeAs: 'vars.other' } } },
+        ]
+        expect(childProjectOf(nodes, 'vars.kids')).toBe('child-flow')
+        expect(childProjectOf(nodes, 'vars.other')).toBe('7')
+        expect(childProjectOf(nodes, 'vars.none')).toBe('')
+        expect(childProjectOf(nodes, '')).toBe('')
+        // Empty from / storeAs both mean vars.children.
+        const plain = [{ id: 'c', data: { step_type: 'start_children', step_config: { project: 'p' } } }]
+        expect(childProjectOf(plain, '')).toBe('p')
+        expect(childProjectOf(plain, 'vars.children')).toBe('p')
+    })
+
+    it('uses the pick widgets for the outcome lists of the start and the check step', () => {
+        expect(widgetFor('trigger_sub_workflow', 'outcomes', {})).toBe('child_outcomes')
+        expect(widgetFor('check_children', 'rules', {})).toBe('child_rules')
+        expect(widgetFor('trigger_sub_workflow', 'input_schema', {})).toBe('')
+    })
+})
+
+describe('child outcome widgets in the step form', () => {
+    const startSchema = { type: 'object', properties: { outcomes: { type: ['array', 'null'], items: { type: 'object', properties: { key: { type: 'string' }, label: { type: 'string' } } } } } }
+    const checkSchema = {
+        type: 'object',
+        properties: {
+            rules: {
+                type: ['array', 'null'],
+                items: { type: 'object', properties: { outcome: { type: 'object', properties: { key: { type: 'string' }, label: { type: 'string' } } }, when: { type: 'string', enum: ['any', 'all'] }, child_outcome: { type: 'string' } } },
+            },
+        },
+    }
+    const mountStep = (stepType: string, schema: Record<string, any>, modelValue: Record<string, any> = {}) =>
+        mount(SchemaFormEditor, { props: { schema, modelValue, stepType }, global: { stubs: antdStubs } })
+
+    it('lists the results of a sub-workflow start by label, with no key input, and derives the key once', async () => {
+        const wrapper = mountStep('trigger_sub_workflow', startSchema, { outcomes: [{ key: 'found', label: 'Found' }] })
+        const picker = wrapper.get('[data-testid="child-outcomes-picker"]')
+        expect(picker.findAll('[data-testid="child-outcome-row"]')).toHaveLength(1)
+        expect(picker.findAll('input')).toHaveLength(1)
+        expect(picker.text()).not.toContain('found')
+
+        await picker.get('[data-testid="child-outcome-add"]').trigger('click')
+        expect(picker.findAll('input')).toHaveLength(2)
+        const input = picker.findAll('[data-testid="child-outcome-label"]')[1]
+        await input.setValue('Tìm được chủ đề')
+        // Nothing is stored until the name is complete.
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+        await input.trigger('blur')
+        expect(lastConfig(wrapper).outcomes).toEqual([
+            { key: 'found', label: 'Found' },
+            { key: 'tim_duoc_chu_de', label: 'Tìm được chủ đề' },
+        ])
+
+        // Renaming keeps the key, because links of the calling workflow use it.
+        await picker.findAll('[data-testid="child-outcome-label"]')[1].setValue('Chủ đề đã có')
+        expect(lastConfig(wrapper).outcomes[1]).toEqual({ key: 'tim_duoc_chu_de', label: 'Chủ đề đã có' })
+    })
+
+    it('gives a second result with the same name its own key, and removes a result', async () => {
+        const wrapper = mountStep('trigger_sub_workflow', startSchema, { outcomes: [{ key: 'xong', label: 'Xong' }] })
+        const picker = wrapper.get('[data-testid="child-outcomes-picker"]')
+        await picker.get('[data-testid="child-outcome-add"]').trigger('click')
+        const input = picker.findAll('[data-testid="child-outcome-label"]')[1]
+        await input.setValue('Xong')
+        await input.trigger('blur')
+        expect(lastConfig(wrapper).outcomes.map((row: any) => row.key)).toEqual(['xong', 'xong_2'])
+        await picker.findAll('[data-testid="child-outcome-remove"]')[0].trigger('click')
+        expect(lastConfig(wrapper).outcomes).toEqual([{ key: 'xong_2', label: 'Xong' }])
+    })
+
+    it('builds a rule of a check step from a name, a count and a typed result, with no key input', async () => {
+        const wrapper = mountStep('check_children', checkSchema, { rules: [] })
+        const picker = wrapper.get('[data-testid="child-rules-picker"]')
+        await picker.get('[data-testid="child-rule-add"]').trigger('click')
+        expect(picker.text()).toContain('text.workflow.child_rules.name_needed')
+        await picker.get('[data-testid="child-rule-label"]').setValue('Tất cả tìm được')
+        await picker.get('[data-testid="child-rule-label"]').trigger('blur')
+        expect(lastConfig(wrapper).rules).toEqual([{ outcome: { key: 'tat_ca_tim_duoc', label: 'Tất cả tìm được' }, when: 'any', child_outcome: '' }])
+
+        const when = picker.get('[data-testid="child-rule-when"]')
+        ;(when.element as HTMLSelectElement).value = 'all'
+        await when.trigger('change')
+        // No outcome list is known, so the result is typed and turned into a plain name.
+        const result = picker.get('[data-testid="child-rule-result-text"]')
+        await result.setValue('Tìm được')
+        await result.trigger('blur')
+        expect(lastConfig(wrapper).rules[0]).toMatchObject({ when: 'all', child_outcome: 'tim_duoc' })
+        expect(picker.findAll('input').length).toBe(2)
+    })
+
+    it('never gives a rule a name the step keeps for itself', async () => {
+        const wrapper = mountStep('check_children', checkSchema, { rules: [] })
+        const picker = wrapper.get('[data-testid="child-rules-picker"]')
+        await picker.get('[data-testid="child-rule-add"]').trigger('click')
+        await picker.get('[data-testid="child-rule-label"]').setValue('Done')
+        await picker.get('[data-testid="child-rule-label"]').trigger('blur')
+        expect(lastConfig(wrapper).rules[0].outcome.key).toBe('done_2')
+    })
+})
+
+describe('rule list of a check step with known outcomes', () => {
+    it('warns about a named rule that has no result to look for', async () => {
+        const wrapper = mount(ChildRulesPicker, {
+            props: { modelValue: [{ outcome: { key: 'a', label: 'A' }, when: 'any', child_outcome: '' }], outcomes: [{ key: 'found', label: 'Found' }] },
+            global: { stubs: antdStubs },
+        })
+        expect(wrapper.find('[data-testid="child-rule-needs-result"]').exists()).toBe(true)
+        await wrapper.get('[data-testid="child-rule-result"]').setValue('found')
+        expect(wrapper.find('[data-testid="child-rule-needs-result"]').exists()).toBe(false)
+    })
+
+    it('offers the results of the other workflow by label and stores the key', async () => {
+        const wrapper = mount(ChildRulesPicker, {
+            props: {
+                modelValue: [{ outcome: { key: 'all_found', label: 'Tất cả tìm được' }, when: 'all', child_outcome: 'found' }],
+                outcomes: [{ key: 'found', label: 'Tìm được chủ đề' }, { key: 'none', label: 'Không có' }],
+            },
+            global: { stubs: antdStubs },
+        })
+        const result = wrapper.get('[data-testid="child-rule-result"]')
+        expect(result.findAll('option').map((option) => option.text())).toEqual(['Tìm được chủ đề', 'Không có'])
+        expect(wrapper.find('[data-testid="child-rule-result-text"]').exists()).toBe(false)
+        ;(result.element as HTMLSelectElement).value = 'none'
+        await result.trigger('change')
+        const emitted = wrapper.emitted('update:modelValue') as any[][]
+        expect(emitted[emitted.length - 1][0]).toEqual([{ outcome: { key: 'all_found', label: 'Tất cả tìm được' }, when: 'all', child_outcome: 'none' }])
     })
 })

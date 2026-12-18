@@ -105,6 +105,40 @@ const caseKeys = (config = {}) => {
     return keys
 }
 
+/** Handle id of one child outcome (`outcome:<key>`), as the server writes it (SubWorkflowService::OUTCOME_HANDLE_PREFIX). */
+export const OUTCOME_PREFIX = 'outcome:'
+/** Translation key of the label of a link that still leaves by an outcome that was removed. */
+const REMOVED_OUTCOME_LABEL = 'text.workflow.output.removed_outcome'
+/** Shown when that translation is missing, so the internal key never reaches the card. */
+const REMOVED_OUTCOME_FALLBACK = 'Removed result'
+const OUTCOME_KEY = /^[a-z0-9_]{1,40}$/
+/** Rule names `check_children` already uses for its fixed outputs (OutcomeWiringValidator::RESERVED_CHECK_KEYS). */
+export const RESERVED_CHECK_KEYS = ['failed', 'pending', 'done', 'error']
+
+/** `{ key, label }` rows with a valid key, once each; a missing label falls back to the key. */
+const outcomeRows = (list) => {
+    const rows = []
+    ;(Array.isArray(list) ? list : []).forEach((row) => {
+        const key = row && typeof row === 'object' ? row.key : null
+        if (typeof key !== 'string' || !OUTCOME_KEY.test(key) || rows.some((other) => other.key === key)) return
+        const label = typeof row.label === 'string' ? row.label.trim() : ''
+        rows.push({ key, label: label || key })
+    })
+    return rows
+}
+
+/** Outcomes the child project of an `execute_workflow` step declares, from the `projectOutcomes` map (project -> rows). */
+const childOutcomesOf = (stepConfig, projectOutcomes) => {
+    // Fire mode starts the child and goes on: the step never routes by outcome (ExecuteWorkflowRunner).
+    if (stepConfig?.mode === 'fire') return []
+    const project = stepConfig?.project
+    if (!(projectOutcomes instanceof Map) || project === null || project === undefined || project === '') return []
+    return outcomeRows(projectOutcomes.get(String(project)))
+}
+
+/** A wait timeout is set when it is not empty or zero (the server's rule, OutcomeWiringValidator). */
+const hasTimeout = (timeout) => !(timeout === null || timeout === undefined || timeout === '' || timeout === 0 || timeout === '0')
+
 /**
  * Output handles of a step card, top to bottom.
  *
@@ -113,22 +147,41 @@ const caseKeys = (config = {}) => {
  * - `usedHandles`: source handles of the links that already leave this node; a handle only an old link uses is
  *   kept so the link stays attached and can be removed
  * - `start` / `end`: a start node has no error output, an end node has no outputs at all
+ * - `projectOutcomes`: Map project (id or slug as stored in the step) -> `[{ key, label }]` the child's published start
+ *   declares; an `execute_workflow` step then leaves by one `outcome:<key>` handle per outcome instead of the plain one
  *
- * Returns `[{ id, kind, name }]` with kind `main | named | case | error | legacy`; `id` is the VueFlow handle id.
+ * These handle sets mirror OutcomeWiringValidator on the server, which refuses a workflow with one of them unwired:
+ * `execute_workflow` (its outcomes; its plain `main`, when it has no outcomes or runs in fire mode, may stay unlinked
+ * so the step can end the workflow), `check_children` (failed, pending, done, one `outcome:<key>` per rule) and
+ * `wait_for_children` (main, plus timed_out when a timeout is set).
+ *
+ * Returns `[{ id, kind, name }]` with kind `main | named | case | outcome | error | legacy`; `id` is the VueFlow handle
+ * id. An `outcome` handle has `name` = its label and `key` = its key.
  */
-export const stepHandles = (definition, stepConfig = {}, usedHandles = [], { start = false, end = false } = {}) => {
+export const stepHandles = (definition, stepConfig = {}, usedHandles = [], { start = false, end = false, projectOutcomes = null } = {}) => {
     if (end) return []
     const used = new Set((usedHandles || []).map((id) => (id === null || id === undefined || id === '' ? MAIN_HANDLE : String(id))))
-    const outputs = Array.isArray(definition?.outputs)
+    let outputs = Array.isArray(definition?.outputs)
         ? definition.outputs.filter((name) => typeof name === 'string' && name)
         : null
+    // The wait node only has a timeout output when a timeout is set.
+    if (definition?.type === 'wait_for_children' && outputs && !hasTimeout(stepConfig?.timeout)) {
+        outputs = outputs.filter((name) => name !== 'timed_out')
+    }
+    const childOutcomes = definition?.type === 'execute_workflow' ? childOutcomesOf(stepConfig, projectOutcomes) : []
+    const ruleOutcomes =
+        definition?.type === 'check_children'
+            ? outcomeRows((Array.isArray(stepConfig?.rules) ? stepConfig.rules : []).map((rule) => rule?.outcome)).filter(
+                  (row) => !RESERVED_CHECK_KEYS.includes(row.key)
+              )
+            : []
     const handles = []
     const push = (id, kind, name) => {
         if (!handles.some((handle) => handle.id === id)) handles.push({ id, kind, name })
     }
 
     if (!outputs) {
-        push(MAIN_HANDLE, 'main', 'main')
+        if (!childOutcomes.length) push(MAIN_HANDLE, 'main', 'main')
     } else {
         // Cases first, the catch-all `default` after them.
         const cases = caseKeys(stepConfig)
@@ -145,11 +198,19 @@ export const stepHandles = (definition, stepConfig = {}, usedHandles = [], { sta
         cases.forEach((key) => push(`case:${key}`, 'case', key))
         if (outputs.includes('default')) push('default', 'named', 'default')
     }
+    ;[...childOutcomes, ...ruleOutcomes].forEach((row) => {
+        if (!handles.some((handle) => handle.id === OUTCOME_PREFIX + row.key)) handles.push({ id: OUTCOME_PREFIX + row.key, kind: 'outcome', name: row.label, key: row.key })
+    })
 
     // Links whose handle the step no longer offers (a removed case, an old catch-all link).
     used.forEach((id) => {
         if (id === ERROR_HANDLE || handles.some((handle) => handle.id === id)) return
         if (id === MAIN_HANDLE) return push(MAIN_HANDLE, 'main', 'main')
+        if (id.startsWith(OUTCOME_PREFIX)) {
+            // The outcome is gone: the card says so instead of showing its internal key.
+            if (!handles.some((handle) => handle.id === id)) handles.push({ id, kind: 'legacy', name: REMOVED_OUTCOME_FALLBACK, labelKey: REMOVED_OUTCOME_LABEL })
+            return
+        }
         push(id, 'legacy', id.startsWith('case:') ? id.slice(5) : id)
     })
 
@@ -162,9 +223,10 @@ export const stepHandles = (definition, stepConfig = {}, usedHandles = [], { sta
 
 /** Translation key of an output name (`text.workflow.output.<name>`), '' for a switch case or an unknown handle. */
 export const handleLabelKey = (handle) =>
-    handle && (handle.kind === 'main' || handle.kind === 'named' || handle.kind === 'error')
+    handle?.labelKey ||
+    (handle && (handle.kind === 'main' || handle.kind === 'named' || handle.kind === 'error')
         ? `text.workflow.output.${handle.name}`
-        : ''
+        : '')
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Loading

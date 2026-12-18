@@ -4,6 +4,7 @@
  */
 import { fetchAutoApproval } from '@/services/workflowApi'
 import { canvasUi } from './canvasUi.js'
+import { loadProjectOutcomes } from './projectOutcomes.js'
 
 const keyOf = (projectId, stepCode) => `${projectId}:${stepCode}`
 
@@ -29,6 +30,8 @@ export const loadAutoApproval = async (projectId, stepCode, { force = false } = 
 
 /** Ask again for every step already asked about (after a save or a publish). */
 export const refreshAutoApproval = () => {
+    // A publish may have changed the outcomes a workflow declares.
+    loadProjectOutcomes(true)
     const projectId = canvasUi.projectId
     if (!projectId) return
     Object.keys(canvasUi.autoApproval).forEach((stepCode) => loadAutoApproval(projectId, stepCode, { force: true }))

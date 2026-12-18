@@ -8,6 +8,17 @@
  * @since 5.0.0
  */
 return [
+    'authors' => [
+        'public' => [
+            'archive_title' => 'Bài viết của :name',
+            'byline_author' => 'Tác giả',
+            'byline_translator' => 'Người dịch',
+            'empty' => 'Chưa có bài viết nào.',
+            'student' => 'Sinh viên',
+            'tab_author' => 'Là tác giả',
+            'tab_translator' => 'Là người dịch',
+        ],
+    ],
     'dashboard' => [
         'queue' => 'Hàng chờ',
         'recents-posts' => 'Bài viết gần đây',

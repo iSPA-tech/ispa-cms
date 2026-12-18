@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.06 - 2026-12-17
+- Changing a widget layout or placement now refreshes the website template preview and usage counts straight away.
+
 ## 2026.12.05 - 2026-12-17
 - Website templates can place their widgets on the site layout and show them in the template preview.
 - This version needs Core 2026.12.15 or later.

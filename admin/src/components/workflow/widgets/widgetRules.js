@@ -25,6 +25,9 @@ const WIDGETS = {
     ai_score: { rubric: 'rubric' },
     http_request: { headers: 'name_values', query: 'name_values' },
     switch: { cases: 'switch_cases' },
+    trigger_sub_workflow: { outcomes: 'child_outcomes' },
+    check_children: { rules: 'child_rules' },
+    end_with_outcome: { outcome: 'end_outcome', output: 'name_values' },
     [MODULE_JEV_REVIEW]: { criteria: 'jev_criteria' },
 }
 
@@ -47,7 +50,7 @@ const isAiStep = (type) => /^ai_/.test(type) && type !== 'ai_action' && type !==
 export const widgetFor = (stepType, name, schema = {}) => {
     const type = typeKey(stepType)
     const hinted = schema?.['x-widget']
-    if (['switch_cases', 'permission', 'name_values', 'rubric', 'classify_labels', 'extract_schema', 'jev_criteria', 'editable_fields', 'named_inputs'].includes(hinted)) return hinted
+    if (['switch_cases', 'permission', 'name_values', 'rubric', 'classify_labels', 'extract_schema', 'jev_criteria', 'editable_fields', 'named_inputs', 'child_outcomes', 'child_rules'].includes(hinted)) return hinted
     if (WIDGETS[type]?.[name]) return WIDGETS[type][name]
     if (name === 'inputs' && isAiStep(type)) return 'named_inputs'
     return ''
@@ -375,4 +378,93 @@ export const commonQuestions = (groups = [], limit = 8) => {
         )
     // The steps right before this one are the ones a question is most often about.
     return questions.reverse().slice(0, limit).reverse()
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Child outcomes (`trigger_sub_workflow.outcomes`) and join rules (`check_children.rules`)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Longest outcome key the server accepts (`/^[a-z0-9_]{1,40}$/`). */
+export const OUTCOME_KEY_MAX = 40
+/** Used when a label has no letter or digit to build a key from. */
+const OUTCOME_KEY_FALLBACK = 'outcome'
+
+/**
+ * The key of an outcome, built from what the operator typed: accents and combining marks removed, `đ` as `d`,
+ * lower case, every run of other characters as one `_`, no `_` at either end, at most 40 characters. The operator
+ * never sees or types it. "Tìm được chủ đề" -> `tim_duoc_chu_de`. '' when the label holds no letter or digit.
+ */
+export const deriveOutcomeKey = (label) =>
+    String(label ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, OUTCOME_KEY_MAX)
+        .replace(/_+$/g, '')
+
+/**
+ * The key for a new outcome: `deriveOutcomeKey(label)`, then `_2`, `_3` ... while it is already in `taken` (the keys of
+ * the other outcomes, plus the names the step keeps for itself). The base is shortened when the suffix would pass 40.
+ */
+export const uniqueOutcomeKey = (label, taken = []) => {
+    const used = new Set((taken || []).map(String))
+    const base = deriveOutcomeKey(label) || OUTCOME_KEY_FALLBACK
+    if (!used.has(base)) return base
+    for (let n = 2; ; n += 1) {
+        const suffix = `_${n}`
+        const key = `${base.slice(0, OUTCOME_KEY_MAX - suffix.length)}${suffix}`
+        if (!used.has(key)) return key
+    }
+}
+
+/** Stored outcomes of a sub-workflow start as rows `{ key, label }` (a row keeps every other key it was stored with). */
+export const readOutcomes = (stored) =>
+    (Array.isArray(stored) ? stored : [])
+        .filter((row) => row && typeof row === 'object' && typeof row.key === 'string' && row.key !== '')
+        .map((row) => ({ ...row, label: String(row.label ?? '') }))
+
+/** Names `check_children` keeps for its own outputs, so a rule can not be given one of them. */
+export const RESERVED_RULE_KEYS = ['failed', 'pending', 'done', 'error']
+
+/** Stored rules of a "check the other workflows" step as rows `{ outcome: { key, label }, when, child_outcome }`. */
+export const readRules = (stored) =>
+    (Array.isArray(stored) ? stored : [])
+        .filter((row) => row && typeof row === 'object' && row.outcome && typeof row.outcome === 'object' && String(row.outcome.key ?? '') !== '')
+        .map((row) => ({
+            ...row,
+            outcome: { ...row.outcome, key: String(row.outcome.key), label: String(row.outcome.label ?? '') },
+            when: row.when === 'all' ? 'all' : 'any',
+            child_outcome: String(row.child_outcome ?? ''),
+        }))
+
+/** Where `start_children` keeps its group and `check_children` / `wait_for_children` read it when nothing is set. */
+const DEFAULT_GROUP_PATH = 'vars.children'
+/**
+ * The project a `check_children` step looks at: the `project` of the `start_children` step that stores its group under
+ * the step's `from` path. '' when there is none (or the project is not set).
+ */
+/**
+ * The results the graph's `trigger_sub_workflow` start declares, as `[{ key, label }]`, for the "end with a result"
+ * step: it picks one of them by label and stores its key.
+ */
+export const startOutcomesOf = (nodes = []) => {
+    const start = (Array.isArray(nodes) ? nodes : []).find((node) => node?.data?.step_type === 'trigger_sub_workflow')
+    const rows = Array.isArray(start?.data?.step_config?.outcomes) ? start.data.step_config.outcomes : []
+    return rows
+        .filter((row) => row && typeof row === 'object' && String(row.key ?? '').trim() !== '')
+        .map((row) => ({ key: String(row.key), label: String(row.label ?? '').trim() || String(row.key) }))
+}
+
+export const childProjectOf = (nodes = [], from = '') => {
+    // An empty `from` or `storeAs` means `vars.children`, as the runtime reads it.
+    const want = String(from ?? '') || DEFAULT_GROUP_PATH
+    const start = (Array.isArray(nodes) ? nodes : []).find(
+        (node) => node?.data?.step_type === 'start_children' && (String(node.data?.step_config?.storeAs ?? '') || DEFAULT_GROUP_PATH) === want
+    )
+    const project = start?.data?.step_config?.project
+    return project === null || project === undefined ? '' : String(project)
 }

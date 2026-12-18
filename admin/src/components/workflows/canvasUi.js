@@ -2,6 +2,7 @@
  * State the workflow designer shares between its canvas, its step cards and the step settings.
  * One designer is open at a time, so one copy is enough (the palette's drag state in useDnd.js works the same way).
  */
+import { loadProjectOutcomes } from './projectOutcomes.js'
 import { reactive } from 'vue'
 
 export const canvasUi = reactive({
@@ -54,6 +55,8 @@ export const onRelink = (listener) => {
 export const requestRelink = (edgeId, targetId) => !canvasUi.readOnly && relinkListeners.forEach((listener) => listener(edgeId, targetId))
 
 export const resetCanvasUi = () => {
+    // A workflow is opening: outcomes its children published since the last visit must show.
+    loadProjectOutcomes(true)
     canvasUi.showErrors = false
     canvasUi.readOnly = false
     canvasUi.loopOf = {}

@@ -12,6 +12,7 @@
                 required: true,
                 trigger: 'blur',
                 message: $t('text.slug.name_required'),
+                validator: validateName,
             },
         ]"
         class="more_tools"
@@ -118,6 +119,19 @@ const titleText = computed(() =>
 )
 
 const innerForm = ref(props.modelValue)
+
+/**
+ * Required check on the model this component edits. A plain `required` rule reads the value from the
+ * parent i-form `model`, which is empty when the form has no `:model` (e.g. the DigitalLibrary resource
+ * form) or edits a different object, so a filled title was reported as missing.
+ */
+const validateName = (_rule, _value, callback) => {
+    const value = innerForm.value?.[props.name]
+    const empty = value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+
+    callback(empty ? t('text.slug.name_required') : undefined)
+}
+
 const editState = ref(props.open, false)
 const loadingState = ref(false)
 const slugEditConfirmed = ref(false)

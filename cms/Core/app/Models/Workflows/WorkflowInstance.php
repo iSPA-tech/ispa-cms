@@ -44,6 +44,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property float       $usage_cost_usd      USD spent, summed from steps' meta.usage (executor-written)
  * @property int         $usage_unknown_calls ai_spend steps that reported no cost
  * @property int|null    $version_id          Workflow version this run executes (set when it is created; null = refused)
+ * @property int|null    $root_instance_id    First run of the sub-workflow chain (null = this run is its own root)
+ * @property int|null    $parent_instance_id  Run that started this one with execute_workflow (null = no parent)
+ * @property string|null $subject_resource    Resource of the record the run (or its parent) was started on
+ * @property string|null $subject_uuid        UUID of that record
+ * @property float|null  $chain_budget_usd    Chain cost cap this run works under (root: its version's, child: its parent's; null = none)
  *
  * ==== Relationships
  * @property-read \Cms\Core\Models\Workflows\WorkflowProject $project The workflow project definition
@@ -73,6 +78,11 @@ class WorkflowInstance extends Model
         'delegated_by_user_id',
         'error_workflow_project_id',
         'version_id',
+        'root_instance_id',
+        'parent_instance_id',
+        'subject_resource',
+        'subject_uuid',
+        'chain_budget_usd',
     ];
 
     protected $casts = [
@@ -84,16 +94,24 @@ class WorkflowInstance extends Model
         'finished_at' => 'datetime',
         'delegated_by_user_id' => 'integer',
         'error_workflow_project_id' => 'integer',
+        'root_instance_id' => 'integer',
+        'parent_instance_id' => 'integer',
         'usage_tokens_in' => 'integer',
         'usage_tokens_out' => 'integer',
         'usage_cost_usd' => 'float',
         'usage_unknown_calls' => 'integer',
+        'chain_budget_usd' => 'float',
         'version_id' => 'integer',
     ];
 
     /**
-     * When a run fails, start its project's error workflow; when a sub-workflow run in `wait` mode ends, continue
-     * its parent (lane N3). Both are queued jobs, so the status change commits first.
+     * When a run fails, start its project's error workflow; when a sub-workflow run in `wait` or `join` mode ends,
+     * continue or wake its parent (lane N3, orchestration O-2b). Both are queued jobs, so the status change commits first.
+     *
+     * When a run is cancelled or fails, its open wait-mode and join children are cancelled (SubWorkflowService::
+     * cancelOpenChildren). A stop request (`cancelling`) on a parent waiting for its child has no executor or queued
+     * job to acknowledge it, so it is acknowledged here after the commit (the run becomes `cancelled`, which cancels
+     * its children in turn). These hooks see Eloquent saves only; conditional query-builder updates cascade explicitly.
      */
     protected static function booted(): void
     {
@@ -107,10 +125,32 @@ class WorkflowInstance extends Model
                 \Cms\Core\Services\Workflow\Triggers\StartErrorWorkflowJob::dispatch($instance->id);
             }
 
-            if (data_get($instance->context_snapshot, 'trigger.meta.mode') === 'wait'
+            // A `wait` child continues its execute_workflow parent; a `join` child wakes a parent waiting for its group.
+            if (in_array(data_get($instance->context_snapshot, 'trigger.meta.mode'), ['wait', 'join'], true)
                 && data_get($instance->context_snapshot, 'trigger.meta.parent_instance_id')
                 && \Cms\Core\Services\Workflow\Triggers\SubWorkflowService::isFinished($instance)) {
                 \Cms\Core\Services\Workflow\Triggers\ResumeParentWorkflowJob::dispatch($instance->id);
+            }
+
+            // A cascade failure is reported and never rolls back the run's own terminal write.
+            if (in_array($instance->status, ['cancelled', 'failed'], true)) {
+                try {
+                    app(\Cms\Core\Services\Workflow\Triggers\SubWorkflowService::class)
+                        ->cancelOpenChildren($instance, $instance->status === 'failed' ? 'parent_failed' : 'parent_cancelled');
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            // A stop on a parent waiting for its child: no executor or queued job will acknowledge it (a pending, queued
+            // or waiting run is acknowledged by RunWorkflowInstanceJob). Acknowledge it once the stop request commits,
+            // so its agent run closes too and the `cancelled` save cascades to the children. getOriginal() still holds
+            // the status before this save while `updated` fires.
+            if ($instance->status === 'cancelling'
+                && $instance->getOriginal('status') === \Cms\Core\Services\Workflow\Triggers\SubWorkflowService::AWAITING_STATUS) {
+                $instanceId = (int) $instance->id;
+                \Illuminate\Support\Facades\DB::afterCommit(static fn () => app(\Cms\Core\Services\Agentic\AgentRunControlService::class)
+                    ->acknowledgeRequestedStopForInstance($instanceId, 'Stop acknowledged while the run waited for its child.'));
             }
         });
     }

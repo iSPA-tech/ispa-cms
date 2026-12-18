@@ -10,6 +10,7 @@ namespace App\View\Components;
 
 use Closure;
 use App\Enums\StatusEnum;
+use App\Models\Comment;
 use Illuminate\View\Component;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
@@ -73,17 +74,22 @@ class CommentRating extends Component
                         'contact:id,name,email',
                         'images',
                     ],
+                    // Rating-only rows (stars without text) and achievement scores are not comments to list.
+                    'scopes' => ['textComments'],
                     'page' => request('limit', 4),
                 ]);
             }
         );
 
+        //  Reader stars: published rows with a vote, rating-only rows included, achievement scores and voided rows not.
         $rates = $this->comment->model()->select('vote', DB::raw('count(id) as count'))->groupBy('vote')->where([
             ['vote', '>', 0],
             'target_id' => $this->id,
             'target_type' => $this->type,
             'status' => StatusEnum::PUBLISHED->value,
-        ])->get();
+        ])->whereNull('voided_at')
+            ->where(static fn ($q) => $q->whereNull('rating_kind')->orWhere('rating_kind', Comment::KIND_READER))
+            ->get();
 
         $review = collect([
             'averageRating' => 0, 'totalRating' => 0,
@@ -100,6 +106,8 @@ class CommentRating extends Component
         if ($review->get('totalRating') > 0) {
             $review->put('averageRating', number_format($totalRate / $review->get('totalRating'), 1));
         }
+        //  Whether the average may be shown publicly (from `content.rating.min_public_votes` ratings, default 3).
+        $review->put('public', $review->get('totalRating') >= (int) config('content.rating.min_public_votes', 3));
 
         //  Get field of comment form
         $fields = cache()->remember(make_key(['type' => 'form', 'form_id' => 'comment']), config('setting.cache.form', 3600), function () {
@@ -113,6 +121,7 @@ class CommentRating extends Component
             'comments' => $comments,
             'review' => $review,
             'fields' => $fields,
+            'public' => $review->get('public'),
         ]);
     }
 }

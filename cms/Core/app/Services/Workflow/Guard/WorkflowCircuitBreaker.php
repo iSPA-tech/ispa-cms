@@ -210,6 +210,9 @@ class WorkflowCircuitBreaker
             ->join('workflow_instances', 'workflow_instances.id', '=', 'workflow_instance_steps.instance_id')
             ->where('workflow_instances.project_id', $project->getKey())
             ->where('workflow_instance_steps.created_at', '>=', $since)
+            // A run-level row (end message, failure) has no step and is never an action; its NULL key would also
+            // become '' in the step lookup, which PostgreSQL refuses as a bigint.
+            ->whereNotNull('workflow_instance_steps.step_id')
             ->whereNotIn('workflow_instance_steps.status', ['skipped', 'pending'])
             ->groupBy('workflow_instance_steps.step_id')
             ->selectRaw('workflow_instance_steps.step_id as step_id, count(*) as aggregate')

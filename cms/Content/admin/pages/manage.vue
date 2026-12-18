@@ -40,6 +40,24 @@
                     :actions="bulkActions"
                     :texts="bulkActionTexts"
                     @success="handleBulkSuccess"
+                >
+                    <template #extra-actions="{ disabled }">
+                        <i-button
+                            v-if="can('post', 'update')"
+                            :disabled="disabled"
+                            size="sm"
+                            data-bulk-authors-open
+                            @click="bulkAuthorsOpen = true"
+                        >
+                            <template #icon><i-icon class="size-3" icon="account-tie" /></template>
+                            {{ t('text.authors.bulk_action') }}
+                        </i-button>
+                    </template>
+                </i-bulk-action>
+                <bulk-authors-modal
+                    v-model:open="bulkAuthorsOpen"
+                    :post-uuids="selectedRowKeys"
+                    @done="handleBulkAuthorsDone"
                 />
 
                 <i-skeleton v-if="isLoading || isFetching" :rows="5" active />
@@ -222,6 +240,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { can } from '@/mixins'
 import IBulkAction from '@/components/common/i-bulk-action.vue'
+import BulkAuthorsModal from '../authors/bulk-authors-modal.vue'
 import { CATEGORY_TYPE, CATEGORY_TYPE_STR_POST } from '@/config'
 import { deletePost, getPost, quickPost, restorePost } from '@/libs'
 import { useBulkSelection, useCategories, usePosts, useQuickPost } from '@/hooks'
@@ -778,6 +797,12 @@ const bulkActions = computed(() => [
         request: deletePostsBulk,
     },
 ])
+
+const bulkAuthorsOpen = ref(false)
+const handleBulkAuthorsDone = () => {
+    selectedRowKeys.value = []
+    refetch()
+}
 
 const handleBulkSuccess = ({ actionKey } = {}) => {
     if (actionKey === 'publish') {

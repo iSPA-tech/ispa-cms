@@ -6,9 +6,10 @@
 |--------------------------------------------------------------------------
 |
 | Checked by the workflow executor before every step whose safety class is
-| `ai_spend`. A project's own `budget_max_cost_per_run` /
-| `budget_max_runs_per_day` win; these defaults apply when the project
-| leaves them empty. An empty env value means "no cap" for that limit.
+| `ai_spend`. A published version's own `budget_max_cost_per_run` /
+| `budget_max_runs_per_day` / `budget_max_cost_per_day` win; these defaults
+| apply when the version leaves them empty. The run-chain cap
+| (`budget_max_cost_per_chain`) has no default. An empty env value means "no cap" for that limit.
 |
 | Rule for missing usage: a finished `ai_spend` step that reported no
 | `meta.usage` (or no `cost_usd`) counts as unknown spend. When a cost cap
@@ -26,6 +27,9 @@ $cap = static function (string $name, string $default): ?string {
 return [
     // USD a single run may spend on ai_spend steps.
     'default_max_cost_per_run' => ($v = $cap('WORKFLOW_DEFAULT_MAX_COST_PER_RUN', '1.00')) === null ? null : (float) $v,
+
+    // USD one project's runs started today (app timezone) may spend together on ai_spend steps. Empty = no cap.
+    'default_max_cost_per_day' => ($v = $cap('WORKFLOW_DEFAULT_MAX_COST_PER_DAY', '')) === null ? null : (float) $v,
 
     // Estimated USD of one ai_spend call whose step declares no `limits.usd_per_call`, checked against a cost cap.
     'default_usd_per_call' => (float) env('WORKFLOW_DEFAULT_USD_PER_CALL', 0.01),

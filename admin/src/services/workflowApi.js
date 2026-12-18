@@ -128,6 +128,23 @@ export const fetchPreActionResources = async () => {
 }
 
 /**
+ * The workflows the designer may call, with the outcomes each one declares, as
+ * `[{ refs: [id, slug, uuid], outcomes: [{ key, label }] }]`. Outcomes come from the published start step of a
+ * workflow that starts with "when another workflow calls this" (the server sends `[]` for any other). Silent.
+ */
+export const fetchWorkflowOutcomes = async () => {
+    const res = await ajax.get('workflows', { silent: true })
+    return (Array.isArray(res?.data?.data) ? res.data.data : [])
+        .map((row) => ({
+            refs: [row?.id, row?.slug, row?.uuid].filter((ref) => ref !== undefined && ref !== null && ref !== '').map(String),
+            outcomes: (Array.isArray(row?.sub_workflow_outcomes) ? row.sub_workflow_outcomes : [])
+                .filter((outcome) => outcome && typeof outcome.key === 'string' && outcome.key !== '')
+                .map((outcome) => ({ key: outcome.key, label: typeof outcome.label === 'string' && outcome.label !== '' ? outcome.label : outcome.key })),
+        }))
+        .filter((row) => row.refs.length > 0)
+}
+
+/**
  * Node catalog for the workflow designer: groups and node definitions the signed-in user may use.
  * Silent: the designer falls back to its built-in list when the request fails.
  */

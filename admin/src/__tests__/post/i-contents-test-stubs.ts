@@ -31,9 +31,9 @@ export const defaultStubs = {
     'i-switch': asElementSwitch({
         template: '<div />',
     }),
-    draggable: {
+    'i-sortable-list': {
         props: ['modelValue'],
-        template: `<div><slot v-for="(element, index) in modelValue" name="item" :element="element" :index="index" :isDragging="false" /></div>`,
+        template: `<div><slot v-for="(item, index) in modelValue" name="item" :item="item" :index="index" /></div>`,
     },
     'tip-tap-editor': {
         props: ['modelValue'],

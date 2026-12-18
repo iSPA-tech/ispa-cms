@@ -281,6 +281,22 @@ class Post extends AbstractBaseModel
     }
 
     /**
+     * Credited people (authors and translators from the admin author list), in byline order. The pivot carries
+     * `role` (author|translator) and `position`. Not `author()`, which is the admin account that saved the post.
+     *
+     * @return BelongsToMany
+     */
+    public function contributors(): BelongsToMany
+    {
+        return $this->belongsToMany(Author::class, Tables::POST_AUTHORS, 'post_id', 'author_id')
+            ->withPivot(['role', 'position'])
+            ->withTimestamps()
+            ->orderByPivot('role')
+            ->orderByPivot('position')
+            ->orderByPivot('id');
+    }
+
+    /**
      * Children relationship
      *
      * @return HasMany

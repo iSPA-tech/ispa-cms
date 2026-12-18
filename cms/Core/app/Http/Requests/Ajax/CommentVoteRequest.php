@@ -10,12 +10,14 @@ namespace Cms\Core\Http\Requests\Ajax;
 
 use Cms\Core\Http\RedirectFailedTrait;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * Validates input for submitting a comment vote via AJAX.
  *
- * Rules: Requires type (string), targetId (integer), email, fullname, and content; optional image upload (max 3MB).
+ * Rules: type (string) and targetId (integer) are required. A rating-only submission (stars 1-5, no content) needs
+ * nothing else. A comment with content also requires email and fullname, as before; optional image upload (max 3MB).
  *
  * @package Cms\Core\Http\Requests\Ajax
  * @author  iSPA Team
@@ -44,10 +46,19 @@ class CommentVoteRequest extends FormRequest
         return [
             'type' => 'string|required',
             'targetId' => 'integer|required',
+            'star' => 'nullable|integer|between:0,5',
             'images' => 'nullable|image|max:3072',
-            'email' => 'required|email',
-            'fullname' => 'required|string',
-            'content' => 'required|string',
+            'email' => 'required_with:content|nullable|email',
+            'fullname' => 'required_with:content|nullable|string',
+            'content' => [Rule::requiredIf(fn (): bool => (int) $this->input('star', 0) < 1), 'nullable', 'string'],
         ];
+    }
+
+    /**
+     * A rating-only submission: stars 1-5 and no comment text.
+     */
+    public function isRatingOnly(): bool
+    {
+        return (int) $this->input('star', 0) > 0 && trim((string) $this->input('content', '')) === '';
     }
 }

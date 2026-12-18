@@ -31,7 +31,6 @@ const PSS_BASELINE = [
         'network Http app/Services/ClickUpClient.php' => 1,
         'network Http app/Services/StocksTelegramClient.php' => 4,
         'network Http app/Services/TelegramBotClient.php' => 5,
-        'shell Process app/Services/AutomationChatResponder.php' => 1,
         'shell Process app/Services/AutomationExecutor.php' => 5,
         'shell Process app/Services/StocksAnalysisRunner.php' => 1,
     ],

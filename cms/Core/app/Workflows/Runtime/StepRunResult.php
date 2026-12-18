@@ -67,6 +67,29 @@ class StepRunResult
     }
 
     /**
+     * Make a paused result resume at the step that paused: when the run wakes, that step runs again and chooses its
+     * output then (the pattern `approval` uses). Without it the executor stores the next step at pause time.
+     *
+     * @return static
+     */
+    public function resumeAtSelf(): static
+    {
+        $this->meta['resume_at_self'] = true;
+
+        return $this;
+    }
+
+    /**
+     * Whether a paused result resumes at the step that paused (see resumeAtSelf()).
+     *
+     * @return bool
+     */
+    public function resumesAtSelf(): bool
+    {
+        return $this->paused && ($this->meta['resume_at_self'] ?? false) === true;
+    }
+
+    /**
      * The output handle this result routes by (null = plain output).
      *
      * @return string|null

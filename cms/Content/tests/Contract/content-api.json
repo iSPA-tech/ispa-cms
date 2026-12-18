@@ -2,9 +2,11 @@
     "Cms\\Content\\Constants\\ContentTableConstant": {
         "kind": "class",
         "constants": {
+            "AUTHORS": "\"content_authors\"",
             "BOOKMARK": "\"bookmarks\"",
             "CONTENTS": "\"contents\"",
             "POSTS": "\"posts\"",
+            "POST_AUTHORS": "\"content_post_authors\"",
             "TAGS": "\"tags\"",
             "TAGS_DATA": "\"tags_data\""
         }
@@ -207,6 +209,7 @@
             "categories": "public function categories(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
             "category": "public function category(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
             "children": "public function children(): Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+            "contributors": "public function contributors(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
             "editableCategories": "public function editableCategories(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
             "factory": "public static function factory($count = NULL, $state = array ())",
             "flushTotalViewMemo": "public static function flushTotalViewMemo(): void",

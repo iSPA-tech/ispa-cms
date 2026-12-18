@@ -266,3 +266,17 @@ it('counts only sent first attempts in the duplicate-prompt rate', function (): 
 
     expect($stats['calls_with_hash'])->toBe(4)->and($stats['duplicate_calls'])->toBe(2)->and($stats['rate'])->toBe(0.5);
 });
+
+it('call log carries the running workflow step', function (): void {
+    Context::addHidden('workflow_instance_id', 42);
+    Context::addHidden('workflow_step_code', 'research');
+    app(AiCallLog::class)->record('openai', 'm-a', 'wf_task', 'runtime', 1, false, false, 3, callLogOk());
+
+    Context::forgetHidden(['workflow_instance_id', 'workflow_step_code']);
+    app(AiCallLog::class)->record('openai', 'm-a', 'plain_task', 'runtime', 1, false, false, 3, callLogOk());
+
+    $rows = DB::table('core_ai_call_logs')->orderBy('id')->get();
+    expect($rows)->toHaveCount(2)
+        ->and((int) $rows[0]->workflow_instance_id)->toBe(42)->and($rows[0]->workflow_step_code)->toBe('research')
+        ->and($rows[1]->workflow_instance_id)->toBeNull()->and($rows[1]->workflow_step_code)->toBeNull();
+});

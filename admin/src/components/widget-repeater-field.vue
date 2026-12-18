@@ -13,28 +13,19 @@
 -->
 <template>
     <div class="space-y-2" data-test="repeater">
-        <draggable
+        <i-sortable-list
             :model-value="items"
             item-key="_id"
-            handle=".repeater-handle"
-            :animation="150"
+            :item-label="rowLabel"
             class="space-y-2"
             @update:model-value="emitItems"
         >
-            <template #item="{ element, index }">
+            <template #item="{ item: element, index }">
                 <div
                     class="rounded-lg border border-[#17a2b8]/40 bg-white"
                     data-test="repeater-row"
                 >
                     <div class="flex items-center gap-1 px-2 py-1.5">
-                        <span
-                            class="repeater-handle inline-flex size-7 cursor-grab select-none items-center justify-center rounded text-gray-400 hover:text-[#0b6f7f]"
-                            :title="t('text.widget.repeater.drag')"
-                            role="img"
-                            :aria-label="t('text.widget.repeater.drag')"
-                        >
-                            ⋮⋮
-                        </span>
                         <button
                             type="button"
                             class="min-w-0 flex-1 truncate rounded px-1 py-1 text-left text-sm font-medium text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#17a2b8]"
@@ -98,7 +89,7 @@
                     </div>
                 </div>
             </template>
-        </draggable>
+        </i-sortable-list>
 
         <div role="status" data-test="repeater-undo-bar">
             <button
@@ -138,7 +129,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import draggable from 'vuedraggable'
 import WidgetInputFields from '@/components/widget-input-fields.vue'
 import {
     addItem,
@@ -184,6 +174,7 @@ const open = (id) => {
 }
 
 const emitItems = (next) => emit('update:modelValue', next)
+const rowLabel = (item) => itemTitle(item, definition.value, items.value.indexOf(item), t)
 
 const add = () => {
     const next = addItem(items.value, definition.value)

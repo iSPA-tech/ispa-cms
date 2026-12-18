@@ -27,6 +27,7 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { useAppRuntime } from '@/runtime'
+import { authorsPayload } from '../authors/model'
 
 defineComponent({
     name: 'Post',
@@ -155,6 +156,8 @@ const submitForm = (data) => {
     const value = objectAssignOnlyByKeyHasValue(cloneDeep(toRaw(form.value)), data)
     value.content = contentSource
     value.published_at = normalizePublishedAt(value.published_at)
+    //  Authors and translators: `[{ author_uuid, role, position }]`; left out when the operator did not touch them.
+    value.authors = authorsPayload(form.value.authors)
 
     //  check type audio and file selected before submit
     if (['audio', 'document'].includes(value.type) && value.attachments.length < 1) {

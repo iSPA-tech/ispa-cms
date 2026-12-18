@@ -9,6 +9,8 @@
 namespace Cms\Content\Services\Agentic;
 
 use InvalidArgumentException;
+use App\Enums\StatusEnum;
+use Cms\Content\Services\Workflow\PostDraftWriter;
 use Cms\Content\Models\Post;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentArtifact;
@@ -86,7 +88,20 @@ class PostDescriptionArtifactApplier implements ArtifactApplierInterface
         $invalidator = app(ContentPostCacheInvalidationService::class);
         $cacheBefore = $invalidator->snapshot(Post::query()->find($postId));
 
+        // A draft whose approved fingerprint still matches stays approved after this approved change; a draft edited
+        // since its approval is never blessed by it (final review F2). The caller runs apply() in a transaction.
+        $writer = app(PostDraftWriter::class);
+        $locked = Post::query()->lockForUpdate()->find($postId);
+        $approvedHash = data_get($locked?->config, 'workflow.approved_draft.hash');
+        $keepApproval = $locked !== null
+            && $locked->status === StatusEnum::DRAFT->value
+            && is_string($approvedHash)
+            && hash_equals($approvedHash, PostDraftWriter::draftHash($writer->draftView($locked)));
+
         $this->posts->update(['id' => $postId], ['description' => trim($proposedDescription)]);
+        if ($keepApproval) {
+            $writer->markApproved($locked, (int) $approval->id);
+        }
         $invalidator->invalidateSnapshots($cacheBefore, $invalidator->snapshot(Post::query()->find($postId)));
 
         $fresh = $this->posts->find($postId, ['id', 'name', 'description', 'updated_at']);

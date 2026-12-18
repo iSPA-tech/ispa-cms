@@ -15,6 +15,7 @@ use Cms\Core\Traits\Models\SerializeDateTrait;
 use Cms\Core\Traits\Models\StatusScope;
 use Cms\Core\Traits\Models\HasMediaTrait;
 use Cms\Core\Traits\Models\ResolvesAppendedRelations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property int reply_to
  * @property int contact_id
  * @property int user_id
+ * @property string|null rating_kind
+ * @property string|null voter_key
+ * @property string|null voided_at
+ * @property int|null voided_by
+ * @property string|null void_reason
  * @property string last_view
  * @property string created_at
  * @property string updated_at
@@ -49,6 +55,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * === Relationships
  * @property Contact contact - BelongsTo
  * @property Enumerate comment_status - BelongsTo
+ * @property User user - BelongsTo
+ * @property User voider - BelongsTo
  */
 class Comment extends AbstractBaseModel
 {
@@ -71,6 +79,12 @@ class Comment extends AbstractBaseModel
         'name', 'subject', 'content', 'target_type', 'target_id', 'vote', 'status', 'reply_to', 'contact_id', 'user_id', 'last_view',
     ];
 
+    /** `rating_kind` of a teacher achievement score (cms/ClassOnline, stored through RatingService). */
+    public const KIND_ACHIEVEMENT = 'achievement';
+
+    /** `rating_kind` of a reader score; legacy comment stars keep `rating_kind` null and count as reader stars. */
+    public const KIND_READER = 'reader';
+
     /**
      * The attributes that should be cast to native types.
      *
@@ -83,7 +97,17 @@ class Comment extends AbstractBaseModel
         'contact_id' => 'integer',
         'user_id' => 'integer',
         'last_view' => 'datetime',
+        'voided_at' => 'datetime',
+        'voided_by' => 'integer',
     ];
+
+    /**
+     * The comments table has no `uuid` column, so the `uuid` that AbstractBaseModel's HasUuid trait writes on insert
+     * made every Eloquent save fail. Comments keep numeric ids.
+     */
+    public static function bootHasUuid(): void
+    {
+    }
 
     /**
      * Morph to target
@@ -122,5 +146,43 @@ class Comment extends AbstractBaseModel
     public function comment_status(): BelongsTo
     {
         return $this->belongsTo(Enumerate::class, 'status', 'enum_key');
+    }
+
+    /**
+     * Signed-in author of the comment, or the rater of an achievement score.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * User who voided an achievement score.
+     */
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /**
+     * Rows the admin comment list and the comment counts show: never achievement scores, and no rating-only rows
+     * (stars without text) unless `$ratingOnly` asks for exactly those.
+     */
+    public function scopeModerationList(Builder $query, bool $ratingOnly = false): Builder
+    {
+        $query->where(static fn (Builder $q) => $q->whereNull('rating_kind')->orWhere('rating_kind', '!=', self::KIND_ACHIEVEMENT));
+
+        return $ratingOnly
+            ? $query->whereNull('content')->where('vote', '>', 0)
+            : $query->where(static fn (Builder $q) => $q->whereNotNull('content')->orWhere('vote', '<=', 0));
+    }
+
+    /**
+     * Published comments with text that a public comment list shows (no rating-only rows, no achievement scores).
+     */
+    public function scopeTextComments(Builder $query): Builder
+    {
+        return $query->whereNotNull('content')
+            ->where(static fn (Builder $q) => $q->whereNull('rating_kind')->orWhere('rating_kind', '!=', self::KIND_ACHIEVEMENT));
     }
 }

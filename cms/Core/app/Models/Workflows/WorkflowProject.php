@@ -43,6 +43,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property string|null webhook_secret       Webhook secret (encrypted at rest, hidden from serialization)
  * @property float|null  budget_max_cost_per_run  USD cap per run before ai_spend steps (null = config default)
  * @property int|null    budget_max_runs_per_day  Runs per day cap before ai_spend steps (null = config default)
+ * @property float|null  budget_max_cost_per_day  USD the project may spend per day on ai_spend steps (null = config default)
+ * @property float|null  budget_max_cost_per_chain USD a run and its sub-workflow runs may spend together (null = no cap)
  * @property int|null    published_version_id  Version runs start on (null = never published; the project can not run)
  * @property string|null published_version_seal HMAC of "<id>|<published_version_id>" (WorkflowVersionSeal::signPointer; hidden)
  * @property array|null  draft_editor_ids     Users who changed the draft since it last matched the live version (WorkflowAuthors; hidden)
@@ -84,6 +86,8 @@ class WorkflowProject extends Model
         'error_workflow_project_id',
         'budget_max_cost_per_run',
         'budget_max_runs_per_day',
+        'budget_max_cost_per_day',
+        'budget_max_cost_per_chain',
     ];
 
     /**
@@ -99,6 +103,8 @@ class WorkflowProject extends Model
         'error_workflow_project_id' => 'integer',
         'budget_max_cost_per_run' => 'float',
         'budget_max_runs_per_day' => 'integer',
+        'budget_max_cost_per_day' => 'float',
+        'budget_max_cost_per_chain' => 'float',
         'webhook_secret' => 'encrypted',
         'published_version_id' => 'integer',
         'paused_at' => 'datetime',

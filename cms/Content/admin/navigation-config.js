@@ -92,6 +92,12 @@ export const contentNavigationConfig = {
             icon: 'file-tree',
         },
         {
+            name: 'post-author',
+            text: ['nav.a.authors'],
+            rule: 'content-author.viewAny',
+            icon: 'account-tie',
+        },
+        {
             name: 'post-crawl',
             text: ['nav.a.post-crawl'],
             rule: 'post.crawl',

@@ -208,6 +208,9 @@ final class AiCallLog
     private function insert(string $provider, string $model, string $taskKey, string $via, int $attempt, bool $fallback, bool $failed, ?string $refusedReason, int $latencyMs, AiUsageTokens $tokens, float $cost, ?array $payload): void
     {
         $requestId = Context::get('request_id');
+        // Set by WorkflowGraphExecutor while a workflow step runs.
+        $instanceId = Context::getHidden('workflow_instance_id');
+        $stepCode = Context::getHidden('workflow_step_code');
         DB::table(CoreTableConstant::AI_CALL_LOGS)->insert([
             'called_at' => now('UTC')->format('Y-m-d H:i:s'),
             'task_key' => mb_substr(trim($taskKey) !== '' ? trim($taskKey) : 'unattributed', 0, 150),
@@ -229,6 +232,8 @@ final class AiCallLog
                 : null,
             'request_id' => is_string($requestId) && $requestId !== '' ? mb_substr($requestId, 0, 64) : null,
             'origin' => $this->origin(),
+            'workflow_instance_id' => is_numeric($instanceId) && (int) $instanceId > 0 ? (int) $instanceId : null,
+            'workflow_step_code' => is_string($stepCode) && $stepCode !== '' ? mb_substr($stepCode, 0, 100) : null,
         ]);
     }
 

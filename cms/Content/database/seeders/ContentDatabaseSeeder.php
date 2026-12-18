@@ -11,6 +11,6 @@ class ContentDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // $this->call([]);
+        $this->call(ContentPermissionTableSeeder::class);
     }
 }

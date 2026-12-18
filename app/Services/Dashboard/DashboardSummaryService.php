@@ -6,12 +6,14 @@ namespace App\Services\Dashboard;
 
 use App\Constants\Tables;
 use App\Constants\UserType;
+use App\Models\Comment;
 use App\Enums\UserStatusEnum;
 use App\Http\Controllers\V2\Admin\Concerns\ChecksModuleAvailability;
 use Carbon\Carbon;
 use Cms\Ecommerce\Constants\EcommerceTableConstant;
 use Cms\Ecommerce\Services\Order\OrderStatusGroups;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -210,7 +212,13 @@ class DashboardSummaryService
      */
     protected function comments(Carbon $from, Carbon $to): array
     {
-        $row = DB::table(Tables::COMMENTS)->whereNull('deleted_at')->selectRaw(
+        $query = DB::table(Tables::COMMENTS)->whereNull('deleted_at');
+        //  Same rows as the comment list: no achievement scores, no rating-only rows (stars without text).
+        if (Schema::hasColumn(Tables::COMMENTS, 'rating_kind')) {
+            $query->where(static fn ($q) => $q->whereNull('rating_kind')->orWhere('rating_kind', '!=', Comment::KIND_ACHIEVEMENT))
+                ->where(static fn ($q) => $q->whereNotNull('content')->orWhere('vote', '<=', 0));
+        }
+        $row = $query->selectRaw(
             "COUNT(*) total,
              COALESCE(SUM(CASE WHEN status = 'status_pending' THEN 1 ELSE 0 END),0) pend,
              COALESCE(SUM(CASE WHEN status = 'status_published' THEN 1 ELSE 0 END),0) conf,

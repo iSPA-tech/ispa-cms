@@ -42,6 +42,9 @@ final class PackageBuildException extends RuntimeException
     /** an `open` module requires a premium, internal, client or game module. */
     public const EDITION = 'MODULE_PACKAGE_BUILD_EDITION';
 
+    /** A PHP file no longer parses once its internal notes are removed. */
+    public const NOTE_SCRUB = 'MODULE_PACKAGE_BUILD_NOTE_SCRUB';
+
     /**
      * @param string $errorCode one of the class constants
      */

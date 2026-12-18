@@ -338,3 +338,25 @@ it('refuses the node catalog without workflow_project.viewAny', function (): voi
 
     $this->getJson('/api/v2/admin/workflow/node-catalog')->assertStatus(403);
 });
+
+test('retry on a write step is a problem', function (): void {
+    $retryProblems = static function (string $type, array $config): array {
+        $problems = (new \Cms\Core\Workflows\Nodes\NodeConfigValidator(NodeRegistry::current()))->validate(
+            [['step_code' => 's1', 'step_type' => $type, 'step_config' => $config]],
+            [],
+            null,
+        );
+
+        return array_values(array_filter($problems, static fn (array $p): bool => $p['code'] === 'retry_side_effect'));
+    };
+    $retry = ['retry' => ['max' => 2]];
+
+    $send = $retryProblems('email_send', $retry);
+    expect($send)->toHaveCount(1)
+        ->and($send[0]['step_code'])->toBe('s1')
+        ->and($send[0]['message'])->toBe('s1: retry is off for steps that write, publish or send (external_call); running it again could repeat the effect.')
+        ->and($retryProblems('rss_read', $retry))->toBe([])
+        ->and($retryProblems('http_request', $retry + ['method' => 'POST', 'url' => 'https://example.com']))->toHaveCount(1)
+        ->and($retryProblems('http_request', $retry + ['method' => 'GET', 'url' => 'https://example.com']))->toBe([])
+        ->and($retryProblems('email_send', ['retry' => ['max' => 0]]))->toBe([]);
+});

@@ -2,6 +2,7 @@
 
 namespace App\Models\Tracking;
 
+use App\Casts\UtcImmutableDatetime;
 use App\Constants\Tables;
 use Carbon\CarbonImmutable;
 use LogicException;
@@ -55,20 +56,20 @@ class TrackingEventReceipt extends Model
     protected $casts = [
         'envelope_version' => 'integer',
         'write_generation' => 'integer',
-        'dispatched_at' => 'immutable_datetime',
-        'occurred_at' => 'immutable_datetime',
-        'replay_until' => 'immutable_datetime',
+        'dispatched_at' => UtcImmutableDatetime::class,
+        'occurred_at' => UtcImmutableDatetime::class,
+        'replay_until' => UtcImmutableDatetime::class,
         'event_date' => 'immutable_date',
         'target_id' => 'integer',
         'is_rankable' => 'boolean',
         'counter_deltas' => 'array',
         'throttle_contract_version' => 'integer',
-        'throttle_decided_at' => 'immutable_datetime',
+        'throttle_decided_at' => UtcImmutableDatetime::class,
         'dispatch_attempts' => 'integer',
-        'last_enqueued_at' => 'immutable_datetime',
-        'processed_at' => 'immutable_datetime',
-        'expires_at' => 'immutable_datetime',
-        'resolved_at' => 'immutable_datetime',
+        'last_enqueued_at' => UtcImmutableDatetime::class,
+        'processed_at' => UtcImmutableDatetime::class,
+        'expires_at' => UtcImmutableDatetime::class,
+        'resolved_at' => UtcImmutableDatetime::class,
         'legacy_tags' => 'array',
     ];
 

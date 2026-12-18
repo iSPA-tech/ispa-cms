@@ -6,6 +6,8 @@ use App\Enums\StatusEnum;
 use App\Models\User;
 use Cms\Content\Models\Post;
 use Cms\Content\Services\Agentic\PostDraftArtifactApplier;
+use Cms\Content\Services\Workflow\Exceptions\DraftChangedSinceApproval;
+use Cms\Content\Services\Workflow\Exceptions\OriginPostAlreadyPublished;
 use Cms\Content\Services\Workflow\PostDraftWriter;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentArtifact;
@@ -409,4 +411,184 @@ it('lints AI text into a proposal as fine, and read_post text through a draft in
     expect((new NodeConfigValidator())->validate([$read, $save], [['from' => 'read', 'to' => 'save']], null))->toBe([]);
     $problems = (new NodeConfigValidator())->validate([$read, $save, $publish], [['from' => 'read', 'to' => 'save'], ['from' => 'save', 'to' => 'publish']], null);
     expect(collect($problems)->pluck('code'))->toContain('taint_needs_approval');
+});
+
+/** Saves a draft and applies an approved proposal for it, as an approval does. */
+function contentApprovedDraft(): array
+{
+    $writer = app(PostDraftWriter::class);
+    $post = $writer->saveDraft(['title' => 'Reviewed draft', 'content' => '<p>Body</p>', 'category' => 'News']);
+    $artifact = new AgentArtifact([
+        'artifact_type' => PostDraftArtifactApplier::ARTIFACT_TYPE, 'subject_type' => Post::class, 'subject_id' => $post->id,
+        'payload' => ['post_uuid' => $post->uuid, 'proposed_change' => ['title' => 'Reviewed draft', 'tags' => ['alpha']], 'create_missing_tags' => true],
+    ]);
+    Tag::query()->create(['name' => 'alpha', 'slug' => 'alpha', 'type' => Tag::TYPE_POST]);
+    $approval = new AgentApproval(['reviewed_by_user_id' => 1]);
+    $approval->id = 77;
+    $result = app(PostDraftArtifactApplier::class)->apply($artifact, $approval);
+
+    return [$post->uuid, $result];
+}
+
+it('refuses to publish a draft that changed after its approval was applied', function (): void {
+    [$uuid] = contentApprovedDraft();
+    app(PostDraftWriter::class)->saveDraft(['title' => 'Edited after review'], $uuid);
+
+    expect(fn () => app(PostDraftWriter::class)->publish($uuid))->toThrow(DraftChangedSinceApproval::class);
+
+    $instance = contentNodeRun(['publish' => ['content.publish_post', ['post_uuid' => "'{$uuid}'"]]], [], contentNodeUser());
+    expect(contentStepStatus($instance, 'publish'))->toBe('failed')
+        ->and(Post::query()->where('uuid', $uuid)->value('status'))->toBe(StatusEnum::DRAFT->value);
+});
+
+it('refuses to publish when tags changed after the approval', function (): void {
+    [$uuid] = contentApprovedDraft();
+    app(PostDraftWriter::class)->assignTaxonomy($uuid, null, ['beta'], true);
+
+    expect(fn () => app(PostDraftWriter::class)->publish($uuid))->toThrow(DraftChangedSinceApproval::class)
+        ->and(Post::query()->where('uuid', $uuid)->value('status'))->toBe(StatusEnum::DRAFT->value);
+});
+
+it('publishes an approved draft that did not change', function (): void {
+    [$uuid] = contentApprovedDraft();
+
+    expect(app(PostDraftWriter::class)->publish($uuid)->status)->toBe(StatusEnum::PUBLISHED->value);
+});
+
+it('publishes a draft that never went through a content approval', function (): void {
+    $writer = app(PostDraftWriter::class);
+    $post = $writer->saveDraft(['title' => 'No approval']);
+
+    expect($writer->publish($post->uuid)->status)->toBe(StatusEnum::PUBLISHED->value);
+});
+
+it('does not change updated_at when marking a draft approved', function (): void {
+    $writer = app(PostDraftWriter::class);
+    $post = $writer->saveDraft(['title' => 'Stamp check']);
+    $before = $post->fresh()->updated_at->toJSON();
+    $this->travel(5)->minutes();
+    $writer->markApproved($post, 5);
+
+    expect($post->fresh()->updated_at->toJSON())->toBe($before)
+        ->and(data_get($post->fresh()->config, 'workflow.approved_draft.approval_id'))->toBe(5);
+});
+
+it('returns the approved draft hash from the applier', function (): void {
+    [$uuid, $result] = contentApprovedDraft();
+    $writer = app(PostDraftWriter::class);
+
+    expect($result['draft_hash'])->toBe(PostDraftWriter::draftHash($writer->draftView($writer->findByUuid($uuid))));
+});
+
+it('reuses the draft with the same origin key instead of creating a second post', function (): void {
+    $user = contentNodeUser();
+    $key = 'agent_research:REQ-1:new_vehicle';
+    $first = contentNodeRun(['save' => ['content.save_post_draft', ['title' => "'First title'", 'origin_key' => "'{$key}'", 'storeAs' => 'vars.draft']]], [], $user);
+    $second = contentNodeRun(['save' => ['content.save_post_draft', ['title' => "'Second title'", 'origin_key' => "'{$key}'", 'storeAs' => 'vars.draft']]], [], $user);
+
+    $posts = Post::query()->where('workflow_origin_key', $key)->get();
+    expect($posts)->toHaveCount(1)
+        ->and($posts->first()->name)->toBe('Second title')
+        ->and(contentStepStatus($first, 'save'))->toBe('success')
+        ->and(contentStepStatus($second, 'save'))->toBe('success')
+        // Final review F5: the reused draft is reported as an update and its review shows what was there before.
+        ->and(data_get($first->context_snapshot, 'vars.draft.created'))->toBeTrue()
+        ->and(data_get($second->context_snapshot, 'vars.draft.created'))->toBeFalse()
+        ->and(data_get($second->context_snapshot, 'vars.draft.review.payload.summary'))->toBe('Draft update: Second title')
+        ->and(data_get($second->context_snapshot, 'vars.draft.review.original_data_snapshot.title'))->toBe('First title');
+});
+
+/** Runs content.propose_post_description for a post and approves the proposal, as a reviewer does. */
+function contentApproveDescription(string $uuid, string $description): void
+{
+    $user = contentBusinessUser(['view', 'update']);
+    contentNodeRun([
+        'propose' => ['content.propose_post_description', ['post_uuid' => "'{$uuid}'", 'description' => "'{$description}'", 'storeAs' => 'vars.proposal']],
+        'ok' => ['approval', ['mode' => 'human', 'review' => 'vars.proposal.review', 'notify' => false]],
+    ], [['propose', 'ok', null]], $user);
+
+    $outcome = app(AgentApprovalService::class)->approveAndApply(AgentApproval::query()->latest('id')->firstOrFail(), $user, 'ok');
+    expect($outcome['outcome'])->toBe('applied');
+}
+
+it('publishes an approved draft after an approved description change', function (): void {
+    [$uuid] = contentApprovedDraft();
+    contentApproveDescription($uuid, 'Approved excerpt');
+
+    $post = app(PostDraftWriter::class)->publish($uuid);
+
+    expect($post->status)->toBe(StatusEnum::PUBLISHED->value)
+        ->and($post->description)->toBe('Approved excerpt');
+});
+
+it('still refuses a draft edited after its approval when a description change is approved', function (): void {
+    [$uuid] = contentApprovedDraft();
+    app(PostDraftWriter::class)->saveDraft(['title' => 'Edited after review'], $uuid);
+    contentApproveDescription($uuid, 'Approved excerpt');
+
+    expect(fn () => app(PostDraftWriter::class)->publish($uuid))->toThrow(DraftChangedSinceApproval::class)
+        ->and(Post::query()->where('uuid', $uuid)->value('status'))->toBe(StatusEnum::DRAFT->value);
+});
+
+it('refuses a create when the post for that origin key is already published', function (): void {
+    $writer = app(PostDraftWriter::class);
+    $post = $writer->saveDraft(['title' => 'Once'], null, null, 'req:1');
+    $writer->publish($post->uuid);
+    $count = Post::query()->count();
+
+    expect(fn () => $writer->saveDraft(['title' => 'Again'], null, null, 'req:1'))->toThrow(OriginPostAlreadyPublished::class)
+        ->and(Post::query()->count())->toBe($count);
+});
+
+it('applies a create proposal with an origin key only once', function (): void {
+    $artifact = new AgentArtifact([
+        'artifact_type' => PostDraftArtifactApplier::ARTIFACT_TYPE, 'subject_type' => Post::class,
+        'payload' => ['post_uuid' => null, 'origin_key' => 'req:apply', 'proposed_change' => ['title' => 'Applied once']],
+    ]);
+    $applier = app(PostDraftArtifactApplier::class);
+    $reviewer = User::factory()->create();
+    foreach ([81, 82] as $id) {
+        $approval = new AgentApproval(['reviewed_by_user_id' => $reviewer->id]);
+        $approval->id = $id;
+        $applier->apply($artifact, $approval);
+    }
+
+    expect(Post::query()->where('workflow_origin_key', 'req:apply')->count())->toBe(1);
+});
+
+it('creates one post when the origin key insert races', function (): void {
+    $writer = app(PostDraftWriter::class);
+    $twin = $writer->saveDraft(['title' => 'Twin'], null, null, 'req:race');
+
+    $post = $writer->saveDraft(['title' => 'Winner'], null, null, 'req:race');
+
+    expect($post->uuid)->toBe($twin->uuid)
+        ->and($post->name)->toBe('Winner')
+        ->and(Post::query()->where('workflow_origin_key', 'req:race')->count())->toBe(1);
+});
+
+it('recovers when a twin row takes the origin key between the lookup and the insert', function (): void {
+    $writer = app(PostDraftWriter::class);
+    $fired = false;
+    Post::creating(function (Post $creating) use (&$fired): void {
+        if ($fired || $creating->workflow_origin_key !== 'req:twin') {
+            return;
+        }
+        $fired = true;
+        DB::table('posts')->insert([
+            'uuid' => (string) Str::uuid(), 'name' => 'Twin', 'type' => 'post', 'status' => StatusEnum::DRAFT->value,
+            'workflow_origin_key' => 'req:twin', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    });
+
+    $post = $writer->saveDraft(['title' => 'Winner'], null, null, 'req:twin');
+
+    expect($fired)->toBeTrue()
+        ->and($post->name)->toBe('Winner')
+        ->and(Post::query()->where('workflow_origin_key', 'req:twin')->count())->toBe(1);
+});
+
+it('rejects an origin key with spaces', function (): void {
+    expect(fn () => app(PostDraftWriter::class)->saveDraft(['title' => 'Bad key'], null, null, 'has space'))
+        ->toThrow(InvalidArgumentException::class);
 });

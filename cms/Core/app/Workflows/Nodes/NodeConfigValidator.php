@@ -10,6 +10,7 @@ use Cms\Core\Services\Workflow\PreAction\PreActionTargets;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
 use Cms\Core\Services\Mail\ManagedEmailTemplates;
 use Cms\Core\Services\Workflow\Mail\TriggerSubjectResolver;
+use Cms\Core\Workflows\Runtime\RetryPolicy;
 use Cms\Core\Workflows\Runtime\Runners\Integration\EmailSendPolicy;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +33,9 @@ use Illuminate\Support\Facades\Gate;
  *   `workflow` and no declared default (`core.mail_templates.workflow.defaults`); `config_invalid` when the key is
  *   missing or not a plain name;
  * - `email_recipient_unavailable`: an `email_send` step sends to the trigger's own subject but no `trigger_event` step
- *   of the graph starts on an app event that declares one (webhook and model-event data never count).
+ *   of the graph starts on an app event that declares one (webhook and model-event data never count);
+ * - `retry_side_effect`: a step sets `retry.max` > 0 but running it again is not harmless (RetryPolicy: its safety
+ *   is more than `read` / `ai_spend`, and it is not an `http_request` GET or HEAD); the executor would not retry it.
  *
  * Unknown step types are not reported here (callers already refuse them with their own message); a type with no
  * definition (legacy values such as `script`) is skipped.
@@ -104,6 +107,12 @@ class NodeConfigValidator
                 && !app(\Cms\Core\Workflows\Security\WorkflowCallableGuard::class)->allowsTriggerEvent($config['event'])) {
                 $problems[] = $this->problem($code, 'event_unavailable',
                     "{$code}: the event {$config['event']} cannot start workflows on this site (not on the trigger_events allowlist; its module may be off).");
+            }
+
+            if ((int) data_get($config, 'retry.max', 0) > 0 && !RetryPolicy::allows($definition, $config)) {
+                $safety = implode(', ', RetryPolicy::safety($definition, $config));
+                $problems[] = $this->problem($code, 'retry_side_effect',
+                    "{$code}: retry is off for steps that write, publish or send ({$safety}); running it again could repeat the effect.");
             }
 
             if ($checkPermissions && $user !== null && $definition->permission !== null

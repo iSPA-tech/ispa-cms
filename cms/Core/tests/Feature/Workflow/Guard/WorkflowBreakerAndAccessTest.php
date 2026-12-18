@@ -102,6 +102,28 @@ it('pauses at the publish/external-call actions limit', function (): void {
         ->and($project->fresh()->is_active)->toBeFalse();
 });
 
+it('skips the run-level step rows (no step) when counting actions', function (): void {
+    // A run that ends with a message or fails writes a step row without a step. Its NULL step_id must not reach the
+    // step lookup: PostgreSQL refuses the empty string it becomes as a bigint ("invalid input syntax for type bigint").
+    config(['core.workflow_guard.breaker.actions_per_hour' => 2]);
+    $project = wgProject();
+    $send = WorkflowStep::query()->forceCreate(['project_id' => $project->id, 'step_code' => 'send', 'name' => 'Send', 'step_type' => 'telegram_send', 'step_config' => []]);
+    wgRuns($project, 1);
+    $instance = WorkflowInstance::query()->firstOrFail();
+    WorkflowInstanceStep::query()->create(['instance_id' => $instance->id, 'step_id' => $send->id, 'status' => 'success', 'started_at' => now()]);
+    WorkflowInstanceStep::query()->create(['instance_id' => $instance->id, 'step_id' => null, 'status' => 'failed', 'started_at' => now(), 'error_message' => 'Run ended']);
+
+    $bindings = [];
+    \Illuminate\Support\Facades\DB::listen(function ($query) use (&$bindings): void {
+        if (str_contains($query->sql, 'step_config')) {
+            $bindings = array_merge($bindings, $query->bindings);
+        }
+    });
+
+    expect(app(WorkflowCircuitBreaker::class)->check($project))->toBeNull()
+        ->and($bindings)->toBe([$send->id]);
+});
+
 it('pauses at the cost-per-hour limit', function (): void {
     config(['core.workflow_guard.breaker.cost_per_hour' => 1.0]);
     $project = wgProject();

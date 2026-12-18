@@ -40,6 +40,15 @@
                 <i-tab-panel v-for="tab in statusTabs" :key="tab.key" :tab="$t(tab.label)" />
             </i-tabs>
 
+            <!-- Reader star votes sent without a comment stay out of the list unless asked for (`rating_only=1`). -->
+            <i-checkbox
+                :model-value="ratingOnly"
+                data-testid="comment-rating-only"
+                @update:model-value="toggleRatingOnly"
+            >
+                {{ $t('text.comment.rating_only') }}
+            </i-checkbox>
+
             <!-- `status` stays an allowed query key (so a search keeps the open tab) but its select is hidden. -->
             <i-filter
                 :key="`${route.name}-${activeStatus}`"
@@ -449,6 +458,17 @@ const changeStatus = (key) => {
     const query = { ...route.query, status: key, page: 1 }
     if (key === 'all') {
         delete query.status
+    }
+    router.push({ name: route.name, query })
+}
+
+const ratingOnly = computed(() => ['1', 'true'].includes(String(route.query.rating_only || '')))
+const toggleRatingOnly = (checked) => {
+    const query = { ...route.query, page: 1 }
+    if (checked) {
+        query.rating_only = '1'
+    } else {
+        delete query.rating_only
     }
     router.push({ name: route.name, query })
 }

@@ -13,6 +13,7 @@ use Cms\Content\Rules\PageSlugNotReserved;
 use Cms\Content\Rules\StructuredContentBlocks;
 use Cms\Core\Http\RedirectFailedTrait;
 use Cms\Content\Support\PageLayoutView;
+use Cms\Content\Http\Requests\Author\AuthorCreditRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -64,6 +65,8 @@ class UpdatePostRequest extends FormRequest
             // The page style the active website template offers (Kiểu trang); a key, never a path.
             'config.page_layout' => ['nullable', 'string', 'regex:' . PageLayoutView::KEY_PATTERN],
             'status' => 'required|exists:enumerates,enum_key',
+            // Credited authors and translators: omitted keeps them, [] clears them (contract 9.1).
+            ...AuthorCreditRules::rules(),
             'slugs.slug' => $this->pageSlugRules(),
         ];
     }

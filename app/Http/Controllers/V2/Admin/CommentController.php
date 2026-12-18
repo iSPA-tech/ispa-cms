@@ -155,6 +155,9 @@ class CommentController extends AdminController
                 ],
             ],
             'filter' => request()->all(),
+            // Achievement scores are never listed here. Rating-only rows (stars without text) are hidden unless the
+            // "Chỉ chấm sao" filter asks for them (`rating_only=1`).
+            'scopes' => ['moderationList' => [request()->boolean('rating_only')]],
             'with' => [
                 'contact:id,name,email',
                 //  NOTE: UID only exists on `posts`, `products`, `items`, `places`, `categories`, `provinces` table

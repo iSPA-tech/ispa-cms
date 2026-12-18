@@ -65,6 +65,8 @@ class CommentForm extends Component
                         'contact:id,name,email',
                         'images',
                     ],
+                    // Rating-only rows (stars without text) and achievement scores are not comments to list.
+                    'scopes' => ['textComments'],
                     'page' => request('limit', 4),
                 ]);
             }

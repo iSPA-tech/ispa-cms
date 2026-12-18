@@ -8,6 +8,17 @@
  * @since 5.0.0
  */
 return [
+    'authors' => [
+        'public' => [
+            'archive_title' => 'Posts by :name',
+            'byline_author' => 'Author',
+            'byline_translator' => 'Translator',
+            'empty' => 'No posts yet.',
+            'student' => 'Student',
+            'tab_author' => 'As author',
+            'tab_translator' => 'As translator',
+        ],
+    ],
     'dashboard' => [
         'queue' => 'Queue',
         'recents-posts' => 'Recents Posts',

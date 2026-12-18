@@ -11,6 +11,7 @@ namespace App\Http\Controllers\Website;
 use Cms\Core\Responses\AppResponse;
 
 use Exception;
+use App\Models\Comment;
 use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -26,6 +27,12 @@ use Cms\Core\Events\AuditLogEvent;
 use App\Events\SendConfirmToContactor;
 use App\Services\SpamEmailBlocklistService;
 use App\Support\ContactIntakeBridge;
+use App\Services\Comments\RatingService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Session;
@@ -128,11 +135,21 @@ class AjaxController extends Controller
     /**
      * Store comment / vote
      *
+     * A rating-only submission (stars 1-5, no text) is a reader score stored by RatingService: no contact fields, no
+     * Contact, published at once, one per voter and target. It answers
+     * `{status: saved|already_rated, already_rated, your_vote, average, count, public}`.
+     * A comment with text is stored as before (Contact upsert, pending moderation); stars from a voter who already
+     * rated the target, or from an author on their own post, are dropped (vote 0) and the first rating is kept.
+     *
      * @author malayvuong
      * @since 6.5.5 - 2022-03-5, 13:21
      */
-    public function storeComment(CommentVoteRequest $request): mixed
+    public function storeComment(CommentVoteRequest $request, RatingService $ratings): mixed
     {
+        if ($request->isRatingOnly()) {
+            return $this->storeRating($request, $ratings);
+        }
+
         $data = $request;
 
         if (!$data->has('id')) {
@@ -184,7 +201,11 @@ class AjaxController extends Controller
             $comment->target_type = $this->resolveContentTargetType((string) $data->get('type'));
             $comment->target_id = $data->get('targetId');
             $comment->name = $contact->name;
-            $comment->vote = $data->get('star', 0);
+            $comment->vote = 0;
+            $stars = (int) $data->get('star', 0);
+            if ($stars >= 1 && $stars <= 5) {
+                $this->applyCommentStars($comment, $stars, $request, $ratings);
+            }
             $comment->content = $data->get('content', $data->get('message'));
             $comment->contact_id = $contact->id;
             $comment->status = StatusEnum::PENDING->value;
@@ -262,6 +283,73 @@ class AjaxController extends Controller
         DB::commit();
 
         return ires()->message(__('mgs.comment.success'));
+    }
+
+    /**
+     * Reader score from a rating-only submission.
+     */
+    protected function storeRating(CommentVoteRequest $request, RatingService $ratings): JsonResponse
+    {
+        $class = $this->resolveContentTargetType((string) $request->input('type'));
+        $target = class_exists($class) && is_subclass_of($class, Model::class)
+            ? $class::query()->find((int) $request->input('targetId'))
+            : null;
+
+        if ($target === null) {
+            return response()->json(['status' => 'error', 'message' => __('mgs.form.error')], 404);
+        }
+
+        try {
+            $result = $ratings->castReaderVote($target, (int) $request->input('star'), $request, auth()->user());
+        } catch (AuthorizationException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 403);
+        }
+
+        $this->queueVoterCookie($request);
+
+        return response()->json($result + [
+            'message' => $result['already_rated'] ? __('mgs.rating.already_rated') : __('mgs.rating.saved'),
+        ]);
+    }
+
+    /**
+     * Stars that come with a text comment: kept with the voter key unless this voter already rated the target or is
+     * an author of it, in which case the comment keeps vote 0.
+     */
+    protected function applyCommentStars(Comment $comment, int $stars, Request $request, RatingService $ratings): void
+    {
+        $class = $comment->target_type;
+        $target = class_exists($class) && is_subclass_of($class, Model::class)
+            ? $class::query()->find((int) $comment->target_id)
+            : null;
+        if ($target === null) {
+            return;
+        }
+
+        $user = auth()->user();
+        if ($user !== null && $ratings->isAuthorOf($target, $user)) {
+            return;
+        }
+
+        $voterKey = $ratings->voterKey($request, $user);
+        $this->queueVoterCookie($request);
+        if ($ratings->existingReaderVote($target, $voterKey) !== null) {
+            return;
+        }
+
+        $comment->vote = $stars;
+        $comment->voter_key = $voterKey;
+    }
+
+    /**
+     * Set the first-party voter cookie when RatingService made a new voter id for this request.
+     */
+    protected function queueVoterCookie(Request $request): void
+    {
+        $id = $request->attributes->get(RatingService::COOKIE_NAME);
+        if (is_string($id)) {
+            Cookie::queue(cookie(RatingService::COOKIE_NAME, $id, RatingService::COOKIE_MINUTES, null, null, null, true, false, 'lax'));
+        }
     }
 
     protected function resolveContentTargetType(string $type): string

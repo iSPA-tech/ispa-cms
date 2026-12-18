@@ -3,9 +3,12 @@
 namespace Cms\Core\Services\Workflow\Triggers;
 
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
+use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
+use Cms\Core\Services\Agentic\AgentRunOperationsService;
+use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +18,12 @@ use Illuminate\Support\Facades\DB;
  *
  * The child runs as its own instance, acting for the parent run's user, with the parent's chain (loop and depth
  * guard, TriggerChain). In `wait` mode the parent pauses as `awaiting_child`; when the child finishes,
- * WorkflowInstance's `updated` event queues ResumeParentWorkflowJob, which writes the child's result into the parent's
- * `storeAs` var and continues the parent (or fails it when the child did not complete).
+ * WorkflowInstance's `updated` event queues ResumeParentWorkflowJob, which wakes the parent: its execute_workflow step
+ * runs again and routes the child's end. A parent paused before that change (no `step_id` in `__awaiting_child`) is
+ * continued the old way: the child's result is written into its `storeAs` var here, and a child that did not
+ * complete fails it. A parent that is cancelled or fails cancels its open wait-mode and join children
+ * (cancelOpenChildren, called from WorkflowInstance's `updated` hook). A finished `join` child (start_children) wakes a
+ * parent whose wait_for_children step waits for its group (resumeParent).
  *
  * @package Cms\Core\Services\Workflow\Triggers
  * @since   2026.11 (2026-11-24)
@@ -25,6 +32,18 @@ class SubWorkflowService
 {
     public const AWAITING_STATUS = 'awaiting_child';
     public const AWAITING_VAR = '__awaiting_child';
+    /** What wait_for_children keeps while it waits for a join group: {token, step_id, seen, deadline}. */
+    public const AWAITING_CHILDREN_VAR = '__awaiting_children';
+    /** Where a cancelled child keeps why it was cancelled (`vars.__runtime.cancel_reason`); its parent reports it. */
+    public const CANCEL_REASON_PATH = 'vars.__runtime.cancel_reason';
+    /** An outcome key a child declares (`trigger_sub_workflow.outcomes[].key`); its parent edge is `outcome:<key>`. */
+    public const OUTCOME_KEY_PATTERN = '/^[a-z0-9_]{1,40}$/';
+    /** Handle prefix of a parent's edge for one child outcome, like `case:` for a switch. */
+    public const OUTCOME_HANDLE_PREFIX = 'outcome:';
+    /** Child modes a parent's cancel or failure reaches; `fire` children live on their own. */
+    public const CANCELLABLE_MODES = ['wait', 'join'];
+    /** In-progress statuses a cancelled child moves to `cancelled` directly (`running` and `awaiting_approval` differ). */
+    protected const CANCEL_AT_ONCE_STATUSES = ['pending', 'queued', 'waiting', 'applied', self::AWAITING_STATUS];
 
     public function __construct(protected WorkflowProjectRunService $runService)
     {
@@ -56,9 +75,14 @@ class SubWorkflowService
     /**
      * Start the child run for $parent.
      *
+     * $mode `wait` / `fire` (execute_workflow) or `join` (start_children: one of a group the parent collects later;
+     * a join child is exempt from the project's one-open-run rule). $extraMeta is merged into the child's trigger meta
+     * (e.g. `group_token`); it never replaces the keys set here.
+     *
      * @param array<string, mixed> $input
+     * @param array<string, mixed> $extraMeta
      */
-    public function start(WorkflowInstance $parent, WorkflowProject $child, array $input, string $mode, string $storePath): WorkflowInstance
+    public function start(WorkflowInstance $parent, WorkflowProject $child, array $input, string $mode, string $storePath, array $extraMeta = []): WorkflowInstance
     {
         $actor = $parent->delegatedBy()->first();
         if (! $actor) {
@@ -70,7 +94,27 @@ class SubWorkflowService
             'parent_instance_id' => $parent->id,
             'mode' => $mode,
             'store_path' => $storePath,
-        ], TriggerChain::of($parent), $actor);
+        ] + $extraMeta, TriggerChain::of($parent), $actor);
+    }
+
+    /**
+     * The join group start_children stored at $from (a `vars.*` path): [token, instance ids], or null when the path is
+     * not a vars path or holds no ids.
+     *
+     * @return array{0: string, 1: list<int>}|null
+     */
+    public static function groupAt(\Cms\Core\Workflows\Runtime\WorkflowContext $context, string $from): ?array
+    {
+        if (! str_starts_with($from, 'vars.') || strlen($from) <= 5) {
+            return null;
+        }
+        $group = $context->getVarPath(substr($from, 5));
+        $ids = is_array($group) ? array_values(array_unique(array_filter(array_map('intval', (array) ($group['instance_ids'] ?? [])), static fn (int $id) => $id > 0))) : [];
+        if ($ids === []) {
+            return null;
+        }
+
+        return [(string) ($group['token'] ?? ''), $ids];
     }
 
     /**
@@ -83,31 +127,223 @@ class SubWorkflowService
     }
 
     /**
-     * What the parent receives from a finished child: its status and its vars (internal `__*` vars left out).
+     * What the parent receives from a finished child: {instance_id, status, outcome, output, declared_outcomes}, plus
+     * its vars (internal `__*` vars left out) when $withVars.
+     *
+     * `outcome` / `output` are what the child's `end_with_outcome` step set (`__runtime.outcome` / `__runtime.output`)
+     * and `declared_outcomes` the keys its start node declares in the child's own version; null, null and [] when the
+     * child declares no outcomes.
      *
      * @return array<string, mixed>
      */
-    public function result(WorkflowInstance $child): array
+    public function result(WorkflowInstance $child, bool $withVars = true): array
     {
-        $vars = (array) data_get($child->context_snapshot, 'vars', []);
-        $vars = array_filter($vars, static fn ($key) => ! str_starts_with((string) $key, '__'), ARRAY_FILTER_USE_KEY);
+        $declared = self::declaredOutcomes($child);
+        $outcome = $declared === [] ? null : data_get($child->context_snapshot, 'vars.__runtime.outcome');
+        $output = $declared === [] ? null : data_get($child->context_snapshot, 'vars.__runtime.output');
 
-        return [
+        $result = [
             'instance_id' => $child->id,
             'status' => $child->status,
-            'vars' => WorkflowTriggers::capPayload($vars),
+            'outcome' => is_string($outcome) ? $outcome : null,
+            'output' => is_array($output) ? $output : null,
+            'declared_outcomes' => $declared,
         ];
+
+        if ($withVars) {
+            $vars = (array) data_get($child->context_snapshot, 'vars', []);
+            $vars = array_filter($vars, static fn ($key) => ! str_starts_with((string) $key, '__'), ARRAY_FILTER_USE_KEY);
+            $result['vars'] = WorkflowTriggers::capPayload($vars);
+        }
+
+        return $result;
     }
 
     /**
-     * Continue a parent waiting for $childId.
+     * Outcome keys a run's start node declares (`trigger_sub_workflow.outcomes`) in the run's own version, in order;
+     * malformed and repeated keys are left out. [] when it declares none or its version can not be read.
+     *
+     * @return list<string>
+     */
+    public static function declaredOutcomes(WorkflowInstance $run): array
+    {
+        try {
+            $start = RunGraph::triggerStart(RunGraph::forInstance($run)['steps']);
+        } catch (\Throwable) {
+            return [];
+        }
+        if (! $start || $start->step_type !== WorkflowTriggers::SUB_WORKFLOW) {
+            return [];
+        }
+
+        $keys = [];
+        foreach ((array) data_get($start->step_config, 'outcomes', []) as $row) {
+            $key = is_array($row) ? ($row['key'] ?? null) : null;
+            if (is_string($key) && preg_match(self::OUTCOME_KEY_PATTERN, $key) === 1 && ! in_array($key, $keys, true)) {
+                $keys[] = $key;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The outcomes ({key, label}) a project's PUBLISHED start node declares, for the editor's outcome handles. [] when
+     * the project is unpublished, starts with another trigger or declares none; malformed and repeated keys are left
+     * out, and a missing label falls back to the key.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    public static function publishedOutcomes(WorkflowProject $project): array
+    {
+        try {
+            $start = WorkflowTriggers::publishedStartStep($project);
+        } catch (\Throwable) {
+            return [];
+        }
+        if (! $start || $start->step_type !== WorkflowTriggers::SUB_WORKFLOW) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ((array) data_get($start->step_config, 'outcomes', []) as $row) {
+            $key = is_array($row) ? ($row['key'] ?? null) : null;
+            if (is_string($key) && preg_match(self::OUTCOME_KEY_PATTERN, $key) === 1 && ! isset($rows[$key])) {
+                $label = trim((string) ($row['label'] ?? ''));
+                $rows[$key] = ['key' => $key, 'label' => $label !== '' ? $label : $key];
+            }
+        }
+
+        return array_values($rows);
+    }
+
+    /**
+     * Cancel the open wait-mode and join children of $parent, and theirs in turn.
+     *
+     * Each child gets a conditional update (it must still be in the status read), so a child that ends meanwhile is
+     * left alone: a `running` child becomes `cancelling` (its executor stops before its next step and never writes a
+     * terminal status over it), a child waiting for approval is cancelled through AgentRunOperationsService so its
+     * open approval is cancelled too, and any other in-progress child becomes `cancelled`. The reason is written to
+     * CANCEL_REASON_PATH. A query-builder update fires no model event, so the cascade to grandchildren is explicit:
+     * level by level, bounded by the trigger chain depth (`core.workflow_nodes.triggers.settings.max_chain_depth`).
+     *
+     * $groupToken limits the first level to the children of one join group (`trigger.meta.group_token`), so a
+     * group that failed to start can be cancelled without touching the parent's other children.
+     *
+     * @return int Number of runs changed.
+     */
+    public function cancelOpenChildren(WorkflowInstance $parent, string $reason, ?string $groupToken = null): int
+    {
+        $levels = max(1, (int) WorkflowTriggers::setting('max_chain_depth', 5));
+        $parentIds = [(int) $parent->id];
+        $changed = 0;
+
+        for ($depth = 0; $depth < $levels && $parentIds !== []; $depth++) {
+            $children = WorkflowInstance::query()
+                ->whereIn('parent_instance_id', $parentIds)
+                ->whereIn('status', array_merge(self::CANCEL_AT_ONCE_STATUSES, ['running', 'awaiting_approval']))
+                ->orderBy('id')
+                ->get();
+
+            $parentIds = [];
+            foreach ($children as $child) {
+                if (! in_array(data_get($child->context_snapshot, 'trigger.meta.mode'), self::CANCELLABLE_MODES, true)) {
+                    continue;
+                }
+                if ($depth === 0 && $groupToken !== null && data_get($child->context_snapshot, 'trigger.meta.group_token') !== $groupToken) {
+                    continue;
+                }
+                if ($this->cancelRun($child, $reason)) {
+                    $changed++;
+                    $parentIds[] = (int) $child->id;
+                }
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Cancel one in-progress run and, when its row changed, its own open wait-mode and join children (reason
+     * `parent_cancelled`, cascading further down). cancelRun() alone writes with the query builder, so no model
+     * event cascades for it. Returns whether the run's row changed.
+     */
+    public function cancelWithChildren(WorkflowInstance $run, string $reason): bool
+    {
+        if (! $this->cancelRun($run, $reason)) {
+            return false;
+        }
+
+        $this->cancelOpenChildren($run, 'parent_cancelled');
+
+        return true;
+    }
+
+    /**
+     * Cancel one in-progress run (see cancelOpenChildren()). Returns whether its row changed. Its children are not
+     * touched: use cancelWithChildren() for that.
+     */
+    public function cancelRun(WorkflowInstance $run, string $reason): bool
+    {
+        $snapshot = (array) $run->context_snapshot;
+        Arr::set($snapshot, self::CANCEL_REASON_PATH, $reason);
+        $encoded = json_encode($snapshot);
+
+        if ($run->status === 'awaiting_approval') {
+            return $this->cancelAwaitingApproval($run, $encoded, $reason);
+        }
+
+        $update = $run->status === 'running'
+            ? ['status' => 'cancelling']
+            : ['status' => 'cancelled', 'finished_at' => now(), 'resume_step_id' => null];
+
+        return WorkflowInstance::query()
+            ->whereKey($run->id)
+            ->where('status', $run->status)
+            ->whereIn('status', array_merge(self::CANCEL_AT_ONCE_STATUSES, ['running']))
+            ->update($update + ['context_snapshot' => $encoded, 'updated_at' => now()]) === 1;
+    }
+
+    /**
+     * A run waiting for approval: record the reason, then cancel its agent run, approval and instance through the
+     * operator cancel path. Without an agent run to cancel, the instance alone is cancelled.
+     */
+    protected function cancelAwaitingApproval(WorkflowInstance $run, string|false $encoded, string $reason): bool
+    {
+        $marked = WorkflowInstance::query()->whereKey($run->id)->where('status', 'awaiting_approval')
+            ->update(['context_snapshot' => $encoded, 'updated_at' => now()]);
+        if ($marked !== 1) {
+            return false;
+        }
+
+        $agentRun = AgentRun::query()
+            ->where('workflow_instance_id', $run->id)
+            ->whereIn('status', ['awaiting_approval', 'awaiting_apply'])
+            ->latest('id')
+            ->first();
+
+        if ($agentRun) {
+            app(AgentRunOperationsService::class)->cancel($agentRun, null, $reason);
+
+            return WorkflowInstance::query()->whereKey($run->id)->value('status') === 'cancelled';
+        }
+
+        return WorkflowInstance::query()->whereKey($run->id)->where('status', 'awaiting_approval')
+            ->update(['status' => 'cancelled', 'finished_at' => now(), 'resume_step_id' => null, 'updated_at' => now()]) === 1;
+    }
+
+    /**
+     * Continue a parent waiting for $childId (a `wait` child of execute_workflow, or a `join` child of start_children
+     * whose group the parent's wait_for_children step waits for: matching `__awaiting_children.token`, paused on that
+     * step).
      *
      * @return string resumed | completed | failed | not_ready (parent has not paused yet) | ignored
      */
     public function resumeParent(int $childId): string
     {
         $child = WorkflowInstance::query()->find($childId);
-        if (! $child || ! self::isFinished($child) || data_get($child->context_snapshot, 'trigger.meta.mode') !== 'wait') {
+        $mode = $child ? data_get($child->context_snapshot, 'trigger.meta.mode') : null;
+        if (! $child || ! self::isFinished($child) || ! in_array($mode, ['wait', 'join'], true)) {
             return 'ignored';
         }
 
@@ -116,7 +352,7 @@ class SubWorkflowService
             return 'ignored';
         }
 
-        $outcome = DB::transaction(function () use ($parentId, $child) {
+        $outcome = DB::transaction(function () use ($parentId, $child, $mode) {
             $parent = WorkflowInstance::query()->lockForUpdate()->find($parentId);
             if (! $parent) {
                 return 'ignored';
@@ -128,11 +364,37 @@ class SubWorkflowService
             }
 
             $snapshot = (array) $parent->context_snapshot;
+
+            // A join child: wake a parent whose wait_for_children step waits for this child's group (it re-reads every
+            // child of the group, so one wake-up covers children that finished together).
+            if ($mode === 'join') {
+                $group = data_get($snapshot, 'vars.' . self::AWAITING_CHILDREN_VAR);
+                $token = data_get($child->context_snapshot, 'trigger.meta.group_token');
+                if ($parent->status !== self::AWAITING_STATUS || ! is_string($token) || $token === ''
+                    || data_get($group, 'token') !== $token
+                    || (int) $parent->resume_step_id !== (int) data_get($group, 'step_id')) {
+                    return 'ignored';
+                }
+                $parent->forceFill(['status' => 'waiting', 'finished_at' => null])->save();
+
+                return 'resumed';
+            }
+
             $awaiting = data_get($snapshot, 'vars.' . self::AWAITING_VAR);
             if ($parent->status !== self::AWAITING_STATUS || (int) data_get($awaiting, 'instance_id') !== $child->id) {
                 return 'ignored';
             }
 
+            // Paused by the current runner (it records its step): only wake the parent. The execute_workflow step
+            // runs again, reads its child and routes its end (plain or error edge); it owns `__awaiting_child`.
+            if ((int) data_get($awaiting, 'step_id', 0) > 0) {
+                $parent->forceFill(['status' => 'waiting', 'finished_at' => null])->save();
+
+                return 'resumed';
+            }
+
+            // A parent paused before the runner re-entered its step: the old path (result written here, a child that
+            // did not complete fails the parent).
             $vars = (array) ($snapshot['vars'] ?? []);
             unset($vars[self::AWAITING_VAR]);
             $storePath = (string) data_get($awaiting, 'store_path', 'child');

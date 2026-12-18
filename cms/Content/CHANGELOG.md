@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.18 - 2026-12-18
+- Post authors and translators: an authors admin page, author and translator pickers on the post form, bulk assign, and a byline and author page that respect each person's consent.
+- The comment moderation list can show star ratings only.
+- Fixed: publishing now takes only the draft an approval accepted, and an approved description change keeps its approval.
+- Fixed: a workflow draft is created once per origin.
+- Fixed: author picker rows are readable in the dark theme and in narrow sidebars.
+- Needs iSPA CMS Core 2026.12.17 or newer (comment ratings).
+
+## 2026.12.08 - 2026-12-17
+- Fixed: using a website template that has pictures failed on MySQL sites while its sample pages and posts were added.
+
 ## 2026.12.07 - 2026-12-17
 - Website templates can create pages and posts, publish them or keep them as drafts, and remove them again when a template cannot be used.
 - Page styles: a page can use one of the styles its theme or template offers.
