@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
+use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Workflows\Presenters\WorkflowInstancePresenter;
 
 /**
@@ -83,17 +84,28 @@ class WorkflowInstanceController extends Controller
             return ires()->forbidden(__('mgs.no.permission'));
         }
 
-        $steps = WorkflowInstanceStep::query()
+        $rows = WorkflowInstanceStep::query()
             ->where('instance_id', $id)
             ->orderBy('started_at')
-            ->get()
-            ->map(function ($step) {
+            ->get();
+        // The step's name and kind as the designer shows them (a step deleted since still has its name), so the run
+        // history reads without the graph. A row with no step is the run's own end (its stop message).
+        $definitions = WorkflowStep::query()->withTrashed()
+            ->whereIn('id', $rows->pluck('step_id')->filter()->unique()->values())
+            ->get(['id', 'name', 'step_type'])
+            ->keyBy('id');
+
+        $steps = $rows
+            ->map(function ($step) use ($definitions) {
                 $result = $step->result_data ?? [];
                 $logs = $result['logs'] ?? [];
                 $duration = $result['duration_ms'] ?? null;
 
+                $definition = $step->step_id !== null ? $definitions->get($step->step_id) : null;
                 $stepArray = [
                     'step_id' => $step->step_id,
+                    'step_name' => $definition?->name,
+                    'step_type' => $definition?->step_type,
                     'status' => $step->status,
                     'started_at' => $step->started_at,
                     'finished_at' => $step->finished_at,

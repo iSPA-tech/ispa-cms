@@ -262,6 +262,20 @@ it('http_request with basic auth; a non-2xx answer fails the step and keeps the 
     Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', 'Basic ' . base64_encode('bot:pw-987654321')));
 });
 
+it('http_request keeps the status of a gzip-encoded error answer for the error branch (final review I3)', function (): void {
+    Http::fake(['*' => Http::response(gzencode('gone'), 404, ['Content-Encoding' => 'gzip'])]);
+    $context = fetchContext();
+
+    $result = (new HttpRequestRunner())->run(fetchStep('http_request', [
+        'url' => 'https://api.example.com/missing', 'storeAs' => 'vars.res',
+    ]), $context);
+
+    expect($result->status)->toBe('failed')
+        ->and($result->error['message'])->toContain('HTTP 404')
+        ->and($context->getVarPath('res.status'))->toBe(404)
+        ->and($context->getVarPath('res.body'))->toBe('gone');
+});
+
 it('http_request fails cleanly for a refused host', function (): void {
     $result = (new HttpRequestRunner())->run(fetchStep('http_request', ['url' => 'http://' . fetchIp(169, 254, 169, 254) . '/latest/meta-data']), fetchContext());
 

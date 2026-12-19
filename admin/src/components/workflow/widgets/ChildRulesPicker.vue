@@ -1,5 +1,5 @@
 <template>
-    <div class="space-y-2" data-testid="child-rules-picker">
+    <div ref="root" class="space-y-2" data-testid="child-rules-picker">
         <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.child_rules.hint') }}</p>
         <div v-for="(row, index) in rows" :key="row.id" class="space-y-2 rounded-md border border-solid border-slate-200 p-2" data-testid="child-rule-row">
             <div class="flex items-center gap-1">
@@ -71,9 +71,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RESERVED_RULE_KEYS, deriveOutcomeKey, readRules, uniqueOutcomeKey } from './widgetRules.js'
+import { RESERVED_RULE_KEYS, deriveOutcomeKey, readRules, uniqueOutcomeKey, focusLastRow } from './widgetRules.js'
 
 /**
  * The results of a "check the other workflows" step ("Kết quả"). Each result has a name the person types, a choice of
@@ -176,7 +176,12 @@ const commitChild = (row) => {
     if (row.key) publish()
 }
 
-const add = () => rows.value.push({ id: ++counter, key: '', label: '', saved: '', when: 'any', child: '', raw: { outcome: {} } })
+const root = ref(null)
+const add = async () => {
+    rows.value.push({ id: ++counter, key: '', label: '', saved: '', when: 'any', child: '', raw: { outcome: {} } })
+    await nextTick()
+    focusLastRow(root.value, 'child-rule-label')
+}
 const remove = (row) => {
     rows.value = rows.value.filter((other) => other !== row)
     publish()

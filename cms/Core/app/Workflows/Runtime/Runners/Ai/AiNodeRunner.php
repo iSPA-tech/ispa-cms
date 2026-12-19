@@ -33,6 +33,9 @@ use Throwable;
  *                   A selectable `options.model` ("provider:model") picks the model of the rewrite.
  * - `model_choice`  Optional "provider:model" from AiModelChoices (empty = the AI Runtime task setting); a choice that is
  *                   no longer selectable fails the step before any call.
+ * - `reasoning_effort` Optional none|minimal|low|medium|high|xhigh: how much the model thinks before it answers. Thinking
+ *                   tokens count against `max_tokens`, so a long structured answer from a thinking model needs `low`.
+ *                   An unknown value is ignored; the AI Runtime task setting wins over it.
  * - `max_tokens`, `storeAs`, `on_invalid_output` (`retry` once then fail, default | `fail`). A failed step follows the
  *   executor's `on_error` (fail / continue / route to `error`).
  *
@@ -44,6 +47,9 @@ abstract class AiNodeRunner implements StepRunner
     use NodeHelpers;
 
     protected const TASK_KEY_PATTERN = '/^[a-z0-9_]{1,80}$/';
+
+    /** Same values as the AI Runtime task setting (AiRuntimeConfigResolver). */
+    protected const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
 
     protected AiUsageMeter $meter;
 
@@ -77,6 +83,8 @@ abstract class AiNodeRunner implements StepRunner
                 throw new AiNodeFailure('task_key may only contain a-z, 0-9 and _.');
             }
             $result = $this->execute($config, $context, $step);
+            // Notes written on the way (a repeated call) stay in the log of a step that then succeeded.
+            $result->logs = [...$this->logs, ...$result->logs];
         } catch (AiNodeFailure $e) {
             $result = StepRunResult::failed($this->type() . ': ' . $e->getMessage(), $this->logs);
         } catch (Throwable $e) {
@@ -166,6 +174,10 @@ abstract class AiNodeRunner implements StepRunner
         if ($json) {
             $payload['response_format'] = ['type' => 'json_object'];
         }
+        $effort = is_string($config['reasoning_effort'] ?? null) ? strtolower(trim($config['reasoning_effort'])) : '';
+        if (in_array($effort, self::REASONING_EFFORTS, true)) {
+            $payload['reasoning_effort'] = $effort;
+        }
 
         $run = app(AiTaskRuntime::class)->run($this->meter->usage()['task_key'], $payload, null, $this->modelOverride($config, $context));
         $this->meter->addRun($run);
@@ -201,18 +213,26 @@ abstract class AiNodeRunner implements StepRunner
             $data = self::decodeJson($content);
             if ($data === null) {
                 $error = 'the answer is not a JSON object';
-                continue;
-            }
-            if ($data === []) {
+            } elseif ($data === []) {
                 // `{}` is what a provider adapter returns when the call failed (overloaded, timed out) or the model gave no
                 // text: never an answer. Without this, ai_classify took it for "no label" and silently used its fallback.
                 $error = 'the AI gave no answer';
-                continue;
+            } else {
+                $error = $check($data);
+                if ($error === null) {
+                    return $data;
+                }
             }
-            $error = $check($data);
-            if ($error === null) {
-                return $data;
-            }
+            // Say why a call was repeated: the step log otherwise shows only the call count (real dev run 16 review).
+            // The length tells an answer cut short at max_tokens from a malformed one.
+            $this->logs[] = ['level' => 'warning', 'message' => sprintf(
+                'Invalid AI answer %d of %d (%s; %d characters)%s',
+                $i + 1,
+                $attempts,
+                mb_substr((string) $error, 0, 300),
+                mb_strlen($content),
+                $i + 1 < $attempts ? '; asking once more.' : '.',
+            )];
         }
 
         throw new AiNodeFailure('invalid AI output: ' . $error . '.');

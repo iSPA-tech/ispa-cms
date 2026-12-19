@@ -40,6 +40,7 @@
         </template>
 
         <button
+            type="button"
             :class="
                 classNames(
                     isActive(toolbar.name) ? 'bg-cyan-600 text-white' : '',
@@ -47,7 +48,6 @@
                     'w-6 h-6 inline-flex items-center justify-center'
                 )
             "
-            @click="onOpen"
         >
             <i-icon icon="format-color-fill" class="size-4" />
         </button>
@@ -87,11 +87,9 @@ const emit = defineEmits(['update:modelValue'])
 
 //  Popover state
 const popoverState = ref(false)
-//  Open table
-const onOpen = () => {
-    popoverState.value = true
-}
-
+// The popover opens and closes itself on a click of its trigger. A click handler on the trigger that sets the
+// open state too toggled it twice: a real click runs Vue's update between the two listeners, so the popover saw
+// itself open and closed it again (on one site, 2026-12-19: no toolbar popover could be opened).
 const onSelect = (color) => {
     editor.chain().focus().setColor(color.hex).run()
 }

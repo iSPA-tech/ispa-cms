@@ -72,13 +72,13 @@
                 <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
                     <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.trigger') }}</div>
                     <div class="mt-1 text-sm font-medium text-gray-700 break-all">
-                        {{ workflow.trigger_event || '—' }}
+                        {{ workflowStartText(workflow) }}
                     </div>
                 </div>
                 <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3">
                     <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.target') }}</div>
                     <div class="mt-1 text-sm font-medium text-gray-700 break-all">
-                        {{ workflow.target_entity_type || '—' }}
+                        {{ workflowTargetText(workflow) }}
                     </div>
                 </div>
             </div>
@@ -179,7 +179,7 @@ import { computed, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rule } from '@/mixins'
 import { versionState, workflowAbilities } from '../../../../workflow-guard-report'
-import { summarizeWorkflowProject } from '../workflow-project-utils'
+import { summarizeWorkflowProject, workflowStartText, workflowTargetText } from '../workflow-project-utils'
 import WorkflowPausedAlert from './workflow-paused-alert.vue'
 
 defineOptions({

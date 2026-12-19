@@ -64,10 +64,36 @@ class WorkflowInstanceApiTest extends TestCase
             ->assertJsonFragment(['error_message' => 'oops']);
     }
 
+    public function test_steps_name_each_step_as_the_designer_does_even_after_it_was_deleted(): void
+    {
+        $instance = WorkflowInstance::create(['status' => 'completed', 'started_at' => now()->subSeconds(3), 'finished_at' => now()]);
+        $start = \Cms\Core\Models\Workflows\WorkflowStep::query()->forceCreate(['name' => 'Chạy thủ công', 'step_type' => 'trigger_manual']);
+        $gone = \Cms\Core\Models\Workflows\WorkflowStep::query()->forceCreate(['name' => 'Chạy quy trình khác', 'step_type' => 'execute_workflow']);
+        $gone->delete();
+        WorkflowInstanceStep::create(['instance_id' => $instance->id, 'step_id' => $start->id, 'status' => 'success', 'started_at' => now()->subSeconds(3)]);
+        WorkflowInstanceStep::create(['instance_id' => $instance->id, 'step_id' => $gone->id, 'status' => 'awaiting_child', 'started_at' => now()->subSeconds(2)]);
+        // The run's own end row (a stop message) has no step.
+        WorkflowInstanceStep::create(['instance_id' => $instance->id, 'step_id' => null, 'status' => 'failed', 'error_message' => 'Stop here', 'started_at' => now()->subSecond()]);
+
+        $rows = $this->getJson("/api/v2/admin/workflow/instances/{$instance->id}/steps")->assertOk()->json('data');
+
+        $this->assertSame(['Chạy thủ công', 'Chạy quy trình khác', null], array_column($rows, 'step_name'));
+        $this->assertSame(['trigger_manual', 'execute_workflow', null], array_column($rows, 'step_type'));
+    }
+
     protected function migrateTables(): void
     {
         Schema::dropIfExists('workflow_instance_steps');
         Schema::dropIfExists('workflow_instances');
+        Schema::dropIfExists('workflow_steps');
+
+        Schema::create('workflow_steps', function (Blueprint $table) {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->string('step_type')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+        });
 
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();

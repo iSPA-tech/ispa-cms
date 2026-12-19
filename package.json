@@ -34,8 +34,8 @@
         "vite": "8.1.7"
     },
     "dependencies": {
-        "@ispa-tech/element-alpine": "2026.12.7",
-        "@ispa-tech/element-tokens": "2026.12.7",
+        "@ispa-tech/element-alpine": "2026.12.9",
+        "@ispa-tech/element-tokens": "2026.12.9",
         "@tiptap/extension-link": "^3.35.0",
         "@tiptap/starter-kit": "^3.35.0",
         "@tiptap/vue-3": "^3.35.0",

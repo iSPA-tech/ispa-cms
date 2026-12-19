@@ -186,6 +186,7 @@
                                 name="file"
                                 with-credentials
                                 @change="uploadOnChange"
+                                @reject="uploadOnReject"
                             >
                                 <p
                                     class="ant-upload-drag-icon text-3xl text-gray-500 transition-all group-hover:text-gray-600"
@@ -636,6 +637,10 @@ const uploadOnChange = ({ file }) => {
     } else if (status === 'error') {
         iAlert(response?.message || t('text.media.upload_failed'), true)
     }
+}
+// Files of a type this center does not take are never uploaded: say which ones, so the drop does not look ignored.
+const uploadOnReject = (files = []) => {
+    iAlert(t('text.media.upload_rejected', { files: files.map((file) => file.name).join(', ') }), true)
 }
 //  Mapping selected ids
 const mappingData = () => {

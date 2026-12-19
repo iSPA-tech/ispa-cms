@@ -41,6 +41,8 @@ $shared = [
     'instructions' => $expr,
     'inputs' => $list,
     'max_tokens' => $int,
+    // How much a thinking model reasons before it answers (thinking tokens count against max_tokens); empty = provider default.
+    'reasoning_effort' => ['type' => ['string', 'null'], 'enum' => ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', '', null]],
     'on_invalid_output' => ['type' => ['string', 'null'], 'enum' => ['retry', 'fail', null]],
     // Reviewer's rewrite request, e.g. `vars.approval` wired from an approval node's `changes_requested` output.
     'revision' => $expr,

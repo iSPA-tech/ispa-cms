@@ -134,6 +134,11 @@ class HomeController extends Controller
 
         //  Check if it is a page
         if ($slugDetail->category === 'page') {
+            // A theme without a root page view shows Content pages at /about/{slug}, the address its sitemap lists.
+            if (!view()->exists(config('ispa-cms.folder') . 'pages.page.show') && \Illuminate\Support\Facades\Route::has('reader')) {
+                return redirect()->route('reader', ['slug' => $slugDetail->slug], 301);
+            }
+
             return $this->showPage($slugDetail->target);
         }
 

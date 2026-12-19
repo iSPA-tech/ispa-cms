@@ -41,6 +41,7 @@ import {
     tokenFor,
 } from '@/components/workflow/inputs/dataTokens.js'
 import NodeEditorShell from '@/components/workflow/node-editors/NodeEditorShell.vue'
+import { editorRegistry } from '@/components/workflow/node-editors/editorRegistry.js'
 import OnErrorSetting from '@/components/workflow/node-editors/OnErrorSetting.vue'
 import SchemaFormEditor from '@/components/workflow/node-editors/SchemaFormEditor.vue'
 import { errorModeOf, offersOnError, planErrorMode } from '@/components/workflow/node-editors/onErrorRule.js'
@@ -664,5 +665,96 @@ describe('manual start: the check of the run input lives in advanced mode', () =
         expect(saved.input_schema).toBeNull()
         expect(wrapper.find('[data-testid="node-editor-advanced-set"]').exists()).toBe(false)
         wrapper.unmount()
+    })
+})
+
+describe('a start step keeps its form after it was saved', () => {
+    const { nodes, edges } = storySplitGraph()
+    const childCatalog = {
+        ...catalog,
+        nodes: [
+            ...catalog.nodes,
+            {
+                type: 'trigger_sub_workflow',
+                version: 1,
+                group: 'trigger',
+                label: 'Called by another workflow',
+                config_schema: {
+                    type: 'object',
+                    properties: {
+                        input_schema: { type: ['object', 'null'] },
+                        outcomes: { type: ['array', 'null'], items: { type: 'object', properties: { key: str, label: str } } },
+                    },
+                },
+                default_config: { input_schema: null, outcomes: [] },
+                safety: ['read'],
+            },
+        ],
+    }
+    // Saving writes the start-card marker `node_type: 'input'` into the start step's config (serializeNode).
+    const savedStart = (config: Record<string, unknown>) => {
+        const node = nodes.find((row) => row.id === 'trigger')!
+        return { ...node, data: { ...node.data, step_type: 'trigger_sub_workflow', step_code: 'trigger_sub_workflow', is_start: true, step_config: config } }
+    }
+
+    beforeEach(() => {
+        applyNodeCatalog(childCatalog)
+    })
+
+    it('a start called by another workflow still offers its results, and keeps the input schema in advanced mode', async () => {
+        const selectedNode = savedStart({ node_type: 'input', input_schema: null, outcomes: [{ key: 'topic_found', label: 'Topic found' }] })
+        const wrapper = mount(NodeEditorShell, { props: { selectedNode, steps: nodes, edges, workflowId: 7 }, global: { stubs: radioStubs }, attachTo: document.body })
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="node-editor-no-form"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="child-outcomes-picker"]').exists()).toBe(true)
+        expect(wrapper.findAll('[data-testid="child-outcome-row"]')).toHaveLength(1)
+        expect(wrapper.find('[data-field="input_schema"]').exists()).toBe(false)
+
+        // A new result row takes the typing at once: its name field has the focus.
+        await wrapper.get('[data-testid="child-outcome-add"]').trigger('click')
+        await flushPromises()
+        const labels = wrapper.findAll('[data-testid="child-outcome-label"]')
+        expect(labels).toHaveLength(2)
+        const last = labels[1].element
+        const field = last.matches('input, textarea') ? last : last.querySelector('input, textarea')
+        expect(document.activeElement).toBe(field)
+        wrapper.unmount()
+    })
+})
+
+describe('a step form settles when its stored settings change under it', () => {
+    // After a save the server hands the steps back: a step just added now carries `node_type`, and an empty list may
+    // come back as `[]` where the form keeps `{}`. The open form takes the new settings once and stops: an editor that
+    // answers every new value with a fresh copy of its own sends the page into an endless update loop (the production
+    // build has no guard against it and freezes the tab).
+    const stored: Record<string, Record<string, unknown>> = {
+        log_message: { level: 'info', message: 'Hello {{ root.id }}', context: [] },
+        set_variable: { assignments: [{ name: 'vars.total', value: '1' }] },
+        change: { targetExpr: 'vars.customer', changes: [{ field: 'name', value: 'An' }], save: true },
+        create_object: { model: '', fields: [{ field: 'name', value: 'An' }], save: true, storeAs: 'vars.result' },
+        retrieve: { model: '', sourceType: 'model', where: [{ field: 'id', operator: '=', value: '1' }], orderBy: [], first: true, limit: 1, storeAs: 'vars.found' },
+        blueprint_callable: { callableType: 'service', class: '', method: '', argsMapping: { a: '1' }, execution: { mode: 'sync' }, storeAs: '' },
+    }
+
+    Object.keys(editorRegistry).forEach((type) => {
+        it(`${type}: takes the saved settings and stops`, async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+            const config = stored[type] || {}
+            const node = (stepConfig: Record<string, unknown>) => ({ id: 'step', type: 'custom', data: { step_type: type, step_code: 'step', step_config: stepConfig } })
+            const wrapper = mount(NodeEditorShell, { props: { selectedNode: node(config), steps: [], edges: [] }, global: { stubs: radioStubs } })
+            await flushPromises()
+
+            // What the save sends back: the same step, as the server stores it.
+            await wrapper.setProps({ selectedNode: node({ node_type: 'custom', ...config }) })
+            await flushPromises()
+            await wrapper.setProps({ selectedNode: node({ node_type: 'custom', ...config }) })
+            await flushPromises()
+
+            expect((wrapper.emitted('updateNodeConfig') || []).length).toBeLessThan(10)
+            expect(warn.mock.calls.flat().join(' ')).not.toMatch(/Maximum recursive updates/)
+            warn.mockRestore()
+            wrapper.unmount()
+        })
     })
 })

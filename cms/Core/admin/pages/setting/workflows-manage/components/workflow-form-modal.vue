@@ -212,6 +212,9 @@ const generateSlug = (value = '') =>
         .toString()
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '')
+        // \u0111/\u0110 are letters of their own, not d plus a mark: NFKD leaves them, and the next line used to drop them.
+        .replace(/\u0111/g, 'd')
+        .replace(/\u0110/g, 'D')
         .replace(/[^a-zA-Z0-9\s-_.]/g, '')
         .trim()
         .replace(/\s+/g, '-')

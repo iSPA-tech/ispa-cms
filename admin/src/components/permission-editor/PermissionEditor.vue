@@ -178,7 +178,7 @@
                             </div>
                             <div class="preset-buttons">
                                 <i-tooltip :title="t('text.permission.editor.select_crud_actions')">
-                                    <button
+                                    <button type="button"
                                         class="preset-btn"
                                         @click.stop="applyResourcePreset(resourceKey, 'crud')"
                                     >
@@ -186,7 +186,7 @@
                                     </button>
                                 </i-tooltip>
                                 <i-tooltip :title="t('text.permission.editor.select_read_only_actions')">
-                                    <button
+                                    <button type="button"
                                         class="preset-btn"
                                         @click.stop="applyResourcePreset(resourceKey, 'read')"
                                     >
@@ -194,7 +194,7 @@
                                     </button>
                                 </i-tooltip>
                                 <i-tooltip :title="t('text.permission.editor.clear_all_permissions')">
-                                    <button
+                                    <button type="button"
                                         class="preset-btn preset-btn-danger"
                                         @click.stop="applyResourcePreset(resourceKey, 'none')"
                                     >

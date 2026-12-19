@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import MediaCenter from '../../components/media-center.vue'
 import { asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
+import { iAlert } from '@/mixins'
 
 const useUploadsMock = vi.fn()
 const useUploadFoldersMock = vi.fn()
@@ -138,6 +139,19 @@ describe('media center list and upload endpoints', () => {
 
         // Rows reach the gallery untouched.
         expect(wrapper.findComponent({ name: 'MediaListFile' }).props('data')).toEqual(rawRows)
+    })
+
+    it('says which files were not added when the upload turns a type away', async () => {
+        const wrapper = mountCenter({ type: 'image' })
+        vi.mocked(iAlert).mockClear()
+
+        wrapper
+            .findComponent({ name: 'UploadDragger' })
+            .vm.$emit('reject', [new File(['x'], 'photo.heic', { type: 'image/heic' }), new File(['x'], 'notes.pdf')])
+
+        expect(iAlert).toHaveBeenCalledTimes(1)
+        expect(vi.mocked(iAlert).mock.calls[0][1]).toBe(true)
+        expect(String(vi.mocked(iAlert).mock.calls[0][0])).toMatch(/upload_rejected|photo\.heic/)
     })
 
     it('uses `upload/image` as the default action for an image picker', () => {

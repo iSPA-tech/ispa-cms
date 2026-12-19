@@ -6,7 +6,8 @@
 import { reactive } from 'vue'
 import { fetchWorkflowOutcomes } from '@/services/workflowApi'
 
-export const projectOutcomes = reactive({ map: new Map(), loaded: false, failed: false })
+// `list`: the workflows a step can call, `[{ id, slug, name, refs }]`, for the "workflow to run" picker.
+export const projectOutcomes = reactive({ map: new Map(), list: [], loaded: false, failed: false })
 
 let pending = null
 let askedAt = 0
@@ -32,6 +33,7 @@ export const loadProjectOutcomes = (force = false) => {
             const next = new Map()
             rows.forEach((row) => row.refs.forEach((ref) => next.set(ref, row.outcomes)))
             projectOutcomes.map = next
+            projectOutcomes.list = rows.map(({ id, slug, name, refs }) => ({ id, slug, name, refs }))
             projectOutcomes.failed = false
         } catch (error) {
             if (ticket !== asked) return
@@ -48,4 +50,21 @@ export const loadProjectOutcomes = (force = false) => {
 export const outcomesOf = (project) => {
     if (project === null || project === undefined || project === '') return []
     return projectOutcomes.map.get(String(project)) || []
+}
+
+/**
+ * Choices of the "workflow to run" picker: every workflow but `currentId` (a workflow does not call itself), named as
+ * the list shows it and stored by slug (the id when it has none). A stored value no longer in the list stays as a
+ * choice of its own (`missing`), so opening the step never changes it.
+ */
+export const workflowChoices = (currentId, stored) => {
+    const current = currentId === null || currentId === undefined ? '' : String(currentId)
+    const choices = projectOutcomes.list
+        .filter((row) => !current || !row.refs.includes(current))
+        .map((row) => ({ value: row.slug || String(row.id), label: row.name || row.slug || String(row.id), refs: row.refs }))
+    const value = stored === null || stored === undefined ? '' : String(stored)
+    if (value === '' || !projectOutcomes.loaded) return { choices, selected: value }
+    const match = choices.find((choice) => choice.refs.includes(value))
+    if (match) return { choices, selected: match.value }
+    return { choices: [...choices, { value, label: value, refs: [value], missing: true }], selected: value }
 }

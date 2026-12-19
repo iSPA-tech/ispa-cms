@@ -200,7 +200,7 @@ return [
                 $part('vars', 'object', 'Variables'),
             ],
             'group' => 'flow', 'icon' => 'flow',
-            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'safety' => ['internal_write'], 'badge' => 'orchestration', 'approval_default' => 'off',
             'config_schema' => $object([
                 'project' => ['type' => ['string', 'integer', 'null']],
                 'input' => $map,
@@ -220,7 +220,7 @@ return [
                 $part('instance_ids', 'list', 'Run numbers'),
             ],
             'group' => 'flow', 'icon' => 'flow',
-            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'safety' => ['internal_write'], 'badge' => 'orchestration', 'approval_default' => 'off',
             'config_schema' => $object([
                 'project' => ['type' => ['string', 'integer', 'null']],
                 'items' => $expr,

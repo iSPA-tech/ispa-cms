@@ -148,12 +148,14 @@ const detectStepTypeForEditor = (data = {}) => {
     const cfg = data.step_config || {}
     const code = data.step_code || ''
     const st = data.step_type || ''
+    // A step type with its own editor, or one the node catalog describes, is taken as stored. It comes before the
+    // start-card marker: saving writes `node_type: 'input'` into every start step's config (serializeNode), and a
+    // trigger such as trigger_sub_workflow lost its form after its first save. The guesses below are only for steps
+    // saved before step types were reliable.
+    if (st && !['input', 'output', 'event'].includes(st) && (editorRegistry[st] || hasSchemaFields(findNode(st)))) return st
     if ((st === 'event' && cfg.node_type === 'input') || cfg.node_type === 'input' || st === 'input') return 'input'
     if (cfg.node_type === 'output' || st === 'output') return 'output'
     if (st === 'decision') return 'decision'
-    // A step type with its own editor, or one the node catalog describes, is taken as stored; the guesses below
-    // are only for steps saved before step types were reliable.
-    if (st && (editorRegistry[st] || hasSchemaFields(findNode(st)))) return st
     if (st === 'ai_action') return 'ai_action'
     if (code === 'log_message' || (cfg.level !== undefined && cfg.message !== undefined && !(cfg.class && cfg.method))) {
         return 'log_message'

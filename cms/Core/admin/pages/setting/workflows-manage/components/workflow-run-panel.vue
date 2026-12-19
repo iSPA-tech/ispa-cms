@@ -137,9 +137,15 @@
                         <template v-if="column.key === 'status'">
                             <i-tag :color="runStatusColor(record.status)">{{ runStatusLabel(record.status) }}</i-tag>
                         </template>
-                        <template v-else-if="column.key === 'source'">{{ runSourceLabel(record.source) }}</template>
-                        <template v-else-if="column.key === 'started'">{{ formatDate(record.started_at || record.created_at) }}</template>
-                        <template v-else-if="column.key === 'duration'">{{ formatDuration(record.duration_ms) }}</template>
+                        <!-- One column for when, who and how long: the panel is narrow and "view steps" must stay in sight. -->
+                        <template v-else-if="column.key === 'started'">
+                            <div class="whitespace-nowrap" data-testid="run-started">{{ formatDate(record.started_at || record.created_at) }}</div>
+                            <div class="text-xs text-gray-500">
+                                <span data-testid="run-source">{{ runSourceLabel(record.source) }}</span>
+                                ·
+                                <span data-testid="run-duration">{{ formatDuration(record.duration_ms) }}</span>
+                            </div>
+                        </template>
                         <template v-else-if="column.key === 'steps'">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <!-- The run waits for a person: go straight to what has to be approved. -->
@@ -259,9 +265,7 @@ const timezoneOptions = computed(() => {
 
 const columns = computed(() => [
     { key: 'status', title: t('text.workflow.runs.col.status') },
-    { key: 'source', title: t('text.workflow.runs.col.source') },
     { key: 'started', title: t('text.workflow.runs.col.started') },
-    { key: 'duration', title: t('text.workflow.runs.col.duration') },
     { key: 'steps', title: '' },
 ])
 

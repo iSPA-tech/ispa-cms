@@ -25,6 +25,8 @@ vi.mock('vue-i18n', () => ({
 // The card's graph summary pulls in the app i18n instance; the guardrail rows do not need it.
 vi.mock('@core-admin/pages/setting/workflows-manage/workflow-project-utils', () => ({
     summarizeWorkflowProject: () => ({ nodeCount: 0, edgeCount: 0, decisionCount: 0, inputCount: 0, outputCount: 0, validationState: '', validationTone: 'default' }),
+    workflowStartText: (workflow: { trigger_event?: string }) => workflow.trigger_event || '—',
+    workflowTargetText: (workflow: { target_entity_type?: string }) => workflow.target_entity_type || '—',
 }))
 // The confirmation form itself has its own specs; here it only has to hand over a grant or be closed.
 vi.mock('@core-admin/components/security/step-up-dialog.vue', () => ({

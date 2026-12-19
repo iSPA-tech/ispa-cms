@@ -2,6 +2,27 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.13
+
+- **Ships Core module 2026.12.18, Content 2026.12.19 and Widget 2026.12.06.**
+- **AI workflow steps**: an AI step can set how much reasoning effort the model spends, and the run log says why a
+  step asked the model again after an invalid answer.
+- **Workflow designer**: steps that start or wait for other workflows carry their own badge, the step that runs another
+  workflow picks it by name, workflow cards say how each workflow starts, run steps are named and every run status has
+  words, and step forms keep their saved settings.
+- **Safe page fetching**: the fetcher used by workflows can read public pages while still refusing private addresses;
+  it pins the exact host it connects to, decodes gzip and deflate answers under the size cap, treats a stream that
+  never ends as unreadable, keeps the status of error answers and refuses percent-escaped hosts.
+- **Core update**: a site deployed from CI builds the autoloader instead of reinstalling Composer packages, and an
+  update removes admin components that are no longer shipped so an old file cannot replace a current one.
+- **Media**: the upload dialog says which files were not added and why, with admin wording for file types that are
+  turned away.
+- **Fixes**: a Content page's root address redirects to its page address when the theme has no root page view;
+  tracking reads its UTC date columns as UTC; workflow slugs keep the letter đ; editor toolbar popovers open on a click
+  again; permission editor buttons no longer submit the form; the built admin loads its config file with the build.
+- **Design system**: iSPA Element 2026.12.9: the news ticker moves at a steady speed, and rotators and carousels follow
+  the reduced-motion setting while the page is open.
+
 ## 2026.12.12
 
 - **Ships Core module 2026.12.17, Content 2026.12.18 and Widget 2026.12.06.**

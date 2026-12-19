@@ -43,6 +43,13 @@ final class NodeDefinition
      */
     public const DYNAMIC_KINDS = ['schema', 'model', 'assignments', 'loop'];
 
+    /**
+     * What the designer's badge says instead of the safety class, for nodes whose safety class is right for the engine
+     * but misleading as a label: `orchestration` (starts, waits for, checks or ends child runs; it writes run state, not
+     * site data). Display only: retries, the taint lint and the publish review still follow `safety`.
+     */
+    public const BADGES = ['orchestration'];
+
     /** @var list<array<string, mixed>>|null Normalised result fields; null when the node declares none. */
     public readonly ?array $result;
 
@@ -99,6 +106,7 @@ final class NodeDefinition
         ?array $result = null,
         public readonly string $resultType = 'object',
         public readonly ?string $dynamic = null,
+        public readonly ?string $badge = null,
     ) {
         if ($type === '' || strlen($type) > 64 || !preg_match('/^[A-Za-z0-9_.:\-]+$/', $type)) {
             throw new InvalidArgumentException("Invalid workflow node type [{$type}].");
@@ -124,6 +132,9 @@ final class NodeDefinition
         }
         if ($upgrader !== null && !is_subclass_of($upgrader, NodeConfigUpgrade::class)) {
             throw new InvalidArgumentException("Workflow node {$type}: upgrader must implement NodeConfigUpgrade.");
+        }
+        if ($badge !== null && !in_array($badge, self::BADGES, true)) {
+            throw new InvalidArgumentException("Workflow node {$type}: unknown badge [{$badge}].");
         }
         if (!in_array($resultType, self::RESULT_TYPES, true)) {
             throw new InvalidArgumentException("Workflow node {$type}: unknown result type [{$resultType}].");
@@ -247,6 +258,7 @@ final class NodeDefinition
             result: is_array($row['result'] ?? null) ? $row['result'] : null,
             resultType: (string) ($row['result_type'] ?? 'object'),
             dynamic: isset($row['dynamic']) ? (string) $row['dynamic'] : null,
+            badge: isset($row['badge']) ? (string) $row['badge'] : null,
         );
     }
 
@@ -336,6 +348,7 @@ final class NodeDefinition
             'default_config' => $this->defaultConfig === [] ? new \stdClass() : $this->defaultConfig,
             'outputs' => $this->outputs,
             'safety' => $this->safety,
+            'badge' => $this->badge,
             'approval_default' => $this->approvalDefault,
             'taint_output' => $this->taintOutput,
             'taint_sink' => $this->taintSink,

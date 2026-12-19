@@ -266,7 +266,7 @@ class CoreUpgrader
             $state['aside'] = $swapper->apply($plan, $tree, $stamp, $new->checked);
 
             $this->progress($task, 70, 'migrate');
-            $warnings = $this->warnings = $this->finish($swapDir, $customDeps || $composerSync, $installed->fromDeploy());
+            $warnings = $this->warnings = $this->finish($swapDir, $customDeps || $composerSync, $installed->fromDeploy(), $composerSync);
 
             if ($layout !== null) {
                 $this->placeManifest($staging, $swapDir);
@@ -930,17 +930,25 @@ class CoreUpgrader
      * swap, and would skip a step the new version added (demo.ispa.tech 2026-11-28: 2026.11.07 updated to 2026.11.09
      * without its language packs). A package without `cms:core-upgrade-finish` gets this version's steps.
      *
+     * `$vendorBuilt`: a CI-deployed release whose whole vendor/ was installed in staging ({@see self::prepareDeployVendor()})
+     * only needs its autoloader and the Composer scripts. `composer install` would check the package's composer.lock
+     * against the deploy's composer.json, which the update keeps, and refuse as soon as the new core asks for newer
+     * packages than the deploy pinned (a deploy site, 2026-12-19: 2026.12.12 ships nesbot/carbon 3.16.0 and
+     * predis/predis 3.8 while the deploy's composer.json still said 3.11.4 and ^2.2, so every update rolled back with
+     * CORE_COMPOSER_FAILED).
+     *
      * @return list<string>
      *
      * @throws CoreUpgradeException
      */
-    private function finish(string $root, bool $customDeps, bool $deploy = false): array
+    private function finish(string $root, bool $customDeps, bool $deploy = false, bool $vendorBuilt = false): array
     {
         // Before anything boots the new code: its vendor/ must have the site's own packages.
         if ($customDeps) {
-            $install = array_merge([$this->composerCommand(), 'install'], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction']);
-            if ($this->runner()->run($install, $root, [], true) !== 0) {
-                throw new CoreUpgradeException('CORE_COMPOSER_FAILED', '`composer install` failed. Is Composer installed and the network reachable?');
+            $step = $vendorBuilt ? 'dump-autoload' : 'install';
+            $command = array_merge([$this->composerCommand(), $step], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction']);
+            if ($this->runner()->run($command, $root, [], true) !== 0) {
+                throw new CoreUpgradeException('CORE_COMPOSER_FAILED', "`composer {$step}` failed. Is Composer installed and the network reachable?");
             }
             // vendor/ changed: the cached provider and service lists may name classes it no longer has, and the app
             // could not boot to rebuild them (Laravel's own post-autoload-dump clears the same two files).

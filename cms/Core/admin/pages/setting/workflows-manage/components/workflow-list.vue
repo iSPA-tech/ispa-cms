@@ -79,6 +79,7 @@
                                 size="small"
                                 :disabled="workflow.system_managed"
                                 :loading="togglingId === workflow.id"
+                                :aria-label="`${t('text.workflow.catalog.filter_active')}: ${workflow.name}`"
                                 @change="(_, value) => $emit('toggle-active', workflow, value)"
                             />
                         </span>
@@ -88,6 +89,7 @@
                                 size="xs"
                                 variant="text"
                                 :disabled="workflow.system_managed"
+                                :aria-label="workflow.system_managed ? t('text.workflow.list.managed_tooltip') : t('text.workflow.list.design_tooltip')"
                                 :icon="h(IIcon, { icon: 'source-branch', class: 'size-4' })"
                                 @click.stop="$emit('open-builder', workflow)"
                             />
@@ -121,6 +123,7 @@
                                 size="xs"
                                 variant="text"
                                 :disabled="workflow.system_managed"
+                                :aria-label="$t('nav.b.edit')"
                                 :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
                                 @click.stop="$emit('edit', workflow)"
                             />
@@ -136,6 +139,7 @@
                             <i-button
                                 size="xs"
                                 variant="text"
+                                :aria-label="$t('nav.b.delete')"
                                 :icon="h(IIcon, { icon: 'delete-outline', class: 'size-4' })"
                                 danger
                                 :loading="deletingId === workflow.id"
@@ -148,8 +152,8 @@
                     <i-tag v-for="tag in workflow.tags" :key="tag" color="blue">
                         {{ tag }}
                     </i-tag>
-                    <span class="truncate">{{ `${t('text.workflow.list.trigger')}:` }} {{ workflow.trigger_event || '—' }}</span>
-                    <span class="truncate">{{ `${t('text.workflow.list.target')}:` }} {{ workflow.target_entity_type || '—' }}</span>
+                    <span class="truncate">{{ `${t('text.workflow.list.trigger')}:` }} {{ workflowStartText(workflow) }}</span>
+                    <span class="truncate">{{ `${t('text.workflow.list.target')}:` }} {{ workflowTargetText(workflow) }}</span>
                     <span class="truncate">{{ `${t('text.workflow.list.steps')}:` }} {{ workflow.nodes?.length || 0 }}</span>
                     <span class="truncate">{{ `${t('text.workflow.list.branches')}:` }} {{ workflow.summary?.decisionCount || 0 }}</span>
                 </div>
@@ -190,6 +194,7 @@ import dayjs from 'dayjs'
 import { h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { pausedInfo, versionState } from '../../../../workflow-guard-report'
+import { workflowStartText, workflowTargetText } from '../workflow-project-utils'
 
 defineOptions({
     name: 'WorkflowList',

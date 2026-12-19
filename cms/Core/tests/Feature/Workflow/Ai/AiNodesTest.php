@@ -153,7 +153,19 @@ it('retries an answer that breaks the JSON schema once and sums both calls', fun
         ->and($fake->payloads[0]['response_format'])->toBe(['type' => 'json_object'])
         ->and($result->usage()['calls'])->toBe(2)
         ->and($result->usage()['tokens_in'])->toBe(2000)
-        ->and($result->usage()['cost_usd'])->toBe(0.0016);
+        ->and($result->usage()['cost_usd'])->toBe(0.0016)
+        // The log says why the call was repeated.
+        ->and(collect($result->logs)->pluck('message')->implode("\n"))->toContain('Invalid AI answer 1 of 2')->toContain('title')->toContain('asking once more');
+});
+
+it('passes a valid reasoning effort to the provider and ignores an unknown one', function (): void {
+    $fake = aiFake(['Short', 'Short']);
+
+    (new AiPromptRunner())->run(aiStep('ai_prompt', ['instructions' => 'Reply.', 'reasoning_effort' => 'LOW']), aiCtx());
+    (new AiPromptRunner())->run(aiStep('ai_prompt', ['instructions' => 'Reply.', 'reasoning_effort' => 'turbo']), aiCtx());
+
+    expect($fake->payloads[0]['reasoning_effort'])->toBe('low')
+        ->and($fake->payloads[1])->not->toHaveKey('reasoning_effort');
 });
 
 it('fails after the retry and still reports what it spent', function (): void {

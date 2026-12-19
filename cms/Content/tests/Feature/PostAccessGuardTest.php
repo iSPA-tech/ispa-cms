@@ -123,3 +123,17 @@ it('answers 404 on the root /{slug} page route for a draft page and shows a publ
     expect(fn () => $controller->navigate('draft-page'))->toThrow(NotFoundHttpException::class)
         ->and($controller->navigate('live-page'))->toBeInstanceOf(ViewContract::class);
 });
+
+it('sends the root /{slug} of a page to /about/{slug} when the theme has no root page view', function (): void {
+    postGuardProject();
+    // Most client themes ship pages/reader but no pages/page/show; the root address used to fail with a server error.
+    File::delete(View::getFinder()->getHints()['postguard'][0] . '/pages/page/show.blade.php');
+    View::getFinder()->flush();
+    postGuardPost('themed-page', StatusEnum::PUBLISHED->value);
+
+    $response = app(HomeController::class)->navigate('themed-page');
+
+    expect($response)->toBeInstanceOf(\Illuminate\Http\RedirectResponse::class)
+        ->and($response->getStatusCode())->toBe(301)
+        ->and($response->getTargetUrl())->toBe(route('reader', ['slug' => 'themed-page']));
+});

@@ -85,6 +85,27 @@ const devEmptyRuntimeConfig = {
     },
 }
 
+// The site writes /iPanel/config.js again on every deploy (`artisan cms:admin-config`), but a site's web server may
+// serve every .js with a far-future expiry (one dev site: `expires max`, behind Cloudflare), so a browser kept
+// the old file and its old `version`, and asked for the previous release's i18n pack (new keys showed as raw text,
+// found 2026-12-18). The built index.html (revalidated on each load) names it with this build's stamp, so each new
+// admin build loads the file fresh.
+// The stamp is VITE_BUILD_VERSION (build-admin.sh writes it into .env), else the build time.
+export const runtimeConfigCacheBust = () => {
+    let stamp = ''
+
+    return {
+        name: 'runtime-config-cache-bust',
+        apply: 'build',
+        configResolved(config) {
+            stamp = String(config.env?.VITE_BUILD_VERSION || Date.now())
+        },
+        transformIndexHtml(html) {
+            return html.replace('src="/iPanel/config.js"', `src="/iPanel/config.js?b=${encodeURIComponent(stamp)}"`)
+        },
+    }
+}
+
 const adminBuildOutputDir =
     process.env.ADMIN_BUILD_OUTPUT_DIR || (isProduction ? '../public/iPanel' : 'dist')
 
@@ -122,6 +143,7 @@ export default defineConfig({
     plugins: [
         temmlSurrogateEscapeFix,
         devEmptyRuntimeConfig,
+        runtimeConfigCacheBust(),
         adminI18nFallbackPlugin(coreAdminPath),
         vue({ include: [/\.vue$/] }),
         Components({

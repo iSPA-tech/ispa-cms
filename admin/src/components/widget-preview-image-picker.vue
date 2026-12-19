@@ -30,6 +30,7 @@
                 name="file"
                 with-credentials
                 @change="onUpload"
+                @reject="onReject"
             >
                 <button
                     type="button"
@@ -184,6 +185,10 @@ async function onUpload({ file }) {
     // Select the new file from the refreshed list (it carries the thumbnail fields).
     const row = list.find((item) => item.id === uploaded?.id) || (uploaded?.id ? uploaded : null)
     if (row && !isPicked(row)) toggle(row)
+}
+// A file of a type this picker does not take is never uploaded: say which one.
+const onReject = (files = []) => {
+    iAlert(t('text.media.upload_rejected', { files: files.map((file) => file.name).join(', ') }), true)
 }
 function choose() {
     emit('update:modelValue', picked.value)

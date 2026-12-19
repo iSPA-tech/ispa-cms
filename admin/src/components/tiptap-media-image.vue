@@ -4,6 +4,7 @@
         placement="bottom"
         :title="t('text.editor.media_image.title')"
         trigger="click"
+        @open-change="(open) => open && onOpen()"
     >
         <template #content>
             <i-form
@@ -128,7 +129,6 @@
                 )
             "
             type="button"
-            @click="onOpen"
         >
             <i-icon icon="image" class="size-4" />
         </button>
@@ -205,14 +205,16 @@ const previewSrc = computed(() => {
     return `${apiUrl.replace(/\/$/, '')}/${src.replace(/^\/+/, '')}`
 })
 
+// The popover opens and closes itself on a click of its trigger. A click handler on the trigger that sets the
+// open state too toggled it twice: a real click runs Vue's update between the two listeners, so the popover saw
+// itself open and closed it again (on one site, 2026-12-19: no toolbar popover could be opened).
+// `openChange` comes only from the operator's own click, so reopening after the media center keeps the chosen image.
 const onOpen = () => {
     if (isCurrentMediaImage()) {
         innerValue.value = normalizeMediaImageAttributes(editor.getAttributes('mediaImage'))
     } else {
         innerValue.value = { ...defaultValue }
     }
-
-    popoverState.value = true
 }
 
 const openMediaCenter = async () => {

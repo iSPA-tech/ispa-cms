@@ -71,7 +71,7 @@ return [
         // declares (`outcome`), plus `output` (key => expression) for the parent. Never retried (internal_write).
         'end_with_outcome' => $label('end_with_outcome') + [
             'group' => 'flow', 'icon' => 'flag-outline',
-            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'safety' => ['internal_write'], 'badge' => 'orchestration', 'approval_default' => 'off',
             'config_schema' => $object([
                 'outcome' => $str,
                 'output' => ['type' => ['object', 'array', 'null']],
@@ -89,7 +89,7 @@ return [
                 $part('total', 'number', 'Total'),
             ],
             'group' => 'flow', 'icon' => 'timer-sand',
-            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'safety' => ['internal_write'], 'badge' => 'orchestration', 'approval_default' => 'off',
             'config_schema' => $object(['from' => $str, 'timeout' => ['type' => ['string', 'integer', 'null']]]),
             'default_config' => ['from' => 'vars.children', 'timeout' => null],
             'outputs' => ['main', 'timed_out'],
@@ -110,7 +110,7 @@ return [
                 ]),
             ],
             'group' => 'flow', 'icon' => 'clipboard-check-outline',
-            'safety' => ['internal_write'], 'approval_default' => 'off',
+            'safety' => ['internal_write'], 'badge' => 'orchestration', 'approval_default' => 'off',
             'config_schema' => $object([
                 'from' => $str,
                 'rules' => ['type' => ['array', 'null'], 'items' => $object([

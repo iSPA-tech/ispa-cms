@@ -112,13 +112,31 @@ const config = reactive({
 
 const contextRows = ref([])
 
+/** Context as a plain object: an empty list stored by the server counts as no context. */
+const contextObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+/** Context the rows describe; a row without a key is still being typed and is left out. */
+const rowsContext = () => {
+    const ctx = {}
+    contextRows.value.forEach((row) => {
+        if (!row.key) return
+        ctx[row.key] = row.value ?? ''
+    })
+    return ctx
+}
+/** What this form shows, in a form two values can be compared by. */
+const shown = (value) => JSON.stringify({ level: value?.level || 'info', message: value?.message || '', context: contextObject(value?.context) })
+
+// A new value is taken only when it says something else than the form shows. Rebuilding the rows for the value the
+// form just sent (or for the same settings in another shape, after a save) would give them new ids, the rows watcher
+// would send again, and the two would feed each other without end.
 watch(
     () => props.modelValue,
     (val) => {
+        if (shown(val) === shown({ level: config.level, message: config.message, context: rowsContext() })) return
         config.level = val?.level || 'info'
         config.message = val?.message || ''
-        config.context = val?.context || {}
-        contextRows.value = Object.entries(config.context || {}).map(([key, value]) => ({
+        config.context = contextObject(val?.context)
+        contextRows.value = Object.entries(config.context).map(([key, value]) => ({
             __id: nanoid(),
             key,
             value: typeof value === 'string' ? value : JSON.stringify(value),
@@ -133,17 +151,11 @@ const levelOptions = computed(() => [
     { label: t('mgs.title.error'), value: 'error' },
 ])
 
+// Settings this form does not show (`node_type`, `on_error`, ...) are kept; nothing is sent when nothing changed.
 const emitConfig = () => {
-    const ctx = {}
-    contextRows.value.forEach((row) => {
-        if (!row.key) return
-        ctx[row.key] = row.value ?? ''
-    })
-    emit('update:modelValue', {
-        level: config.level,
-        message: config.message,
-        context: ctx,
-    })
+    const next = { ...(props.modelValue || {}), level: config.level, message: config.message, context: rowsContext() }
+    if (shown(next) === shown(props.modelValue)) return
+    emit('update:modelValue', next)
 }
 
 const addContext = () => {

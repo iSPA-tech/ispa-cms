@@ -13,14 +13,24 @@ import { splitDuration } from './workflow-schedule'
 const STATUS_COLORS = {
     pending: 'orange',
     awaiting_approval: 'orange',
+    awaiting_child: 'orange',
+    waiting: 'orange',
+    queued: 'orange',
+    rescheduled: 'orange',
     running: 'cyan',
     completed: 'green',
+    success: 'green',
+    budget_exceeded: 'red',
     failed: 'red',
     apply_failed: 'red',
     approval_stale: 'red',
 }
 
-const KNOWN_STATUSES = ['pending', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelling', 'cancelled', 'skipped', 'paused']
+// Run statuses and step results (`success`, `rescheduled`) the engine writes; anything else is shown as "Other".
+const KNOWN_STATUSES = [
+    'pending', 'queued', 'running', 'awaiting_approval', 'awaiting_child', 'waiting', 'completed', 'success', 'failed',
+    'cancelling', 'cancelled', 'skipped', 'paused', 'rescheduled', 'budget_exceeded',
+]
 const KNOWN_SOURCES = ['manual', 'cli', 'schedule', 'agent_schedule']
 
 /** a-tag colour of a run or step status; unknown codes stay neutral. */

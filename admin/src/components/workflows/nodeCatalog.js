@@ -192,10 +192,20 @@ export const SAFETY_META = {
     external_call: { color: 'purple', icon: 'open-in-new' },
     ai_spend: { color: 'gold', icon: 'cash' },
     publish: { color: 'red', icon: 'send' },
+    orchestration: { color: 'cyan', icon: 'source-branch' },
+}
+
+/**
+ * The safety flags a step shows. A catalog `badge` (e.g. `orchestration`) replaces `internal_write` in the label only:
+ * the engine still treats the step as a write (never retried, reviewed on publish).
+ */
+const shownSafety = (node) => {
+    const safety = Array.isArray(node?.safety) ? node.safety : []
+    return node?.badge ? safety.map((name) => (name === 'internal_write' ? node.badge : name)) : safety
 }
 
 export const safetyBadges = (node) =>
-    (Array.isArray(node?.safety) ? node.safety : [])
+    shownSafety(node)
         .filter((name) => SAFETY_META[name])
         .map((name) => ({
             key: name,
@@ -210,6 +220,7 @@ const CARD_BADGE_CLASSES = {
     external_call: 'bg-purple-100 text-purple-800',
     ai_spend: 'bg-amber-100 text-amber-900',
     waits_person: 'bg-violet-100 text-violet-800',
+    orchestration: 'bg-cyan-100 text-cyan-800',
     internal_write: 'bg-blue-100 text-blue-800',
     read: 'bg-slate-100 text-slate-700',
 }
@@ -219,7 +230,7 @@ const CARD_BADGE_CLASSES = {
  * A step that waits for a person or does something consequential does not also say "changes nothing".
  */
 export const cardBadges = (node, approvalTypes = ['approval']) => {
-    const flags = new Set(Array.isArray(node?.safety) ? node.safety : [])
+    const flags = new Set(shownSafety(node))
     if (node && approvalTypes.includes(node.type)) flags.add('waits_person')
     const keys = Object.keys(CARD_BADGE_CLASSES).filter((key) => flags.has(key))
     return (keys.length > 1 ? keys.filter((key) => key !== 'read') : keys).slice(0, 2).map((key) => ({
@@ -424,10 +435,24 @@ export const SAVE_ERROR_CODES = [
     'pre_action_step_not_allowed',
     'pre_action_resource_refused',
     'refuse_needs_pre_action',
+    // Results of a called workflow (OutcomeWiringValidator); the server's sentence names keys, not words.
+    'outcome_not_wired',
+    'outcome_unknown',
+    'outcome_invalid',
+    'outcome_reserved',
 ]
 
 /** Refusals the designer words itself: the server's own sentence is not shown. */
-const OWN_WORDING = ['auto_approval_not_ready', 'pre_action_step_not_allowed', 'pre_action_resource_refused', 'refuse_needs_pre_action']
+const OWN_WORDING = [
+    'auto_approval_not_ready',
+    'pre_action_step_not_allowed',
+    'pre_action_resource_refused',
+    'refuse_needs_pre_action',
+    'outcome_not_wired',
+    'outcome_unknown',
+    'outcome_invalid',
+    'outcome_reserved',
+]
 
 /**
  * Read the graph-save refusal. Accepts the axios error, its response or the response body.

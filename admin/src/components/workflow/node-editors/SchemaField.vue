@@ -39,6 +39,22 @@
                 {{ t('text.workflow.end_outcome.none') }}
             </p>
         </template>
+        <!-- The workflow a step calls, picked by name (stored by slug), never typed. -->
+        <template v-else-if="kind === 'workflow_project'">
+            <i-select
+                class="w-full"
+                :modelValue="workflowPick.selected || undefined"
+                :disabled="readOnly"
+                :options="workflowPick.choices.map(({ value, label, missing }) => ({ value, label: missing ? t('text.workflow.workflow_project.missing', { name: label }) : label }))"
+                :placeholder="t('text.workflow.workflow_project.pick')"
+                :aria-label="label"
+                data-testid="workflow-project-select"
+                @update:modelValue="(value) => update(value ?? '')"
+            />
+            <p v-if="projectOutcomes.failed" class="mb-0 break-words text-xs text-red-700" data-testid="workflow-project-failed">
+                {{ t('text.workflow.workflow_project.failed') }}
+            </p>
+        </template>
         <PermissionPicker v-else-if="kind === 'permission'" :model-value="modelValue" :read-only="readOnly" :required="required" :label="label" @update:model-value="update" />
         <ExtractSchemaPicker v-else-if="kind === 'extract_schema'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
         <ClassifyLabelsPicker v-else-if="kind === 'classify_labels'" :model-value="modelValue" :read-only="readOnly" @update:model-value="update" />
@@ -272,7 +288,7 @@ import NameValueRows from '@/components/workflow/widgets/NameValueRows.vue'
 import PermissionPicker from '@/components/workflow/widgets/PermissionPicker.vue'
 import RubricRows from '@/components/workflow/widgets/RubricRows.vue'
 import SwitchCasesPicker from '@/components/workflow/widgets/SwitchCasesPicker.vue'
-import { loadProjectOutcomes, outcomesOf } from '@/components/workflows/projectOutcomes.js'
+import { loadProjectOutcomes, outcomesOf, projectOutcomes, workflowChoices } from '@/components/workflows/projectOutcomes.js'
 import { COMMON_HEADERS, childProjectOf, hasFixedCriteria, readPairs, startOutcomesOf, widgetFor } from '@/components/workflow/widgets/widgetRules.js'
 import { authoredFieldText, bindingName, bindingValue, emptyValue, fieldKind, fieldLabel, modelOptionLabel } from './schemaForm.js'
 
@@ -450,7 +466,9 @@ const loadModels = async () => {
     }
 }
 watch(kind, (value) => value === 'model' && !models.value.length && loadModels(), { immediate: true })
-watch(kind, (value) => value === 'child_rules' && loadProjectOutcomes(), { immediate: true })
+watch(kind, (value) => (value === 'child_rules' || value === 'workflow_project') && loadProjectOutcomes(), { immediate: true })
+// Workflows this step may call, by name; the workflow being edited is left out.
+const workflowPick = computed(() => workflowChoices(stepData.projectId?.value, props.modelValue))
 const storedModel = computed(() => (typeof props.modelValue === 'string' ? props.modelValue : ''))
 /** The saved model is no longer offered (its API key was removed, or the list changed). */
 const modelMissing = computed(

@@ -1,5 +1,5 @@
 <template>
-    <div class="space-y-2" data-testid="child-outcomes-picker">
+    <div ref="root" class="space-y-2" data-testid="child-outcomes-picker">
         <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.outcomes.hint') }}</p>
         <p
             v-if="!rows.length"
@@ -41,9 +41,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { readOutcomes, uniqueOutcomeKey } from './widgetRules.js'
+import { readOutcomes, uniqueOutcomeKey, focusLastRow } from './widgetRules.js'
 
 /**
  * The ways a workflow that another workflow calls can end ("Kết quả"). The person types a name for each result; its
@@ -114,7 +114,12 @@ const commit = (row) => {
     publish()
 }
 
-const add = () => rows.value.push({ id: ++counter, key: '', label: '', saved: '', raw: {} })
+const root = ref(null)
+const add = async () => {
+    rows.value.push({ id: ++counter, key: '', label: '', saved: '', raw: {} })
+    await nextTick()
+    focusLastRow(root.value, 'child-outcome-label')
+}
 const remove = (row) => {
     rows.value = rows.value.filter((other) => other !== row)
     publish()

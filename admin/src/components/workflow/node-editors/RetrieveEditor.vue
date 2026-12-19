@@ -223,7 +223,6 @@ import { nanoid } from 'nanoid'
 import { useI18n } from 'vue-i18n'
 import { fetchModelList, fetchModelSchema } from '@/services/workflowApi'
 import ExpressionEditor from '@/components/workflow/inputs/ExpressionEditor.vue'
-import { getUpstreamStoreAsKeys } from '@/libs/utils'
 
 const props = defineProps({
     modelValue: {
@@ -243,9 +242,12 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 
-const availableVars = computed(() => getUpstreamStoreAsKeys(activeNodeId))
+// No upstream variable list is wired to this form yet: the value inputs take any expression.
+const availableVars = computed(() => [])
 
 const isHydrating = ref(true)
+/** Model of the stored settings last taken in: a model that comes from them is not a change made in this form. */
+let hydratedModel = null
 
 const config = reactive({
     model: '',
@@ -274,6 +276,7 @@ watch(
             limit: val?.limit ?? 1,
             storeAs: val?.storeAs || 'vars.',
         })
+        hydratedModel = config.model
         isHydrating.value = false
     },
     { immediate: true, deep: true }
@@ -403,13 +406,17 @@ const loadSchema = async () => {
     }
 }
 
+// Another model makes the conditions and the order meaningless; opening the step (first run) keeps them.
 watch(
     () => config.model,
-    async (model) => {
-        config.where = []
-        config.orderBy = []
+    async (model, previous) => {
+        const changed = previous !== undefined && model !== previous && model !== hydratedModel
+        if (changed) {
+            config.where = []
+            config.orderBy = []
+        }
         await loadSchema()
-        emitConfig()
+        if (changed) emitConfig()
     },
     { immediate: true }
 )

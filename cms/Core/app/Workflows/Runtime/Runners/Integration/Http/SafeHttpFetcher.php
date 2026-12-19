@@ -26,7 +26,15 @@ use RuntimeException;
  * Redirects are followed by hand (Guzzle redirects off), at most 3, each re-checked; credentials and cookies are dropped
  * when a redirect leaves the original origin (another host, another port, or https to http). A `credential_hosts`
  * option (the hosts a `$bind:` credential may go to) refuses a hop that would carry the credential anywhere else.
+ * A `public_host` option skips step 2's allowlist for every hop and nothing else (see {@see self::fetch()}).
+ * The host must be written exactly as it is checked (lower-case ASCII, no trailing dot): curl matches the pin on the
+ * host it parses from the URL, so `host.` or a non-ASCII name would miss the pin and be resolved again by curl
+ * unchecked. Such a URL is refused (`url`) on every hop.
  * The body is aborted as soon as it passes `max_bytes` (curl progress callback; Content-Length is checked first).
+ * The request asks for `Accept-Encoding: identity` and curl's decoding is off (a size decoded by curl cannot be capped
+ * by the wire-byte checks). A server that sends gzip or deflate anyway is decoded here in small steps under the same
+ * `max_bytes` cap (`too_large` when passed); any other encoding is refused (`content_encoding`) for a 2xx answer. A
+ * non-2xx answer always keeps its status (with an empty body when it cannot be decoded), so callers can branch on it.
  * `timeout` is a wall-clock limit per attempt (curl total timeout, not an idle timeout), and the whole call, all
  * redirects and retries included, ends after `timeout` x (retries + 1) seconds. Connection failures and
  * 429/502/503/504 answers are retried up to `retries` times.
@@ -49,6 +57,12 @@ class SafeHttpFetcher
 
     private const CROSS_HOST_DROP = ['authorization', 'cookie', 'proxy-authorization'];
 
+    /** Content-Encoding values that leave the body as sent. */
+    private const IDENTITY_ENCODINGS = ['', 'identity'];
+
+    /** Content-Encoding values decoded here, with the same byte cap, when a server ignores `identity`. */
+    private const INFLATE_ENCODINGS = ['gzip', 'x-gzip', 'deflate'];
+
     public function __construct(
         private readonly HttpHostAllowlist $allowlist,
         private readonly DnsResolver $dns,
@@ -70,8 +84,16 @@ class SafeHttpFetcher
      *     method?: string, headers?: array<string, mixed>, query?: array<string, mixed>, body?: mixed,
      *     body_type?: string, content_type?: string, timeout?: int, max_bytes?: int, retries?: int,
      *     retry_delay_ms?: int, follow_redirects?: bool, basic_auth?: array{0: string, 1: string}|null,
-     *     sensitive_headers?: list<string>, credential_hosts?: list<string>|null
+     *     sensitive_headers?: list<string>, credential_hosts?: list<string>|null, public_host?: bool
      * } $options
+     *
+     * `public_host` (AgentResearch source reader): research reads pages on any public news or manufacturer site, which
+     * no Webmaster can list ahead of time, so this option skips the site allowlist (HttpHostAllowlist) on every hop.
+     * It skips nothing else: each hop is still parsed and checked for scheme and user info, its host must resolve and
+     * every address must be public (IpRangeGuard: private, loopback, link-local, metadata, reserved and the IPv6
+     * equivalents are refused), the connection is pinned to the checked address, redirects are re-checked, and the
+     * byte cap and time limit apply. Because no Webmaster vouched for the host, the option is narrower than an
+     * allowlist entry: only ports 80 and 443, only GET or HEAD, and no `basic_auth` or `credential_hosts`.
      *
      * @throws FetchRefused
      */
@@ -80,6 +102,13 @@ class SafeHttpFetcher
         $method = strtoupper((string) ($options['method'] ?? 'GET'));
         if (!in_array($method, self::METHODS, true)) {
             throw new FetchRefused('method', "method {$method} is not allowed.");
+        }
+        $publicHost = ($options['public_host'] ?? false) === true;
+        if ($publicHost && !in_array($method, ['GET', 'HEAD'], true)) {
+            throw new FetchRefused('method', "method {$method} is not allowed for a host off the allowed hosts list.");
+        }
+        if ($publicHost && (!empty($options['basic_auth']) || isset($options['credential_hosts']))) {
+            throw new FetchRefused('credential_host', 'credentials may not be sent to a host off the allowed hosts list.');
         }
 
         $maxBytes = max(1, min(self::hardMaxBytes(), (int) ($options['max_bytes'] ?? self::settings('default_max_bytes', 2 * 1024 * 1024))));
@@ -101,7 +130,7 @@ class SafeHttpFetcher
         $attemptsTotal = 0;
 
         while (true) {
-            $target = $this->check($url);
+            $target = $this->check($url, $publicHost);
             // Same origin = same scheme, host and port: a redirect to http, to another port or to another host loses
             // the credentials and cookies for the rest of the call.
             $origin = $target['scheme'] . '://' . $target['host'] . ':' . $target['port'];
@@ -132,10 +161,18 @@ class SafeHttpFetcher
                 continue;
             }
 
+            $responseHeaders = $this->responseHeaders($psr);
+            $body = $method === 'HEAD' ? '' : $this->readBody($psr, $maxBytes);
+            $encoding = strtolower(trim($psr->getHeaderLine('Content-Encoding')));
+            if ($method !== 'HEAD' && !in_array($encoding, self::IDENTITY_ENCODINGS, true)) {
+                $body = $this->decodeBody($body, $encoding, $status, $maxBytes);
+                unset($responseHeaders['content-encoding'], $responseHeaders['content-length']);
+            }
+
             return new FetchResponse(
                 status: $status,
-                headers: $this->responseHeaders($psr),
-                body: $method === 'HEAD' ? '' : $this->readBody($psr, $maxBytes),
+                headers: $responseHeaders,
+                body: $body,
                 url: $url,
                 redirects: $redirects,
                 attempts: $attemptsTotal,
@@ -145,12 +182,13 @@ class SafeHttpFetcher
 
     /**
      * Validate a URL hop and resolve its host. Public so callers can check a URL without fetching it.
+     * `$publicHost` replaces the allowlist check with "port 80 or 443"; the DNS and address checks always run.
      *
      * @return array{url: string, scheme: string, host: string, port: int, ip: string}
      *
      * @throws FetchRefused
      */
-    public function check(string $url): array
+    public function check(string $url, bool $publicHost = false): array
     {
         $url = trim($url);
         if ($url === '' || strlen($url) > 4096 || preg_match('/[\x00-\x20\x7F\\\\]/', $url)) {
@@ -168,12 +206,27 @@ class SafeHttpFetcher
             throw new FetchRefused('url', 'URLs with a user name or password are not allowed.');
         }
 
+        // A percent-escaped host (`%2e`) is decoded by curl after the pin key is built: refuse it outright instead of
+        // relying on a vendor host validator.
+        if (str_contains($parts['host'], '%')) {
+            throw new FetchRefused('url', 'the host may not contain percent escapes.');
+        }
         $host = HttpHostAllowlist::normalizeHost($parts['host']);
         $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
         if ($host === '') {
             throw new FetchRefused('url', 'the URL has no host.');
         }
-        if (!$this->allowlist->allows($host, $port)) {
+        // curl matches the DNS pin (CURLOPT_RESOLVE, keyed on $host) against the host it reads from the URL. A spelling
+        // that normalizes to $host but is not $host (trailing dot, non-ASCII/IDN) would miss the pin and let curl
+        // resolve the name again, unchecked: refuse it.
+        if (strtolower(trim($parts['host'], '[]')) !== $host) {
+            throw new FetchRefused('url', 'the host must be written in plain ASCII without a trailing dot.');
+        }
+        if ($publicHost) {
+            if (!in_array($port, [80, 443], true)) {
+                throw new FetchRefused('port_not_allowed', "port {$port} of {$host} is not allowed for a host off the allowed hosts list.");
+            }
+        } elseif (!$this->allowlist->allows($host, $port)) {
             if ($this->allowlist->knowsHost($host)) {
                 throw new FetchRefused('port_not_allowed', "port {$port} of {$host} is not on the allowed hosts list.");
             }
@@ -280,6 +333,9 @@ class SafeHttpFetcher
         /** @var PendingRequest $request */
         $request = Http::withOptions([
             'allow_redirects' => false,
+            // Never let curl inflate the body: the progress abort and the Content-Length check count wire bytes, so a
+            // small compressed body could fill memory before readBody() sees it. fetch() inflates gzip/deflate itself under the cap.
+            'decode_content' => false,
             // Never through an environment proxy (HTTP_PROXY / HTTPS_PROXY): the request must go to the checked IP.
             // An empty proxy string makes curl ignore the proxy environment variables.
             'proxy' => ['http' => '', 'https' => '', 'no' => []],
@@ -295,7 +351,8 @@ class SafeHttpFetcher
         ])
             ->connectTimeout(min(10.0, $timeout))
             ->timeout($timeout)
-            ->withHeaders($headers + ['User-Agent' => (string) self::settings('user_agent', 'iSPA-CMS-Workflow/1.0')]);
+            ->withHeaders(array_filter($headers, static fn (string $name): bool => strtolower($name) !== 'accept-encoding', ARRAY_FILTER_USE_KEY)
+                + ['User-Agent' => (string) self::settings('user_agent', 'iSPA-CMS-Workflow/1.0'), 'Accept-Encoding' => 'identity']);
         // The pin (CURLOPT_RESOLVE), the protocol limit and the progress abort exist only in curl: never let Guzzle
         // pick another handler. Http::fake() still answers first (its stub sits above the handler).
         $request->setHandler(new CurlHandler());
@@ -340,6 +397,85 @@ class SafeHttpFetcher
         }
 
         return $body;
+    }
+
+    /**
+     * Decode a body the server compressed although the request asked for `identity`. gzip and deflate are inflated here
+     * in small steps, so the decoded size is capped by `max_bytes` (too_large) while it grows, never after. Any other
+     * encoding (br, zstd, unknown, stacked) is refused for a 2xx answer. A non-2xx answer always keeps its status: when
+     * its body cannot be decoded within the cap, it comes back empty, so callers that branch on the status still can.
+     *
+     * @throws FetchRefused
+     */
+    private function decodeBody(string $wire, string $encoding, int $status, int $maxBytes): string
+    {
+        $success = $status >= 200 && $status < 300;
+        try {
+            if (!in_array($encoding, self::INFLATE_ENCODINGS, true)) {
+                throw new FetchRefused('content_encoding', "the response is compressed ({$encoding}); only gzip and deflate can be read.");
+            }
+
+            return $this->inflate($wire, $encoding, $maxBytes);
+        } catch (FetchRefused $e) {
+            if ($success) {
+                throw $e;
+            }
+
+            return '';
+        }
+    }
+
+    /**
+     * @throws FetchRefused
+     */
+    private function inflate(string $wire, string $encoding, int $maxBytes): string
+    {
+        if ($wire === '') {
+            return '';
+        }
+        // HTTP "deflate" is meant to be zlib-wrapped, but some servers send a raw deflate stream.
+        $modes = $encoding === 'deflate' ? [ZLIB_ENCODING_DEFLATE, ZLIB_ENCODING_RAW] : [ZLIB_ENCODING_GZIP];
+        foreach ($modes as $mode) {
+            $decoded = $this->inflateWith($wire, $mode, $maxBytes);
+            if ($decoded !== null) {
+                return $decoded;
+            }
+        }
+
+        throw new FetchRefused('content_encoding', "the compressed response ({$encoding}) could not be read.");
+    }
+
+    /**
+     * Inflate in 512-byte input steps (deflate expands at most about 1:1032, so one step adds at most about 0.5 MB) and
+     * stop as soon as the output passes $maxBytes.
+     *
+     * @throws FetchRefused
+     */
+    private function inflateWith(string $wire, int $mode, int $maxBytes): ?string
+    {
+        $context = @inflate_init($mode);
+        if ($context === false) {
+            return null;
+        }
+        $out = '';
+        $length = strlen($wire);
+        for ($offset = 0; $offset < $length; $offset += 512) {
+            $last = $offset + 512 >= $length;
+            $piece = @inflate_add($context, substr($wire, $offset, 512), $last ? ZLIB_FINISH : ZLIB_SYNC_FLUSH);
+            if ($piece === false) {
+                return null;
+            }
+            $out .= $piece;
+            if (strlen($out) > $maxBytes) {
+                throw new FetchRefused('too_large', "the response is larger than {$maxBytes} bytes once decompressed.");
+            }
+            if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                return $out;
+            }
+        }
+
+        // A stream that never ends is corrupt or cut short: not a body that can be read.
+        return null;
     }
 
     /** @return array<string, string> */

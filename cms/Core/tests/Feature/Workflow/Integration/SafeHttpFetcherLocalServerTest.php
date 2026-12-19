@@ -49,6 +49,48 @@ if ($path === '/flood') {
     }
     exit;
 }
+if ($path === '/gzip-bomb') {
+    // About 20 KB on the wire, 20 MB once inflated.
+    header('Content-Type: text/plain');
+    header('Content-Encoding: gzip');
+    echo gzencode(str_repeat('a', 20 * 1024 * 1024), 9);
+    exit;
+}
+if ($path === '/gzip-ok') {
+    header('Content-Type: text/plain');
+    header('Content-Encoding: gzip');
+    echo gzencode('hello from gzip');
+    exit;
+}
+if ($path === '/deflate-ok') {
+    header('Content-Type: text/plain');
+    header('Content-Encoding: deflate');
+    echo gzcompress('hello from deflate');
+    exit;
+}
+if ($path === '/gzip-404') {
+    http_response_code(404);
+    header('Content-Type: text/plain');
+    header('Content-Encoding: gzip');
+    echo gzencode('not here');
+    exit;
+}
+if ($path === '/br-ok' || $path === '/br-500') {
+    http_response_code($path === '/br-ok' ? 200 : 500);
+    header('Content-Type: text/plain');
+    header('Content-Encoding: br');
+    echo 'not really brotli';
+    exit;
+}
+if ($path === '/redirect-dot') {
+    header('Location: http://rebind.invalid.:' . $_SERVER['SERVER_PORT'] . '/hello', true, 302);
+    exit;
+}
+if ($path === '/accept-encoding') {
+    header('Content-Type: text/plain');
+    echo 'accept-encoding=' . ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '');
+    exit;
+}
 header('Content-Type: text/plain');
 echo 'pinned host=' . ($_SERVER['HTTP_HOST'] ?? '');
 PHP;
@@ -169,4 +211,74 @@ it('aborts a body without Content-Length once it passes max_bytes', function ():
 
     expect($reason)->toBe('too_large')
         ->and(microtime(true) - $started)->toBeLessThan(3.0);
+});
+
+it('refuses a host curl would read differently from the pinned name: trailing dot or non-ASCII (security review C1)', function (): void {
+    $port = $this->server['port'];
+    $fetcher = localFetcher($this->server['ip']);
+
+    // Before the fix the check passed on the normalized name and curl, missing the pin, resolved the raw name itself.
+    expect(localFetchRefusal(fn () => $fetcher->fetch('http://' . LOCAL_FETCH_REBIND_HOST . '.:' . $port . '/hello')))->toBe('url')
+        ->and(localFetchRefusal(fn () => $fetcher->fetch('http://' . LOCAL_FETCH_REBIND_HOST . '..:' . $port . '/hello')))->toBe('url')
+        ->and(localFetchRefusal(fn () => $fetcher->fetch('http://b' . "\u{00FC}" . 'cher.invalid:' . $port . '/hello')))->toBe('url')
+        ->and(localFetchRefusal(fn () => $fetcher->fetch('http://' . LOCAL_FETCH_REBIND_HOST . '.:' . $port . '/hello', ['public_host' => true])))->toBe('url');
+    // Upper case is the same name to curl and still uses the pin.
+    expect($fetcher->fetch('http://REBIND.invalid:' . $port . '/hello')->status)->toBe(200);
+});
+
+it('re-checks the host spelling on a redirect hop too (security review C1)', function (): void {
+    $reason = localFetchRefusal(fn () => localFetcher($this->server['ip'])
+        ->fetch('http://' . LOCAL_FETCH_REBIND_HOST . ':' . $this->server['port'] . '/redirect-dot'));
+
+    expect($reason)->toBe('url');
+});
+
+it('stops a gzip bomb at max_bytes while inflating, not after (security review I1, final review I3)', function (): void {
+    $before = memory_get_peak_usage(true);
+
+    $reason = localFetchRefusal(fn () => localFetcher($this->server['ip'])
+        ->fetch('http://' . $this->server['ip'] . ':' . $this->server['port'] . '/gzip-bomb', ['max_bytes' => 100000]));
+
+    expect($reason)->toBe('too_large')
+        ->and(memory_get_peak_usage(true) - $before)->toBeLessThan(8 * 1024 * 1024);
+});
+
+it('decodes a gzip or deflate 200 from a server that ignored identity (final review I3)', function (): void {
+    $base = 'http://' . $this->server['ip'] . ':' . $this->server['port'];
+    $gzip = localFetcher($this->server['ip'])->fetch($base . '/gzip-ok');
+    $deflate = localFetcher($this->server['ip'])->fetch($base . '/deflate-ok');
+
+    expect($gzip->status)->toBe(200)
+        ->and($gzip->body)->toBe('hello from gzip')
+        ->and($gzip->headers)->not->toHaveKey('content-encoding')
+        ->and($deflate->body)->toBe('hello from deflate');
+});
+
+it('refuses a br-encoded 200 but keeps the status of an encoded error answer (final review I3)', function (): void {
+    $base = 'http://' . $this->server['ip'] . ':' . $this->server['port'];
+
+    expect(localFetchRefusal(fn () => localFetcher($this->server['ip'])->fetch($base . '/br-ok')))->toBe('content_encoding');
+
+    $notFound = localFetcher($this->server['ip'])->fetch($base . '/gzip-404');
+    $broken = localFetcher($this->server['ip'])->fetch($base . '/br-500');
+    expect($notFound->status)->toBe(404)
+        ->and($notFound->body)->toBe('not here')
+        ->and($broken->status)->toBe(500)
+        ->and($broken->body)->toBe('');
+});
+
+it('refuses a percent-escaped host (final review I4)', function (): void {
+    $port = $this->server['port'];
+    $fetcher = localFetcher($this->server['ip']);
+
+    expect(localFetchRefusal(fn () => $fetcher->fetch('http://rebind%2einvalid:' . $port . '/hello')))->toBe('url')
+        ->and(localFetchRefusal(fn () => $fetcher->fetch('http://rebind%2einvalid:' . $port . '/hello', ['public_host' => true])))->toBe('url')
+        ->and(localFetchRefusal(fn () => $fetcher->check('https://a%2E%2E.example.com/')))->toBe('url');
+});
+
+it('asks for an uncompressed body, whatever Accept-Encoding the caller set (security review I1)', function (): void {
+    $response = localFetcher($this->server['ip'])
+        ->fetch('http://' . $this->server['ip'] . ':' . $this->server['port'] . '/accept-encoding', ['headers' => ['accept-encoding' => 'gzip, br']]);
+
+    expect($response->body)->toBe('accept-encoding=identity');
 });

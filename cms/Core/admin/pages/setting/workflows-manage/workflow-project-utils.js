@@ -173,6 +173,27 @@ export const buildWorkflowValidationReport = ({ nodes = [], edges = [], byType =
     }
 }
 
+/**
+ * How a workflow starts, in words: the name of its start step ("Called by a workflow", "On a schedule", ...). The
+ * free text `trigger_event` of older workflows is shown only when the graph has no start step the admin can name.
+ */
+export const workflowStartText = (workflow = {}) => {
+    const start = parseWorkflowJson(workflow.nodes).find((node) => node?.data?.is_start)
+    const type = start?.data?.step_type
+    if (type) {
+        const key = `text.workflow.node.${type}.title`
+        const text = t(key)
+        if (text && text !== key) return text
+    }
+    return workflow.trigger_event || '—'
+}
+
+/** The record type a workflow works on; `none` (no record) shows as a dash. */
+export const workflowTargetText = (workflow = {}) => {
+    const value = String(workflow.target_entity_type || '').trim()
+    return value && value.toLowerCase() !== 'none' ? value : '—'
+}
+
 export const summarizeWorkflowProject = (workflow = {}) => {
     const { nodes, edges } = getWorkflowGraphDesign(workflow)
     const validation = buildWorkflowValidationReport({ nodes, edges })

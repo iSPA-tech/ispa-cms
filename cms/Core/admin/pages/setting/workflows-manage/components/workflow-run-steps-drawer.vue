@@ -87,13 +87,17 @@ const skipReason = (step) => {
     return result.skip_reason && te(key) ? t(key) : t('text.workflow.runs.skip_unknown')
 }
 
-/** The name the builder shows for the step; a step the graph no longer has is numbered instead of showing its id. */
+/**
+ * The name the builder shows for the step: from the graph when the page has it, else the name the server sends with
+ * the row (the runs list has no graph). A row with no step is the run's own end; a step with no name is numbered.
+ */
 const stepName = (step, index) => {
-    const id = String(step.step_id ?? '')
+    if (step.step_id === null || step.step_id === undefined) return t('text.workflow.runs.run_end')
+    const id = String(step.step_id)
     const node = (props.workflow?.nodes || []).find((item) =>
         [item?.id, item?.data?.id, item?.data?.step_id].some((value) => value !== undefined && value !== null && String(value) === id)
     )
-    return node?.data?.label || node?.data?.name || node?.label || t('text.workflow.runs.step_number', { number: index + 1 })
+    return node?.data?.label || node?.data?.name || node?.label || step.step_name || t('text.workflow.runs.step_number', { number: index + 1 })
 }
 
 watch(

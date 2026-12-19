@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.19 - 2026-12-20
+- A page whose address has no root page view in the theme redirects to its page address; covered by a new test.
+
 ## 2026.12.18 - 2026-12-18
 - Post authors and translators: an authors admin page, author and translator pickers on the post form, bulk assign, and a byline and author page that respect each person's consent.
 - The comment moderation list can show star ratings only.

@@ -12,6 +12,7 @@ import {
     outputHandles,
     recordSaveErrors,
     safetyBadges,
+    cardBadges,
     uniqueStepCode,
     useNodeCatalog,
     useNodeIssues,
@@ -93,6 +94,14 @@ describe('workflow node catalog helpers', () => {
     it('lists safety badges for known classes only', () => {
         expect(safetyBadges({ safety: ['external_call', 'publish', 'made_up'] }).map((b) => b.key)).toEqual(['external_call', 'publish'])
         expect(safetyBadges(null)).toEqual([])
+    })
+
+    it('shows an orchestration step by its badge, not as a data write', () => {
+        const node = { type: 'start_children', safety: ['internal_write'], badge: 'orchestration' }
+        expect(safetyBadges(node).map((b) => b.key)).toEqual(['orchestration'])
+        expect(safetyBadges(node)[0].labelKey).toBe('text.workflow.safety.orchestration')
+        expect(cardBadges(node).map((b) => b.key)).toEqual(['orchestration'])
+        expect(cardBadges({ type: 'set_variable', safety: ['internal_write'] }).map((b) => b.key)).toEqual(['internal_write'])
     })
 
     it('warns when a write step reads AI output with no approval in between', () => {
@@ -223,6 +232,22 @@ describe('workflow node catalog helpers', () => {
         // The response body alone works too; anything else maps to nothing.
         expect(mapSaveErrors(error.response.data).byStep.fetch).toHaveLength(1)
         expect(mapSaveErrors(new Error('Network Error')).byStep).toEqual({})
+    })
+
+    it('words the refusals about results of a called workflow itself', () => {
+        const mapped = mapSaveErrors({ status: 'error', data: { errors: [
+            { step_code: 'call', code: 'outcome_not_wired', message: 'call: outcome outcome:no_topic is not connected.' },
+            { step_code: 'call', code: 'outcome_unknown', message: 'call: outcome outcome:gone is not declared.' },
+            { step_code: 'start', code: 'outcome_invalid', message: 'start: outcome key "A B" is invalid.' },
+            { step_code: 'start', code: 'outcome_reserved', message: 'start: outcome key "failed" is reserved.' },
+        ] } })
+
+        // The server sentence names keys (`outcome:no_topic`); the card says it from text.workflow.issue.<code>.
+        expect(mapped.byStep.call).toEqual([
+            { code: 'outcome_not_wired', message: '' },
+            { code: 'outcome_unknown', message: '' },
+        ])
+        expect(mapped.byStep.start.map((row: { code: string }) => row.code)).toEqual(['outcome_invalid', 'outcome_reserved'])
     })
 
     it('shares recorded save errors with the node cards by step code or node id', () => {

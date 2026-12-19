@@ -26,6 +26,8 @@ const WIDGETS = {
     http_request: { headers: 'name_values', query: 'name_values' },
     switch: { cases: 'switch_cases' },
     trigger_sub_workflow: { outcomes: 'child_outcomes' },
+    execute_workflow: { project: 'workflow_project' },
+    start_children: { project: 'workflow_project' },
     check_children: { rules: 'child_rules' },
     end_with_outcome: { outcome: 'end_outcome', output: 'name_values' },
     [MODULE_JEV_REVIEW]: { criteria: 'jev_criteria' },
@@ -59,10 +61,12 @@ export const widgetFor = (stepType, name, schema = {}) => {
 /**
  * Settings only a technical user needs, kept out of the step form (operator-first rule 4.1): they stay in the raw
  * settings of Advanced mode (Webmasters). The form says when one of them holds a value (`advancedOnlySet`).
- * `input_schema` of a manual start is a JSON Schema the run input is checked against.
+ * `input_schema` of a manual start (or of a start called by another workflow) is a JSON Schema the run input is checked
+ * against.
  */
 const ADVANCED_ONLY = {
     trigger_manual: ['input_schema'],
+    trigger_sub_workflow: ['input_schema'],
 }
 
 export const isHiddenField = (stepType, name) => [...(HIDDEN[typeKey(stepType)] || []), ...(ADVANCED_ONLY[typeKey(stepType)] || [])].includes(name)
@@ -467,4 +471,15 @@ export const childProjectOf = (nodes = [], from = '') => {
     )
     const project = start?.data?.step_config?.project
     return project === null || project === undefined ? '' : String(project)
+}
+
+/**
+ * Put the cursor in the last row's field of a list widget after "Add" (its button keeps focus otherwise, so typing
+ * went nowhere and Enter added more empty rows; found on dev 2026-12-18). `root` is the widget element.
+ */
+export const focusLastRow = (root, testId) => {
+    const fields = root?.querySelectorAll?.(`[data-testid="${testId}"]`) || []
+    const last = fields[fields.length - 1]
+    const input = last?.matches?.('input, textarea') ? last : last?.querySelector?.('input, textarea')
+    input?.focus?.()
 }

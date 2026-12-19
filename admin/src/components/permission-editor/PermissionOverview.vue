@@ -40,7 +40,7 @@
             </i-tooltip>
 
             <!-- Expand toggle -->
-            <button class="expand-toggle" @click="isExpanded = !isExpanded">
+            <button type="button" class="expand-toggle" @click="isExpanded = !isExpanded">
                 <i-icon :icon="isExpanded ? 'chevron-up' : 'chevron-down'" class="size-3" />
                 {{
                     isExpanded
@@ -70,10 +70,10 @@
                 <i-checkbox v-model="onlyPartial">
                     {{ t('text.permission.overview.partial') }}
                 </i-checkbox>
-                <button class="audit-btn" @click="applyAuditPreset">
+                <button type="button" class="audit-btn" @click="applyAuditPreset">
                     ⚠️ {{ t('text.permission.overview.audit_risky') }}
                 </button>
-                <button v-if="hasActiveFilters" class="clear-btn" @click="clearFilters">
+                <button v-if="hasActiveFilters" type="button" class="clear-btn" @click="clearFilters">
                     {{ t('text.permission.overview.clear') }}
                 </button>
             </div>

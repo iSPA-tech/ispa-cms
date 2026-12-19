@@ -233,16 +233,18 @@ describe('Workflow run panel', () => {
         expect(rows).toHaveLength(3)
         expect(rows[0].get('[data-testid="tag"]').attributes('data-color')).toBe('green')
         expect(rows[0].get('[data-col="status"]').text()).toBe('runs.status.completed')
-        expect(rows[0].get('[data-col="source"]').text()).toBe('runs.source.manual')
-        expect(rows[0].get('[data-col="started"]').text()).toMatch(/^23\/11\/2026 \d{2}:00$/)
-        expect(rows[0].get('[data-col="duration"]').text()).toBe('runs.duration_minutes:1:5')
+        // Three columns, so the side panel never hides "view steps" behind a sideways scroll.
+        expect(rows[0].findAll('[data-col]').map((cell) => cell.attributes('data-col'))).toEqual(['status', 'started', 'steps'])
+        expect(rows[0].get('[data-testid="run-source"]').text()).toBe('runs.source.manual')
+        expect(rows[0].get('[data-testid="run-started"]').text()).toMatch(/^23\/11\/2026 \d{2}:00$/)
+        expect(rows[0].get('[data-testid="run-duration"]').text()).toBe('runs.duration_minutes:1:5')
         expect(rows[1].get('[data-testid="tag"]').attributes('data-color')).toBe('red')
-        expect(rows[1].get('[data-col="source"]').text()).toBe('runs.source.schedule')
-        expect(rows[1].get('[data-col="duration"]').text()).toBe('runs.duration_seconds:4')
+        expect(rows[1].get('[data-testid="run-source"]').text()).toBe('runs.source.schedule')
+        expect(rows[1].get('[data-testid="run-duration"]').text()).toBe('runs.duration_seconds:4')
         // Unknown codes never reach the operator as raw text.
         expect(rows[2].get('[data-col="status"]').text()).toBe('runs.status.other')
-        expect(rows[2].get('[data-col="source"]').text()).toBe('runs.source.other')
-        expect(rows[2].get('[data-col="duration"]').text()).toBe('—')
+        expect(rows[2].get('[data-testid="run-source"]').text()).toBe('runs.source.other')
+        expect(rows[2].get('[data-testid="run-duration"]').text()).toBe('—')
         // The run id is not shown.
         expect(rows[0].text()).not.toContain('41')
     })
@@ -275,6 +277,28 @@ describe('Workflow run panel', () => {
         expect(items[1].text()).toContain('Class not allowed')
         expect(drawer.text()).not.toContain('901')
         expect(drawer.text()).not.toContain('902')
+    })
+
+    it('names the steps from the server when the page has no graph, and labels every status the engine writes', async () => {
+        api.getWorkflowRuns.mockResolvedValue(page([run()]))
+        api.getWorkflowRunSteps.mockResolvedValue([
+            { step_id: 901, step_name: 'Chạy thủ công', status: 'success', started_at: '2026-11-23T02:00:00Z', duration_ms: 0, error_message: null },
+            { step_id: 902, step_name: 'Chạy quy trình khác', status: 'awaiting_child', started_at: '2026-11-23T02:00:01Z', duration_ms: 0, error_message: null },
+            { step_id: null, step_name: null, status: 'failed', started_at: '2026-11-23T02:00:02Z', duration_ms: 0, error_message: 'Stop here' },
+        ])
+        // The runs list hands the drawer a workflow without its graph.
+        const wrapper = await mountPanel({ workflow: workflow({ nodes: undefined }) })
+        await wrapper.get('[data-col="steps"] button').trigger('click')
+        await flushPromises()
+
+        const items = wrapper.getComponent(WorkflowRunStepsDrawer).findAll('[data-testid="steps-list"] li')
+        expect(items[0].text()).toContain('Chạy thủ công')
+        expect(items[0].text()).toContain('runs.status.success')
+        expect(items[1].text()).toContain('Chạy quy trình khác')
+        expect(items[1].text()).toContain('runs.status.awaiting_child')
+        expect(items[2].text()).toContain('runs.run_end')
+        expect(items[2].text()).toContain('Stop here')
+        expect(wrapper.getComponent(WorkflowRunStepsDrawer).text()).not.toContain('runs.status.other')
     })
 
     it('says in words why a step sent nothing (an e-mail step that skipped on purpose)', async () => {

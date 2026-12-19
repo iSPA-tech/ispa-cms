@@ -8,6 +8,11 @@ vi.mock('vue-i18n', () => ({
     useI18n: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key) }),
 }))
 
+// The cards name a workflow's start step through the admin pack (workflow-project-utils).
+vi.mock('@/config/i18n', () => ({
+    i18n: { global: { t: (key: string) => ({ 'text.workflow.node.trigger_sub_workflow.title': 'Called by a workflow' } as Record<string, string>)[key] || key } },
+}))
+
 import WorkflowList from '@core-admin/pages/setting/workflows-manage/components/workflow-list.vue'
 import { asElementButton, asElementEmpty, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
@@ -48,5 +53,32 @@ describe('workflow list: setup screen', () => {
     it('shows no setup button for a workflow without setup questions, nor to someone who may not change it', () => {
         expect(mountList({ setupTotals: { 5: 0 } }).find('[data-testid="workflow-setup-open"]').exists()).toBe(false)
         expect(mountList({ setupTotals: { 5: 2 }, canUpdate: false }).find('[data-testid="workflow-setup-open"]').exists()).toBe(false)
+    })
+})
+
+describe('workflow list: what a card says', () => {
+    const child = {
+        ...workflow,
+        trigger_event: 'manual',
+        target_entity_type: 'none',
+        nodes: [{ id: 'start', data: { step_type: 'trigger_sub_workflow', is_start: true } }, { id: 'end', data: { step_type: 'end_with_outcome' } }],
+    }
+
+    it('names how the workflow starts from its start step, not from the old trigger text, and shows no record type as a dash', () => {
+        const text = mountList({ workflows: [child] }).text()
+        expect(text).toContain('text.workflow.list.trigger: Called by a workflow')
+        expect(text).not.toContain('manual')
+        expect(text).toContain('text.workflow.list.target: —')
+    })
+
+    it('keeps the old trigger text for a workflow whose start step the admin cannot name', () => {
+        const text = mountList({ workflows: [{ ...workflow, trigger_event: 'post.created', nodes: [] }] }).text()
+        expect(text).toContain('text.workflow.list.trigger: post.created')
+    })
+
+    it('gives every icon button and the on/off switch a name a screen reader can read', () => {
+        const wrapper = mountList({ workflows: [child], canDelete: true, canExport: true })
+        const unnamed = wrapper.findAll('button').filter((button) => !button.text().trim() && !button.attributes('aria-label'))
+        expect(unnamed).toHaveLength(0)
     })
 })

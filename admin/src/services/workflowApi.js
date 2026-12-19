@@ -136,6 +136,9 @@ export const fetchWorkflowOutcomes = async () => {
     const res = await ajax.get('workflows', { silent: true })
     return (Array.isArray(res?.data?.data) ? res.data.data : [])
         .map((row) => ({
+            id: row?.id ?? null,
+            slug: typeof row?.slug === 'string' ? row.slug : '',
+            name: typeof row?.name === 'string' ? row.name : '',
             refs: [row?.id, row?.slug, row?.uuid].filter((ref) => ref !== undefined && ref !== null && ref !== '').map(String),
             outcomes: (Array.isArray(row?.sub_workflow_outcomes) ? row.sub_workflow_outcomes : [])
                 .filter((outcome) => outcome && typeof outcome.key === 'string' && outcome.key !== '')

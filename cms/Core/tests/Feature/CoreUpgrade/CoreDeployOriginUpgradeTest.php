@@ -350,6 +350,47 @@ test('a deploy site gets the package admin source in its admin workspace, keepin
         ->and(file_exists($this->release.'/admin'))->toBeFalse();
 });
 
+test('a deploy site loses the admin components base-admin removed, so a stale file cannot stand in for an element component', function () {
+    // A deploy site, 2026-12-15: the update to 2026.12.10 brought media-center with `<i-upload dragger>` (the iSPA
+    // Element upload) and the FilePond upload renamed to file-pond-upload.vue, but kept the old src/components/i-upload.vue.
+    // The admin build registers every file of src/components by its name before the element resolver, so the media
+    // center rendered the old FilePond upload and dropped every image the operator added.
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/components/i-upload.vue', 'old-filepond-upload');
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/components/common/i-chart.vue', 'old-chart');
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/components/media-center.vue', 'media-center-v1');
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/libs/chart-options.js', 'old-lib');
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/modules/game/game.js', 'private-game-page');
+    $pkg = cdoPackage($this->dir.'/package-admin', [
+        'admin/src/components/media-center.vue' => 'media-center-v2',
+        'admin/src/components/file-pond-upload.vue' => 'filepond-upload',
+        'admin/src/main.js' => 'admin-source',
+    ]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    $workspace = $this->dir.'/runtime/admin-workspace/admin';
+    expect(file_exists($workspace.'/src/components/i-upload.vue'))->toBeFalse()
+        ->and(file_exists($workspace.'/src/components/common/i-chart.vue'))->toBeFalse()
+        ->and(file_get_contents($workspace.'/src/components/media-center.vue'))->toBe('media-center-v2')
+        ->and(file_get_contents($workspace.'/src/components/file-pond-upload.vue'))->toBe('filepond-upload')
+        // Outside src/components nothing is registered by its name: those files stay as the deploy left them.
+        ->and(file_get_contents($workspace.'/src/libs/chart-options.js'))->toBe('old-lib')
+        ->and(file_get_contents($workspace.'/src/modules/game/game.js'))->toBe('private-game-page');
+});
+
+test('a package without admin components removes no component from the admin workspace', function () {
+    cdoPut($this->dir, 'runtime/admin-workspace/admin/src/components/media-center.vue', 'media-center-v1');
+    $pkg = cdoPackage($this->dir.'/package-admin', ['admin/src/main.js' => 'admin-source']);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up] = cdoUpgrader($this->release, $pkg);
+
+    $up->run('2026.11.55', false);
+
+    expect(file_get_contents($this->dir.'/runtime/admin-workspace/admin/src/components/media-center.vue'))->toBe('media-center-v1');
+});
+
 test('a failed health check leaves the admin workspace as the deploy left it', function () {
     cdoPut($this->dir, 'runtime/admin-workspace/admin/src/main.js', 'admin-source-v1');
     $health = new class extends CoreHealthCheck {
@@ -513,6 +554,9 @@ test('a package refused for deploy packages costs no safety backup and keeps the
 const CDO_SYNC_LOCK = '{"packages":[{"name":"laravel/framework","version":"v13.5.0"},{"name":"acme/private","version":"1.0.0"},{"name":"vendor/new-thing","version":"1.0.0"}]}';
 
 const CDO_STAGING_INSTALL = 'install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader';
+// After the swap the vendor/ built in staging only needs its autoloader and the Composer scripts.
+const CDO_ROOT_AUTOLOAD = 'dump-autoload --no-dev --no-interaction';
+// What the update ran there before 2026-12-19: it checks the package lock against the deploy's composer.json.
 const CDO_ROOT_INSTALL = 'install --no-dev --no-interaction';
 
 test('a package that needs new PHP packages installs them with Composer and swaps vendor/ and composer.lock', function () {
@@ -525,10 +569,10 @@ test('a package that needs new PHP packages installs them with Composer and swap
 
     $commands = $runner->commands;
     $manifest = CoreManifest::installed($this->release);
-    expect($commands)->toContain('--version', CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+    expect($commands)->toContain('--version', CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
         // Composer works in staging before the safety backup, the root install comes after the files are swapped.
-        ->and(array_search(CDO_STAGING_INSTALL, $commands, true))->toBeLessThan(array_search(CDO_ROOT_INSTALL, $commands, true))
-        ->and(array_search(CDO_ROOT_INSTALL, $commands, true))->toBeLessThan(array_search('artisan migrate --force', $commands, true))
+        ->and(array_search(CDO_STAGING_INSTALL, $commands, true))->toBeLessThan(array_search(CDO_ROOT_AUTOLOAD, $commands, true))
+        ->and(array_search(CDO_ROOT_AUTOLOAD, $commands, true))->toBeLessThan(array_search('artisan migrate --force', $commands, true))
         ->and($gate->calls)->toBe(1)
         ->and(file_get_contents($this->release.'/vendor/laravel/framework/x.php'))->toBe('framework-public')
         ->and(file_get_contents($this->release.'/composer.lock'))->toBe(CDO_SYNC_LOCK)
@@ -552,16 +596,35 @@ test('a failing Composer install in staging refuses before the backup and change
         ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.05');
 });
 
-test('a failing Composer install after the swap puts vendor/, composer.lock and the files back', function () {
+test('a failing Composer autoload after the swap puts vendor/, composer.lock and the files back', function () {
     $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
     config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
     $before = cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app');
-    [$up] = cdoUpgrader($this->release, $pkg, null, [CDO_ROOT_INSTALL]);
+    [$up] = cdoUpgrader($this->release, $pkg, null, [CDO_ROOT_AUTOLOAD]);
 
     expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_COMPOSER_FAILED'));
     expect(cdoSnapshot($this->release, 'vendor') + cdoSnapshot($this->release, 'composer.lock') + cdoSnapshot($this->release, 'app'))->toBe($before)
         ->and(glob($this->release.'/vendor.old-*'))->toBe([])
         ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.05');
+});
+
+test('a deploy whose composer.json pins older packages than the new core still updates: no root install checks it', function () {
+    // A deploy site, 2026-12-19: 2026.12.12 ships nesbot/carbon 3.16.0 and predis/predis 3.8, the deploy's
+    // composer.json (kept by the update) still said 3.11.4 and ^2.2. `composer install` in the release refused the
+    // package lock against it (exit 4) and every update rolled back with CORE_COMPOSER_FAILED. The fake Composer refuses
+    // that root install the same way; the vendor/ built in staging only needs its autoloader.
+    cdoPut($this->release, 'composer.json', '{"require":{"nesbot/carbon":"3.11.4","predis/predis":"^2.2"}}');
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up, $runner] = cdoUpgrader($this->release, $pkg, null, [CDO_ROOT_INSTALL]);
+
+    $up->run('2026.11.55', false);
+
+    expect($runner->commands)->toContain(CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
+        ->and($runner->commands)->not->toContain(CDO_ROOT_INSTALL)
+        ->and(file_get_contents($this->release.'/composer.lock'))->toBe(CDO_SYNC_LOCK)
+        ->and(file_get_contents($this->release.'/composer.json'))->toBe('{"require":{"nesbot/carbon":"3.11.4","predis/predis":"^2.2"}}')
+        ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.55');
 });
 
 test('Composer never drops a package of the site nor downgrades a newer one: it asks for a deploy instead', function () {
@@ -603,7 +666,7 @@ test('a site with newer PHP packages than the package keeps them and gets only t
     $up->run('2026.11.55', false);
 
     $commands = $runner->commands;
-    expect($commands)->toContain(CDO_SITE_LOCK_ADD, CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+    expect($commands)->toContain(CDO_SITE_LOCK_ADD, CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
         ->and(array_search(CDO_SITE_LOCK_ADD, $commands, true))->toBeLessThan(array_search(CDO_STAGING_INSTALL, $commands, true))
         ->and($gate->calls)->toBe(1)
         // The staging lock started as the site's (the fake Composer leaves it as it found it), never the package's.
@@ -625,8 +688,8 @@ test('a site whose vendor/ was installed with dev packages keeps them and boots 
 
     $up->run('2026.11.55', false);
 
-    expect($runner->commands)->toContain('install --no-interaction --no-progress --no-scripts --no-autoloader', 'install --no-interaction')
-        ->and($runner->commands)->not->toContain(CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+    expect($runner->commands)->toContain('install --no-interaction --no-progress --no-scripts --no-autoloader', 'dump-autoload --no-interaction')
+        ->and($runner->commands)->not->toContain(CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
         ->and(file_exists($this->release.'/bootstrap/cache/packages.php'))->toBeFalse()
         ->and(file_exists($this->release.'/bootstrap/cache/services.php'))->toBeFalse()
         ->and(file_exists($this->release.'/bootstrap/cache/config.php'))->toBeTrue();
@@ -652,7 +715,7 @@ test('a package that only ships newer versions of the site packages updates them
 
     $up->run('2026.11.55', false);
 
-    expect($runner->commands)->toContain(CDO_STAGING_INSTALL, CDO_ROOT_INSTALL)
+    expect($runner->commands)->toContain(CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
         ->and(file_get_contents($this->release.'/composer.lock'))->toBe($lock);
 });
 
