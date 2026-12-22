@@ -17,13 +17,13 @@
             @focus="onFocus"
             @update:modelValue="onChange"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="reviewer-picker-failed">
+        <p v-if="failed" class="mb-0 break-words text-xs text-warning-ink" role="alert" data-testid="reviewer-picker-failed">
             {{ t('text.workflow.field.assignees_load_failed') }}
         </p>
-        <p v-if="lostRight.length" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="reviewer-picker-cannot-review">
+        <p v-if="lostRight.length" class="mb-0 break-words text-xs text-warning-ink" role="alert" data-testid="reviewer-picker-cannot-review">
             {{ t('text.workflow.field.assignees_cannot_review', { names: lostRight.join(', ') }) }}
         </p>
-        <p v-if="!failed && full" class="mb-0 break-words text-xs text-gray-500" data-testid="reviewer-picker-full">
+        <p v-if="!failed && full" class="mb-0 break-words text-xs text-ink-faint" data-testid="reviewer-picker-full">
             {{ t('text.workflow.field.assignees_full', { max }) }}
         </p>
     </div>

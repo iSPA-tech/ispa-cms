@@ -1,9 +1,9 @@
 <template>
     <div class="space-y-2" data-testid="name-value-rows" :data-variant="variant">
-        <p v-if="!rows.length" class="mb-0 break-words rounded-lg border border-solid border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700" data-testid="name-value-empty">
+        <p v-if="!rows.length" class="mb-0 break-words rounded-lg border border-solid border-border bg-bg px-3 py-2 text-sm text-ink-muted" data-testid="name-value-empty">
             {{ emptyText || t('text.workflow.pick.rows_none') }}
         </p>
-        <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="name-value-row">
+        <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-border p-2" data-testid="name-value-row">
             <div class="flex items-center gap-1">
                 <i-auto-complete
                     v-if="names.length"
@@ -47,13 +47,14 @@
                 :placeholder="t('text.workflow.pick.row_value')"
                 @update:model-value="(value) => setValue(index, value)"
             />
-            <label v-if="variant === 'inputs'" class="flex items-center gap-2 text-xs text-gray-700">
+            <label v-if="variant === 'inputs'" class="flex items-center gap-2 text-xs text-ink-muted">
                 <i-switch size="small" :modelValue="readInput(row.value).trusted" :disabled="readOnly" @change="(_, trusted) => setTrusted(index, trusted)" />
                 <span class="break-words">{{ t('text.workflow.pick.input_trusted') }}</span>
             </label>
         </div>
         <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="name-value-add" @click="addRow">
-            + {{ addText || t('text.workflow.pick.row_add') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ addText || t('text.workflow.pick.row_add') }}
         </i-button>
     </div>
 </template>

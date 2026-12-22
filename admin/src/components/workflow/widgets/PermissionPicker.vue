@@ -15,11 +15,14 @@
             data-testid="permission-picker-select"
             @update:modelValue="(next) => emit('update:modelValue', next ?? null)"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="permission-picker-failed">
+        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert" data-testid="permission-picker-failed">
             {{ t('text.workflow.pick.permission_failed') }}
-            <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
+            <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">
+                <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                {{ t('text.workflow.pick.retry') }}
+            </i-button>
         </p>
-        <p v-else-if="sameAs" class="mb-0 break-words text-xs text-green-700" data-testid="permission-picker-reason">
+        <p v-else-if="sameAs" class="mb-0 break-words text-xs text-green-700 dark:text-success-ink" data-testid="permission-picker-reason">
             ✓ {{ t('text.workflow.pick.permission_same_as', { name: sameAs }) }}
         </p>
     </div>

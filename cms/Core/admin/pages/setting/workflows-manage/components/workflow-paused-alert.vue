@@ -15,8 +15,8 @@
         <template #default>
             <div class="space-y-2">
                 <p class="m-0 text-sm" data-testid="workflow-paused-reason">{{ t(info.reasonKey) }}</p>
-                <p v-if="pausedAt" class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.paused.since', { time: pausedAt }) }}</p>
-                <p v-if="errorKey" class="m-0 text-sm text-red-600" data-testid="workflow-paused-error">{{ t(errorKey) }}</p>
+                <p v-if="pausedAt" class="m-0 text-xs text-ink-muted">{{ t('text.workflow.guard.paused.since', { time: pausedAt }) }}</p>
+                <p v-if="errorKey" class="m-0 text-sm text-danger-ink" data-testid="workflow-paused-error">{{ t(errorKey) }}</p>
                 <div class="flex flex-wrap gap-2">
                     <i-button
                         v-if="info.canResume && canPublish"
@@ -26,13 +26,15 @@
                         data-testid="workflow-resume"
                         @click="resume"
                     >
+                        <template #icon><i-icon icon="play-circle-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.guard.paused.resume') }}
                     </i-button>
                     <i-button v-if="info.kind === 'integrity'" size="xs" data-testid="workflow-paused-open" @click="$emit('open-builder', workflow)">
+                        <template #icon><i-icon icon="source-branch" class="size-3.5" /></template>
                         {{ t('text.workflow.guard.paused.open_designer') }}
                     </i-button>
                 </div>
-                <p v-if="info.canResume && !canPublish" class="m-0 text-xs text-gray-500" data-testid="workflow-resume-denied">
+                <p v-if="info.canResume && !canPublish" class="m-0 text-xs text-ink-muted" data-testid="workflow-resume-denied">
                     {{ t('text.workflow.guard.paused.resume_needs_publisher') }}
                 </p>
             </div>

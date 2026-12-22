@@ -16,19 +16,19 @@
         :title="saveErrors.map((row) => row.message).join(' · ') || undefined"
     >
         <div
-            class="relative rounded-[10px] border border-solid bg-white pb-4 shadow-sm transition-shadow hover:shadow-md"
+            class="relative rounded-[10px] border border-solid bg-surface pb-4 shadow-sm transition-shadow hover:shadow-md"
             :class="cardClass"
             data-testid="node-card"
         >
             <div class="flex items-start gap-2.5 px-3 pb-1 pt-3">
                 <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
-                    <span class="h-4 w-4 rotate-45 rounded-[3px] border-2 border-solid border-yellow-600 bg-yellow-100" />
+                    <span class="h-4 w-4 rotate-45 rounded-[3px] border-2 border-solid border-yellow-600 bg-yellow-100 dark:bg-warning-soft" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-slate-900" data-testid="node-name">
+                    <p class="mb-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink" data-testid="node-name">
                         {{ data.name || t('text.workflow.node.decision.label') }}
                     </p>
-                    <p v-if="data.name" class="mb-0 font-normal leading-snug text-slate-600">
+                    <p v-if="data.name" class="mb-0 font-normal leading-snug text-ink-muted">
                         {{ t('text.workflow.node.decision.label') }}
                     </p>
                 </div>
@@ -37,7 +37,7 @@
             <span
                 aria-hidden="true"
                 class="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full border-solid transition-all"
-                :class="isDropTarget ? 'h-5 w-5 border-[3px] border-white bg-teal-700 ring-2 ring-teal-700' : 'h-3.5 w-3.5 border-2 border-slate-500 bg-white'"
+                :class="isDropTarget ? 'h-5 w-5 border-[3px] border-white bg-teal-700 ring-2 ring-teal-700' : 'h-3.5 w-3.5 border-2 border-ink-faint bg-surface'"
             />
             <Handle
                 id="input"
@@ -72,11 +72,12 @@
                 <button
                     v-if="!ui.readOnly && !isLinked(output)"
                     type="button"
-                    class="nodrag nopan cursor-pointer whitespace-nowrap rounded-md border border-dashed border-teal-700/60 bg-white/80 px-1.5 py-px font-medium text-teal-800 opacity-70 hover:opacity-100 focus-visible:opacity-100"
+                    class="nodrag nopan inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-md border border-dashed border-teal-700/60 dark:border-primary-ink/60 bg-surface/80 px-1.5 py-px font-medium text-teal-800 dark:text-primary-ink opacity-70 hover:opacity-100 focus-visible:opacity-100"
                     data-testid="node-add-step"
                     @click.stop="requestStepPicker(id, output.id, $event)"
                 >
-                    + {{ t('text.workflow.canvas.add_step') }}
+                    <i-icon icon="plus" class="size-3" />
+                    {{ t('text.workflow.canvas.add_step') }}
                 </button>
             </li>
         </ul>
@@ -137,9 +138,9 @@ const linking = computed(() => !!connectionStartHandle.value && connectionStartH
 const isDropTarget = computed(() => linking.value && connectionEndHandle.value?.nodeId === props.id)
 
 const cardClass = computed(() => {
-    if (isDropTarget.value) return 'border-teal-700 bg-teal-50 ring-4 ring-teal-700/20'
+    if (isDropTarget.value) return 'border-teal-700 bg-teal-50 dark:bg-surface-hover ring-4 ring-teal-700/20'
     if (props.data?.__error || saveErrors.value.length) return 'border-red-400 ring-2 ring-red-400'
-    if (props.selected) return 'border-sky-600 ring-2 ring-sky-200'
-    return 'border-slate-300'
+    if (props.selected) return 'border-sky-600 ring-2 ring-sky-200 dark:ring-primary'
+    return 'border-border-strong'
 })
 </script>

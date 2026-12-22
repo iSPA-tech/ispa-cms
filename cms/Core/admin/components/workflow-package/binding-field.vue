@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <div class="space-y-2 rounded-lg border border-slate-200 p-3" :data-testid="`binding-${row.name}`" :data-state="row.state">
+    <div class="space-y-2 rounded-lg border border-border p-3" :data-testid="`binding-${row.name}`" :data-state="row.state">
         <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
                 <p :id="labelId" class="m-0 break-words text-sm font-semibold">{{ t(`text.workflow.package.binding.${row.kind}`) }}</p>
@@ -41,7 +41,7 @@
                 <p v-if="row.state === 'ok'" class="m-0 break-words text-sm" role="status" data-testid="binding-credential-same-name">
                     {{ t('text.workflow.package.binding.credential_same_name', { name: row.name }) }}
                 </p>
-                <p v-else class="m-0 break-words text-sm text-amber-700" role="status">
+                <p v-else class="m-0 break-words text-sm text-warning dark:text-warning-ink" role="status">
                     {{
                         lists.credentials.failed
                             ? t('text.workflow.package.binding.credential_list_failed')
@@ -59,6 +59,7 @@
                         {{ t('text.workflow.package.binding.credential_add') }}
                     </router-link>
                     <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', 'credentials')">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.package.binding.reload') }}
                     </i-button>
                 </div>
@@ -82,10 +83,11 @@
                 @update:modelValue="(value) => emit('update:value', value || '')"
             />
             <div v-else class="flex flex-wrap items-center gap-3" data-testid="binding-list-none">
-                <p class="m-0 break-words text-sm text-amber-700" role="status">
+                <p class="m-0 break-words text-sm text-warning dark:text-warning-ink" role="status">
                     {{ namedList.failed ? t('text.workflow.package.binding.list_failed') : t(`text.workflow.package.binding.${row.kind}_none`) }}
                 </p>
                 <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', listKey)">
+                    <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                     {{ t('text.workflow.package.binding.reload') }}
                 </i-button>
             </div>
@@ -114,7 +116,7 @@
                 data-testid="binding-record"
                 @update:modelValue="(value) => emit('update:value', String(value || '').trim())"
             />
-            <p v-if="row.state === 'invalid'" class="m-0 break-words text-xs text-red-600" role="alert">
+            <p v-if="row.state === 'invalid'" class="m-0 break-words text-xs text-danger dark:text-danger-ink" role="alert">
                 {{ t('text.workflow.package.binding.record_invalid') }}
             </p>
         </template>

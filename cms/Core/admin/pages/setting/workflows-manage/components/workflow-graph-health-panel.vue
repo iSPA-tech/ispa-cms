@@ -9,8 +9,8 @@
     <div class="space-y-3" data-testid="graph-health">
         <div class="flex items-start justify-between gap-3">
             <div>
-                <p class="m-0 text-[0.95rem] font-semibold text-gray-900">{{ t('text.workflow.builder.graph_health') }}</p>
-                <p class="m-0 text-xs text-gray-500">
+                <p class="m-0 text-[0.95rem] font-semibold text-ink">{{ t('text.workflow.builder.graph_health') }}</p>
+                <p class="m-0 text-xs text-ink-faint">
                     {{ t('text.workflow.builder.save_blocked') }}
                 </p>
             </div>
@@ -20,10 +20,10 @@
             <button
                 v-for="check in checks"
                 :key="check.key"
-                class="w-full rounded-lg border border-solid bg-white p-3 text-left"
+                class="w-full rounded-lg border border-solid bg-surface p-3 text-left"
                 :class="[
-                    check.ok ? 'border-gray-200' : 'border-orange-300',
-                    check.nodeIds?.length ? 'cursor-pointer hover:border-sky-300' : 'cursor-default',
+                    check.ok ? 'border-border' : 'border-orange-300 dark:border-warning',
+                    check.nodeIds?.length ? 'cursor-pointer hover:border-sky-300 dark:hover:border-primary' : 'cursor-default',
                 ]"
                 type="button"
                 :data-check="check.key"
@@ -32,10 +32,10 @@
             >
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <div class="text-sm font-medium text-gray-700">
+                        <div class="text-sm font-medium text-ink-muted">
                             {{ check.label }}
                         </div>
-                        <div class="break-words text-xs text-gray-500">
+                        <div class="break-words text-xs text-ink-faint">
                             {{ check.message }}
                         </div>
                     </div>

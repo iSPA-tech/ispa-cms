@@ -59,7 +59,10 @@
                 {{ nextApprovalId ? t('text.agentic.rewrite.ready_notice') : t('text.agentic.rewrite.pending_notice') }}
             </span>
             <router-link v-if="nextApprovalId" :to="roundRoute(nextApprovalId)" data-testid="open-rewrite">
-                <i-button size="base" variant="primary">{{ t('text.agentic.rewrite.open_next') }}</i-button>
+                <i-button size="sm" variant="primary">
+                    <template #icon><i-icon icon="arrow-right" class="size-3.5" /></template>
+                    {{ t('text.agentic.rewrite.open_next') }}
+                </i-button>
             </router-link>
         </div>
 
@@ -194,7 +197,8 @@
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="m-0 text-sm font-semibold text-ink">{{ t('text.agentic.workflow_node.edit_title') }}</h3>
-                <i-button size="xs" data-testid="workflow-node-edit-toggle" @click="editing = !editing">
+                <i-button size="sm" data-testid="workflow-node-edit-toggle" @click="editing = !editing">
+                    <template #icon><i-icon :icon="editing ? 'chevron-up' : 'pencil-outline'" class="size-3.5" /></template>
                     {{ editing ? t('text.agentic.approval.edit_close') : t('text.agentic.approval.edit_open') }}
                 </i-button>
             </div>
@@ -298,78 +302,86 @@
         >
             <!-- Pending: Approve and apply (one click), then the separate steps -->
             <template v-if="approval.status === 'pending' && canApproveAgentic">
-                <i-button size="base"
+                <i-button size="sm"
                     variant="primary"
                     data-testid="approve-apply-button"
                     :loading="approvalActionMode === 'approve_apply'"
                     :disabled="Boolean(approvalActionMode)"
                     @click="showApproveApplyModal = true"
                 >
+                    <template #icon><i-icon :icon="isQuestion ? 'send-outline' : 'check-all'" class="size-3.5" /></template>
                     {{ isQuestion ? t('text.agentic.workflow_node.send_answer') : t('text.agentic.inbox.approve_apply') }}
                 </i-button>
-                <i-button size="base"
+                <i-button size="sm"
                     v-if="!isQuestion"
                     data-testid="approve-button"
                     :loading="approvalActionMode === 'approve'"
                     @click="showApproveModal = true"
                 >
+                    <template #icon><i-icon icon="check" class="size-3.5" /></template>
                     {{ t('text.agentic.inbox.approve') }}
                 </i-button>
                 <!-- Edit the text yourself, then approve -->
-                <i-button size="base"
+                <i-button size="sm"
                     v-if="!isQuestion && editableFields.length"
                     data-testid="edit-content-button"
                     :disabled="Boolean(approvalActionMode)"
                     @click="openEditing"
                 >
+                    <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
                     {{ t('text.agentic.rewrite.edit_content') }}
                 </i-button>
                 <!-- Send it back to the AI with feedback -->
-                <i-button size="base"
+                <i-button size="sm"
                     v-if="canRequestRewrite"
                     data-testid="request-rewrite-button"
                     :loading="approvalActionMode === 'request_changes'"
                     :disabled="Boolean(approvalActionMode)"
                     @click="showRewriteModal = true"
                 >
+                    <template #icon><i-icon icon="reply-outline" class="size-3.5" /></template>
                     {{ t('text.agentic.rewrite.request') }}
                 </i-button>
-                <i-button size="base"
+                <i-button size="sm"
                     danger
                     data-testid="reject-button"
                     :loading="approvalActionMode === 'reject'"
                     :disabled="Boolean(approvalActionMode)"
                     @click="showRejectModal = true"
                 >
+                    <template #icon><i-icon icon="close-circle-outline" class="size-3.5" /></template>
                     {{ t('text.agentic.inbox.reject') }}
                 </i-button>
             </template>
 
             <!-- Approved: Apply -->
             <template v-if="shouldShowApply">
-                <i-button size="base"
+                <i-button size="sm"
                     variant="primary"
                     :loading="approvalActionMode === 'apply'"
                     @click="showApplyModal = true"
                 >
+                    <template #icon><i-icon icon="check-all" class="size-3.5" /></template>
                     {{ t('text.agentic.inbox.apply') }}
                 </i-button>
             </template>
 
             <!-- Applied by the reversible-change rule without a person: it can be undone once -->
-            <i-button size="base"
+            <i-button size="sm"
                 v-if="canUndo"
                 data-testid="undo-button"
                 :loading="undoing"
                 :disabled="undoing"
                 @click="doUndo"
             >
+                <template #icon><i-icon icon="undo-variant" class="size-3.5" /></template>
                 {{ t('text.agentic.workflow_node.undo') }}
             </i-button>
 
             <!-- Applied badge -->
-            <span v-if="approval.apply_outcome === 'applied'" class="text-sm text-success-ink">
-                ✓ {{ t('text.agentic.inbox.applied') }}
+            <span v-if="approval.apply_outcome === 'applied'" class="inline-flex items-center gap-1 text-sm text-success-ink">
+                <i-icon icon="check-circle-outline" class="size-4" />
+                {{ t('text.agentic.inbox.applied') }}
             </span>
 
             <!-- The reviewer changed the text: say which button keeps it -->
@@ -396,12 +408,8 @@
         <i-modal
             v-model="showApproveModal"
             :title="t('text.agentic.inbox.approve_title')"
-            :ok-text="t('text.agentic.inbox.confirm_approve')"
-            :cancel-text="t('text.agentic.inbox.cancel')"
-            :confirm-loading="approvalActionMode === 'approve'"
             :mask-closable="approvalActionMode !== 'approve'"
             :closable="approvalActionMode !== 'approve'"
-            @ok="doApprove"
         >
             <p class="mb-3 text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.approve_confirm') }}
@@ -411,20 +419,24 @@
                 :placeholder="t('text.agentic.inbox.note_placeholder')"
                 :rows="3"
             />
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.inbox.confirm_approve')"
+                    icon="check"
+                    :loading="approvalActionMode === 'approve'"
+                    @cancel="showApproveModal = false"
+                    @ok="doApprove"
+                />
+            </template>
         </i-modal>
 
         <!-- Reject modal -->
         <i-modal
             v-model="showRejectModal"
             :title="t('text.agentic.inbox.reject_title')"
-            :ok-text="t('text.agentic.inbox.confirm_reject')"
-            :cancel-text="t('text.agentic.inbox.cancel')"
-            ok-type="danger"
-            :confirm-loading="approvalActionMode === 'reject'"
             :mask-closable="approvalActionMode !== 'reject'"
             :closable="approvalActionMode !== 'reject'"
             data-testid="reject-modal"
-            @ok="doReject"
         >
             <!-- The step declared reasons: one must be picked, the note becomes optional -->
             <form v-if="rejectReasons.length" class="space-y-4" data-testid="reject-form" @submit.prevent="doReject">
@@ -468,34 +480,45 @@
                     {{ t('text.agentic.inbox.reject_tip') }}
                 </p>
             </template>
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.inbox.confirm_reject')"
+                    icon="close-circle-outline"
+                    danger
+                    :loading="approvalActionMode === 'reject'"
+                    @cancel="showRejectModal = false"
+                    @ok="doReject"
+                />
+            </template>
         </i-modal>
 
         <!-- Apply modal -->
         <i-modal
             v-model="showApplyModal"
             :title="t('text.agentic.inbox.apply_title')"
-            :ok-text="t('text.agentic.inbox.confirm_apply')"
-            :cancel-text="t('text.agentic.inbox.cancel')"
-            :confirm-loading="approvalActionMode === 'apply'"
             :mask-closable="approvalActionMode !== 'apply'"
             :closable="approvalActionMode !== 'apply'"
-            @ok="doApply"
         >
             <p class="text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.apply_confirm') }}
             </p>
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.inbox.confirm_apply')"
+                    icon="check-all"
+                    :loading="approvalActionMode === 'apply'"
+                    @cancel="showApplyModal = false"
+                    @ok="doApply"
+                />
+            </template>
         </i-modal>
 
         <!-- Approve and apply modal -->
         <i-modal
             v-model="showApproveApplyModal"
             :title="t('text.agentic.inbox.approve_apply_title')"
-            :ok-text="t('text.agentic.inbox.approve_apply')"
-            :cancel-text="t('text.agentic.inbox.cancel')"
-            :confirm-loading="approvalActionMode === 'approve_apply'"
             :mask-closable="approvalActionMode !== 'approve_apply'"
             :closable="approvalActionMode !== 'approve_apply'"
-            @ok="doApproveApply"
         >
             <p class="mb-3 text-sm text-ink-muted">
                 {{ t('text.agentic.inbox.approve_apply_confirm') }}
@@ -505,19 +528,24 @@
                 :placeholder="t('text.agentic.inbox.note_placeholder')"
                 :rows="3"
             />
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.inbox.approve_apply')"
+                    icon="check-all"
+                    :loading="approvalActionMode === 'approve_apply'"
+                    @cancel="showApproveApplyModal = false"
+                    @ok="doApproveApply"
+                />
+            </template>
         </i-modal>
 
         <!-- Ask the AI to rewrite -->
         <i-modal
             v-model="showRewriteModal"
             :title="t('text.agentic.rewrite.title')"
-            :ok-text="t('text.agentic.rewrite.submit')"
-            :cancel-text="t('text.agentic.inbox.cancel')"
-            :confirm-loading="approvalActionMode === 'request_changes'"
             :mask-closable="approvalActionMode !== 'request_changes'"
             :closable="approvalActionMode !== 'request_changes'"
             data-testid="rewrite-modal"
-            @ok="doRequestChanges"
         >
             <form class="space-y-4" data-testid="rewrite-form" @submit.prevent="doRequestChanges">
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.agentic.rewrite.intro') }}</p>
@@ -577,6 +605,15 @@
                 </div>
                 <p v-if="maxRounds" class="m-0 text-xs text-ink-faint" data-testid="rewrite-round">{{ roundText }}</p>
             </form>
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.rewrite.submit')"
+                    icon="reply-outline"
+                    :loading="approvalActionMode === 'request_changes'"
+                    @cancel="showRewriteModal = false"
+                    @ok="doRequestChanges"
+                />
+            </template>
         </i-modal>
     </div>
 </template>
@@ -594,6 +631,7 @@ import { useAgenticApproval } from '@/hooks'
 import AgenticArtifactDiff from './components/AgenticArtifactDiff.vue'
 import { assigneeNames, buildApprovalSentence, dueChip, formatApprovalDate, formatDuration } from './approval-sentence'
 import { approvalSubjectName, fieldLabel as translatedFieldLabel } from './readable-diff'
+import ApprovalDialogFooter from './components/ApprovalDialogFooter.vue'
 import ApprovalRecordLine from './components/ApprovalRecordLine.vue'
 import ScopeSummary from '@/components/data-scope/scope-summary.vue'
 
@@ -788,7 +826,11 @@ const revisionHistory = computed(() => (Array.isArray(approval.value?.revision_h
 const showHistory = computed(() => revisionHistory.value.length > 1 || revisionHistory.value.some((entry) => entry?.feedback))
 const hasLaterRound = (entry) => revisionHistory.value.some((other) => Number(other?.round) > Number(entry?.round))
 /** A draft sent back reads "being rewritten" until its rewrite exists, then "rewritten". */
-const statusText = (status, rewritten) => (status === 'changes_requested' && rewritten ? t('text.agentic.rewrite.rewritten') : sl(status))
+// A waiting proposal reads like its tab in the list.
+const statusText = (status, rewritten) => {
+    if (status === 'pending') return t('text.agentic.inbox.pending')
+    return status === 'changes_requested' && rewritten ? t('text.agentic.rewrite.rewritten') : sl(status)
+}
 const isCurrentRound = (entry) => String(entry?.approval_id) === String(approval.value?.id)
 /** Options chosen in a round, in readable words. */
 const chosenOptions = (entry) =>

@@ -15,22 +15,23 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-sm font-medium">{{ t('text.workflow.pre_action.log_title') }}</div>
                     <i-button size="xs" :loading="loading" data-testid="check-log-refresh" @click="load">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.runs.refresh') }}
                     </i-button>
                 </div>
 
                 <i-alert v-if="error" variant="error" show-icon :message="error" data-testid="check-log-error" />
-                <p v-else-if="!loading && !rows.length" class="m-0 text-sm text-gray-500" data-testid="check-log-empty">
+                <p v-else-if="!loading && !rows.length" class="m-0 text-sm text-ink-faint" data-testid="check-log-empty">
                     {{ t('text.workflow.pre_action.log_empty') }}
                 </p>
-                <ul v-else class="m-0 list-none divide-y divide-gray-100 p-0" data-testid="check-log">
+                <ul v-else class="m-0 list-none divide-y divide-border p-0" data-testid="check-log">
                     <li v-for="row in rows" :key="row.id" class="space-y-1 py-2" data-testid="check-log-row">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <i-tag class="m-0" :color="row.kind === 'refused' ? 'orange' : 'red'">{{ outcomeLabel(row) }}</i-tag>
-                            <span class="text-xs text-gray-500">{{ formatRunDate(row.at) }}</span>
+                            <span class="text-xs text-ink-faint">{{ formatRunDate(row.at) }}</span>
                         </div>
                         <div class="break-words text-sm">{{ summary(row) }}</div>
-                        <div v-if="row.message" class="break-words text-sm text-gray-500">{{ t('text.workflow.pre_action.log_message', { message: row.message }) }}</div>
+                        <div v-if="row.message" class="break-words text-sm text-ink-faint">{{ t('text.workflow.pre_action.log_message', { message: row.message }) }}</div>
                     </li>
                 </ul>
             </div>

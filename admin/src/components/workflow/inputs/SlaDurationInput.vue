@@ -22,7 +22,7 @@
                 @update:modelValue="setUnit"
             />
         </div>
-        <p v-if="outOfRange" class="mb-0 break-words text-xs text-red-600" role="alert" data-testid="sla-out-of-range">
+        <p v-if="outOfRange" class="mb-0 break-words text-xs text-red-600 dark:text-danger-ink" role="alert" data-testid="sla-out-of-range">
             {{ t('text.workflow.field.sla_out_of_range') }}
         </p>
     </div>

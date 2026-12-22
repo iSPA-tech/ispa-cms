@@ -758,7 +758,7 @@ $labels = [
     ['text', 'text.place.items_view.sample_commented', 'Commented 6d ago', 'Đã bình luận 6 ngày trước'],
     ['text', 'text.place.na', 'N/a', 'Chưa có'],
     ['text', 'text.place.view.approval', 'Approval', 'Duyệt'],
-    ['text', 'text.place.view.attributes', 'Place attributes', 'Thuộc tính địa điểm'],
+    ['text', 'text.place.view.attributes', 'More information', 'Thông tin thêm'],
     ['text', 'text.place.view.audio_n', 'Audio: {count}', 'Audio: {count}'],
     ['text', 'text.place.view.confirmed', 'Confirmed', 'Đã duyệt'],
     ['text', 'text.place.view.created_date', 'Created date', 'Ngày tạo'],

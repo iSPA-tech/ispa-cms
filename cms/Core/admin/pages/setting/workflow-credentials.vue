@@ -7,6 +7,7 @@
                     <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow_credential.intro') }}</p>
                 </div>
                 <i-button variant="primary" :disabled="loading" data-testid="wc-add" @click="openCreate">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow_credential.add') }}
                 </i-button>
             </div>
@@ -17,7 +18,10 @@
             <i-skeleton v-if="loading && !items.length" active :paragraph="{ rows: 2 }" />
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow_credential.load_failed')">
                 <template #action>
-                    <i-button size="sm" variant="default" @click="load">{{ t('text.workflow_credential.retry') }}</i-button>
+                    <i-button size="sm" variant="default" @click="load">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                        {{ t('text.workflow_credential.retry') }}
+                    </i-button>
                 </template>
             </i-alert>
             <p v-else-if="!items.length" class="m-0 rounded-md bg-surface-sunken px-4 py-6 text-center text-sm text-ink-muted" data-testid="wc-empty">
@@ -42,10 +46,19 @@
                         </template>
                         <template v-else-if="column.key === 'actions'">
                             <div class="flex flex-wrap gap-2">
-                                <i-button size="sm" variant="default" :disabled="busy" @click="runTest(record)">{{ t('text.workflow_credential.test') }}</i-button>
-                                <i-button size="sm" variant="default" :disabled="busy" @click="openEdit(record)">{{ t('text.workflow_credential.edit') }}</i-button>
+                                <i-button size="sm" variant="default" :disabled="busy" @click="runTest(record)">
+                                    <template #icon><i-icon icon="connection" class="size-3.5" /></template>
+                                    {{ t('text.workflow_credential.test') }}
+                                </i-button>
+                                <i-button size="sm" variant="default" :disabled="busy" @click="openEdit(record)">
+                                    <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
+                                    {{ t('text.workflow_credential.edit') }}
+                                </i-button>
                                 <i-popconfirm :title="t('text.workflow_credential.delete_confirm')" @confirm="remove(record)">
-                                    <i-button size="sm" variant="tone-danger" :disabled="busy">{{ t('text.workflow_credential.delete') }}</i-button>
+                                    <i-button size="sm" variant="tone-danger" :disabled="busy">
+                                        <template #icon><i-icon icon="delete-outline" class="size-3.5" /></template>
+                                        {{ t('text.workflow_credential.delete') }}
+                                    </i-button>
                                 </i-popconfirm>
                             </div>
                         </template>
@@ -102,8 +115,14 @@
                     <p v-if="errors[`payload.${field}`]" class="m-0 text-xs text-danger-ink">{{ errors[`payload.${field}`] }}</p>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <i-button variant="default" :disabled="saving" @click="closeForm">{{ t('text.workflow_credential.cancel') }}</i-button>
-                    <i-button variant="primary" native-type="submit" :disabled="saving" :loading="saving">{{ t('text.workflow_credential.save') }}</i-button>
+                    <i-button variant="default" :disabled="saving" @click="closeForm">
+                        <template #icon><i-icon icon="close" class="size-3.5" /></template>
+                        {{ t('text.workflow_credential.cancel') }}
+                    </i-button>
+                    <i-button variant="primary" native-type="submit" :disabled="saving" :loading="saving">
+                        <template #icon><i-icon icon="content-save-outline" class="size-3.5" /></template>
+                        {{ t('text.workflow_credential.save') }}
+                    </i-button>
                 </div>
             </form>
         </i-drawer>

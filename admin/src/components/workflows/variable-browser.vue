@@ -1,50 +1,53 @@
 <template>
-    <div class="variable-browser">
-        <div class="vb-header">
+    <div class="flex flex-col gap-2 rounded-[10px] border border-solid border-border bg-surface p-2.5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.18)]">
+        <div class="flex items-center justify-between">
             <div>
-                <p class="vb-title">{{ $t('text.workflow.builder.variables') }}</p>
-                <p class="vb-sub">{{ $t('text.workflow.var_browser.hint') }}</p>
+                <p class="m-0 font-semibold text-ink">{{ $t('text.workflow.builder.variables') }}</p>
+                <p class="m-0 text-[12px] text-ink-faint">{{ $t('text.workflow.var_browser.hint') }}</p>
             </div>
-            <i-button size="xs" variant="link" @click="$emit('insert', 'root')">{{ $t('text.workflow.var_browser.copy_root') }}</i-button>
+            <i-button size="xs" variant="link" @click="$emit('insert', 'root')">
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                {{ $t('text.workflow.var_browser.copy_root') }}
+            </i-button>
         </div>
 
         <i-collapse v-model="activeKeys" :bordered="false">
             <i-collapse-panel key="root" :header="rootHeader">
-                <div class="vb-section">
-                    <div class="vb-loader" v-if="rootLoading">{{ $t('text.loading') }}</div>
+                <div class="flex flex-col gap-1.5">
+                    <div class="text-[12px] text-ink-muted" v-if="rootLoading">{{ $t('text.loading') }}</div>
                     <template v-else-if="rootSchema">
-                        <p class="vb-label">{{ $t('text.workflow.editor.create_object.fields') }}</p>
-                        <ul class="vb-list">
+                        <p class="m-0 text-[12px] text-ink-muted">{{ $t('text.workflow.editor.create_object.fields') }}</p>
+                        <ul class="m-0 flex list-none flex-col gap-1 p-0">
                             <li v-for="field in rootSchema.fields" :key="field.name">
-                                <button class="vb-item" type="button" @click="onInsert(`root.${field.name}`)">
+                                <button class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft" type="button" @click="onInsert(`root.${field.name}`)">
                                     <span>{{ field.name }}</span>
-                                    <span class="vb-meta">{{ field.type }}</span>
+                                    <span class="text-[12px] text-ink-faint">{{ field.type }}</span>
                                 </button>
                             </li>
                         </ul>
 
-                        <p class="vb-label" v-if="rootSchema.relations?.length">{{ $t('text.workflow.var_browser.relations') }}</p>
-                        <ul class="vb-list" v-if="rootSchema.relations?.length">
+                        <p class="m-0 text-[12px] text-ink-muted" v-if="rootSchema.relations?.length">{{ $t('text.workflow.var_browser.relations') }}</p>
+                        <ul class="m-0 flex list-none flex-col gap-1 p-0" v-if="rootSchema.relations?.length">
                             <li v-for="rel in rootSchema.relations" :key="rel.name">
-                                <div class="vb-relation">
-                                    <button class="vb-item" type="button" @click="toggleRelation(rel)">
+                                <div>
+                                    <button class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft" type="button" @click="toggleRelation(rel)">
                                         <span>{{ rel.name }}</span>
-                                        <span class="vb-meta">
+                                        <span class="text-[12px] text-ink-faint">
                                             {{ rel.cardinality === 'many' ? '[*]' : '' }} {{ rel.model }}
                                         </span>
                                     </button>
-                                    <div v-if="isRelationOpen(rel)" class="vb-relation-fields">
-                                        <div class="vb-loader" v-if="relationLoading[rel.name]">{{ $t('text.loading') }}</div>
+                                    <div v-if="isRelationOpen(rel)" class="mt-1.5 flex flex-col gap-1">
+                                        <div class="text-[12px] text-ink-muted" v-if="relationLoading[rel.name]">{{ $t('text.loading') }}</div>
                                         <template v-else-if="relationSchemas[rel.name]">
                                             <button
                                                 v-for="field in relationSchemas[rel.name].fields"
                                                 :key="field.name"
-                                                class="vb-item"
+                                                class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft"
                                                 type="button"
                                                 @click="onInsert(`root.${rel.name}.${field.name}`)"
                                             >
                                                 <span>{{ field.name }}</span>
-                                                <span class="vb-meta">{{ field.type }}</span>
+                                                <span class="text-[12px] text-ink-faint">{{ field.type }}</span>
                                             </button>
                                         </template>
                                     </div>
@@ -52,56 +55,61 @@
                             </li>
                         </ul>
                     </template>
-                    <div class="vb-empty" v-else>{{ $t('text.workflow.var_browser.no_model') }}</div>
+                    <div class="text-[12px] text-ink-muted" v-else>{{ $t('text.workflow.var_browser.no_model') }}</div>
                 </div>
             </i-collapse-panel>
 
             <i-collapse-panel key="vars" header="vars">
-                <div class="vb-section">
+                <div class="flex flex-col gap-1.5">
                     <div class="flex items-center gap-2">
                         <i-input v-model="varKey" size="xs" placeholder="variable_name" />
-                        <i-button size="xs" @click="onInsertVar">{{ $t('text.workflow.var_browser.insert') }}</i-button>
+                        <i-button size="xs" @click="onInsertVar">
+                            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                            {{ $t('text.workflow.var_browser.insert') }}
+                        </i-button>
                     </div>
-                    <p class="vb-hint">{{ $t('text.workflow.var_browser.vars_hint') }}</p>
+                    <p class="m-0 text-[12px] text-ink-muted">{{ $t('text.workflow.var_browser.vars_hint') }}</p>
                 </div>
             </i-collapse-panel>
 
             <i-collapse-panel key="steps" header="steps">
-                <div class="vb-section">
-                    <ul class="vb-list">
+                <div class="flex flex-col gap-1.5">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0">
                         <li v-for="code in stepCodes" :key="code">
-                            <div class="vb-step">
+                            <div class="flex items-center justify-between rounded-md border border-dashed border-border bg-bg px-2 py-1.5">
                                 <span class="font-semibold">{{ code }}</span>
-                                <div class="vb-step-actions">
+                                <div class="flex gap-1">
                                     <i-button size="xs" variant="link" @click="onInsert(`steps.${code}.result`)">
+                                        <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                                         result
                                     </i-button>
                                     <i-button size="xs" variant="link" @click="onInsert(`steps.${code}.status`)">
+                                        <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                                         status
                                     </i-button>
                                 </div>
                             </div>
                         </li>
                     </ul>
-                    <div class="vb-hint" v-if="!stepCodes.length">{{ $t('text.workflow.var_browser.no_steps') }}</div>
+                    <div class="m-0 text-[12px] text-ink-muted" v-if="!stepCodes.length">{{ $t('text.workflow.var_browser.no_steps') }}</div>
                 </div>
             </i-collapse-panel>
 
             <i-collapse-panel key="trigger" header="trigger">
-                <div class="vb-section">
-                    <ul class="vb-list">
+                <div class="flex flex-col gap-1.5">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0">
                         <li>
-                            <button class="vb-item" type="button" @click="onInsert('trigger.event')">
+                            <button class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft" type="button" @click="onInsert('trigger.event')">
                                 <span>event</span>
                             </button>
                         </li>
                         <li>
-                            <button class="vb-item" type="button" @click="onInsert('trigger.at')">
+                            <button class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft" type="button" @click="onInsert('trigger.at')">
                                 <span>at</span>
                             </button>
                         </li>
                         <li>
-                            <button class="vb-item" type="button" @click="onInsert('trigger.meta')">
+                            <button class="flex w-full cursor-pointer items-center justify-between rounded-md border border-solid border-border bg-bg px-2 py-1.5 text-left text-ink hover:bg-primary-soft" type="button" @click="onInsert('trigger.meta')">
                                 <span>meta.*</span>
                             </button>
                         </li>
@@ -232,114 +240,3 @@ const onInsertVar = () => {
     onInsert(`vars.${key}`)
 }
 </script>
-
-<style scoped>
-.variable-browser {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.18);
-}
-
-.vb-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.vb-title {
-    font-weight: 600;
-    margin: 0;
-}
-
-.vb-sub {
-    margin: 0;
-    color: #64748b;
-    font-size: 12px;
-}
-
-.vb-section {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.vb-label {
-    font-size: 12px;
-    color: #475569;
-    margin: 0;
-}
-
-.vb-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.vb-item {
-    width: 100%;
-    text-align: left;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 6px 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-}
-
-.vb-item:hover {
-    background: #e5f0ff;
-}
-
-.vb-meta {
-    color: #94a3b8;
-    font-size: 12px;
-}
-
-.vb-relation-fields {
-    margin-top: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.vb-step {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border: 1px dashed #e2e8f0;
-    border-radius: 6px;
-    padding: 6px 8px;
-    background: #f8fafc;
-}
-
-.vb-step-actions {
-    display: flex;
-    gap: 4px;
-}
-
-.vb-hint {
-    font-size: 12px;
-    color: #94a3b8;
-    margin: 0;
-}
-
-.vb-empty {
-    font-size: 12px;
-    color: #94a3b8;
-}
-
-.vb-loader {
-    font-size: 12px;
-    color: #475569;
-}
-</style>

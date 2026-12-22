@@ -1,16 +1,16 @@
 <template>
     <div class="w-full space-y-1" data-testid="expression-editor" :data-variant="variant">
-        <label v-if="label" class="text-sm font-semibold text-gray-700">{{ label }}</label>
+        <label v-if="label" class="text-sm font-semibold text-ink-muted">{{ label }}</label>
 
         <!-- One piece of data, picked from a list -->
         <template v-if="variant === 'pick' && !editingFormula">
             <div
                 class="flex min-h-[2.25rem] flex-wrap items-center gap-1 rounded-lg border border-solid px-2 py-1"
-                :class="disabled ? 'border-gray-200 bg-gray-50' : 'border-gray-300 bg-white'"
+                :class="disabled ? 'border-border bg-bg' : 'border-border-strong bg-surface'"
             >
                 <span
                     v-if="view.kind === 'chip'"
-                    class="inline-flex max-w-full items-center gap-1 rounded-md border border-solid border-cyan-200 bg-cyan-50 px-2 text-xs leading-5 text-cyan-900"
+                    class="inline-flex max-w-full items-center gap-1 rounded-md border border-solid border-cyan-200 dark:border-primary bg-cyan-50 dark:bg-primary-soft px-2 text-xs leading-5 text-cyan-900 dark:text-primary-ink"
                     :title="view.raw"
                     data-testid="expression-chip"
                 >
@@ -18,7 +18,7 @@
                     <button
                         v-if="!disabled"
                         type="button"
-                        class="-mr-1 inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-cyan-800 hover:text-cyan-950"
+                        class="-mr-1 inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-cyan-800 dark:text-primary-ink hover:text-cyan-950 dark:hover:text-ink"
                         :aria-label="t('text.workflow.data.remove')"
                         :title="t('text.workflow.data.remove')"
                         data-testid="expression-clear"
@@ -29,12 +29,12 @@
                 </span>
                 <span
                     v-else-if="view.kind === 'formula'"
-                    class="min-w-0 break-all rounded-md border border-solid border-slate-300 bg-slate-100 px-2 font-mono text-xs leading-5 text-slate-700"
+                    class="min-w-0 break-all rounded-md border border-solid border-border-strong bg-surface-sunken px-2 font-mono text-xs leading-5 text-ink-muted"
                     data-testid="expression-formula"
                 >
                     {{ view.raw }}
                 </span>
-                <span v-else class="text-sm text-gray-500">{{ t('text.workflow.data.none_picked') }}</span>
+                <span v-else class="text-sm text-ink-faint">{{ t('text.workflow.data.none_picked') }}</span>
                 <i-button
                     v-if="!disabled"
                     variant="link"
@@ -44,15 +44,17 @@
                     data-testid="expression-pick"
                     @click="pickerOpen = !pickerOpen"
                 >
+                    <template #icon><i-icon :icon="view.kind === 'empty' ? 'plus' : 'pencil-outline'" class="size-3.5" /></template>
                     {{ view.kind === 'empty' ? t('text.workflow.data.pick') : t('text.workflow.data.change') }}
                 </i-button>
             </div>
-            <p v-if="sampleText" class="mb-0 break-words rounded-md bg-gray-50 px-2 py-1 text-xs text-gray-600" data-testid="expression-sample">
+            <p v-if="sampleText" class="mb-0 break-words rounded-md bg-bg px-2 py-1 text-xs text-ink-muted" data-testid="expression-sample">
                 {{ t('text.workflow.data.sample_label') }}: {{ sampleText }}
             </p>
-            <p v-if="view.kind === 'formula'" class="mb-0 break-words text-xs text-gray-600">
+            <p v-if="view.kind === 'formula'" class="mb-0 break-words text-xs text-ink-muted">
                 {{ t('text.workflow.data.formula_note') }}
                 <i-button v-if="canWrite && !disabled" variant="link" size="xs" class="!h-auto !p-0 !text-xs" data-testid="expression-edit-formula" @click="editingFormula = true">
+                    <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
                     {{ t('text.workflow.data.formula_edit') }}
                 </i-button>
             </p>
@@ -73,10 +75,11 @@
             />
             <div v-if="!disabled" class="flex flex-wrap items-center justify-between gap-x-2">
                 <i-button variant="link" size="xs" class="!px-0" :aria-expanded="pickerOpen ? 'true' : 'false'" data-testid="expression-pick" @click="pickerOpen = !pickerOpen">
-                    + {{ t('text.workflow.data.insert') }}
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.data.insert') }}
                 </i-button>
-                <span v-if="status === 'checking'" class="text-xs text-gray-600">{{ t('text.workflow.data.checking') }}</span>
-                <span v-else-if="status === 'ok'" class="text-xs text-green-700" data-testid="expression-valid">{{ t('text.workflow.editor.valid') }}</span>
+                <span v-if="status === 'checking'" class="text-xs text-ink-muted">{{ t('text.workflow.data.checking') }}</span>
+                <span v-else-if="status === 'ok'" class="text-xs text-green-700 dark:text-success-ink" data-testid="expression-valid">{{ t('text.workflow.editor.valid') }}</span>
             </div>
         </template>
 
@@ -91,7 +94,7 @@
         />
 
         <ul v-if="errors.length" class="m-0 list-none space-y-1 p-0" role="alert" data-testid="expression-errors">
-            <li v-for="(err, idx) in errors" :key="idx" class="break-words text-xs text-red-700">{{ err.message }}</li>
+            <li v-for="(err, idx) in errors" :key="idx" class="break-words text-xs text-red-700 dark:text-danger-ink">{{ err.message }}</li>
         </ul>
     </div>
 </template>

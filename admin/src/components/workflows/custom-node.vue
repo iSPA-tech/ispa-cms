@@ -19,7 +19,7 @@
         :title="definitionSummary || undefined"
     >
         <div
-            class="relative rounded-[10px] border border-solid bg-white shadow-sm transition-shadow hover:shadow-md"
+            class="relative rounded-[10px] border border-solid bg-surface shadow-sm transition-shadow hover:shadow-md"
             :class="[cardClass, mainHandles.length ? 'pb-4' : '']"
             data-testid="node-card"
         >
@@ -28,10 +28,10 @@
                     <i-icon :icon="icon" class="h-[18px] w-[18px]" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-slate-900" data-testid="node-name">
+                    <p class="mb-0 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink" data-testid="node-name">
                         {{ data.name || typeLabel || $t('text.agentic.run.unnamed_step') }}
                     </p>
-                    <p class="mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-normal leading-snug text-slate-600">
+                    <p class="mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-normal leading-snug text-ink-muted">
                         <span v-if="subtitle" class="min-w-0 break-words" data-testid="node-type-label">{{ subtitle }}</span>
                         <span
                             v-for="badge in badges"
@@ -48,7 +48,7 @@
                     <p
                         v-if="autoPublishLine"
                         class="mb-0 mt-0.5 break-words font-normal leading-snug"
-                        :class="autoPublishLine.paused ? 'text-amber-800' : 'text-teal-800'"
+                        :class="autoPublishLine.paused ? 'text-warning-ink' : 'text-teal-800 dark:text-primary-ink'"
                         data-testid="node-auto-publish"
                     >
                         {{ autoPublishLine.text }}
@@ -56,7 +56,7 @@
                 </div>
                 <span
                     v-if="needsSetup"
-                    class="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-px text-xs font-semibold text-amber-900"
+                    class="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2 py-px text-xs font-semibold text-warning-ink"
                     data-testid="node-needs-setup"
                     :title="$t('text.workflow.setup.step_hint')"
                 >
@@ -73,7 +73,7 @@
 
             <p
                 v-if="errors.length"
-                class="mx-3 mb-2 mt-1 line-clamp-3 break-words font-normal text-red-700"
+                class="mx-3 mb-2 mt-1 line-clamp-3 break-words font-normal text-red-700 dark:text-danger-ink"
                 data-testid="node-error"
                 :title="errorText"
             >
@@ -81,7 +81,7 @@
             </p>
             <p
                 v-else-if="warning"
-                class="mx-3 mb-2 mt-1 line-clamp-3 break-words font-normal text-amber-800"
+                class="mx-3 mb-2 mt-1 line-clamp-3 break-words font-normal text-warning-ink"
                 data-testid="node-warning"
             >
                 {{ $t('text.workflow.warning.taint_node') }}
@@ -92,7 +92,7 @@
                 <span
                     aria-hidden="true"
                     class="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full border-solid transition-all"
-                    :class="isDropTarget ? 'h-5 w-5 border-[3px] border-white bg-teal-700 ring-2 ring-teal-700' : 'h-3.5 w-3.5 border-2 border-slate-500 bg-white'"
+                    :class="isDropTarget ? 'h-5 w-5 border-[3px] border-white bg-teal-700 ring-2 ring-teal-700' : 'h-3.5 w-3.5 border-2 border-ink-faint bg-surface'"
                 />
                 <Handle
                     :id="TARGET_HANDLE"
@@ -133,7 +133,7 @@
                 </Handle>
                 <span
                     v-if="returnsToLoop(handle)"
-                    class="nodrag nopan inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-amber-800"
+                    class="nodrag nopan inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-warning-ink"
                     data-testid="node-next-item"
                     :title="loopHint"
                 >
@@ -141,7 +141,7 @@
                     <button
                         v-if="!ui.readOnly"
                         type="button"
-                        class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-amber-800 hover:bg-amber-100"
+                        class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-warning-ink hover:bg-warning-soft"
                         :aria-label="$t('text.workflow.builder.remove_link')"
                         :title="$t('text.workflow.builder.remove_link')"
                         data-testid="node-next-item-remove"
@@ -153,11 +153,12 @@
                 <button
                     v-else-if="!ui.readOnly && !isLinked(handle)"
                     type="button"
-                    class="nodrag nopan cursor-pointer whitespace-nowrap rounded-md border border-dashed border-teal-700/60 bg-white/80 px-1.5 py-px font-medium text-teal-800 opacity-70 hover:opacity-100 focus-visible:opacity-100"
+                    class="nodrag nopan inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-md border border-dashed border-teal-700/60 dark:border-primary-ink/60 bg-surface/80 px-1.5 py-px font-medium text-teal-800 dark:text-primary-ink opacity-70 hover:opacity-100 focus-visible:opacity-100"
                     data-testid="node-add-step"
                     @click.stop="requestStepPicker(id, handle.id, $event)"
                 >
-                    + {{ $t('text.workflow.canvas.add_step') }}
+                    <i-icon icon="plus" class="size-3" />
+                    {{ $t('text.workflow.canvas.add_step') }}
                 </button>
             </li>
         </ul>
@@ -183,7 +184,7 @@
             </Handle>
             <span
                 v-if="returnsToLoop(errorHandle)"
-                class="nodrag nopan inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-white/90 px-1 font-medium text-red-700"
+                class="nodrag nopan inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-surface/90 px-1 font-medium text-red-700 dark:text-danger-ink"
                 data-testid="node-error-next-item"
                 :title="loopHint"
             >
@@ -191,7 +192,7 @@
                 <button
                     v-if="!ui.readOnly"
                     type="button"
-                    class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-red-700 hover:bg-red-100"
+                    class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-red-700 dark:text-danger-ink hover:bg-danger-soft"
                     :aria-label="$t('text.workflow.builder.remove_link')"
                     :title="$t('text.workflow.builder.remove_link')"
                     @click.stop="removeLink(errorHandle)"
@@ -263,7 +264,7 @@ const icon = computed(() => {
     return GROUP_ICONS[definition.value?.group] || 'puzzle-outline'
 })
 const iconClass = computed(() =>
-    isStart.value ? 'bg-emerald-100 text-emerald-700' : isEnd.value ? 'bg-slate-200 text-slate-700' : 'bg-sky-100 text-sky-700'
+    isStart.value ? 'bg-emerald-100 dark:bg-success-soft text-emerald-700 dark:text-success-ink' : isEnd.value ? 'bg-border text-ink-muted' : 'bg-sky-100 dark:bg-primary-soft text-sky-700 dark:text-primary-ink'
 )
 
 const ownEdges = computed(() => (getEdges.value || []).filter((edge) => edge.source === props.id))
@@ -327,10 +328,10 @@ const errorText = computed(() =>
 const warning = computed(() => warningFor(nodeRef.value))
 
 const cardClass = computed(() => {
-    if (isDropTarget.value) return 'border-teal-700 bg-teal-50 ring-4 ring-teal-700/20'
+    if (isDropTarget.value) return 'border-teal-700 bg-teal-50 dark:bg-surface-hover ring-4 ring-teal-700/20'
     if (hasError.value) return 'border-red-400 ring-2 ring-red-400'
-    if (warning.value) return 'border-amber-400 ring-2 ring-amber-300'
-    if (props.selected) return 'border-sky-600 ring-2 ring-sky-200'
-    return isStart.value ? 'border-emerald-300' : 'border-slate-300'
+    if (warning.value) return 'border-amber-400 dark:border-warning ring-2 ring-amber-300'
+    if (props.selected) return 'border-sky-600 ring-2 ring-sky-200 dark:ring-primary'
+    return isStart.value ? 'border-emerald-300 dark:border-success' : 'border-border-strong'
 })
 </script>

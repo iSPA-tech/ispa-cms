@@ -121,14 +121,15 @@ class AdminUpdateContentService
         $save->target_id = $model->id;
         $save->user_id = $model->user_id ?? auth()->id();
         $save->language_id = $languageId;
-        //  Set content status
-        $save->status = isset($content['status']) && $content['status'] === StatusEnum::PUBLISHED->value
-            ? ContentStatusEnum::CONTENT_PUBLISHED->value : ContentStatusEnum::CONTENT_DRAFT->value;
-
+        //  Confirming publishes the content; otherwise a stored row keeps its status and a new one starts as a draft
+        $confirmed = filter_var($content['is_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $save->status = match (true) {
+            $confirmed, ($content['status'] ?? null) === StatusEnum::PUBLISHED->value => ContentStatusEnum::CONTENT_PUBLISHED->value,
+            $save->exists => $save->getOriginal('status'),
+            default => ContentStatusEnum::CONTENT_DRAFT->value,
+        };
         if (isset($content['is_confirmed'])) {
-            $save->is_confirmed = $content['is_confirmed'];
-            //  Replaced status
-            $save->status = ContentStatusEnum::CONTENT_PUBLISHED->value;
+            $save->is_confirmed = $confirmed;
         }
         if (!empty($request->input('published_at'))) {
             $save->published_at = now(get_timezone())->parse($request->input('published_at'))->toDateTimeString();
@@ -166,7 +167,7 @@ class AdminUpdateContentService
                         'target_type' => $targetType,
                         'target_id' => $model->id,
                         'uuid' => $this->content()->checkUnique('uuid', str()->uuid()),
-                        'status' => !empty($content['is_confirmed']) ? ContentStatusEnum::CONTENT_PENDING_TRANSLATION->value : ContentStatusEnum::CONTENT_DRAFT->value,
+                        'status' => $confirmed ? ContentStatusEnum::CONTENT_PENDING_TRANSLATION->value : ContentStatusEnum::CONTENT_DRAFT->value,
                     ]);
                 }
                 $languageContent->published_at = $save->published_at;
@@ -174,7 +175,7 @@ class AdminUpdateContentService
                 $languageContent->fresh();
 
                 //  Process to translate if it is confirmed
-                if (isset($content['is_confirmed']) && $languageContent->status === ContentStatusEnum::CONTENT_PENDING_TRANSLATION->value) {
+                if ($confirmed && $languageContent->status === ContentStatusEnum::CONTENT_PENDING_TRANSLATION->value) {
 
                     event(new TranslateContentRequest($save->id, $languageContent->id, ['name', 'description'], $model->uid, $request->input('token')));
                     event(new TranslateContentRequest($save->id, $languageContent->id, ['content'], $model->uid, $request->input('token')));
@@ -480,6 +481,9 @@ class AdminUpdateContentService
     /**
      * Sync meta data for model
      *
+     * @deprecated Kept for module versions released before Core 2026.12.20, which still call it. It replaces every value of
+     *             the model; new code uses {@see \Cms\Core\Services\MetaAssignmentService::syncNamed()}.
+     *
      * @param Request $request
      * @param mixed $model
      *
@@ -587,6 +591,9 @@ class AdminUpdateContentService
     /**
      * Check content exists by language
      *  if content not exists by language_id, create new content
+     *
+     * @deprecated Kept for module versions released before Core 2026.12.20, which still call it. New code creates the rows
+     *             when it saves, never while it reads.
      *
      * @author malayvuong
      * @since 6.62.6 - 2023-07-27, 09:17 ICT

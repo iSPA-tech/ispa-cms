@@ -17,10 +17,11 @@
                 }"
                 @click="$emit('select', workflow)"
             >
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0 space-y-1">
+                <!-- The buttons keep their size: below 18rem of text they move under it instead of squeezing it. -->
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <div class="min-w-0 grow basis-72 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-medium text-gray-800 truncate">
+                            <span class="min-w-0 break-words font-medium text-ink">
                                 {{ workflow.name }}
                             </span>
                             <i-tag
@@ -64,14 +65,14 @@
                                 {{ t('text.workflow.guard.pending.count_tag', { count: versionState(workflow).pending }) }}
                             </i-tag>
                         </div>
-                        <p v-if="pausedInfo(workflow)" class="m-0 text-xs text-amber-700" data-testid="list-paused-reason">
+                        <p v-if="pausedInfo(workflow)" class="m-0 text-xs text-warning dark:text-warning-ink" data-testid="list-paused-reason">
                             {{ t(pausedInfo(workflow).reasonKey) }}
                         </p>
-                        <p class="text-xs text-gray-500 line-clamp-2">
+                        <p class="text-xs text-ink-faint line-clamp-2">
                             {{ workflow.description || t('text.workflow.list.no_description') }}
                         </p>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex flex-wrap items-center gap-1">
                         <!-- The switch hands its click handler the new state, not the event: the card click is stopped one level up. -->
                         <span v-if="canUpdate" class="inline-flex" @click.stop>
                             <i-switch
@@ -148,7 +149,7 @@
                         </i-popconfirm>
                     </div>
                 </div>
-                <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-gray-500">
+                <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-ink-faint">
                     <i-tag v-for="tag in workflow.tags" :key="tag" color="blue">
                         {{ tag }}
                     </i-tag>
@@ -157,27 +158,27 @@
                     <span class="truncate">{{ `${t('text.workflow.list.steps')}:` }} {{ workflow.nodes?.length || 0 }}</span>
                     <span class="truncate">{{ `${t('text.workflow.list.branches')}:` }} {{ workflow.summary?.decisionCount || 0 }}</span>
                 </div>
-                <div class="mt-4 grid gap-2 sm:grid-cols-3 text-xs text-gray-600">
-                    <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.graph') }}</div>
-                        <div class="mt-1 font-medium text-gray-700">
+                <div class="mt-4 grid gap-2 sm:grid-cols-3 text-xs text-ink-muted">
+                    <div class="rounded-lg bg-bg px-3 py-2">
+                        <div class="text-[10px] uppercase tracking-wide text-ink-faint">{{ t('text.workflow.list.graph') }}</div>
+                        <div class="mt-1 font-medium text-ink-muted">
                             {{ t('text.workflow.list.graph_summary', { steps: workflow.summary?.nodeCount || 0, links: workflow.summary?.edgeCount || 0 }) }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.validation') }}</div>
-                        <div class="mt-1 font-medium text-gray-700">
+                    <div class="rounded-lg bg-bg px-3 py-2">
+                        <div class="text-[10px] uppercase tracking-wide text-ink-faint">{{ t('text.workflow.list.validation') }}</div>
+                        <div class="mt-1 font-medium text-ink-muted">
                             {{ workflow.summary?.validationState || t('text.workflow.validation.state_not_designed') }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <div class="text-[10px] uppercase tracking-wide text-gray-400">{{ t('text.workflow.list.slug') }}</div>
-                        <div class="mt-1 text-gray-700 break-all">{{ workflow.slug }}</div>
+                    <div class="rounded-lg bg-bg px-3 py-2">
+                        <div class="text-[10px] uppercase tracking-wide text-ink-faint">{{ t('text.workflow.list.slug') }}</div>
+                        <div class="mt-1 text-ink-muted break-all">{{ workflow.slug }}</div>
                     </div>
                 </div>
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-faint">
                     <span>{{ t('text.workflow.list.updated') }} {{ formatDate(workflow.updated_at) }}</span>
-                    <span class="font-mono text-gray-500">#{{ workflow.id }}</span>
+                    <span class="font-mono text-ink-faint">#{{ workflow.id }}</span>
                 </div>
             </i-card>
         </div>

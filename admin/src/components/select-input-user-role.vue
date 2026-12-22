@@ -23,7 +23,7 @@
         "
     >
         <i-select
-            v-model="innerValue"
+            :model-value="chosen"
             :filter-option="false"
             :mode="multiple ? 'multiple' : undefined"
             :not-found-content="loadingState ? undefined : null"
@@ -38,6 +38,8 @@
             allow-clear
             class="w-full md:min-w-[150px]"
             show-search
+            @dropdown-visible-change="onOpenChange"
+            @update:model-value="(value) => (innerValue = value)"
             @search="fetchUserRoleDebounce"
         />
     </i-form-item>
@@ -48,6 +50,7 @@ import { defineComponent, onMounted, ref, watch } from 'vue'
 import { debounce, isEmpty } from 'lodash-es'
 import { searchFilterUserRoles } from '@/libs'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 export default defineComponent({
     name: 'SelectInputUserRole',
@@ -88,8 +91,8 @@ export default defineComponent({
     methods: { isEmpty, iAlert },
     emits: ['update:modelValue'],
     setup(props, { emit }) {
-        const users = ref([])
         const innerValue = ref(props.modelValue)
+        const { rows: users, offerRows, showFound, onOpenChange, chosen } = usePickerRows(innerValue)
         const loadingState = ref(false)
         //  Process to update query and search
         const fetchUserRole = async (value, type = 'keywords') => {
@@ -100,7 +103,7 @@ export default defineComponent({
             //  Fetch user list
             await searchFilterUserRoles(params)
                 .then((res) => {
-                    users.value = res
+                    type === 'keywords' ? showFound(res) : offerRows(res)
                 })
                 .catch((err) => {
                     iAlert(err, true)
@@ -137,6 +140,8 @@ export default defineComponent({
             users,
             fetchUserRole,
             innerValue,
+            chosen,
+            onOpenChange,
             loadingState,
             fetchUserRoleDebounce,
         }

@@ -1,7 +1,7 @@
 <template>
-    <div class="change-editor space-y-3">
+    <div class="change-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.target_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.target_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.targetExpr"
                 variant="pick"
@@ -9,19 +9,22 @@
                 :model-class="rootModel"
                 :disabled="readOnly"
             />
-            <p class="text-xs text-gray-500">{{ t('text.workflow.editor.change.target_expr_hint') }}</p>
+            <p class="text-xs text-ink-faint">{{ t('text.workflow.editor.change.target_expr_hint') }}</p>
         </div>
 
         <div class="space-y-2">
             <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.change.changes') }}</p>
-                <i-button size="xs" @click="addChange" :disabled="readOnly">{{ t('text.workflow.editor.change.add_change') }}</i-button>
+                <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.change.changes') }}</p>
+                <i-button size="xs" @click="addChange" :disabled="readOnly">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.editor.change.add_change') }}
+                </i-button>
             </div>
-            <div v-if="!config.changes.length" class="text-xs text-gray-500">{{ t('text.workflow.editor.change.no_changes_yet') }}</div>
+            <div v-if="!config.changes.length" class="text-xs text-ink-faint">{{ t('text.workflow.editor.change.no_changes_yet') }}</div>
             <div
                 v-for="(c, idx) in config.changes"
                 :key="c.__id"
-                class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
+                class="rounded border border-border p-3 bg-bg space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center">
                     <i-select
@@ -52,8 +55,10 @@
                 </div>
                 <div class="md:col-span-6 flex justify-end">
                     <i-button size="xs" danger @click="removeChange(idx)" :disabled="readOnly"
-                        >{{ t('text.workflow.editor.remove') }}</i-button
-                    >
+                        >
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
+                        {{ t('text.workflow.editor.remove') }}
+                    </i-button>
                 </div>
             </div>
         </div>
@@ -158,12 +163,3 @@ watch(
     { immediate: true }
 )
 </script>
-
-<style scoped>
-.change-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

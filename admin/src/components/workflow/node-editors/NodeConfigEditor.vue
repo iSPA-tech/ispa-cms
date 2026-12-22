@@ -1,8 +1,8 @@
 <template>
     <div class="flex flex-col gap-2" data-testid="node-config-editor">
         <div class="flex items-center gap-2">
-            <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.config.title') }}</p>
-            <span v-if="isAlias" class="text-xs text-amber-600">{{ t('text.workflow.editor.config.legacy_alias') }}</span>
+            <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.config.title') }}</p>
+            <span v-if="isAlias" class="text-xs text-warning-ink">{{ t('text.workflow.editor.config.legacy_alias') }}</span>
         </div>
 
         <i-alert v-if="readOnly" variant="info" show-icon :message="t('text.workflow.editor.config.read_only_notice')" />
@@ -21,12 +21,13 @@
         <i-alert v-else variant="info" show-icon :message="t('text.workflow.editor.json_fallback.no_editor_notice')" />
 
         <!-- Raw settings: Webmasters only, at the end of the form, behind a warning. -->
-        <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-gray-200 pt-3">
+        <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-border pt-3">
             <div class="flex flex-wrap items-center gap-x-2">
                 <i-button size="base" variant="link" class="!h-auto !p-0" :aria-expanded="showAdvanced ? 'true' : 'false'" @click="showAdvanced = !showAdvanced">
+                    <template #icon><i-icon :icon="showAdvanced ? 'chevron-up' : 'chevron-down'" class="size-4" /></template>
                     {{ showAdvanced ? t('text.workflow.advanced.hide') : t('text.workflow.advanced.title') }}
                 </i-button>
-                <span class="text-xs text-gray-600">{{ t('text.workflow.advanced.webmaster_only') }}</span>
+                <span class="text-xs text-ink-muted">{{ t('text.workflow.advanced.webmaster_only') }}</span>
             </div>
             <AdvancedConfig v-if="showAdvanced" :value="modelValue" :read-only="readOnly" @update:value="onUpdate" />
         </div>

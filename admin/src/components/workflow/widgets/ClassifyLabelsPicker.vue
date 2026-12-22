@@ -10,9 +10,12 @@
             data-testid="classify-labels-source"
             @update:modelValue="(key) => (picked = key)"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert">
+        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert">
             {{ t('text.workflow.pick.presets_failed') }}
-            <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
+            <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">
+                <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                {{ t('text.workflow.pick.retry') }}
+            </i-button>
         </p>
 
         <div class="flex flex-wrap gap-1.5" data-testid="classify-labels-chips">
@@ -31,7 +34,7 @@
                 {{ row.on ? '✓ ' : '' }}{{ row.label }}
             </i-button>
         </div>
-        <p v-if="!chips.length && !loading" class="mb-0 break-words text-xs text-gray-600" data-testid="classify-labels-none">
+        <p v-if="!chips.length && !loading" class="mb-0 break-words text-xs text-ink-muted" data-testid="classify-labels-none">
             {{ source ? t('text.workflow.pick.labels_source_empty') : t('text.workflow.pick.labels_own_empty') }}
         </p>
 
@@ -45,10 +48,13 @@
                 data-testid="classify-labels-own-input"
                 @press-enter="addOwn"
             />
-            <i-button size="xs" :disabled="!ownLabel.trim()" data-testid="classify-labels-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</i-button>
+            <i-button size="xs" :disabled="!ownLabel.trim()" data-testid="classify-labels-own-add" @click="addOwn">
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                {{ t('text.workflow.pick.add') }}
+            </i-button>
         </div>
-        <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pick.labels_hint') }}</p>
-        <p v-if="!stored.length" class="mb-0 break-words text-xs text-amber-700" data-testid="classify-labels-empty">{{ t('text.workflow.pick.labels_empty') }}</p>
+        <p class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.pick.labels_hint') }}</p>
+        <p v-if="!stored.length" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="classify-labels-empty">{{ t('text.workflow.pick.labels_empty') }}</p>
     </div>
 </template>
 

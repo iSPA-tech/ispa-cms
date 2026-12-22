@@ -30,7 +30,10 @@
                 data-testid="setup-load-error"
             >
                 <template v-if="stage === 'error'" #action>
-                    <i-button size="xs" data-testid="setup-retry" @click="load">{{ t('text.workflow.package.retry') }}</i-button>
+                    <i-button size="xs" data-testid="setup-retry" @click="load">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                        {{ t('text.workflow.package.retry') }}
+                    </i-button>
                 </template>
             </i-alert>
             <template v-else>
@@ -68,8 +71,14 @@
                 </h2>
                 <p class="m-0 text-sm">{{ t(`text.workflow.setup.outcome_${outcome}_hint`) }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <i-button size="base" variant="primary" data-testid="setup-to-list" @click="router.push({ name: 'workflows' })">{{ t('text.workflow.setup.to_list') }}</i-button>
-                    <i-button size="base" data-testid="setup-to-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
+                    <i-button size="base" variant="primary" data-testid="setup-to-list" @click="router.push({ name: 'workflows' })">
+                        <template #icon><i-icon icon="format-list-bulleted" class="size-4" /></template>
+                        {{ t('text.workflow.setup.to_list') }}
+                    </i-button>
+                    <i-button size="base" data-testid="setup-to-designer" @click="openDesigner">
+                        <template #icon><i-icon icon="source-branch" class="size-4" /></template>
+                        {{ t('text.workflow.setup.view_designer') }}
+                    </i-button>
                 </div>
             </section>
 
@@ -104,6 +113,7 @@
                         <p v-else-if="question.help" class="m-0 break-words text-sm text-ink-muted">{{ question.help }}</p>
                     </div>
                     <i-button v-if="openKey !== question.key && canUpdate && !outcome" size="xs" data-testid="setup-question-open" @click="openKey = question.key">
+                        <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
                         {{ t(answered(question) ? 'text.workflow.setup.change' : 'text.workflow.setup.choose') }}
                     </i-button>
                 </div>
@@ -156,6 +166,7 @@
                                     <span class="font-medium">{{ noticeSuggestion[question.key].people.map(personName).join(', ') }}</span>
                                 </p>
                                 <i-button size="xs" variant="primary" data-testid="setup-notice-use-suggestion" @click="useNoticeSuggestion(question)">
+                                    <template #icon><i-icon icon="check" class="size-3.5" /></template>
                                     {{ t('text.workflow.setup.notify_use_suggestion') }}
                                 </i-button>
                             </div>
@@ -177,6 +188,7 @@
                                 data-testid="setup-notice-advanced"
                                 @click="noticeAdvanced[question.key] = true"
                             >
+                                <template #icon><i-icon icon="cog-outline" class="size-3.5" /></template>
                                 {{ t('text.workflow.setup.notify_advanced') }}
                             </i-button>
                             <p class="m-0 break-words text-sm" role="status" data-testid="setup-notice-preview">{{ noticePreviewText(question) }}</p>
@@ -263,7 +275,10 @@
                         />
                         <p v-else class="m-0 text-sm" data-testid="setup-in-designer">
                             {{ t('text.workflow.setup.in_designer') }}
-                            <i-button size="base" variant="link" class="!h-auto !p-0" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
+                            <i-button size="base" variant="link" class="!h-auto !p-0" @click="openDesigner">
+                                <template #icon><i-icon icon="source-branch" class="size-4" /></template>
+                                {{ t('text.workflow.setup.view_designer') }}
+                            </i-button>
                         </p>
                     </template>
 
@@ -271,6 +286,7 @@
                         {{ t('text.workflow.setup.answer_refused') }}
                     </p>
                     <i-button size="base" v-if="canUpdate" variant="primary" ghost :disabled="!answered(question)" data-testid="setup-question-next" @click="next(question)">
+                        <template #icon><i-icon icon="arrow-right" class="size-4" /></template>
                         {{ t('text.workflow.setup.continue') }}
                     </i-button>
                 </div>
@@ -280,7 +296,10 @@
             <section v-if="setup.preset.length" class="i-box space-y-2" data-testid="setup-preset">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="m-0 text-sm font-semibold">{{ t('text.workflow.setup.preset_title') }}</h2>
-                    <i-button variant="link" size="xs" class="!h-auto !p-0" data-testid="setup-view-designer" @click="openDesigner">{{ t('text.workflow.setup.view_designer') }}</i-button>
+                    <i-button variant="link" size="xs" class="!h-auto !p-0" data-testid="setup-view-designer" @click="openDesigner">
+                        <template #icon><i-icon icon="source-branch" class="size-3.5" /></template>
+                        {{ t('text.workflow.setup.view_designer') }}
+                    </i-button>
                 </div>
                 <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-ink-muted">
                     <li v-for="(row, index) in setup.preset" :key="index" class="break-words">{{ row.label }}</li>
@@ -323,8 +342,12 @@
             <section v-if="!outcome" class="i-box space-y-2" data-testid="setup-actions">
                 <i-alert v-if="saveError" variant="error" show-icon :message="t(saveError)" data-testid="setup-save-error" />
                 <div class="flex flex-wrap gap-2">
-                    <i-button size="base" :loading="run.state === 'running'" :disabled="saving" data-testid="setup-test-run" @click="testRun">{{ t('text.workflow.package.dry_run_title') }}</i-button>
+                    <i-button size="base" :loading="run.state === 'running'" :disabled="saving" data-testid="setup-test-run" @click="testRun">
+                        <template #icon><i-icon icon="play-circle-outline" class="size-4" /></template>
+                        {{ t('text.workflow.package.dry_run_title') }}
+                    </i-button>
                     <i-button size="base" v-if="canUpdate" variant="primary" :loading="saving" :disabled="!ready || run.state === 'running'" data-testid="setup-save-enable" @click="saveAndEnable">
+                        <template #icon><i-icon icon="check-circle-outline" class="size-4" /></template>
                         {{ t('text.workflow.setup.save_enable') }}
                     </i-button>
                 </div>

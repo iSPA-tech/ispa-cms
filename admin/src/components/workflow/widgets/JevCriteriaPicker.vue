@@ -1,17 +1,17 @@
 <template>
     <div v-if="fixed" class="space-y-2" data-testid="jev-criteria-fixed">
-        <div class="flex items-start gap-2 rounded-lg border border-solid border-gray-200 bg-gray-50 px-3 py-2">
-            <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+        <div class="flex items-start gap-2 rounded-lg border border-solid border-border bg-bg px-3 py-2">
+            <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
             <span class="min-w-0">
-                <span class="block break-words text-sm text-gray-800" data-testid="jev-criteria-fixed-name">
+                <span class="block break-words text-sm text-ink" data-testid="jev-criteria-fixed-name">
                     {{ preset ? preset.label || preset.key : loading ? t('text.workflow.pick.loading') : t('text.workflow.pick.criteria_fixed_own') }}
                 </span>
-                <span class="block break-words text-xs text-gray-600">{{ t('text.workflow.pick.criteria_fixed_note') }}</span>
+                <span class="block break-words text-xs text-ink-muted">{{ t('text.workflow.pick.criteria_fixed_note') }}</span>
             </span>
         </div>
         <ul v-if="preset" class="m-0 list-none space-y-1 p-0 pl-1" data-testid="jev-criteria-fixed-items">
-            <li v-for="item in preset.items" :key="item.key" class="flex items-start gap-2 text-sm text-gray-800">
-                <span aria-hidden="true" class="text-green-700">✓</span>
+            <li v-for="item in preset.items" :key="item.key" class="flex items-start gap-2 text-sm text-ink">
+                <span aria-hidden="true" class="text-green-700 dark:text-success-ink">✓</span>
                 <span class="min-w-0 break-words">{{ item.label || item.text }}</span>
             </li>
         </ul>
@@ -28,12 +28,15 @@
                 data-testid="jev-criteria-preset"
                 @update:modelValue="choosePreset"
             />
-            <p v-if="preset?.description" class="mb-0 break-words text-xs text-gray-600">{{ preset.description }}</p>
-            <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="jev-criteria-failed">
+            <p v-if="preset?.description" class="mb-0 break-words text-xs text-ink-muted">{{ preset.description }}</p>
+            <p v-if="failed" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert" data-testid="jev-criteria-failed">
                 {{ t('text.workflow.pick.presets_failed') }}
-                <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">{{ t('text.workflow.pick.retry') }}</i-button>
+                <i-button variant="link" size="xs" class="!h-auto !p-0 !text-xs" @click="load">
+                    <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                    {{ t('text.workflow.pick.retry') }}
+                </i-button>
             </p>
-            <p v-else-if="unknownPreset" class="mb-0 break-words text-xs text-amber-700" data-testid="jev-criteria-unknown">
+            <p v-else-if="unknownPreset" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="jev-criteria-unknown">
                 {{ t('text.workflow.pick.criteria_set_missing') }}
             </p>
         </div>
@@ -41,7 +44,7 @@
         <ul v-if="preset" class="m-0 list-none space-y-1 p-0" data-testid="jev-criteria-items">
             <li v-for="item in preset.items" :key="item.key" :data-item="item.key">
                 <i-checkbox :modelValue="state.itemKeys.includes(item.key)" :disabled="readOnly" class="!flex items-start" @update:modelValue="() => toggleItem(item.key)">
-                    <span class="break-words text-sm text-gray-900">{{ item.label || item.text }}</span>
+                    <span class="break-words text-sm text-ink">{{ item.label || item.text }}</span>
                 </i-checkbox>
             </li>
         </ul>
@@ -70,12 +73,13 @@
             </li>
         </ul>
         <i-button v-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="jev-criteria-add" @click="addCustom">
-            + {{ t('text.workflow.pick.own_criterion') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.pick.own_criterion') }}
         </i-button>
-        <p v-if="!criteriaText" class="mb-0 break-words text-xs text-amber-700" data-testid="jev-criteria-empty">{{ t('text.workflow.pick.criteria_empty') }}</p>
+        <p v-if="!criteriaText" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="jev-criteria-empty">{{ t('text.workflow.pick.criteria_empty') }}</p>
 
         <div class="space-y-1">
-            <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.pick.strictness') }}</p>
+            <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.pick.strictness') }}</p>
             <div class="flex flex-wrap gap-1" role="group" :aria-label="t('text.workflow.pick.strictness')" data-testid="jev-criteria-strictness">
                 <i-button
                     v-for="level in STRICTNESS"
@@ -90,7 +94,7 @@
                     {{ t(`text.workflow.pick.strictness_${level.key}`) }}
                 </i-button>
             </div>
-            <p class="mb-0 break-words text-xs text-gray-600" data-testid="jev-criteria-strictness-note">
+            <p class="mb-0 break-words text-xs text-ink-muted" data-testid="jev-criteria-strictness-note">
                 {{ strictness ? t(`text.workflow.pick.strictness_${strictness}_hint`) : t('text.workflow.pick.strictness_own', { value: ownStrictness }) }}
             </p>
         </div>

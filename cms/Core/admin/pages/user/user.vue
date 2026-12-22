@@ -83,23 +83,16 @@ const { data: meta_attributes } = useMetaClasses({
 })
 provide('meta_attributes', meta_attributes)
 const initFormMeta = async (meta_attributes = []) => {
-    const newFormMeta = { ...form.value.meta }
-
     await nextTick(() => {
+        const newFormMeta = { ...form.value.meta }
+
         if (Array.isArray(meta_attributes)) {
             meta_attributes.forEach((classObj) => {
                 if (!isEmpty(classObj.options)) {
                     classObj.options.forEach((option) => {
-                        if (!newFormMeta[option.name] || newFormMeta[option.name] === undefined) {
-                            newFormMeta[option.name] = {
-                                value: null,
-                            }
-                        }
-                        if (
-                            isEmpty(newFormMeta[option.name]) ||
-                            !newFormMeta[option.name].hasOwnProperty('id') ||
-                            newFormMeta[option.name].attr_id !== option.id
-                        ) {
+                        const current = newFormMeta[option.name]
+                        // The edit payload names the attribute `id`, an empty entry made here `attr_id`.
+                        if (!current || (current.attr_id ?? current.id) !== option.id) {
                             newFormMeta[option.name] = {
                                 meta_id: 0,
                                 class_id: classObj.id,
@@ -107,13 +100,8 @@ const initFormMeta = async (meta_attributes = []) => {
                                 attr_id: option.id,
                                 value: option.input_type === 'select' ? [] : null,
                             }
-                        } else {
-                            //  check if value is date
-                            if (option.type === 'date') {
-                                newFormMeta[option.name].value = dayjs(
-                                    newFormMeta[option.name].value
-                                )
-                            }
+                        } else if (option.type === 'date') {
+                            current.value = current.value ? dayjs(current.value) : null
                         }
                     })
                 }

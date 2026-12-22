@@ -6,13 +6,13 @@
 -->
 
 <template>
-    <label v-if="!noLabel" class="text-sm text-blk-950 mt-3 mb-2">
+    <label v-if="!noLabel" class="text-sm text-ink mt-3 mb-2">
         <span v-if="required" class="text-red-500">* </span>
         <span v-if="label" class="pr-3">{{ label }}</span>
         <span>{{ getTypeLabel(type) }}</span>
         <span v-if="limit > 0" class="pl-2.5"> ({{ innerValue.length }}/{{ limit }}) </span>
     </label>
-    <div class="border border-dashed border-gray-400 bg-white text-center p-2 rounded-lg mt-1.5">
+    <div class="border border-dashed border-border-strong bg-surface text-center p-2 rounded-lg mt-1.5">
         <modal-media-center
             :id="`modal-type-${type}`"
             v-model="innerValue"

@@ -11,7 +11,7 @@
 -->
 <template>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pr-8 font-normal" data-testid="builder-header">
-        <h1 class="m-0 min-w-0 break-words text-[17px] font-semibold leading-snug text-gray-900">{{ name }}</h1>
+        <h1 class="m-0 min-w-0 break-words text-[17px] font-semibold leading-snug text-ink">{{ name }}</h1>
 
         <i-tooltip :title="isReadOnly ? '' : t('text.workflow.guard.draft.publish_note')">
             <span
@@ -31,10 +31,10 @@
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <!-- Which version runs, when the chip is not already saying it. -->
             <template v-if="draftStatus && chip.state !== 'running'">
-                <span v-if="neverPublished" class="text-[13px] text-gray-600" data-testid="builder-never-published">
+                <span v-if="neverPublished" class="text-[13px] text-ink-muted" data-testid="builder-never-published">
                     {{ t('text.workflow.guard.draft.never_published_tag') }}
                 </span>
-                <span v-else class="text-[13px] text-gray-600" data-testid="builder-running-version">
+                <span v-else class="text-[13px] text-ink-muted" data-testid="builder-running-version">
                     {{ t('text.workflow.guard.draft.running_version', { number: draftStatus.published_number }) }}
                 </span>
             </template>
@@ -43,6 +43,7 @@
             </i-button>
             <i-badge-count :count="issueCount" :offset="[-4, 2]">
                 <i-button size="base" data-testid="builder-review" @click="$emit('review')">
+                    <template #icon><i-icon icon="check-circle-outline" class="size-4" /></template>
                     {{ t('text.workflow.builder.review_graph') }}
                 </i-button>
             </i-badge-count>
@@ -54,6 +55,7 @@
                 data-testid="builder-save"
                 @click="$emit('save')"
             >
+                <template #icon><i-icon icon="content-save-outline" class="size-4" /></template>
                 {{ t('text.workflow.builder.save_design') }}
             </i-button>
             <i-button size="base"
@@ -64,6 +66,7 @@
                 variant="primary"
                 @click="$emit('publish')"
             >
+                <template #icon><i-icon icon="upload-outline" class="size-4" /></template>
                 {{ t('text.workflow.guard.publish.action') }}
             </i-button>
         </div>
@@ -141,7 +144,7 @@ const chip = computed(() => {
         return {
             state: 'read_only',
             label: t('text.workflow.builder.read_only'),
-            className: 'border-gray-300 bg-gray-50 text-gray-700',
+            className: 'border-border-strong bg-bg text-ink-muted',
             dotClassName: 'bg-gray-500',
         }
     }
@@ -149,7 +152,7 @@ const chip = computed(() => {
         return {
             state: 'unsaved',
             label: t('text.workflow.canvas.status.unsaved'),
-            className: 'border-amber-300 bg-amber-50 text-amber-800',
+            className: 'border-amber-300 dark:border-warning bg-amber-50 dark:bg-warning-soft text-warning-ink',
             dotClassName: 'bg-amber-600',
         }
     }
@@ -157,14 +160,14 @@ const chip = computed(() => {
         return {
             state: 'running',
             label: t('text.workflow.canvas.status.running', { number: props.draftStatus.published_number }),
-            className: 'border-green-300 bg-green-50 text-green-800',
+            className: 'border-green-300 dark:border-success bg-green-50 dark:bg-success-soft text-success-ink',
             dotClassName: 'bg-green-600',
         }
     }
     return {
         state: 'saved',
         label: t('text.workflow.canvas.status.saved'),
-        className: 'border-sky-300 bg-sky-50 text-sky-800',
+        className: 'border-sky-300 dark:border-primary bg-sky-50 dark:bg-primary-soft text-sky-800 dark:text-primary-ink',
         dotClassName: 'bg-sky-600',
     }
 })

@@ -9,6 +9,7 @@
 namespace Cms\Core\Traits\Controllers;
 
 use Cms\Core\Responses\AppResponse;
+use Illuminate\Support\Arr;
 
 /**
  * Trait SearchTrait
@@ -30,7 +31,12 @@ trait SearchTrait
     /**
      * Search for records based on request input and return an AppResponse.
      *
-     * Filters input, builds where conditions, and supports custom selection and pagination.
+     * - `keywords`: part of the name (see `searchedColumns()`), taken literally (`%` and `_` are normal characters).
+     * - `id` (one or several) or any other visible fillable column: rows with that value.
+     * - `select`: comma separated columns to return, `id` and `name` by default.
+     * - `pageSize`: 1 to 100 rows, 20 by default.
+     *
+     * Empty values and columns that are unknown or hidden on the model are ignored.
      *
      * @return mixed  AppResponse wrapping the matched records
      *
@@ -39,49 +45,54 @@ trait SearchTrait
      */
     public function search(): mixed
     {
-        $input = request()->input();
+        $model = $this->model->model();
+        $columns = ['id', ...array_diff($model->getFillable(), $model->getHidden())];
+        $searched = $this->searchedColumns();
 
-        $where = [];
-        // Build where conditions from input, skipping pageSize and keys with '/'
-        foreach ($input as $key => $value) {
-            if ($key !== 'pageSize' && strpos($key, '/') < 0) {
-                if ($key === 'keywords') {
-                    // Search by name using LIKE for keywords
-                    $where[] = ['name', 'like', '%' . $value . '%'];
-                } else {
-                    $where[$key] = $value;
-                }
-            }
+        $select = ['id', 'name'];
+        if (is_string($asked = request()->input('select')) && $asked !== '') {
+            // `type` has always come along with asked columns; it stays for models that have it.
+            $select = array_values(array_intersect($columns, ['id', 'type', ...explode(',', $asked)]));
         }
 
-        // Determine selected columns
-        $select = request()->has('select') ? explode(',', request()->input('select')) : ['id', 'name'];
-
-        // Build the model query with select, where, and optional pagination
-        $model = $this->model->get([
+        $rows = $this->model->get([
             'select' => $select,
-            'where' => $where,
             'when' => [
                 [
-                    !empty($input['pageSize']),
-                    fn($q) => $q->take($input['pageSize']),
-                ],
-                [
-                    !empty($input['select']),
-                    function ($query) use ($input) {
-                        $columns = explode(',', $input['select']);
-                        $select = ['type'];
-                        foreach ($columns as $column) {
-                            if (in_array($column, $this->model->model()->getFillable(), true)) {
-                                $select[] = $column;
+                    true,
+                    static function ($query) use ($columns, $searched): void {
+                        $keywords = request()->input('keywords');
+                        if (is_string($keywords) && $keywords !== '') {
+                            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keywords) . '%';
+                            $query->where(static function ($query) use ($searched, $like): void {
+                                foreach ($searched as $column) {
+                                    // SQLite has no default escape character, so the query names one.
+                                    $query->orWhereRaw($query->getQuery()->getGrammar()->wrap($column) . " like ? escape '!'", [$like]);
+                                }
+                            });
+                        }
+                        foreach (request()->only($columns) as $column => $value) {
+                            $values = array_filter(Arr::wrap($value), static fn($v) => is_scalar($v) && $v !== '');
+                            if ($values !== []) {
+                                $query->whereIn($column, $values);
                             }
                         }
-                        $query->select($select);
+                        $query->take(min(100, max(1, request()->integer('pageSize', 20))));
                     },
                 ],
             ],
         ]);
 
-        return ires()->data($model->toArray());
+        return ires()->data($rows->toArray());
+    }
+
+    /**
+     * Columns the keyword is looked for in. A controller whose rows are known by more than a name adds them here.
+     *
+     * @return array<int, string>
+     */
+    protected function searchedColumns(): array
+    {
+        return ['name'];
     }
 }

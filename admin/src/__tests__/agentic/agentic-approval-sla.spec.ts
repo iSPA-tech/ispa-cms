@@ -190,9 +190,17 @@ describe('approval list: assigned to me and overdue', () => {
         expect(late.text()).toBe('Quá hạn 3 giờ')
         expect(late.attributes('data-color')).toBe('red')
         expect(rows[1].find('[data-testid="inbox-row-mine"]').exists()).toBe(false)
-        // An approval from before the feature has no assignment line at all.
-        expect(rows[2].find('[data-testid="inbox-row-assignment"]').exists()).toBe(false)
+        // An approval from before the feature says nothing about people or time.
+        for (const part of ['due', 'mine', 'assignees']) {
+            expect(rows[2].find(`[data-testid="inbox-row-${part}"]`).exists()).toBe(false)
+        }
         expect(w.text()).not.toMatch(/u-1|u-2/)
+    })
+
+    it('says "assigned to you" once when nobody else was asked', () => {
+        const w = mountInbox([approval({ id: 1, assignment: assignment({ assignees: [{ uuid: 'u-1', name: 'Nguyễn An' }] }) })])
+        expect(w.get('[data-testid="inbox-row-mine"]').text()).toBe('Giao cho bạn')
+        expect(w.find('[data-testid="inbox-row-assignees"]').exists()).toBe(false)
     })
 
     it('links to the review times page', () => {

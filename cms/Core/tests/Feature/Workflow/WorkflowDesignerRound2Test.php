@@ -221,14 +221,18 @@ it('lists the known values of the JEV verdict and the approval decision', functi
 
 it('authors en + vi labels for every known result value', function (): void {
     $authored = [];
-    foreach (require base_path('cms/Core/database/seeders/sql/translate-admin-authored.php') as $row) {
-        $authored[$row['name']] = $row['text'];
+    // A module labels the values of its own nodes in its own sidecar.
+    foreach (glob(base_path('cms/*/database/seeders/sql/translate-admin-authored.php')) as $sidecar) {
+        foreach (require $sidecar as $row) {
+            $authored[$row['name']] = $row['text'];
+        }
     }
     $missing = [];
     foreach (NodeRegistry::current()->all() as $definition) {
         foreach ($definition->result ?? [] as $field) {
             foreach ($field['values'] ?? [] as $value) {
-                if (trim((string) ($authored[$value['label_key']]['vi'] ?? '')) === '') {
+                $text = $authored[$value['label_key']] ?? [];
+                if (trim((string) ($text['en'] ?? '')) === '' || trim((string) ($text['vi'] ?? '')) === '') {
                     $missing[] = $value['label_key'];
                 }
             }

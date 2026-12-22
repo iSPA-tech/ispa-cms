@@ -1,7 +1,7 @@
 <template>
-    <div class="delete-object-editor space-y-3">
+    <div class="delete-object-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.target_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.target_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.targetExpr"
                 variant="pick"
@@ -9,14 +9,14 @@
                 :model-class="rootModel"
                 :disabled="readOnly"
             />
-            <p class="text-xs text-gray-500">{{ t('text.workflow.editor.delete_object.target_expr_hint') }}</p>
+            <p class="text-xs text-ink-faint">{{ t('text.workflow.editor.delete_object.target_expr_hint') }}</p>
         </div>
 
         <div class="space-y-1">
             <i-checkbox v-model="config.force" @change="emitConfig" :disabled="readOnly">
                 {{ t('text.workflow.editor.delete_object.force_delete') }}
             </i-checkbox>
-            <p class="text-xs text-amber-600">
+            <p class="text-xs text-warning-ink">
                 {{ t('text.workflow.editor.delete_object.force_delete_warning') }}
             </p>
         </div>
@@ -71,12 +71,3 @@ const emitConfig = () => {
     })
 }
 </script>
-
-<style scoped>
-.delete-object-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

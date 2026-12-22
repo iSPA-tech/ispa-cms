@@ -61,7 +61,11 @@
 // v201: pull the header search labels (text.ui.shell.search_*) and the "Frequently used" label of the Settings home (setting.hub.quick).
 // v202: pull the DigitalLibrary entry-type labels (text.digital-library.add_type.*, change_type.*, contributors.*, host_book.*, bibliography_preview.*, new fields.* and options.record_type.journal).
 // v204: pull the ClassOnline post-score labels (nav.a.class-online-post-scores, text.class-online.post_scores.*).
-export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v204'
+// v205: pull the reworded approvals page (text.agentic.inbox.*, sla.*, workflow_node.*, auto_publish.*, auto_next.*) and its dashboard row.
+// v206: pull the result labels of the research and brand profile workflow steps (text.workflow.result.*).
+// v207: pull the Telegram chat hint whose bare @ kept the step form from opening (text.workflow.field.chat_hint).
+// v208: pull the wording of the place screens (text.place.*, validation.attributes.latitude/longitude).
+export const I18N_MESSAGES_SCHEMA_VERSION = 'canonical-group-v208'
 
 /**
  * Human-readable fallback for a missing translation key.

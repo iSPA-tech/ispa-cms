@@ -15,7 +15,7 @@
             <div>
                 <i-tooltip v-if="!seoState" :title="$t('nav.b.add_seo')">
                     <span
-                        class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                        class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
                         role="button"
                         @click="seoState = !seoState"
                     >
@@ -93,15 +93,17 @@ const genUrl = (slug) => {
     return `${prefix}/${categoryObject ? categoryObject.value.slug + '/' : ''}${slug}`
 }
 
-const getCurrentSeoObjectByLanguage = (languageId = 0) => {
-    return (
-        innerForm.value.seos.find((seo) => seo.language_id === languageId) || {
-            title: '',
-            hashtag: '',
-            description: '',
-            language_id: languageId,
-        }
-    )
+// A post without SEO rows edits a draft, because the preview and the fields need a row to show. The draft joins the
+// form with the first text typed, so a box nobody filled in adds nothing to the form.
+const draftSeos = ref([])
+const hasSeoText = (rows) => rows.some((row) => row.title || row.hashtag || row.description)
+const draftSeosFor = (languageId) => {
+    const [first] = draftSeos.value
+    if (!first || first.language_id !== languageId) {
+        draftSeos.value = [{ title: '', hashtag: '', description: '', language_id: languageId }]
+    }
+
+    return draftSeos.value
 }
 
 const searchChildrenCategory = (children = [], childrenId = 0) => {
@@ -143,13 +145,23 @@ watch(
             prefix: {},
         }
         if (!newVal.seos || newVal.seos.length === 0) {
-            innerForm.value = {
-                ...innerForm.value,
-                seos: [getCurrentSeoObjectByLanguage(newVal.language_id)],
-            }
+            innerForm.value = { ...newVal, seos: draftSeosFor(newVal.language_id) }
         }
     },
     { immediate: true, deep: true }
+)
+
+watch(
+    draftSeos,
+    (rows) => {
+        if (!hasSeoText(rows)) return
+
+        // The same array, so the field being typed in stays in place. The next post starts with a new draft.
+        const post = props.modelValue
+        post.seos = rows
+        draftSeos.value = []
+    },
+    { deep: true }
 )
 
 watch(

@@ -1,7 +1,7 @@
 <template>
-    <div class="retrieve-editor space-y-3">
+    <div class="retrieve-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="flex items-center justify-between">
-            <p class="text-sm font-semibold text-gray-700 mb-1">
+            <p class="text-sm font-semibold text-ink-muted mb-1">
                 {{ t('text.workflow.editor.retrieve.model') }}
             </p>
             <i-segmented
@@ -32,6 +32,7 @@
                                 variant="link"
                                 @click="useCurrentModel"
                             >
+                                <template #icon><i-icon icon="target" class="size-3.5" /></template>
                                 {{
                                     t('text.workflow.editor.use_current_model', {
                                         value:
@@ -53,14 +54,14 @@
                             show-search
                             @change="onRelationSelect"
                         />
-                        <p class="text-xs text-gray-500">
+                        <p class="text-xs text-ink-faint">
                             {{ t('text.workflow.editor.retrieve.relation_help') }}
                         </p>
                     </template>
                 </div>
             </div>
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">
+                <p class="text-sm font-semibold text-ink-muted mb-1">
                     {{ t('text.workflow.editor.store_as') }}
                 </p>
                 <i-input
@@ -69,7 +70,7 @@
                     :placeholder="t('text.workflow.editor.retrieve.store_as_placeholder')"
                     @change="emitConfig"
                 />
-                <p :class="storeAsValid ? 'text-green-600' : 'text-red-600'" class="text-xs">
+                <p :class="storeAsValid ? 'text-success-ink' : 'text-red-600 dark:text-danger-ink'" class="text-xs">
                     {{ t('text.workflow.editor.store_as_hint_required') }}
                 </p>
             </div>
@@ -77,20 +78,21 @@
 
         <div class="space-y-2">
             <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-gray-700">
+                <p class="text-sm font-semibold text-ink-muted">
                     {{ t('text.workflow.editor.retrieve.where') }}
                 </p>
                 <i-button :disabled="readOnly" size="xs" @click="addWhere">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.retrieve.add_filter') }}
                 </i-button>
             </div>
-            <div v-if="!config.where.length" class="text-xs text-gray-500">
+            <div v-if="!config.where.length" class="text-xs text-ink-faint">
                 {{ t('text.workflow.editor.retrieve.no_filters_yet') }}
             </div>
             <div
                 v-for="(w, idx) in config.where"
                 :key="w.__id"
-                class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
+                class="rounded border border-border p-3 bg-bg space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-6 gap-2 items-center">
                     <i-select
@@ -128,6 +130,7 @@
                 </div>
                 <div class="flex justify-end">
                     <i-button :disabled="readOnly" danger size="xs" @click="removeWhere(idx)">
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.editor.remove') }}
                     </i-button>
                 </div>
@@ -136,14 +139,15 @@
 
         <div class="space-y-2">
             <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-gray-700">
+                <p class="text-sm font-semibold text-ink-muted">
                     {{ t('text.workflow.editor.retrieve.order_by') }}
                 </p>
                 <i-button :disabled="readOnly" size="xs" @click="addOrder">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.retrieve.add_order') }}
                 </i-button>
             </div>
-            <div v-if="!config.orderBy.length" class="text-xs text-gray-500">
+            <div v-if="!config.orderBy.length" class="text-xs text-ink-faint">
                 {{ t('text.workflow.editor.retrieve.no_ordering') }}
             </div>
             <div
@@ -178,6 +182,7 @@
                 />
                 <div class="md:col-span-6 flex justify-end">
                     <i-button :disabled="readOnly" danger size="xs" @click="removeOrder(idx)">
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.editor.remove') }}
                     </i-button>
                 </div>
@@ -202,7 +207,7 @@
                 </i-checkbox>
             </div>
             <div v-if="!config.first" class="flex items-center gap-2">
-                <span class="text-sm text-gray-700">
+                <span class="text-sm text-ink-muted">
                     {{ t('text.workflow.editor.retrieve.limit') }}
                 </span>
                 <i-input-number
@@ -482,12 +487,3 @@ watch(
     { immediate: true }
 )
 </script>
-
-<style scoped>
-.retrieve-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

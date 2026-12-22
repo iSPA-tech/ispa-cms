@@ -13,12 +13,15 @@
             >
                 <template #description>{{ t('text.agentic.sla.summary_description') }}</template>
                 <router-link :to="{ name: 'approvals' }" data-testid="sla-back">
-                    <i-button size="base">{{ t('text.agentic.approval.back_to_list') }}</i-button>
+                    <i-button size="sm">
+                        <template #icon><i-icon icon="arrow-left" class="size-3.5" /></template>
+                        {{ t('text.agentic.approval.back_to_list') }}
+                    </i-button>
                 </router-link>
             </breadcrumbs>
 
-            <!-- Period: two plain date fields, stacked on a phone -->
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="sla-range">
+            <!-- Period: two plain date fields side by side -->
+            <div class="grid grid-cols-2 gap-3 sm:flex sm:items-end" data-testid="sla-range">
                 <label class="block min-w-0">
                     <span class="mb-1 block text-xs font-medium text-ink-muted">{{ t('text.agentic.sla.from') }}</span>
                     <i-date-picker
@@ -27,7 +30,8 @@
                         format="DD/MM/YYYY"
                         :allow-clear="false"
                         :disabled-date="afterTo"
-                        class="w-full sm:w-44"
+                        size="sm"
+                        class="w-full sm:w-40"
                         data-testid="sla-from"
                     />
                 </label>
@@ -39,7 +43,8 @@
                         format="DD/MM/YYYY"
                         :allow-clear="false"
                         :disabled-date="beforeFrom"
-                        class="w-full sm:w-44"
+                        size="sm"
+                        class="w-full sm:w-40"
                         data-testid="sla-to"
                     />
                 </label>

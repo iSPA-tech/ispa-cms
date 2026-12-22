@@ -1,20 +1,20 @@
 <template>
     <div v-if="!hidden" class="space-y-1" :data-field="name" :data-kind="kind">
-        <p v-if="label && kind !== 'boolean'" class="mb-1 break-words text-sm font-semibold text-gray-700">
+        <p v-if="label && kind !== 'boolean'" class="mb-1 break-words text-sm font-semibold text-ink-muted">
             {{ label }}
-            <span v-if="required" class="text-red-600" :title="t('text.workflow.schema_form.required')">*</span>
+            <span v-if="required" class="text-red-600 dark:text-danger-ink" :title="t('text.workflow.schema_form.required')">*</span>
         </p>
 
         <!-- A record or a record type: taken from the workflow's own data, never typed. -->
         <div
             v-if="kind === 'derived'"
-            class="flex items-start gap-2 rounded-lg border border-solid border-gray-200 bg-gray-50 px-3 py-2"
+            class="flex items-start gap-2 rounded-lg border border-solid border-border bg-bg px-3 py-2"
             data-testid="schema-field-derived"
         >
-            <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+            <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
             <span class="min-w-0">
-                <span class="block break-words text-sm text-gray-800">{{ derivedText }}</span>
-                <span class="block break-words text-xs text-gray-600">{{ t(derivedNote) }}</span>
+                <span class="block break-words text-sm text-ink">{{ derivedText }}</span>
+                <span class="block break-words text-xs text-ink-muted">{{ t(derivedNote) }}</span>
             </span>
         </div>
 
@@ -35,7 +35,7 @@
                 data-testid="end-outcome-select"
                 @update:modelValue="(value) => update(value ?? '')"
             />
-            <p v-else class="mb-0 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="end-outcome-none">
+            <p v-else class="mb-0 break-words rounded-lg border border-solid border-amber-200 dark:border-warning bg-amber-50 dark:bg-warning-soft px-3 py-2 text-sm text-warning-ink" data-testid="end-outcome-none">
                 {{ t('text.workflow.end_outcome.none') }}
             </p>
         </template>
@@ -51,7 +51,7 @@
                 data-testid="workflow-project-select"
                 @update:modelValue="(value) => update(value ?? '')"
             />
-            <p v-if="projectOutcomes.failed" class="mb-0 break-words text-xs text-red-700" data-testid="workflow-project-failed">
+            <p v-if="projectOutcomes.failed" class="mb-0 break-words text-xs text-red-700 dark:text-danger-ink" data-testid="workflow-project-failed">
                 {{ t('text.workflow.workflow_project.failed') }}
             </p>
         </template>
@@ -105,10 +105,10 @@
                 @update:modelValue="(value) => update(toBinding(value))"
             >
                 <template #prefix>
-                    <i-icon icon="lock-outline" class="h-4 w-4 text-gray-400" />
+                    <i-icon icon="lock-outline" class="h-4 w-4 text-ink-faint" />
                 </template>
             </i-input>
-            <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.schema_form.binding_help') }}</p>
+            <p class="mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.schema_form.binding_help') }}</p>
         </template>
 
         <template v-else-if="kind === 'model'">
@@ -122,10 +122,10 @@
                 data-testid="schema-field-model"
                 @update:modelValue="(value) => update(value || '')"
             />
-            <p v-if="modelsFailed" class="mb-0 break-words text-xs text-amber-600" data-testid="schema-field-model-failed">
+            <p v-if="modelsFailed" class="mb-0 break-words text-xs text-warning-ink" data-testid="schema-field-model-failed">
                 {{ t('text.workflow.field.model_choice_load_failed') }}
             </p>
-            <p v-else-if="modelMissing" class="mb-0 break-words text-xs text-amber-600" data-testid="schema-field-model-missing">
+            <p v-else-if="modelMissing" class="mb-0 break-words text-xs text-warning-ink" data-testid="schema-field-model-missing">
                 {{ t('text.workflow.field.model_choice_unavailable') }}
             </p>
         </template>
@@ -169,7 +169,7 @@
             @update:modelValue="(value) => update(value ?? null)"
         />
 
-        <label v-else-if="kind === 'boolean'" class="flex items-center gap-2 text-sm font-semibold text-gray-700">
+        <label v-else-if="kind === 'boolean'" class="flex items-center gap-2 text-sm font-semibold text-ink-muted">
             <i-switch :modelValue="modelValue === true" :disabled="readOnly" size="small" @change="(_, checked) => update(checked)" />
             <span class="break-words">{{ label }}</span>
         </label>
@@ -196,7 +196,7 @@
             <i-input v-else :modelValue="modelValue ?? ''" :disabled="readOnly" :maxlength="schema.maxLength" @update:modelValue="update" />
         </template>
 
-        <div v-else-if="kind === 'object'" class="space-y-3 border-0 border-l-2 border-solid border-slate-200 pl-3">
+        <div v-else-if="kind === 'object'" class="space-y-3 border-0 border-l-2 border-solid border-border pl-3">
             <SchemaField
                 v-for="(childSchema, childName) in schema.properties"
                 :key="childName"
@@ -216,7 +216,7 @@
             <div
                 v-for="(item, index) in arrayValue"
                 :key="index"
-                class="flex items-start gap-2 rounded-md border border-solid border-slate-200 p-2"
+                class="flex items-start gap-2 rounded-md border border-solid border-border p-2"
             >
                 <SchemaField
                     class="min-w-0 flex-1"
@@ -243,6 +243,7 @@
                 </i-button>
             </div>
             <i-button v-if="!readOnly && !rowsFull" size="xs" variant="dashed" block @click="addItem">
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                 {{ t('text.workflow.schema_form.add_row') }}
             </i-button>
         </div>
@@ -255,12 +256,12 @@
                 class="font-mono"
                 @blur="commitJson"
             />
-            <p v-if="jsonError" class="mb-0 text-xs text-red-600">{{ t('text.workflow.schema_form.json_invalid') }}</p>
-            <p v-else class="mb-0 text-xs text-gray-500">{{ t('text.workflow.schema_form.json_help') }}</p>
+            <p v-if="jsonError" class="mb-0 text-xs text-red-600 dark:text-danger-ink">{{ t('text.workflow.schema_form.json_invalid') }}</p>
+            <p v-else class="mb-0 text-xs text-ink-faint">{{ t('text.workflow.schema_form.json_help') }}</p>
         </template>
 
         <!-- The branches pickers explain themselves ("click a value"); the row wording of the plain field would mislead. -->
-        <p v-if="hint && !['switch_cases', 'child_outcomes', 'child_rules'].includes(kind)" class="mb-0 break-words text-xs text-gray-500" data-testid="schema-field-hint">{{ hint }}</p>
+        <p v-if="hint && !['switch_cases', 'child_outcomes', 'child_rules'].includes(kind)" class="mb-0 break-words text-xs text-ink-faint" data-testid="schema-field-hint">{{ hint }}</p>
     </div>
 </template>
 

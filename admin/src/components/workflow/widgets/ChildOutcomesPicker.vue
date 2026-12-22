@@ -1,14 +1,14 @@
 <template>
     <div ref="root" class="space-y-2" data-testid="child-outcomes-picker">
-        <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.outcomes.hint') }}</p>
+        <p class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.outcomes.hint') }}</p>
         <p
             v-if="!rows.length"
-            class="mb-0 break-words rounded-lg border border-solid border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+            class="mb-0 break-words rounded-lg border border-solid border-border bg-bg px-3 py-2 text-sm text-ink-muted"
             data-testid="child-outcomes-empty"
         >
             {{ t('text.workflow.outcomes.none') }}
         </p>
-        <div v-for="(row, index) in rows" :key="row.id" class="flex items-center gap-1 rounded-md border border-solid border-slate-200 p-2" data-testid="child-outcome-row">
+        <div v-for="(row, index) in rows" :key="row.id" class="flex items-center gap-1 rounded-md border border-solid border-border p-2" data-testid="child-outcome-row">
             <i-input
                 class="min-w-0 flex-1"
                 :modelValue="row.label"
@@ -35,7 +35,8 @@
             </i-button>
         </div>
         <i-button v-if="!readOnly && !full" size="xs" variant="dashed" block data-testid="child-outcome-add" @click="add">
-            + {{ t('text.workflow.outcomes.add') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.outcomes.add') }}
         </i-button>
     </div>
 </template>

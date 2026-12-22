@@ -164,7 +164,7 @@ describe('workflow node issues', () => {
         const approval = mountNode({ id: 'n3', data: { name: 'Check', step_code: 'check', step_type: 'approval', step_config: {} } })
         expect(approval.find('[data-handle="approved"]').classes()).toContain('!bg-green-600')
         expect(approval.find('[data-output="approved"] [data-testid="node-add-step"]').exists()).toBe(false)
-        expect(approval.find('[data-output="rejected"] [data-testid="node-add-step"]').text()).toBe('+ text.workflow.canvas.add_step')
+        expect(approval.find('[data-output="rejected"] [data-testid="node-add-step"]').text()).toBe('text.workflow.canvas.add_step')
 
         await approval.find('[data-output="rejected"] [data-testid="node-add-step"]').trigger('click')
         expect(canvasUi.picker).toMatchObject({ source: 'n3', handle: 'rejected', point: null })

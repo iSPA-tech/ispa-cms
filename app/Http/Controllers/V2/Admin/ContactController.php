@@ -54,6 +54,16 @@ class ContactController extends AdminController
     }
 
     /**
+     * The compose screen looks a contact up by the email address as well as by the name.
+     *
+     * @return array<int, string>
+     */
+    protected function searchedColumns(): array
+    {
+        return ['name', 'email'];
+    }
+
+    /**
      * Counter contact
      *
      *

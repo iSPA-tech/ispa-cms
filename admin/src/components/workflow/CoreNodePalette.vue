@@ -13,7 +13,7 @@
         <p
             v-if="onlyDecides"
             :id="noticeId"
-            class="mb-0 flex items-start gap-2 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+            class="mb-0 flex items-start gap-2 break-words rounded-lg border border-solid border-amber-200 dark:border-warning bg-amber-50 dark:bg-warning-soft px-3 py-2 text-xs text-warning-ink"
             data-testid="palette-pre-action-notice"
         >
             <i-icon icon="lock-outline" class="mt-0.5 h-4 w-4 shrink-0" />
@@ -23,19 +23,19 @@
         <i-collapse v-if="groups.length" v-model="openKeys" size="base" :bordered="false" class="bg-transparent">
             <i-collapse-panel v-for="group in groups" :key="group.key">
                 <template #header>
-                    <span class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800">
-                        <i-icon :icon="group.icon" class="h-4 w-4 shrink-0 text-slate-500" />
+                    <span class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
+                        <i-icon :icon="group.icon" class="h-4 w-4 shrink-0 text-ink-faint" />
                         <span class="break-words">{{ group.label }}</span>
-                        <span class="text-xs font-normal text-gray-400">{{ group.nodes.length }}</span>
+                        <span class="text-xs font-normal text-ink-muted">{{ group.nodes.length }}</span>
                     </span>
                 </template>
                 <ul class="m-0 grid list-none grid-cols-1 gap-2 p-0">
                     <li
                         v-for="node in group.nodes"
                         :key="node.type"
-                        class="rounded-lg border border-solid border-slate-200 px-3 py-2 focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
+                        class="rounded-lg border border-solid border-border px-3 py-2 focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 dark:focus-visible:ring-primary"
                         :class="[
-                            node.blocked ? 'cursor-not-allowed bg-slate-100' : 'cursor-grab bg-white shadow-sm transition hover:border-sky-300 hover:shadow',
+                            node.blocked ? 'cursor-not-allowed bg-surface-sunken' : 'cursor-grab bg-surface shadow-sm transition hover:border-sky-300 dark:hover:border-primary hover:shadow',
                             { 'cursor-not-allowed opacity-60': disabled },
                         ]"
                         :draggable="!disabled && !node.blocked"
@@ -52,16 +52,16 @@
                         @keydown.space.prevent="handleAdd(node)"
                     >
                         <div class="flex items-start gap-2">
-                            <i-icon :icon="node.blocked ? 'lock-outline' : iconOf(node, group)" class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                            <i-icon :icon="node.blocked ? 'lock-outline' : iconOf(node, group)" class="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
                             <div class="min-w-0 flex-1">
-                                <p class="mb-0 break-words text-sm font-semibold" :class="node.blocked ? 'text-slate-600' : 'text-gray-800'">{{ node.title }}</p>
-                                <p v-if="node.summary" class="mb-0 line-clamp-2 break-words text-xs" :class="node.blocked ? 'text-slate-600' : 'text-gray-500'">
+                                <p class="mb-0 break-words text-sm font-semibold" :class="node.blocked ? 'text-ink-muted' : 'text-ink'">{{ node.title }}</p>
+                                <p v-if="node.summary" class="mb-0 line-clamp-2 break-words text-xs" :class="node.blocked ? 'text-ink-muted' : 'text-ink-faint'">
                                     {{ node.summary }}
                                 </p>
                                 <!-- One step with its own reason says it on the card; the many steps a check cannot hold share the notice above. -->
                                 <p
                                     v-if="node.blocked && node.blocked !== 'pre_action_only_decides'"
-                                    class="mb-0 mt-1 break-words text-xs text-amber-800"
+                                    class="mb-0 mt-1 break-words text-xs text-warning-ink"
                                     data-testid="palette-blocked-reason"
                                 >
                                     {{ t(`text.workflow.pre_action.${node.blocked}`) }}

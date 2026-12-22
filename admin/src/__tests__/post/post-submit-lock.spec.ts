@@ -70,6 +70,25 @@ describe('post submit lock', () => {
         resolveSubmit({ data: { status: 'success' } })
     })
 
+    it('sends SEO rows with text or an id, not the blank rows of the other languages', async () => {
+        vi.mocked(ajax.post).mockResolvedValue({ data: { status: 'error' } })
+
+        const wrapper = mount(PostPage, {
+            global: {
+                stubs: { 'router-view': { template: '<div />' } },
+                mocks: { $t: (key: string) => key },
+            },
+        })
+        const typed = { id: 0, language_id: 1, title: 'SEO title', description: '', hashtag: '' }
+        const cleared = { id: 9, language_id: 2, title: '', description: '', hashtag: '' }
+        const blank = { id: 0, language_id: 3, title: '', description: '', hashtag: '' }
+        wrapper.vm.form = { ...wrapper.vm.formDefault(), seos: [typed, cleared, blank] }
+
+        await wrapper.vm.submitForm({})
+
+        expect(ajax.post).toHaveBeenCalledWith('/post', expect.objectContaining({ seos: [typed, cleared] }))
+    })
+
     it('preserves all content blocks when create validation returns only video fields', async () => {
         vi.mocked(ajax.post).mockResolvedValue({ data: { status: 'error' } })
 

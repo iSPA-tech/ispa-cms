@@ -75,6 +75,7 @@ export const galleryFilter = {
 export const contentPlaceFilter = {
     ...baseFilter,
     status: 'all',
+    confirmed: 'all',
     placeId: null,
 }
 

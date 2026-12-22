@@ -23,7 +23,7 @@
         "
     >
         <i-select
-            v-model="innerValue"
+            :model-value="chosen"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="
@@ -34,8 +34,10 @@
             "
             :placeholder="$t('text.f.search')"
             allow-clear
-            class="w-full md:min-w-[150px]"
+            class="w-full min-w-[150px]"
             show-search
+            @dropdown-visible-change="onOpenChange"
+            @update:model-value="(value) => (innerValue = value)"
             @search="fetchUserDebounce"
             :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />
@@ -47,6 +49,7 @@ import { defineComponent, onMounted, ref, watch } from 'vue'
 import { debounce, isEmpty } from 'lodash-es'
 import { searchFilterUsers } from '@/libs'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 const props = defineProps({
     modelValue: {
@@ -80,8 +83,8 @@ defineComponent({
     name: 'SelectInputUser',
 })
 
-const users = ref([])
 const innerValue = ref(props.modelValue)
+const { rows: users, offerRows, showFound, onOpenChange, chosen } = usePickerRows(innerValue)
 const loadingState = ref(false)
 //  Process to update query and search
 const fetchUser = async (value, type = 'keywords') => {
@@ -93,7 +96,7 @@ const fetchUser = async (value, type = 'keywords') => {
     await searchFilterUsers(params)
         .then((res) => {
             if (res.status === 'success') {
-                users.value = res.data
+                type === 'keywords' ? showFound(res.data) : offerRows(res.data)
             } else {
                 iAlert(res.message, true)
             }

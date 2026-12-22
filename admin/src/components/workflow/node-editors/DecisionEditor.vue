@@ -2,16 +2,17 @@
     <div class="space-y-3" data-testid="decision-editor">
         <!-- A condition typed in an older workflow: kept as it is until the operator builds it again from the lists. -->
         <template v-if="typed && !building">
-            <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.decision.condition') }}</p>
+            <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.decision.condition') }}</p>
             <ExpressionEditor :model-value="typedText" :model-class="rootModel" :disabled="readOnly" @update:model-value="setTyped" />
             <i-button v-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="decision-build" @click="startBuilding">
+                <template #icon><i-icon icon="tune" class="size-3.5" /></template>
                 {{ t('text.workflow.cond.build') }}
             </i-button>
         </template>
 
         <template v-else>
             <div v-if="questions.length && !readOnly" class="space-y-1" data-testid="decision-questions">
-                <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.cond.common') }}</p>
+                <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.cond.common') }}</p>
                 <div class="flex flex-wrap gap-1.5">
                     <i-button
                         v-for="question in questions"
@@ -30,7 +31,7 @@
             </div>
 
             <div class="space-y-2">
-                <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.cond.own') }}</p>
+                <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.cond.own') }}</p>
                 <i-select
                     v-if="rows.length > 1"
                     class="w-full"
@@ -41,7 +42,7 @@
                     data-testid="decision-combinator"
                     @update:modelValue="setCombinator"
                 />
-                <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="decision-row">
+                <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-border p-2" data-testid="decision-row">
                     <ExpressionEditor
                         variant="pick"
                         :model-value="row.left"
@@ -73,7 +74,7 @@
                             />
                             <span
                                 v-else-if="row.rightExpr"
-                                class="min-w-0 flex-1 break-all rounded-md border border-solid border-slate-300 bg-slate-100 px-2 font-mono text-xs leading-6 text-slate-700"
+                                class="min-w-0 flex-1 break-all rounded-md border border-solid border-border-strong bg-surface-sunken px-2 font-mono text-xs leading-6 text-ink-muted"
                                 :title="t('text.workflow.data.formula_note')"
                                 data-testid="decision-value-formula"
                             >
@@ -113,17 +114,20 @@
                         </i-button>
                     </div>
                 </div>
-                <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="decision-row-add" @click="addRow">+ {{ t('text.workflow.cond.add') }}</i-button>
+                <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="decision-row-add" @click="addRow">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.cond.add') }}
+                </i-button>
             </div>
 
             <p
                 v-if="summary"
-                class="mb-0 break-words rounded-lg border border-solid border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900"
+                class="mb-0 break-words rounded-lg border border-solid border-green-200 dark:border-success bg-green-50 dark:bg-success-soft px-3 py-2 text-sm text-success-ink"
                 data-testid="decision-summary"
             >
                 {{ t('text.workflow.cond.read_back', { text: summary }) }}
             </p>
-            <p v-else class="mb-0 break-words text-xs text-amber-700" data-testid="decision-incomplete">{{ t('text.workflow.cond.incomplete') }}</p>
+            <p v-else class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="decision-incomplete">{{ t('text.workflow.cond.incomplete') }}</p>
         </template>
     </div>
 </template>

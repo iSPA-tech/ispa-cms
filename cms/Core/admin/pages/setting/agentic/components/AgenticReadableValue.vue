@@ -37,7 +37,7 @@
     <SafeHtml
         v-else-if="value.kind === 'html'"
         :html="value.html"
-        class="prose prose-sm prose-slate max-w-none break-words prose-h2:text-base prose-h3:text-sm prose-img:rounded-md"
+        class="prose prose-sm prose-slate dark:prose-invert max-w-none break-words prose-h2:text-base prose-h3:text-sm prose-img:rounded-md"
         data-testid="readable-html"
     />
 

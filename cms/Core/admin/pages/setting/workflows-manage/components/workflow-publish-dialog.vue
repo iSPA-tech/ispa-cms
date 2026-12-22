@@ -25,19 +25,28 @@
         <div v-else-if="stage === 'error'" class="space-y-3" data-testid="publish-load-error">
             <i-alert variant="error" show-icon :message="t(loadErrorKey)" />
             <div class="flex flex-wrap justify-end gap-2">
-                <i-button size="base" @click="close">{{ t('text.workflow.guard.close') }}</i-button>
-                <i-button size="base" variant="primary" data-testid="publish-retry" @click="load">{{ t('text.workflow.guard.retry') }}</i-button>
+                <i-button size="base" @click="close">
+                    <template #icon><i-icon icon="close" class="size-4" /></template>
+                    {{ t('text.workflow.guard.close') }}
+                </i-button>
+                <i-button size="base" variant="primary" data-testid="publish-retry" @click="load">
+                    <template #icon><i-icon icon="reload" class="size-4" /></template>
+                    {{ t('text.workflow.guard.retry') }}
+                </i-button>
             </div>
         </div>
 
         <!-- The publish has ended: say what happened. -->
         <div v-else-if="stage === 'done'" class="space-y-3" data-testid="publish-done">
             <i-alert :variant="result.tone" show-icon :message="result.text" :data-path="result.path" data-testid="publish-result" />
-            <p v-if="result.path === 'pending_review' || result.path === 'cooling_off'" class="m-0 text-sm text-gray-600">
+            <p v-if="result.path === 'pending_review' || result.path === 'cooling_off'" class="m-0 text-sm text-ink-muted">
                 {{ t('text.workflow.guard.publish.still_running_old') }}
             </p>
             <div class="flex justify-end">
-                <i-button size="base" variant="primary" data-testid="publish-close" @click="close">{{ t('text.workflow.guard.close') }}</i-button>
+                <i-button size="base" variant="primary" data-testid="publish-close" @click="close">
+                    <template #icon><i-icon icon="close" class="size-4" /></template>
+                    {{ t('text.workflow.guard.close') }}
+                </i-button>
             </div>
         </div>
 
@@ -62,27 +71,27 @@
             </section>
             <template v-else>
                 <section v-if="changes.length" class="space-y-2" data-testid="publish-changes">
-                    <h4 class="m-0 text-sm font-semibold text-gray-800">{{ t('text.workflow.guard.publish.sensitive_title') }}</h4>
-                    <p class="m-0 text-sm text-gray-600">{{ t('text.workflow.guard.publish.sensitive_hint') }}</p>
-                    <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                    <h4 class="m-0 text-sm font-semibold text-ink">{{ t('text.workflow.guard.publish.sensitive_title') }}</h4>
+                    <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.guard.publish.sensitive_hint') }}</p>
+                    <ul class="m-0 list-disc space-y-1 pl-5 text-sm text-ink">
                         <li v-for="(row, index) in changes" :key="index" class="break-words" data-testid="publish-change">
                             {{ row.text }}
                             <span v-if="row.detail" class="font-medium">{{ row.detail }}</span>
-                            <span v-if="row.step" class="text-gray-500">{{ t('text.workflow.guard.at_step', { step: row.step }) }}</span>
+                            <span v-if="row.step" class="text-ink-faint">{{ t('text.workflow.guard.at_step', { step: row.step }) }}</span>
                         </li>
                     </ul>
                 </section>
 
                 <section class="space-y-2">
-                    <h4 class="m-0 text-sm font-semibold text-gray-800">{{ t('text.workflow.guard.publish.what_happens') }}</h4>
+                    <h4 class="m-0 text-sm font-semibold text-ink">{{ t('text.workflow.guard.publish.what_happens') }}</h4>
                     <i-alert :variant="outcome.tone" show-icon :message="outcome.text" :data-path="outcome.path" data-testid="publish-outcome" />
                     <div v-if="outcome.path === 'cooling_off'" class="space-y-1" data-testid="publish-release-now">
                         <i-checkbox v-model="releaseNow" :disabled="busy">
                             {{ t('text.workflow.guard.publish.release_now', { minutes: waitMinutes }) }}
                         </i-checkbox>
-                        <p class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.publish.release_now_hint') }}</p>
+                        <p class="m-0 text-xs text-ink-faint">{{ t('text.workflow.guard.publish.release_now_hint') }}</p>
                     </div>
-                    <p v-if="preview.step_up_required" class="m-0 text-sm text-gray-600" data-testid="publish-stepup-note">
+                    <p v-if="preview.step_up_required" class="m-0 text-sm text-ink-muted" data-testid="publish-stepup-note">
                         {{ t('text.workflow.guard.publish.stepup_note') }}
                     </p>
                 </section>
@@ -90,7 +99,7 @@
                 <i-alert v-if="actionErrorKey" variant="error" show-icon :message="t(actionErrorKey)" data-testid="publish-error" />
 
                 <label class="block space-y-1">
-                    <span class="text-sm font-medium text-gray-700">{{ t('text.workflow.guard.publish.note_label') }}</span>
+                    <span class="text-sm font-medium text-ink-muted">{{ t('text.workflow.guard.publish.note_label') }}</span>
                     <i-textarea
                         v-model="note"
                         :auto-size="{ minRows: 2, maxRows: 4 }"
@@ -104,6 +113,7 @@
 
             <div class="flex flex-wrap justify-end gap-2">
                 <i-button size="base" :disabled="busy" data-testid="publish-cancel" @click="close">
+                    <template #icon><i-icon icon="close" class="size-4" /></template>
                     {{ outcome.path === 'unchanged' || problems.length ? t('text.workflow.guard.close') : $t('nav.b.cancel') }}
                 </i-button>
                 <i-button size="base"
@@ -114,6 +124,7 @@
                     data-testid="publish-confirm"
                     @click="confirm"
                 >
+                    <template #icon><i-icon icon="upload-outline" class="size-4" /></template>
                     {{ t(publishButtonKey(skipsWait ? 'published' : outcome.path)) }}
                 </i-button>
             </div>

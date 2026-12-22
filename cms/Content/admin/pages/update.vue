@@ -32,7 +32,7 @@
                     </template>
                     <span>{{ $t('nav.b.preview') }}</span>
                 </i-button>
-                <i-button :to="{ name: 'post-create' }" as="router-link" variant="default">
+                <i-button :to="{ name: 'post-comment' }" as="router-link" variant="default">
                     <template #icon>
                         <i-icon class="size-3.5" icon="comment" />
                     </template>
@@ -48,6 +48,10 @@
                 layout="vertical"
                 @finish="manualSubmitForm"
                 @finish-failed="finishFailed"
+                @pointerdown.capture="markTouched"
+                @keydown.capture="markTouched"
+                @input.capture="markTouched"
+                @drop.capture="markTouched"
             >
                 <div
                     :class="
@@ -122,7 +126,7 @@
                                     no-label
                                     target="Post"
                                     @change="updateContent"
-                                    @initial-widget-handled="initialWidget = null"
+                                    @initial-widget-handled="initialWidgetHandled"
                                 />
                             </div>
                         </div>
@@ -399,6 +403,7 @@ import PostPreviewModal from './post-preview-modal.vue'
 import PageStyleSelect from './page-style-select.vue'
 import PostAuthorsBox from '../authors/post-authors-box.vue'
 import PostEditorialReviewWarning from './post-editorial-review-warning.vue'
+import { filledSeoRows } from '../seo-rows'
 
 const { t } = useI18n()
 
@@ -442,21 +447,18 @@ const editorialReviewFieldsChanged = computed(() => baselineReady.value && !isEq
     [originalData.value?.name || '', originalData.value?.description || '', originalData.value?.content || []],
 ))
 
+// Fields complete the loaded post by themselves (missing config switches, the first language). Until the operator
+// touches the form, those fills belong to the baseline and are not unsaved changes.
+let operatorTouched = false
+const markTouched = () => {
+    operatorTouched = true
+}
+
 const resetBaseline = () => {
     originalData.value = cloneDeep(toRaw(form.value))
     isFormChanged.value = false
     baselineReady.value = true
 }
-
-// A post saved without config (e.g. seeded pages, config NULL) gets its defaults from i-form-config
-// right after load. That fill is not an operator edit, so the baseline takes it too.
-watch(
-    () => form.value?.config,
-    (config) => {
-        if (!baselineReady.value || originalData.value?.config != null || config == null) return
-        originalData.value = { ...originalData.value, config: cloneDeep(toRaw(config)) }
-    }
-)
 
 const discardChange = () => {
     // confirm before discard
@@ -498,6 +500,11 @@ const manualSubmitForm = (val = {}) => {
 // The widget becomes one new block at the end of the content, in the editor only: the operator still saves the page.
 let pendingWidget = null
 const initialWidget = ref(null)
+const initialWidgetHandled = ({ status } = {}) => {
+    initialWidget.value = null
+    // The added block is an edit the operator asked for in the widget library: the save bar has to show.
+    if (status === 'added') markTouched()
+}
 
 const takeWidgetFromAddress = () => {
     const { add_widget: widgetId, theme: templateId, ...query } = route.query
@@ -515,8 +522,8 @@ const loadPost = () => {
             excerptState.value = true
         }
         nextTick(() => {
+            operatorTouched = false
             resetBaseline()
-            // After the baseline, so the new block counts as an unsaved change and the save bar shows.
             if (pendingWidget) {
                 initialWidget.value = pendingWidget
                 pendingWidget = null
@@ -542,9 +549,14 @@ watch(
             isFormChanged.value = false
             return
         }
+        if (!operatorTouched) {
+            resetBaseline()
+            return
+        }
 
-        const currentSnapshot = cloneDeep(toRaw(val))
-        const baselineSnapshot = cloneDeep(toRaw(originalData.value))
+        // Opening the SEO box adds display rows: only the rows a save sends are compared.
+        const currentSnapshot = { ...cloneDeep(toRaw(val)), seos: filledSeoRows(val?.seos) }
+        const baselineSnapshot = { ...cloneDeep(toRaw(originalData.value)), seos: filledSeoRows(originalData.value?.seos) }
 
         isFormChanged.value = !isEqual(currentSnapshot, baselineSnapshot)
     },

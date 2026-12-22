@@ -9,10 +9,10 @@
     <div class="i-box space-y-4">
         <div class="flex flex-col gap-4">
             <div class="flex-1 min-w-0">
-                <h1 class="text-lg font-semibold text-gray-800">
+                <h1 class="text-lg font-semibold text-ink">
                     {{ $t('nav.a.workflows') }}
                 </h1>
-                <p class="text-sm text-gray-500 max-w-3xl">
+                <p class="text-sm text-ink-faint max-w-3xl">
                     {{ t('text.workflow.catalog.subtitle') }}
                 </p>
             </div>
@@ -36,7 +36,7 @@
                     class="w-full sm:w-48"
                     mode="multiple"
                 />
-                <label class="flex items-center gap-2 text-xs text-gray-600">
+                <label class="flex items-center gap-2 text-xs text-ink-muted">
                     <i-switch v-model="showInfrastructureModel" size="small" />
                     <span>{{ t('text.workflow.catalog.show_infra') }}</span>
                 </label>
@@ -58,19 +58,19 @@
         </div>
         <div class="grid gap-3 sm:grid-cols-3">
             <i-card size="small">
-                <div class="text-xs uppercase text-gray-400">{{ t('text.workflow.catalog.stat_workflows') }}</div>
-                <div class="text-lg font-semibold text-gray-800">{{ stats.total }}</div>
-                <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_visible') }}</div>
+                <div class="text-xs uppercase text-ink-faint">{{ t('text.workflow.catalog.stat_workflows') }}</div>
+                <div class="text-lg font-semibold text-ink">{{ stats.total }}</div>
+                <div class="text-xs text-ink-faint">{{ t('text.workflow.catalog.stat_visible') }}</div>
             </i-card>
             <i-card size="small">
-                <div class="text-xs uppercase text-green-500">{{ t('text.workflow.catalog.stat_active') }}</div>
-                <div class="text-lg font-semibold text-gray-800">{{ stats.active }}</div>
-                <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_active_desc') }}</div>
+                <div class="text-xs uppercase text-success dark:text-success-ink">{{ t('text.workflow.catalog.stat_active') }}</div>
+                <div class="text-lg font-semibold text-ink">{{ stats.active }}</div>
+                <div class="text-xs text-ink-faint">{{ t('text.workflow.catalog.stat_active_desc') }}</div>
             </i-card>
             <i-card size="small">
-                <div class="text-xs uppercase text-amber-500">{{ t('text.workflow.catalog.stat_inactive') }}</div>
-                <div class="text-lg font-semibold text-gray-800">{{ stats.inactive }}</div>
-                <div class="text-xs text-gray-500">{{ t('text.workflow.catalog.stat_inactive_desc') }}</div>
+                <div class="text-xs uppercase text-warning dark:text-warning-ink">{{ t('text.workflow.catalog.stat_inactive') }}</div>
+                <div class="text-lg font-semibold text-ink">{{ stats.inactive }}</div>
+                <div class="text-xs text-ink-faint">{{ t('text.workflow.catalog.stat_inactive_desc') }}</div>
             </i-card>
         </div>
     </div>

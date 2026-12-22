@@ -2,6 +2,26 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.15
+
+- **Ships Core module 2026.12.20, Content 2026.12.21 and Widget 2026.12.07.**
+- **Post editor**: the SEO title, keywords and description typed for a new post, or for a post that had none, are saved.
+  Opening a post no longer reports unsaved changes, the Comments button opens the comments page, the tag list is as wide
+  as its field, and choosing a tag works again.
+- **Users**: saving a user keeps the extra information that the form does not change; before, every save deleted all of
+  it.
+- **Search boxes**: the boxes that pick a user, role, brand, contact, investor or place use the typed words, offer the
+  first rows again after a search is left, and keep the chosen name while another one is searched.
+- **Approvals**: the list shows each proposal on two lines, its buttons have icons, and the wording is clearer. The
+  "needs attention" panel of the dashboard is one row on a wide screen.
+- **Workflow designer**: every action button has an icon, steps show their results in the language of the admin, and the
+  settings form of the step "Send Telegram message" opens again.
+- **Dark mode and phones**: the workflow list, editor, library and import pages and the approval pages are readable in
+  dark mode, and workflow cards, pickers and the address picker fit a narrow screen.
+- **Fixes**: saving content that is not confirmed keeps its status and does not start a translation; every menu row of
+  the admin has its icon.
+- **Security**: parse5 8.1.1.
+
 ## 2026.12.14
 
 - **Ships Core module 2026.12.19, Content 2026.12.20 and Widget 2026.12.07.**

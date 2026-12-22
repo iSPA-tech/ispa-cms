@@ -68,14 +68,17 @@ export const resetCanvasUi = () => {
     canvasUi.autoApprovalAsked = {}
 }
 
-/** Tailwind classes of an output by its tone (graphRules.outputTone): `[idle, linked]`. */
+/**
+ * Tailwind classes of an output by its tone (graphRules.outputTone): `[idle, linked]`.
+ * An idle pill is opaque in dark mode too: it sits on the edge of its card, which would show through a soft tint.
+ */
 export const PILL_CLASSES = {
-    green: ['!border-green-600 !bg-green-50 text-green-700', '!border-green-700 !bg-green-600 text-white'],
-    red: ['!border-red-600 !bg-red-50 text-red-700', '!border-red-700 !bg-red-600 text-white'],
-    amber: ['!border-amber-600 !bg-amber-50 text-amber-700', '!border-amber-700 !bg-amber-600 text-white'],
-    grey: ['!border-slate-500 !bg-slate-50 text-slate-700', '!border-slate-600 !bg-slate-500 text-white'],
-    slate: ['!border-slate-500 !bg-white text-slate-700', '!border-slate-600 !bg-slate-600 text-white'],
-    error: ['!border-dashed !border-red-600 !bg-white text-red-700', '!border-red-700 !bg-red-600 text-white'],
+    green: ['!border-green-600 !bg-green-50 text-green-700 dark:!bg-surface dark:text-success-ink', '!border-green-700 !bg-green-600 text-white dark:!bg-green-700'],
+    red: ['!border-red-600 !bg-red-50 text-red-700 dark:!bg-surface dark:text-danger-ink', '!border-red-700 !bg-red-600 text-white'],
+    amber: ['!border-amber-600 !bg-amber-50 text-amber-700 dark:!bg-surface dark:text-warning-ink', '!border-amber-700 !bg-amber-600 text-white dark:!bg-amber-700'],
+    grey: ['!border-slate-500 !bg-slate-50 text-ink-muted dark:!bg-surface', '!border-slate-600 !bg-slate-500 text-white'],
+    slate: ['!border-slate-500 !bg-surface text-ink-muted', '!border-slate-600 !bg-slate-600 text-white'],
+    error: ['!border-dashed !border-red-600 !bg-surface text-red-700 dark:text-danger-ink', '!border-red-700 !bg-red-600 text-white'],
 }
 
 /** Line colour of a link by the tone of the output it leaves. */

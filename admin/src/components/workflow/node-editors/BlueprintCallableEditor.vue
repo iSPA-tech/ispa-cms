@@ -1,12 +1,12 @@
 <template>
-    <div class="blueprint-editor space-y-3">
+    <div class="blueprint-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.type') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.type') }}</p>
                 <i-select v-model="cfg.callableType" :options="typeOptions" @change="emitConfig" :disabled="readOnly" />
             </div>
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.class') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.class') }}</p>
                 <i-select
                     show-search
                     v-model="cfg.class"
@@ -17,7 +17,7 @@
                 />
             </div>
             <div v-if="cfg.callableType === 'service'">
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.method') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.method') }}</p>
                 <i-select
                     show-search
                     v-model="cfg.method"
@@ -31,12 +31,12 @@
 
         <div v-if="cfg.callableType === 'job'" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.mode') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.mode') }}</p>
                 <i-select v-model="cfg.execution.mode" :options="modeOptions" @change="emitConfig" :disabled="readOnly" />
-                <p class="text-xs text-amber-600">{{ t('text.workflow.editor.blueprint.async_warning_short') }}</p>
+                <p class="text-xs text-warning-ink">{{ t('text.workflow.editor.blueprint.async_warning_short') }}</p>
             </div>
             <div v-if="cfg.execution.mode === 'async'">
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.queue') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.queue') }}</p>
                 <i-input
                     v-model="cfg.execution.queue"
                     :placeholder="t('text.workflow.editor.blueprint.queue_placeholder')"
@@ -45,7 +45,7 @@
                 />
             </div>
             <div v-if="cfg.execution.mode === 'async'">
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.blueprint.connection') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.blueprint.connection') }}</p>
                 <i-input
                     v-model="cfg.execution.connection"
                     :placeholder="t('text.workflow.editor.blueprint.connection_placeholder')"
@@ -57,10 +57,13 @@
 
         <div>
             <div class="flex items-center justify-between mb-1">
-                <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.blueprint.arguments_mapping') }}</p>
-                <i-button size="xs" @click="addArg">{{ t('text.workflow.editor.blueprint.add_argument') }}</i-button>
+                <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.blueprint.arguments_mapping') }}</p>
+                <i-button size="xs" @click="addArg">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.editor.blueprint.add_argument') }}
+                </i-button>
             </div>
-            <div v-if="argList.length === 0" class="text-xs text-gray-500">
+            <div v-if="argList.length === 0" class="text-xs text-ink-faint">
                 {{ t('text.workflow.editor.blueprint.no_arguments_mapped') }}
             </div>
             <div
@@ -77,6 +80,7 @@
                 />
                 <div class="md:col-span-3 flex justify-end">
                     <i-button size="xs" danger @click="removeArg(idx)">
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.editor.remove') }}
                     </i-button>
                 </div>
@@ -84,19 +88,19 @@
         </div>
 
         <div>
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.store_as') }}</p>
             <i-input
                 v-model="cfg.storeAs"
                 :placeholder="t('text.workflow.editor.blueprint.store_as_placeholder')"
                 @change="emitConfig"
                 :disabled="readOnly"
             />
-            <p class="text-xs" :class="storeAsValid ? 'text-green-600' : 'text-red-600'">
+            <p class="text-xs" :class="storeAsValid ? 'text-success-ink' : 'text-red-600 dark:text-danger-ink'">
                 {{ t('text.workflow.editor.store_as_hint_optional') }}
             </p>
         </div>
 
-        <div v-if="warning" class="text-xs text-amber-600">{{ warning }}</div>
+        <div v-if="warning" class="text-xs text-warning-ink">{{ warning }}</div>
     </div>
 </template>
 
@@ -259,12 +263,3 @@ const warning = computed(() => {
     return ''
 })
 </script>
-
-<style scoped>
-.blueprint-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

@@ -1,7 +1,7 @@
 <template>
-    <div class="assert-condition-editor space-y-3">
+    <div class="assert-condition-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.expression.label') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.expression.label') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.expression"
                 :placeholder="'root.total > 0'"
@@ -11,7 +11,7 @@
         </div>
 
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.assert_condition.message_on_failure') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.assert_condition.message_on_failure') }}</p>
             <i-input
                 v-model="config.message"
                 :placeholder="t('text.workflow.editor.assert_condition.message_placeholder')"
@@ -70,12 +70,3 @@ const emitConfig = () => {
     })
 }
 </script>
-
-<style scoped>
-.assert-condition-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

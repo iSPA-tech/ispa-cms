@@ -26,11 +26,13 @@
         <i-select
             v-model="innerValue"
             :disabled="disabled"
+            :filter-option="false"
             :options="selectOptions"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
             show-search
+            @dropdown-visible-change="(open) => !open && resetSearch()"
             @search="fetchContactDebounce"
         />
     </i-form-item>
@@ -92,6 +94,11 @@ const fetchContact = async (value, type = 'keywords') => {
     Object.assign(queryData, params)
 }
 const fetchContactDebounce = debounce(fetchContact, 500)
+// The select empties its text when the list closes, so the list goes back to the first contacts.
+const resetSearch = () => {
+    fetchContactDebounce.cancel()
+    fetchContact('')
+}
 const { data, isFetching } = useSearchContacts(queryData)
 const contactOptions = computed(() => (Array.isArray(data.value) ? data.value : []))
 const selectOptions = computed(() =>

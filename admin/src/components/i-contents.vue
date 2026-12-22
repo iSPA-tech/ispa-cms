@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <div ref="rootEl" class="block bg-white">
+    <div ref="rootEl" class="block bg-surface">
         <label v-if="!noLabel">
             <span v-if="required" class="text-red-600">*</span>
             {{ $t('validation.attributes.content') }}

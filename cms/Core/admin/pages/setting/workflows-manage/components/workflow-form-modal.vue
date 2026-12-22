@@ -64,7 +64,7 @@
             </div>
             <i-collapse :bordered="false" class="mt-2 bg-transparent" data-testid="workflow-form-advanced">
                 <i-collapse-panel key="advanced" :header="$t('text.workflow.form.advanced')" force-render>
-                    <p class="mb-3 text-xs text-gray-500">{{ $t('text.workflow.form.advanced_hint') }}</p>
+                    <p class="mb-3 text-xs text-ink-faint">{{ $t('text.workflow.form.advanced_hint') }}</p>
                     <div class="grid gap-4 md:grid-cols-2">
                         <i-form-item :label="$t('text.workflow.form.trigger_event')" name="trigger_event">
                             <i-auto-complete

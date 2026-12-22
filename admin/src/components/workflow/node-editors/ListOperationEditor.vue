@@ -1,7 +1,7 @@
 <template>
-    <div class="list-operation-editor space-y-3">
+    <div class="list-operation-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.collection_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.collection_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.collectionExpr"
                 variant="pick"
@@ -9,12 +9,12 @@
                 :model-class="rootModel"
                 :disabled="readOnly"
             />
-            <p class="text-xs text-gray-500">{{ t('text.workflow.editor.list_operation.collection_hint') }}</p>
+            <p class="text-xs text-ink-faint">{{ t('text.workflow.editor.list_operation.collection_hint') }}</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.operation') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.operation') }}</p>
                 <i-select
                     v-model="config.operation"
                     :options="operationOptions"
@@ -24,21 +24,21 @@
                 />
             </div>
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.store_as') }}</p>
                 <i-input
                     v-model="config.storeAs"
                     placeholder="vars.result"
                     @change="emitConfig"
                     :disabled="readOnly"
                 />
-                <p class="text-xs" :class="storeAsValid ? 'text-green-600' : 'text-red-600'">
+                <p class="text-xs" :class="storeAsValid ? 'text-success-ink' : 'text-red-600 dark:text-danger-ink'">
                     {{ t('text.workflow.editor.store_as_hint_required') }}
                 </p>
             </div>
         </div>
 
         <div v-if="config.operation === 'filter'" class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.condition_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.list_operation.condition_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.conditionExpr"
                 :placeholder="'item.total > 1000'"
@@ -48,7 +48,7 @@
         </div>
 
         <div v-if="config.operation === 'map'" class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.map_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.list_operation.map_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.mapExpr"
                 :placeholder="`{'id': item.id }`"
@@ -59,7 +59,7 @@
 
         <div v-if="config.operation === 'sort'" class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.sort_field') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.list_operation.sort_field') }}</p>
                 <i-input
                     v-model="config.sortField"
                     placeholder="total"
@@ -68,7 +68,7 @@
                 />
             </div>
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.direction') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.list_operation.direction') }}</p>
                 <i-select
                     v-model="config.sortDir"
                     :options="dirOptions"
@@ -80,7 +80,7 @@
         </div>
 
         <div v-if="config.operation === 'take'" class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.list_operation.take') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.list_operation.take') }}</p>
             <i-input-number
                 v-model="config.take"
                 :min="1"
@@ -172,12 +172,3 @@ const emitConfig = () => {
     })
 }
 </script>
-
-<style scoped>
-.list-operation-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

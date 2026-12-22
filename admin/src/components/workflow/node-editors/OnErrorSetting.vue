@@ -1,10 +1,10 @@
 <template>
-    <fieldset class="m-0 min-w-0 space-y-2 border-0 border-t border-solid border-gray-200 p-0 pt-3" data-testid="on-error-setting">
-        <legend class="float-left !mb-2 w-full !border-0 p-0 !text-sm font-semibold !text-gray-700">{{ t('text.workflow.on_error.title') }}</legend>
+    <fieldset class="m-0 min-w-0 space-y-2 border-0 border-t border-solid border-border p-0 pt-3" data-testid="on-error-setting">
+        <legend class="float-left !mb-2 w-full !border-0 p-0 !text-sm font-semibold !text-ink-muted">{{ t('text.workflow.on_error.title') }}</legend>
         <i-radio-group :modelValue="shownMode" :disabled="disabled" class="!flex w-full flex-col gap-2" @update:modelValue="choose">
             <i-radio v-for="option in options" :key="option.value" :value="option.value" :disabled="option.disabled" class="!items-start" :data-option="option.value">
-                <span class="block break-words text-sm text-gray-900">{{ t(`text.workflow.on_error.${option.value}`) }}</span>
-                <span class="block break-words text-xs text-gray-600">{{ option.hint }}</span>
+                <span class="block break-words text-sm text-ink">{{ t(`text.workflow.on_error.${option.value}`) }}</span>
+                <span class="block break-words text-xs text-ink-muted">{{ option.hint }}</span>
             </i-radio>
         </i-radio-group>
     </fieldset>

@@ -17,23 +17,22 @@
         ]"
         name="address"
     >
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <GMapAutocomplete
                 v-model="form.address"
+                :aria-label="$t('validation.attributes.address')"
                 :placeholder="$t('text.address-search')"
                 :value="form.address"
-                class="flex-1 border rounded-sm px-3 placeholder-gray-400"
+                class="h-8 min-w-0 flex-1 basis-48 rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-faint"
                 @place_changed="(e) => setPlace(form, e)"
             >
             </GMapAutocomplete>
-            <button
-                class="border px-4 py-1 rounded-sm bg-white shadow-xs hover:bg-gray-50"
-                type="button"
-                @click="toggleMap"
-            >
-                <i-icon icon="map-marker" class="size-4" />
+            <i-button :aria-expanded="mapState ? 'true' : 'false'" @click="toggleMap">
+                <template #icon>
+                    <i-icon icon="map-marker" class="size-4" />
+                </template>
                 {{ $t('text.map.pin') }}
-            </button>
+            </i-button>
         </div>
     </i-form-item>
 

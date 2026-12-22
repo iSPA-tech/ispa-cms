@@ -151,7 +151,7 @@ const style = computed(() => ({
         <EdgeLabelRenderer v-if="selected && nodesConnectable">
             <button
                 type="button"
-                class="nodrag nopan pointer-events-auto absolute flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-solid border-red-300 bg-white p-0 text-red-600 shadow hover:bg-red-50"
+                class="nodrag nopan pointer-events-auto absolute flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-solid border-red-300 dark:border-danger bg-surface p-0 text-red-600 dark:text-danger-ink shadow hover:bg-red-50 dark:hover:bg-danger-soft"
                 :style="{ transform: `translate(-50%, -50%) translate(${shape.labelX}px, ${shape.labelY}px)` }"
                 :title="t('text.workflow.builder.remove_link')"
                 :aria-label="t('text.workflow.builder.remove_link')"

@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Hash;
 use Cms\Core\Traits\Controllers\SearchTrait;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Interfaces\UserInterface;
-use App\Services\AdminUpdateContentService;
+use Cms\Core\Services\MetaAssignmentService;
 use Cms\Core\Http\Resources\User\UserCollection;
 use Cms\Core\Http\Resources\User\UserDetailResource;
 use Cms\Core\Http\Resources\User\UserEditResource;
@@ -570,9 +570,7 @@ class UserController extends AdminController
      */
     protected function updateInfo(mixed $model): void
     {
-        $service = new AdminUpdateContentService();
-        //  Sync meta data
-        $service->syncMetaData(request(), $model);
+        app(MetaAssignmentService::class)->syncNamed($model, (array)request('meta'));
         $this->syncAvatar($model);
 
         if (request('roles')) {

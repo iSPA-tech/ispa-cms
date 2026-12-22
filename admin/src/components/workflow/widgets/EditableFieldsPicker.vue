@@ -1,21 +1,21 @@
 <template>
     <div class="space-y-2" data-testid="editable-fields-picker">
-        <p v-if="source.group" class="mb-0 break-words text-xs text-gray-600" data-testid="editable-fields-source">
+        <p v-if="source.group" class="mb-0 break-words text-xs text-ink-muted" data-testid="editable-fields-source">
             {{ t('text.workflow.pick.editable_from', { name: source.group.title }) }}
         </p>
-        <p v-else class="mb-0 break-words text-xs text-amber-700" data-testid="editable-fields-no-source">
+        <p v-else class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="editable-fields-no-source">
             {{ t('text.workflow.pick.editable_no_source') }}
         </p>
 
         <ul class="m-0 list-none space-y-1 p-0">
             <li v-for="row in rows" :key="row.key" :data-field-key="row.key">
                 <i-checkbox :modelValue="chosen.includes(row.key)" :disabled="readOnly" class="!flex items-start" @update:modelValue="() => toggle(row.key)">
-                    <span class="break-words text-sm text-gray-900">{{ row.label }}</span>
-                    <span v-if="row.sample" class="block break-words text-xs text-gray-600">{{ row.sample }}</span>
+                    <span class="break-words text-sm text-ink">{{ row.label }}</span>
+                    <span v-if="row.sample" class="block break-words text-xs text-ink-muted">{{ row.sample }}</span>
                 </i-checkbox>
             </li>
         </ul>
-        <p v-if="!rows.length" class="mb-0 text-xs text-gray-600" data-testid="editable-fields-empty">{{ t('text.workflow.pick.editable_none') }}</p>
+        <p v-if="!rows.length" class="mb-0 text-xs text-ink-muted" data-testid="editable-fields-empty">{{ t('text.workflow.pick.editable_none') }}</p>
 
         <div v-if="adding" class="flex items-center gap-2">
             <i-input
@@ -27,10 +27,14 @@
                 data-testid="editable-fields-own-input"
                 @press-enter="addOwn"
             />
-            <i-button size="xs" variant="primary" :disabled="!ownName.trim()" data-testid="editable-fields-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</i-button>
+            <i-button size="xs" variant="primary" :disabled="!ownName.trim()" data-testid="editable-fields-own-add" @click="addOwn">
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                {{ t('text.workflow.pick.add') }}
+            </i-button>
         </div>
         <i-button v-else-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="editable-fields-own" @click="adding = true">
-            + {{ t('text.workflow.pick.own_field') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.pick.own_field') }}
         </i-button>
     </div>
 </template>

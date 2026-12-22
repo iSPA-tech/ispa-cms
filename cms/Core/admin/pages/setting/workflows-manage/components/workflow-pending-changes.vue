@@ -14,7 +14,7 @@
         @close="$emit('close')"
     >
         <div class="space-y-4">
-            <p class="m-0 text-sm text-gray-600">{{ t('text.workflow.guard.pending.intro') }}</p>
+            <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.guard.pending.intro') }}</p>
 
             <i-alert v-if="notice" :variant="notice.tone" show-icon dismissible :message="notice.text" data-testid="pending-notice" @close="notice = null" />
 
@@ -23,7 +23,10 @@
             </div>
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.pending.load_failed')" data-testid="pending-load-error">
                 <template #action>
-                    <i-button size="xs" @click="$emit('reload')">{{ t('text.workflow.guard.retry') }}</i-button>
+                    <i-button size="xs" @click="$emit('reload')">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                        {{ t('text.workflow.guard.retry') }}
+                    </i-button>
                 </template>
             </i-alert>
             <i-empty v-else-if="!rows.length" :title="t('text.workflow.guard.pending.empty')" data-testid="pending-empty" />
@@ -32,41 +35,45 @@
                 <li
                     v-for="row in rows"
                     :key="row.uuid"
-                    class="space-y-2 rounded-lg border border-solid border-slate-200 px-3 py-3"
+                    class="space-y-2 rounded-lg border border-solid border-border px-3 py-3"
                     data-testid="pending-row"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="min-w-0 break-words font-semibold text-gray-800">{{ row.project_name }}</span>
+                        <span class="min-w-0 break-words font-semibold text-ink">{{ row.project_name }}</span>
                         <i-tag color="orange" class="!m-0">{{ t('text.workflow.guard.version_n', { number: row.number }) }}</i-tag>
                     </div>
-                    <p class="m-0 text-sm text-gray-600">
+                    <p class="m-0 text-sm text-ink-muted">
                         {{ row.created_by_name ? t('text.workflow.guard.history.by', { name: row.created_by_name }) : t('text.workflow.guard.history.by_system') }}
                         · {{ formatDate(row.created_at) }}
                     </p>
-                    <p class="m-0 text-sm font-medium text-amber-700" data-testid="pending-when">{{ whenText(row) }}</p>
+                    <p class="m-0 text-sm font-medium text-warning dark:text-warning-ink" data-testid="pending-when">{{ whenText(row) }}</p>
 
-                    <ul v-if="changesOf(row).length" class="m-0 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                    <ul v-if="changesOf(row).length" class="m-0 list-disc space-y-1 pl-5 text-sm text-ink">
                         <li v-for="(change, index) in changesOf(row)" :key="index" class="break-words" data-testid="pending-change">
                             {{ change.text }}
                             <span v-if="change.detail" class="font-medium">{{ change.detail }}</span>
                         </li>
                     </ul>
 
-                    <p v-if="!row.can_approve && row.status === 'pending_review'" class="m-0 text-xs text-gray-500" data-testid="pending-own">
+                    <p v-if="!row.can_approve && row.status === 'pending_review'" class="m-0 text-xs text-ink-faint" data-testid="pending-own">
                         {{ t(row.can_cancel ? 'text.workflow.guard.pending.own_change' : 'text.workflow.guard.pending.cannot_approve') }}
                     </p>
 
                     <!-- Reason of a rejection: optional, shown to the author. -->
                     <div v-if="rejecting === row.uuid" class="space-y-2" data-testid="pending-reject-form">
                         <label class="block space-y-1">
-                            <span class="text-sm font-medium text-gray-700">{{ t('text.workflow.guard.pending.reason_label') }}</span>
+                            <span class="text-sm font-medium text-ink-muted">{{ t('text.workflow.guard.pending.reason_label') }}</span>
                             <i-textarea v-model="reason" :auto-size="{ minRows: 2, maxRows: 4 }" :maxlength="300" :disabled="busy === row.uuid" data-testid="pending-reason" />
                         </label>
                         <div class="flex flex-wrap gap-2">
                             <i-button size="base" danger :loading="busy === row.uuid" data-testid="pending-reject-confirm" @click="reject(row)">
+                                <template #icon><i-icon icon="close-circle-outline" class="size-4" /></template>
                                 {{ t('text.workflow.guard.pending.reject_confirm') }}
                             </i-button>
-                            <i-button size="base" :disabled="busy === row.uuid" @click="rejecting = ''">{{ $t('nav.b.cancel') }}</i-button>
+                            <i-button size="base" :disabled="busy === row.uuid" @click="rejecting = ''">
+                                <template #icon><i-icon icon="undo-variant" class="size-4" /></template>
+                                {{ $t('nav.b.cancel') }}
+                            </i-button>
                         </div>
                     </div>
 
@@ -79,6 +86,7 @@
                             data-testid="pending-release-now"
                             @click="releaseNow(row)"
                         >
+                            <template #icon><i-icon icon="play-circle-outline" class="size-4" /></template>
                             {{ t('text.workflow.guard.pending.release_now') }}
                         </i-button>
                         <i-button size="base"
@@ -89,12 +97,15 @@
                             data-testid="pending-approve"
                             @click="approve(row)"
                         >
+                            <template #icon><i-icon icon="check" class="size-4" /></template>
                             {{ t('text.workflow.guard.pending.approve') }}
                         </i-button>
                         <i-button size="base" v-if="row.can_approve" danger :disabled="Boolean(busy)" data-testid="pending-reject" @click="startReject(row)">
+                            <template #icon><i-icon icon="close-circle-outline" class="size-4" /></template>
                             {{ t('text.workflow.guard.pending.reject') }}
                         </i-button>
                         <i-button size="base" v-if="row.can_cancel" :loading="busy === row.uuid" :disabled="Boolean(busy)" data-testid="pending-cancel" @click="askCancel(row)">
+                            <template #icon><i-icon icon="undo-variant" class="size-4" /></template>
                             {{ t('text.workflow.guard.pending.cancel') }}
                         </i-button>
                     </div>

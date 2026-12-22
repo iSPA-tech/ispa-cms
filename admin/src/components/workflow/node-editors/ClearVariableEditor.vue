@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center justify-between">
-            <p class="mb-0 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.clear_variable.targets') }}</p>
+            <p class="mb-0 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.clear_variable.targets') }}</p>
             <div class="flex items-center gap-2">
                 <i-tag
                     v-for="chip in quickAdds"
@@ -12,10 +12,13 @@
                 >
                     {{ chip }}
                 </i-tag>
-                <i-button size="xs" @click="addTarget()">{{ t('nav.b.add') }}</i-button>
+                <i-button size="xs" @click="addTarget()">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('nav.b.add') }}
+                </i-button>
             </div>
         </div>
-        <p class="text-xs text-gray-500 mb-2">{{ t('text.workflow.editor.clear_variable.only_vars') }}</p>
+        <p class="text-xs text-ink-faint mb-2">{{ t('text.workflow.editor.clear_variable.only_vars') }}</p>
 
         <div class="space-y-2">
             <div v-for="(target, idx) in targets" :key="idx" class="flex items-center gap-2">
@@ -33,15 +36,16 @@
                     :disabled="readOnly"
                     @click="removeTarget(idx)"
                 >
+                    <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.remove') }}
                 </i-button>
             </div>
-            <div v-if="!targets.length" class="text-xs text-gray-500">
+            <div v-if="!targets.length" class="text-xs text-ink-faint">
                 {{ t('text.workflow.editor.clear_variable.no_targets') }}
             </div>
         </div>
 
-        <div v-if="invalidAny" class="text-xs text-amber-600 flex items-center gap-1">
+        <div v-if="invalidAny" class="text-xs text-warning-ink flex items-center gap-1">
             <span>⚠</span>
             <span>{{ t('text.workflow.editor.clear_variable.paths_must_start') }}</span>
         </div>

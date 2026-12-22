@@ -1,6 +1,6 @@
 <template>
     <div class="w-full space-y-2">
-        <label v-if="label" class="text-sm font-semibold text-gray-700">{{ label }}</label>
+        <label v-if="label" class="text-sm font-semibold text-ink-muted">{{ label }}</label>
         <DataTokenInput
             :model-value="localValue"
             :placeholder="placeholder"
@@ -11,20 +11,21 @@
         />
         <div class="flex items-center gap-2">
             <i-button size="xs" variant="default" :loading="loading" @click="preview">
+                <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                 {{ t('nav.b.preview') }}
             </i-button>
-            <span v-if="status === 'ok'" class="text-xs text-green-600">{{ t('text.workflow.editor.template.rendered_status') }}</span>
-            <span v-if="status === 'error'" class="text-xs text-red-600">{{ t('text.agentic.label.failed') }}</span>
+            <span v-if="status === 'ok'" class="text-xs text-success-ink">{{ t('text.workflow.editor.template.rendered_status') }}</span>
+            <span v-if="status === 'error'" class="text-xs text-red-600 dark:text-danger-ink">{{ t('text.agentic.label.failed') }}</span>
         </div>
 
         <div v-if="errors.length" class="space-y-1">
-            <div v-for="(err, idx) in errors" :key="idx" class="text-xs text-red-600 flex gap-1">
+            <div v-for="(err, idx) in errors" :key="idx" class="text-xs text-red-600 dark:text-danger-ink flex gap-1">
                 <span>•</span>
                 <span>{{ err.message }}</span>
             </div>
         </div>
 
-        <div v-if="previewValue !== null" class="p-2 border rounded bg-gray-50 text-sm text-gray-800">
+        <div v-if="previewValue !== null" class="p-2 border rounded bg-bg text-sm text-ink">
             {{ previewValue }}
         </div>
     </div>

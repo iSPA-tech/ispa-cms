@@ -1,51 +1,51 @@
 <template>
-    <div class="agent-action-editor space-y-4">
-        <div class="rounded border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900">
+    <div class="agent-action-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-4">
+        <div class="rounded border border-violet-200 dark:border-info bg-violet-50 dark:bg-info-soft p-3 text-xs text-violet-900 dark:text-info-ink">
             {{ t('text.workflow.editor.agent_action.intro') }}
         </div>
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.profile_slug') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.profile_slug') }}</p>
                 <i-input
                     v-model="config.agentProfileSlug"
                     placeholder="content-editor"
                     :disabled="readOnly"
                     @change="emitConfig"
                 />
-                <p class="mt-1 mb-0 text-xs text-gray-500">
+                <p class="mt-1 mb-0 text-xs text-ink-faint">
                     {{ t('text.workflow.editor.agent_action.profile_slug_hint', { examples: 'content-editor, ops-maintainer' }) }}
                 </p>
             </div>
 
             <div>
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.agentic.tool_name') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.agentic.tool_name') }}</p>
                 <i-input
                     v-model="config.toolName"
                     placeholder="content.propose_post_seo_refresh"
                     :disabled="readOnly"
                     @change="emitConfig"
                 />
-                <p class="mt-1 mb-0 text-xs text-gray-500">
+                <p class="mt-1 mb-0 text-xs text-ink-faint">
                     {{ t('text.workflow.editor.agent_action.tool_name_hint') }}
                 </p>
             </div>
 
             <div>
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.agentic.module_scope') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.agentic.module_scope') }}</p>
                 <i-input
                     v-model="config.moduleScope"
                     placeholder="content"
                     :disabled="readOnly"
                     @change="emitConfig"
                 />
-                <p class="mt-1 mb-0 text-xs text-gray-500">
+                <p class="mt-1 mb-0 text-xs text-ink-faint">
                     {{ t('text.workflow.editor.agent_action.module_scope_hint') }}
                 </p>
             </div>
 
             <div>
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.store_result_as') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.store_result_as') }}</p>
                 <i-input
                     v-model="config.storeAs"
                     placeholder="vars.agent_result"
@@ -53,14 +53,14 @@
                     @change="emitConfig"
                     :status="storeAsInvalid ? 'error' : ''"
                 />
-                <p class="mt-1 mb-0 text-xs" :class="storeAsInvalid ? 'text-red-600' : 'text-gray-500'">
+                <p class="mt-1 mb-0 text-xs" :class="storeAsInvalid ? 'text-red-600 dark:text-danger-ink' : 'text-ink-faint'">
                     {{ storeAsInvalid ? t('text.workflow.editor.agent_action.store_result_invalid') : t('text.workflow.editor.agent_action.store_result_hint') }}
                 </p>
             </div>
         </div>
 
         <div>
-            <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.goal') }}</p>
+            <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.goal') }}</p>
             <i-textarea
                 v-model="config.goal"
                 :auto-size="{ minRows: 2, maxRows: 4 }"
@@ -68,15 +68,16 @@
                 :disabled="readOnly"
                 @change="emitConfig"
             />
-            <p class="mt-1 mb-0 text-xs text-gray-500">
+            <p class="mt-1 mb-0 text-xs text-ink-faint">
                 {{ t('text.workflow.editor.agent_action.goal_hint') }}
             </p>
         </div>
 
         <div>
             <div class="flex items-center justify-between">
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.tool_input') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.tool_input') }}</p>
                 <i-button size="xs" @click="applyExampleInput" :disabled="readOnly">
+                    <template #icon><i-icon icon="file-document-outline" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.agent_action.insert_example') }}
                 </i-button>
             </div>
@@ -88,10 +89,10 @@
                 @change="syncToolInput"
                 placeholder="{\n  &quot;post_id&quot;: &quot;{{ vars.post_id }}&quot;,\n  &quot;language_id&quot;: &quot;{{ vars.language_id }}&quot;\n}"
             />
-            <p v-if="toolInputError" class="mt-1 mb-0 text-xs text-red-600">
+            <p v-if="toolInputError" class="mt-1 mb-0 text-xs text-red-600 dark:text-danger-ink">
                 {{ toolInputError }}
             </p>
-            <p v-else class="mt-1 mb-0 text-xs text-gray-500">
+            <p v-else class="mt-1 mb-0 text-xs text-ink-faint">
                 {{ t('text.workflow.editor.agent_action.tool_input_hint') }}
             </p>
         </div>
@@ -99,7 +100,7 @@
         <!-- Rewrite on request: the reviewer may send the AI's proposal back, up to a number of rounds -->
         <div class="space-y-3" data-testid="agent-action-rewrite">
             <div>
-                <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                <label class="flex items-center gap-2 text-sm font-semibold text-ink-muted">
                     <i-switch
                         :modelValue="config.allow_revision !== false"
                         :disabled="readOnly"
@@ -109,10 +110,10 @@
                     />
                     <span class="break-words">{{ t('text.workflow.field.allow_revision') }}</span>
                 </label>
-                <p class="mt-1 mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.field.allow_revision_hint') }}</p>
+                <p class="mt-1 mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.field.allow_revision_hint') }}</p>
             </div>
             <div v-if="config.allow_revision !== false">
-                <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.field.max_rounds') }}</p>
+                <p class="mb-1 break-words text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.max_rounds') }}</p>
                 <i-input-number
                     class="w-full md:w-40"
                     :modelValue="config.max_rounds ?? null"
@@ -125,21 +126,21 @@
                     data-testid="agent-action-max-rounds"
                     @update:modelValue="setMaxRounds"
                 />
-                <p class="mt-1 mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.editor.agent_action.max_rounds_hint') }}</p>
+                <p class="mt-1 mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.editor.agent_action.max_rounds_hint') }}</p>
             </div>
         </div>
 
         <!-- Who reviews the AI's proposal, and how fast: applied to every round of the proposal -->
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="agent-action-review">
             <div class="min-w-0">
-                <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.field.assignees') }}</p>
+                <p class="mb-1 break-words text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.assignees') }}</p>
                 <ReviewerPicker :model-value="config.assignees" :read-only="readOnly" :label="t('text.workflow.field.assignees')" @update:model-value="setAssignees" />
-                <p class="mt-1 mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.field.assignees_hint') }}</p>
+                <p class="mt-1 mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.field.assignees_hint') }}</p>
             </div>
             <div class="min-w-0">
-                <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.field.sla') }}</p>
+                <p class="mb-1 break-words text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.sla') }}</p>
                 <SlaDurationInput :model-value="config.sla" :read-only="readOnly" :label="t('text.workflow.field.sla')" @update:model-value="setSla" />
-                <p class="mt-1 mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.field.sla_hint') }}</p>
+                <p class="mt-1 mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.field.sla_hint') }}</p>
             </div>
         </div>
 
@@ -147,7 +148,7 @@
             <i-collapse-panel key="advanced" :header="t('text.workflow.editor.agent_action.advanced')">
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
-                        <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.environment') }}</p>
+                        <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.environment') }}</p>
                         <i-input
                             v-model="config.environment"
                             placeholder="local"
@@ -156,7 +157,7 @@
                         />
                     </div>
                     <div>
-                        <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.policy_scope') }}</p>
+                        <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.policy_scope') }}</p>
                         <i-input
                             v-model="config.policyScope"
                             placeholder="default"
@@ -165,14 +166,14 @@
                         />
                     </div>
                     <div class="md:col-span-2">
-                        <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.agent_action.tool_class') }}</p>
+                        <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.agent_action.tool_class') }}</p>
                         <i-input
                             v-model="config.toolClass"
                             placeholder="Cms\\Content\\Services\\Agentic\\PostProposalToolService"
                             :disabled="readOnly"
                             @change="emitConfig"
                         />
-                        <p class="mt-1 mb-0 text-xs text-gray-500">
+                        <p class="mt-1 mb-0 text-xs text-ink-faint">
                             {{ t('text.workflow.editor.agent_action.tool_class_hint') }}
                         </p>
                     </div>
@@ -351,12 +352,3 @@ const applyExampleInput = () => {
     syncToolInput()
 }
 </script>
-
-<style scoped>
-.agent-action-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

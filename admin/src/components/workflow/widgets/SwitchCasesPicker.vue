@@ -16,7 +16,7 @@
                 {{ row.on ? '✓ ' : '' }}{{ row.label }}
             </i-button>
         </div>
-        <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pick.cases_hint') }}</p>
+        <p class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.pick.cases_hint') }}</p>
     </div>
 </template>
 

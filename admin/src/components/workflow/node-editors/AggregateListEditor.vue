@@ -1,7 +1,7 @@
 <template>
-    <div class="aggregate-editor space-y-3">
+    <div class="aggregate-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.collection_expr') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.collection_expr') }}</p>
             <ExpressionEditor
                 v-model:model-value="config.collectionExpr"
                 variant="pick"
@@ -13,7 +13,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.operation') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.operation') }}</p>
                 <i-select
                     v-model="config.operation"
                     :options="operationOptions"
@@ -23,21 +23,21 @@
                 />
             </div>
             <div>
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.store_as') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.store_as') }}</p>
                 <i-input
                     v-model="config.storeAs"
                     placeholder="vars.totalPrice"
                     @change="emitConfig"
                     :disabled="readOnly"
                 />
-                <p class="text-xs" :class="storeAsValid ? 'text-green-600' : 'text-red-600'">
+                <p class="text-xs" :class="storeAsValid ? 'text-success-ink' : 'text-red-600 dark:text-danger-ink'">
                     {{ t('text.workflow.editor.store_as_hint_required') }}
                 </p>
             </div>
         </div>
 
         <div v-if="config.operation !== 'count'" class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.field') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('validation.attributes.field') }}</p>
             <i-input
                 v-model="config.field"
                 placeholder="price"
@@ -112,12 +112,3 @@ const emitConfig = () => {
     })
 }
 </script>
-
-<style scoped>
-.aggregate-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

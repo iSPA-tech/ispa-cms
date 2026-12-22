@@ -13,7 +13,9 @@ use Cms\Core\Models\MetaAttribute;
 use Cms\Core\Models\MetaData;
 use Cms\Core\Models\MetaValueText;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use JsonException;
 
 /**
  * Canonical write path for the meta system (class → attribute → value).
@@ -192,6 +194,55 @@ class MetaAssignmentService
         }
 
         return $results;
+    }
+
+    /**
+     * Store the extra information an admin form names and leave the rest as it is.
+     *
+     * Takes back what the edit screen received from meta_data_collection().
+     *
+     * @param  Model                $target A model with the `meta()` relation (User, Place, ...).
+     * @param  array<string, mixed> $meta   `{attribute name: {class_id, value}}`; an empty value clears the attribute.
+     * @return void
+     * @throws JsonException
+     */
+    public function syncNamed(Model $target, array $meta): void
+    {
+        foreach (MetaAttribute::query()->whereIn('name', array_keys($meta))->get() as $attribute) {
+            if (! is_array($meta[$attribute->name] ?? null)) {
+                continue;
+            }
+            $value = $meta[$attribute->name]['value'] ?? null;
+            if ($value === '' || $value === []) {
+                $value = null;
+            }
+            // meta_data_collection() decodes these two as JSON.
+            $isJson = ($attribute->input_type === 'select' && $attribute->type === 'string')
+                || $attribute->name === 'address_object';
+            if ($isJson && $value !== null) {
+                $value = json_encode($value, JSON_THROW_ON_ERROR);
+            } elseif ($attribute->type === 'date' && $value !== null) {
+                // The edit screen receives a moment in UTC, made from the stored time in the timezone of the site.
+                $value = rescue(
+                    static fn (): string => Carbon::parse($value)
+                        ->setTimezone(config('app.timezone'))
+                        ->toDateTimeString(),
+                    null,
+                    false,
+                );
+            }
+
+            // Rows go through the relation: a place is linked under its legacy type name.
+            $target->meta()->where('meta_attribute_id', $attribute->id)->delete();
+            if ($stored = $this->resolveValue((string) $attribute->type, $value)) {
+                $target->meta()->create([
+                    'meta_class_id' => (int) ($meta[$attribute->name]['class_id'] ?? 0) ?: null,
+                    'meta_attribute_id' => $attribute->id,
+                    'value_type' => get_value_class($attribute->type),
+                    'value_id' => $stored->getKey(),
+                ]);
+            }
+        }
     }
 
     /**

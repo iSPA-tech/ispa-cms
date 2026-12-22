@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.20 - 2026-12-23
+- Saving a user keeps the extra information the form does not change. Before, every save deleted all of it.
+- Search boxes that pick a user, role, brand, contact, investor or place now use the typed words. Before, they showed the same rows whatever was typed.
+- The approval list shows each proposal on two lines, its buttons have icons, and the wording is clearer.
+- The buttons of the workflow editor, library, import and setup pages have icons.
+- The workflow list, editor, library, import and approval pages are readable in dark mode, and workflow cards are readable on a phone.
+- Fixed: the settings form of the workflow step "Send Telegram message" opens again.
+- Workflow steps show their results in the language of the admin.
+
 ## 2026.12.19 - 2026-12-22
 - AI workflow steps can keep the inputs they sent for a set number of days, with secrets removed, so a step can be rendered again from the command line.
 - New workflow credential type for Meta (Facebook) apps.

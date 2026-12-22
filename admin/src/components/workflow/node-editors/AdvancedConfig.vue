@@ -11,7 +11,7 @@
             data-testid="advanced-config-json"
             @blur="commit"
         />
-        <p v-if="invalid" class="mb-0 break-words text-xs text-red-700" role="alert" data-testid="advanced-config-invalid">
+        <p v-if="invalid" class="mb-0 break-words text-xs text-red-700 dark:text-danger-ink" role="alert" data-testid="advanced-config-invalid">
             {{ t('text.workflow.schema_form.json_invalid') }}
         </p>
     </div>

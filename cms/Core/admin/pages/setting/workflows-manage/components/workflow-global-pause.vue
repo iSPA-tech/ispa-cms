@@ -9,7 +9,7 @@
                 <div class="space-y-2">
                     <p class="m-0 text-sm">{{ t('text.workflow.guard.pause_all.banner_body') }}</p>
                     <p v-if="state.forced_by_server" class="m-0 text-sm" data-testid="global-pause-forced">{{ t('text.workflow.guard.pause_all.forced') }}</p>
-                    <p v-if="errorKey" class="m-0 text-sm text-red-600">{{ t(errorKey) }}</p>
+                    <p v-if="errorKey" class="m-0 text-sm text-danger-ink">{{ t(errorKey) }}</p>
                     <i-button
                         v-if="webmaster && !state.forced_by_server"
                         size="xs"
@@ -18,17 +18,19 @@
                         data-testid="global-pause-off"
                         @click="askResume"
                     >
+                        <template #icon><i-icon icon="play-circle-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.guard.pause_all.turn_off') }}
                     </i-button>
                 </div>
             </template>
         </i-alert>
-        <div v-else-if="webmaster" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-solid border-slate-200 bg-white px-3 py-2">
-            <div class="min-w-0 text-sm text-gray-600">
+        <div v-else-if="webmaster" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-solid border-border bg-surface px-3 py-2">
+            <div class="min-w-0 text-sm text-ink-muted">
                 {{ t('text.workflow.guard.pause_all.hint') }}
-                <span v-if="errorKey" class="block text-red-600">{{ t(errorKey) }}</span>
+                <span v-if="errorKey" class="block text-danger dark:text-danger-ink">{{ t(errorKey) }}</span>
             </div>
             <i-button size="base" danger :loading="busy" data-testid="global-pause-on" @click="askPause">
+                <template #icon><i-icon icon="pause-circle-outline" class="size-4" /></template>
                 {{ t('text.workflow.guard.pause_all.turn_on') }}
             </i-button>
         </div>

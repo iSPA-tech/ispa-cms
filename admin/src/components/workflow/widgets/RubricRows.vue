@@ -12,10 +12,10 @@
             data-testid="rubric-preset"
             @update:modelValue="applyPreset"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert">{{ t('text.workflow.pick.presets_failed') }}</p>
-        <p v-if="!rows.length" class="mb-0 break-words text-xs text-amber-700" data-testid="rubric-empty">{{ t('text.workflow.pick.rubric_empty') }}</p>
+        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert">{{ t('text.workflow.pick.presets_failed') }}</p>
+        <p v-if="!rows.length" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="rubric-empty">{{ t('text.workflow.pick.rubric_empty') }}</p>
 
-        <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-slate-200 p-2" data-testid="rubric-row">
+        <div v-for="(row, index) in rows" :key="index" class="space-y-1 rounded-md border border-solid border-border p-2" data-testid="rubric-row">
             <div class="flex items-center gap-1">
                 <i-input
                     class="min-w-0 flex-1"
@@ -38,12 +38,15 @@
                     <i-icon icon="trash-can-outline" class="h-4 w-4" />
                 </i-button>
             </div>
-            <label class="flex items-center gap-2 text-xs text-gray-700">
+            <label class="flex items-center gap-2 text-xs text-ink-muted">
                 <span>{{ t('text.workflow.pick.rubric_weight') }}</span>
                 <i-input-number size="xs" :modelValue="row.weight ?? 1" :min="0" :max="100" :disabled="readOnly" data-testid="rubric-weight" @update:modelValue="(weight) => setRow(index, { weight: weight ?? 1 })" />
             </label>
         </div>
-        <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="rubric-add" @click="addRow">+ {{ t('text.workflow.pick.rubric_add') }}</i-button>
+        <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="rubric-add" @click="addRow">
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.pick.rubric_add') }}
+        </i-button>
     </div>
 </template>
 

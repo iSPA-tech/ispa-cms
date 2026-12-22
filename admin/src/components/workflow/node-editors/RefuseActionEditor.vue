@@ -3,7 +3,7 @@
         <i-alert variant="warning" show-icon :message="t('text.workflow.pre_action.refuse_notice')" data-testid="refuse-action-notice" />
 
         <div class="space-y-1" data-field="message">
-            <p class="mb-1 break-words text-sm font-semibold text-gray-700">{{ t('text.workflow.pre_action.refuse_message') }}</p>
+            <p class="mb-1 break-words text-sm font-semibold text-ink-muted">{{ t('text.workflow.pre_action.refuse_message') }}</p>
             <DataTokenInput
                 :model-value="message"
                 multiline
@@ -12,13 +12,13 @@
                 :aria-label="t('text.workflow.pre_action.refuse_message')"
                 @update:model-value="setMessage"
             />
-            <p v-if="tooLong" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="refuse-action-too-long">
+            <p v-if="tooLong" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert" data-testid="refuse-action-too-long">
                 {{ t('text.workflow.pre_action.refuse_message_too_long', { max: MESSAGE_MAX }) }}
             </p>
-            <p v-else-if="isEmpty" class="mb-0 break-words text-xs text-gray-600" data-testid="refuse-action-default">
+            <p v-else-if="isEmpty" class="mb-0 break-words text-xs text-ink-muted" data-testid="refuse-action-default">
                 {{ t('text.workflow.pre_action.refuse_message_default') }}
             </p>
-            <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pre_action.refuse_message_hint') }}</p>
+            <p class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.pre_action.refuse_message_hint') }}</p>
         </div>
     </div>
 </template>

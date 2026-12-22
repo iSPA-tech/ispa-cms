@@ -59,7 +59,7 @@ const formItemName = () => (Array.isArray(props.name) ? props.name : [props.name
             <div>
                 <i-tooltip v-if="!excerptState" :title="$t('nav.b.add_excerpt')">
                     <span
-                        class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                        class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
                         role="button"
                         @click="excerptState = !excerptState"
                     >

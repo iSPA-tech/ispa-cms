@@ -29,6 +29,7 @@
                 />
                 <div class="flex flex-wrap items-center gap-2">
                     <i-button size="base" :variant="file ? 'default' : 'primary'" :disabled="busy" data-testid="package-pick" @click="fileInput && fileInput.click()">
+                        <template #icon><i-icon icon="folder-open" class="size-4" /></template>
                         {{ file ? t('text.workflow.package.choose_other') : t('text.workflow.package.choose_file') }}
                     </i-button>
                     <span v-if="file" class="min-w-0 break-all text-sm" data-testid="package-file-name">{{ file.name }}</span>
@@ -39,12 +40,21 @@
 
         <!-- Installed: the workflow exists and is switched off. -->
         <section v-if="installed" class="i-box space-y-3" role="status" data-testid="package-installed">
-            <h2 class="m-0 text-base font-semibold text-green-700">{{ t('text.workflow.package.installed_title', { name: installed.name }) }}</h2>
+            <h2 class="m-0 text-base font-semibold text-success dark:text-success-ink">{{ t('text.workflow.package.installed_title', { name: installed.name }) }}</h2>
             <p class="m-0 text-sm">{{ t('text.workflow.package.installed_off') }}</p>
             <div class="flex flex-wrap gap-2">
-                <i-button size="base" variant="primary" data-testid="package-setup" @click="setUpInstalled">{{ t('text.workflow.setup.action') }}</i-button>
-                <i-button size="base" data-testid="package-open" @click="openInstalled">{{ t('text.workflow.package.open_designer') }}</i-button>
-                <i-button size="base" data-testid="package-again" @click="reset">{{ t('text.workflow.package.install_another') }}</i-button>
+                <i-button size="base" variant="primary" data-testid="package-setup" @click="setUpInstalled">
+                    <template #icon><i-icon icon="tune" class="size-4" /></template>
+                    {{ t('text.workflow.setup.action') }}
+                </i-button>
+                <i-button size="base" data-testid="package-open" @click="openInstalled">
+                    <template #icon><i-icon icon="source-branch" class="size-4" /></template>
+                    {{ t('text.workflow.package.open_designer') }}
+                </i-button>
+                <i-button size="base" data-testid="package-again" @click="reset">
+                    <template #icon><i-icon icon="file-import-outline" class="size-4" /></template>
+                    {{ t('text.workflow.package.install_another') }}
+                </i-button>
             </div>
         </section>
 
@@ -63,7 +73,10 @@
                 data-testid="package-error"
             >
                 <template v-if="error === 'failed' || error === 'busy'" #action>
-                    <i-button size="xs" :disabled="busy" data-testid="package-retry" @click="check">{{ t('text.workflow.package.retry') }}</i-button>
+                    <i-button size="xs" :disabled="busy" data-testid="package-retry" @click="check">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                        {{ t('text.workflow.package.retry') }}
+                    </i-button>
                 </template>
             </i-alert>
 
@@ -117,6 +130,7 @@
                         <template #default>
                             <p class="m-0 text-sm">{{ t('text.workflow.package.copy_hint') }}</p>
                             <i-button size="base" class="mt-2" variant="primary" :loading="copying" :disabled="busy && !copying" data-testid="package-copy" @click="installAsCopy">
+                                <template #icon><i-icon icon="content-copy" class="size-4" /></template>
                                 {{ t('text.workflow.package.copy_action') }}
                             </i-button>
                         </template>
@@ -154,7 +168,7 @@
                             @update:value="(value) => setValue(row.name, value)"
                             @reload="loadList"
                         />
-                        <ul v-if="looseProblems.length" class="m-0 list-disc space-y-1 pl-5 text-sm text-red-600" role="alert" data-testid="package-binding-problems">
+                        <ul v-if="looseProblems.length" class="m-0 list-disc space-y-1 pl-5 text-sm text-danger dark:text-danger-ink" role="alert" data-testid="package-binding-problems">
                             <li v-for="(row, index) in looseProblems" :key="index" class="break-words">{{ row.text }}</li>
                         </ul>
                     </section>
@@ -174,7 +188,7 @@
                         <template v-else>
                             <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.package.dry_run_safe') }}</p>
                             <p v-if="blankSample" class="m-0 text-sm text-ink-muted" data-testid="dry-run-blank">{{ t('text.workflow.package.dry_run_blank') }}</p>
-                            <p class="m-0 text-sm font-medium" :class="runState === 'completed' ? 'text-green-700' : 'text-amber-700'" data-testid="dry-run-state">
+                            <p class="m-0 text-sm font-medium" :class="runState === 'completed' ? 'text-success dark:text-success-ink' : 'text-warning dark:text-warning-ink'" data-testid="dry-run-state">
                                 {{ t(`text.workflow.package.dry_run_${runState}`, { count: runRows.length }) }}
                             </p>
                             <details :open="runRows.length <= 8" class="text-sm">
@@ -208,12 +222,13 @@
                         data-testid="package-install-error"
                     />
                     <p class="m-0 text-sm">{{ t('text.workflow.package.install_note') }}</p>
-                    <ul v-if="!install.enabled && !checking" class="m-0 list-disc space-y-1 pl-5 text-sm text-amber-700" data-testid="package-blockers">
+                    <ul v-if="!install.enabled && !checking" class="m-0 list-disc space-y-1 pl-5 text-sm text-warning dark:text-warning-ink" data-testid="package-blockers">
                         <li v-for="blocker in install.blockers" :key="blocker.code" class="break-words">
                             {{ t(`text.workflow.package.blocker.${blocker.code}`, { count: blocker.count }) }}
                         </li>
                     </ul>
                     <i-button size="base" variant="primary" :disabled="!install.enabled" :loading="installing" data-testid="package-install" @click="doInstall">
+                        <template #icon><i-icon icon="download-outline" class="size-4" /></template>
                         {{ t('text.workflow.package.install') }}
                     </i-button>
                 </section>

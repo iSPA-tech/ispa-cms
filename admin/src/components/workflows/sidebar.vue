@@ -281,7 +281,7 @@ const toggleExpanded = (groupKey) => {
 </script>
 
 <template>
-    <aside class="max-h-full overflow-y-auto rounded-xl border border-solid border-slate-200 bg-slate-50 p-3 text-slate-900">
+    <aside class="max-h-full overflow-y-auto rounded-xl border border-solid border-border bg-bg p-3 text-ink">
         <WorkflowGraphWarnings :nodes="canvasNodes" :edges="canvasEdges" class="mb-3" />
 
         <div class="mb-3">
@@ -292,17 +292,17 @@ const toggleExpanded = (groupKey) => {
                 :placeholder="t('text.workflow.palette.search')"
             >
                 <template #prefix>
-                    <i-icon icon="magnify" class="h-4 w-4 text-gray-400" />
+                    <i-icon icon="magnify" class="h-4 w-4 text-ink-faint" />
                 </template>
             </i-input>
-            <p class="mb-0 mt-2 text-xs text-slate-500">{{ t('text.workflow.sidebar.drag_nodes_into_canvas') }}</p>
+            <p class="mb-0 mt-2 text-xs text-ink-faint">{{ t('text.workflow.sidebar.drag_nodes_into_canvas') }}</p>
         </div>
 
         <div v-if="builtinNodes.length" class="mb-4 grid gap-2">
             <div
                 v-for="node in builtinNodes"
                 :key="node.type"
-                class="node-pill cursor-grab rounded-lg border border-solid border-slate-200 bg-white px-3 py-2 shadow-sm transition hover:border-sky-300 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
+                class="node-pill cursor-grab rounded-lg border border-solid border-border bg-surface px-3 py-2 shadow-sm transition hover:border-sky-300 dark:hover:border-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 dark:focus-visible:ring-primary"
                 :class="{ 'cursor-not-allowed opacity-60': disabled || node.blocked }"
                 :draggable="!disabled && !node.blocked"
                 role="button"
@@ -314,8 +314,8 @@ const toggleExpanded = (groupKey) => {
                 @click="addStep(node.type, node.blocked)"
                 @keydown.enter.prevent="addStep(node.type, node.blocked)"
             >
-                <p class="mb-0 text-sm font-semibold text-gray-800">{{ node.label }}</p>
-                <p class="mb-0 text-xs text-gray-500">{{ node.hint }}</p>
+                <p class="mb-0 text-sm font-semibold text-ink">{{ node.label }}</p>
+                <p class="mb-0 text-xs text-ink-faint">{{ node.hint }}</p>
             </div>
         </div>
 
@@ -328,10 +328,10 @@ const toggleExpanded = (groupKey) => {
         />
 
         <div v-if="filteredBlueprints.length" class="mt-6 space-y-3">
-            <div class="text-sm font-semibold text-slate-900">
+            <div class="text-sm font-semibold text-ink">
                 {{ t('text.workflow.sidebar.blueprint_library') }}
             </div>
-            <label class="flex items-center gap-2 text-xs text-gray-600">
+            <label class="flex items-center gap-2 text-xs text-ink-muted">
                 <input v-model="showHidden" type="checkbox" />
                 {{ t('text.workflow.sidebar.show_hidden_request_methods') }}
             </label>
@@ -347,7 +347,7 @@ const toggleExpanded = (groupKey) => {
                             :key="group.groupKey"
                             :header="`${group.title} (${group.items.length})`"
                         >
-                            <div class="mb-2 truncate text-[11px] text-gray-500">
+                            <div class="mb-2 truncate text-[11px] text-ink-faint">
                                 {{ group.subtitle }}
                             </div>
                             <div class="flex flex-wrap gap-1">
@@ -360,8 +360,8 @@ const toggleExpanded = (groupKey) => {
                                         class="rounded-full border border-solid px-2.5 py-1 text-[11px] transition"
                                         :class="
                                             fn.hidden || disabled || preAction
-                                                ? 'cursor-not-allowed border-slate-300 bg-gray-200 text-slate-600 opacity-50'
-                                                : 'cursor-grab border-sky-200 bg-cyan-50 text-sky-800 hover:border-blue-300 hover:bg-blue-100'
+                                                ? 'cursor-not-allowed border-border-strong bg-border text-ink-muted opacity-50'
+                                                : 'cursor-grab border-sky-200 dark:border-primary bg-cyan-50 dark:bg-primary-soft text-sky-800 dark:text-primary-ink hover:border-blue-300 dark:hover:border-primary hover:bg-blue-100 dark:hover:bg-info-soft'
                                         "
                                         :draggable="!fn.hidden && !disabled && !preAction"
                                         @dragstart="!fn.hidden && startDrag($event, buildBlueprintPayload(group.groupKey, fn.label), preAction)"
@@ -369,7 +369,7 @@ const toggleExpanded = (groupKey) => {
                                         {{ fn.label }}
                                         <span
                                             v-if="fn.hidden"
-                                            class="ml-1.5 rounded-full border border-solid border-red-200 bg-red-100 px-1.5 py-0.5 text-[10px] text-red-700"
+                                            class="ml-1.5 rounded-full border border-solid border-red-200 dark:border-danger bg-danger-soft px-1.5 py-0.5 text-[10px] text-red-700 dark:text-danger-ink"
                                         >
                                             {{ t('text.workflow.sidebar.disallowed') }}
                                         </span>
@@ -378,6 +378,12 @@ const toggleExpanded = (groupKey) => {
                             </div>
                             <div v-if="showMoreVisible(group)" class="mt-2">
                                 <i-button variant="link" size="xs" @click="toggleExpanded(group.groupKey)">
+                                    <template #icon>
+                                        <i-icon
+                                            :icon="expandedGroupMethods.has(group.groupKey) ? 'chevron-up' : 'chevron-down'"
+                                            class="size-3.5"
+                                        />
+                                    </template>
                                     {{
                                         expandedGroupMethods.has(group.groupKey)
                                             ? t('text.workflow.sidebar.show_less')

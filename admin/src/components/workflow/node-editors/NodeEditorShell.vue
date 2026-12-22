@@ -1,11 +1,11 @@
 <template>
     <div v-if="node" class="flex flex-col gap-3" data-testid="node-editor-shell">
-        <p class="mb-0 break-words text-sm font-semibold text-gray-800" data-testid="node-editor-type">
+        <p class="mb-0 break-words text-sm font-semibold text-ink" data-testid="node-editor-type">
             {{ typeLabel || node.data?.name || node.id }}
         </p>
 
         <div v-if="definition" class="space-y-1" data-testid="node-definition-summary">
-            <p v-if="definitionSummary" class="mb-0 break-words text-xs text-gray-500">{{ definitionSummary }}</p>
+            <p v-if="definitionSummary" class="mb-0 break-words text-xs text-ink-faint">{{ definitionSummary }}</p>
             <NodeSafetyBadges :node="definition" />
         </div>
 
@@ -14,7 +14,7 @@
                 <ul class="m-0 list-none space-y-1 p-0">
                     <li v-for="(row, index) in nodeErrors" :key="index" class="break-words text-xs">
                         {{ t(`text.workflow.issue.${row.code}`) }}
-                        <span v-if="row.message" class="block text-gray-500">{{ row.message }}</span>
+                        <span v-if="row.message" class="block text-ink-faint">{{ row.message }}</span>
                     </li>
                 </ul>
             </template>
@@ -58,14 +58,14 @@
         <!-- A setting kept out of the form holds a value: say so, to every editor, without printing it. -->
         <p
             v-if="advancedSet.length"
-            class="mb-0 break-words rounded-md border border-solid border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
+            class="mb-0 break-words rounded-md border border-solid border-border bg-bg px-3 py-2 text-xs text-ink-muted"
             data-testid="node-editor-advanced-set"
         >
             {{ t('text.workflow.advanced.set_note', { names: advancedSet.map((name) => t(`text.workflow.advanced.setting.${name}`)).join(', ') }) }}
         </p>
 
         <!-- Raw settings: Webmasters only, at the end of the form, behind a warning. -->
-        <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-gray-200 pt-3" data-testid="node-editor-advanced">
+        <div v-if="canAdvanced" class="space-y-2 border-0 border-t border-solid border-border pt-3" data-testid="node-editor-advanced">
             <div class="flex flex-wrap items-center gap-x-2">
                 <i-button size="base"
                     variant="link"
@@ -74,14 +74,15 @@
                     data-testid="node-editor-advanced-toggle"
                     @click="showAdvanced = !showAdvanced"
                 >
+                    <template #icon><i-icon :icon="showAdvanced ? 'chevron-up' : 'chevron-down'" class="size-4" /></template>
                     {{ showAdvanced ? t('text.workflow.advanced.hide') : t('text.workflow.advanced.title') }}
                 </i-button>
-                <span class="text-xs text-gray-600">{{ t('text.workflow.advanced.webmaster_only') }}</span>
+                <span class="text-xs text-ink-muted">{{ t('text.workflow.advanced.webmaster_only') }}</span>
             </div>
             <AdvancedConfig v-if="showAdvanced" :value="localConfig" :read-only="readOnly" @update:value="onAdvancedUpdate" />
         </div>
     </div>
-    <div v-else class="text-sm text-gray-500">{{ t('text.workflow.editor.shell.select_node') }}</div>
+    <div v-else class="text-sm text-ink-faint">{{ t('text.workflow.editor.shell.select_node') }}</div>
 </template>
 
 <script setup>

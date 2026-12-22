@@ -12,18 +12,18 @@
             data-testid="extract-schema-model"
             @update:modelValue="chooseModel"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700" role="alert" data-testid="extract-schema-failed">{{ t('text.workflow.pick.extract_failed') }}</p>
+        <p v-if="failed" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" role="alert" data-testid="extract-schema-failed">{{ t('text.workflow.pick.extract_failed') }}</p>
 
-        <div v-if="fieldsLoading" class="flex items-center gap-2 text-xs text-gray-600"><i-spin size="small" /> {{ t('text.workflow.pick.loading') }}</div>
+        <div v-if="fieldsLoading" class="flex items-center gap-2 text-xs text-ink-muted"><i-spin size="small" /> {{ t('text.workflow.pick.loading') }}</div>
         <ul v-else class="m-0 grid list-none grid-cols-1 gap-1 p-0 sm:grid-cols-2" data-testid="extract-schema-fields">
             <li v-for="row in rows" :key="row.name" :data-field-name="row.name">
                 <i-checkbox :modelValue="row.on" :disabled="readOnly" @update:modelValue="() => toggle(row)">
-                    <span class="break-words text-sm text-gray-900">{{ row.label }}</span>
+                    <span class="break-words text-sm text-ink">{{ row.label }}</span>
                 </i-checkbox>
             </li>
         </ul>
-        <p v-if="model && !fieldsLoading" class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.pick.extract_hint') }}</p>
-        <p v-if="!chosen.length" class="mb-0 break-words text-xs text-amber-700" data-testid="extract-schema-empty">{{ t('text.workflow.pick.extract_empty') }}</p>
+        <p v-if="model && !fieldsLoading" class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.pick.extract_hint') }}</p>
+        <p v-if="!chosen.length" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="extract-schema-empty">{{ t('text.workflow.pick.extract_empty') }}</p>
 
         <div v-if="adding" class="flex flex-wrap items-center gap-2">
             <i-input
@@ -36,10 +36,14 @@
                 @press-enter="addOwn"
             />
             <i-select v-model="ownType" size="xs" class="w-28" :options="typeOptions" :aria-label="t('text.workflow.pick.own_field_type')" />
-            <i-button size="xs" variant="primary" :disabled="!validOwn" data-testid="extract-schema-own-add" @click="addOwn">{{ t('text.workflow.pick.add') }}</i-button>
+            <i-button size="xs" variant="primary" :disabled="!validOwn" data-testid="extract-schema-own-add" @click="addOwn">
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                {{ t('text.workflow.pick.add') }}
+            </i-button>
         </div>
         <i-button v-else-if="!readOnly" variant="link" size="xs" class="!h-auto !p-0" data-testid="extract-schema-own" @click="adding = true">
-            + {{ t('text.workflow.pick.own_field') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.pick.own_field') }}
         </i-button>
     </div>
 </template>

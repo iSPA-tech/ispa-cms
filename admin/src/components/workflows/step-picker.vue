@@ -6,14 +6,14 @@
 <template>
     <div
         ref="box"
-        class="absolute z-30 flex max-h-[min(420px,calc(100%-16px))] w-[320px] max-w-[calc(100%-16px)] flex-col rounded-xl border border-solid border-slate-300 bg-white shadow-xl"
+        class="absolute z-30 flex max-h-[min(420px,calc(100%-16px))] w-[320px] max-w-[calc(100%-16px)] flex-col rounded-xl border border-solid border-border-strong bg-surface shadow-xl"
         :style="{ left: `${left}px`, top: `${top}px` }"
         role="dialog"
         :aria-label="t('text.workflow.canvas.picker_title')"
         data-testid="step-picker"
         @keydown.esc.stop.prevent="$emit('close')"
     >
-        <div class="flex items-center gap-2 border-0 border-b border-solid border-slate-200 p-2">
+        <div class="flex items-center gap-2 border-0 border-b border-solid border-border p-2">
             <i-input
                 ref="searchField"
                 v-model="search"
@@ -23,7 +23,7 @@
                 data-testid="step-picker-search"
             >
                 <template #prefix>
-                    <i-icon icon="magnify" class="h-4 w-4 text-gray-400" />
+                    <i-icon icon="magnify" class="h-4 w-4 text-ink-faint" />
                 </template>
             </i-input>
             <i-button size="base" :aria-label="t('text.workflow.canvas.close')" :title="t('text.workflow.canvas.close')" variant="text" data-testid="step-picker-close" @click="$emit('close')">
@@ -35,23 +35,23 @@
             <div v-if="catalog.loading && !groups.length" class="flex justify-center py-4">
                 <i-spin size="small" />
             </div>
-            <p v-else-if="catalog.failed && !groups.length" class="m-0 py-3 text-center text-sm text-red-700" data-testid="step-picker-error">
+            <p v-else-if="catalog.failed && !groups.length" class="m-0 py-3 text-center text-sm text-red-700 dark:text-danger-ink" data-testid="step-picker-error">
                 {{ t('text.workflow.canvas.picker_failed') }}
             </p>
-            <p v-else-if="!groups.length" class="m-0 py-3 text-center text-sm text-slate-600" data-testid="step-picker-empty">
+            <p v-else-if="!groups.length" class="m-0 py-3 text-center text-sm text-ink-muted" data-testid="step-picker-empty">
                 {{ search ? t('text.workflow.palette.no_match') : t('text.workflow.palette.empty') }}
             </p>
             <!-- A check before an action only decides: the other steps stay listed, greyed, with this one reason. -->
             <p
                 v-if="onlyDecides"
                 :id="noticeId"
-                class="mb-2 mt-0 break-words rounded-lg border border-solid border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-900"
+                class="mb-2 mt-0 break-words rounded-lg border border-solid border-amber-200 dark:border-warning bg-amber-50 dark:bg-warning-soft px-2 py-1.5 text-xs text-warning-ink"
                 data-testid="step-picker-pre-action-notice"
             >
                 {{ t('text.workflow.pre_action.palette_notice') }}
             </p>
             <section v-for="group in groups" :key="group.key" class="mb-2 last:mb-0">
-                <p class="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-600">
+                <p class="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold text-ink-muted">
                     <i-icon :icon="group.icon" class="h-4 w-4" />
                     {{ group.label }}
                 </p>
@@ -60,8 +60,8 @@
                         <!-- A blocked step keeps the focus (aria-disabled, not disabled) so its reason can be read. -->
                         <button
                             type="button"
-                            class="w-full rounded-lg border border-solid border-transparent px-2 py-1.5 text-left focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
-                            :class="node.blocked ? 'cursor-not-allowed bg-slate-100' : 'cursor-pointer bg-white hover:border-sky-300 hover:bg-sky-50'"
+                            class="w-full rounded-lg border border-solid border-transparent px-2 py-1.5 text-left focus-visible:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 dark:focus-visible:ring-primary"
+                            :class="node.blocked ? 'cursor-not-allowed bg-surface-sunken' : 'cursor-pointer bg-surface hover:border-sky-300 dark:hover:border-primary hover:bg-sky-50 dark:hover:bg-primary-soft'"
                             :aria-disabled="node.blocked ? 'true' : undefined"
                             :aria-describedby="node.blocked === 'pre_action_only_decides' ? noticeId : undefined"
                             :title="node.blocked ? t(`text.workflow.pre_action.${node.blocked}`) : undefined"
@@ -69,11 +69,11 @@
                             :data-blocked="node.blocked || undefined"
                             @click="pick(node)"
                         >
-                            <span class="block break-words text-sm font-semibold" :class="node.blocked ? 'text-slate-600' : 'text-slate-900'">{{ node.title }}</span>
-                            <span v-if="node.summary" class="line-clamp-2 block break-words text-xs text-slate-600">{{ node.summary }}</span>
+                            <span class="block break-words text-sm font-semibold" :class="node.blocked ? 'text-ink-muted' : 'text-ink'">{{ node.title }}</span>
+                            <span v-if="node.summary" class="line-clamp-2 block break-words text-xs text-ink-muted">{{ node.summary }}</span>
                             <span
                                 v-if="node.blocked && node.blocked !== 'pre_action_only_decides'"
-                                class="mt-0.5 block break-words text-xs text-amber-800"
+                                class="mt-0.5 block break-words text-xs text-warning-ink"
                                 data-testid="step-picker-blocked-reason"
                             >
                                 {{ t(`text.workflow.pre_action.${node.blocked}`) }}

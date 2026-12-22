@@ -13,7 +13,7 @@
         destroy-on-close
         @close="$emit('close')"
     >
-        <div v-if="run" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-gray-600" data-testid="steps-run-summary">
+        <div v-if="run" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-muted" data-testid="steps-run-summary">
             <i-tag :color="runStatusColor(run.status)">{{ runStatusLabel(run.status) }}</i-tag>
             <span>{{ runSourceLabel(run.source) }}</span>
             <span>{{ formatRunDate(run.started_at || run.created_at) }}</span>
@@ -26,12 +26,12 @@
         <i-empty v-else-if="!steps.length" :title="t('text.workflow.runs.steps_empty')" data-testid="steps-empty" />
 
         <ol v-else class="m-0 list-none space-y-3 p-0" data-testid="steps-list">
-            <li v-for="(step, index) in steps" :key="index" class="rounded-lg border border-slate-200 px-3 py-3">
+            <li v-for="(step, index) in steps" :key="index" class="rounded-lg border border-border px-3 py-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="min-w-0 break-words text-sm font-medium text-gray-700">{{ stepName(step, index) }}</span>
+                    <span class="min-w-0 break-words text-sm font-medium text-ink-muted">{{ stepName(step, index) }}</span>
                     <i-tag :color="runStatusColor(step.status)">{{ runStatusLabel(step.status) }}</i-tag>
                 </div>
-                <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
                     <span>{{ t('text.workflow.runs.col.started') }}: {{ formatRunDate(step.started_at) }}</span>
                     <span>{{ t('text.workflow.runs.col.duration') }}: {{ formatRunDuration(step.duration_ms, t) }}</span>
                 </div>

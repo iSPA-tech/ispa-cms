@@ -9,7 +9,7 @@
                     <li v-for="row in errorRows" :key="`${row.step_code}:${row.code}:${row.message}`" class="break-words text-xs">
                         <span class="font-semibold">{{ row.name }}</span>
                         — {{ t(`text.workflow.issue.${row.code}`) }}
-                        <span v-if="row.message" class="block text-gray-500">{{ row.message }}</span>
+                        <span v-if="row.message" class="block text-ink-faint">{{ row.message }}</span>
                     </li>
                 </ul>
             </template>

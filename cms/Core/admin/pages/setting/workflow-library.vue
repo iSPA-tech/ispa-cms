@@ -15,9 +15,11 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <i-button size="base" :loading="stage === 'loading' && refreshing" :disabled="stage === 'loading'" data-testid="library-refresh" @click="load(true)">
+                        <template #icon><i-icon icon="reload" class="size-4" /></template>
                         {{ t('text.workflow.library.refresh') }}
                     </i-button>
                     <i-button size="base" v-if="canInstall" data-testid="library-import-file" @click="router.push({ name: 'workflows-import' })">
+                        <template #icon><i-icon icon="file-import-outline" class="size-4" /></template>
                         {{ t('text.workflow.library.import_file') }}
                     </i-button>
                     <i-button size="base"
@@ -27,6 +29,7 @@
                         data-testid="library-update-all"
                         @click="batchDialogOpen = true"
                     >
+                        <template #icon><i-icon icon="sync" class="size-4" /></template>
                         {{ t('text.update_batch.start_kind', { count: workflowUpdates }) }}
                     </i-button>
                 </div>
@@ -46,8 +49,8 @@
                         v-for="chip in chips"
                         :key="chip.value"
                         type="button"
-                        class="min-h-8 cursor-pointer rounded-full border border-solid px-3 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
-                        :class="filters.group === chip.value ? 'border-cyan-700 bg-cyan-700 text-white' : 'border-gray-300 bg-white text-gray-800 hover:border-cyan-600'"
+                        class="min-h-8 cursor-pointer rounded-full border border-solid px-3 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 dark:focus-visible:outline-primary-ink"
+                        :class="filters.group === chip.value ? 'border-cyan-700 bg-cyan-700 text-white' : 'border-border-strong bg-surface text-ink hover:border-cyan-600 dark:hover:border-primary-ink'"
                         :aria-pressed="filters.group === chip.value ? 'true' : 'false'"
                         data-testid="library-group"
                         :data-group="chip.value"
@@ -86,7 +89,10 @@
             :data-kind="listError.kind"
         >
             <template v-if="listError.retry" #action>
-                <i-button size="xs" data-testid="library-retry" @click="load(true)">{{ t('text.workflow.package.retry') }}</i-button>
+                <i-button size="xs" data-testid="library-retry" @click="load(true)">
+                    <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                    {{ t('text.workflow.package.retry') }}
+                </i-button>
             </template>
         </i-alert>
 
@@ -99,17 +105,20 @@
             <section v-if="!visible.length" class="i-box flex flex-col items-start gap-2" data-testid="library-no-match">
                 <p class="m-0 text-sm">{{ t('text.workflow.library.no_match') }}</p>
                 <p v-if="hiddenCount" class="m-0 text-sm text-ink-muted">{{ t('text.workflow.library.hidden_unavailable', { count: hiddenCount }) }}</p>
-                <i-button size="base" data-testid="library-show-all" @click="showAll">{{ t('text.workflow.library.show_all') }}</i-button>
+                <i-button size="base" data-testid="library-show-all" @click="showAll">
+                    <template #icon><i-icon icon="view-grid-outline" class="size-4" /></template>
+                    {{ t('text.workflow.library.show_all') }}
+                </i-button>
             </section>
 
             <ul class="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" data-testid="library-cards">
                 <li v-for="item in visible" :key="item.key" class="flex min-w-0">
                     <button
                         type="button"
-                        class="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl border px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
+                        class="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl border px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 dark:focus-visible:outline-primary-ink"
                         :class="[
-                            item.available ? 'border-solid bg-white hover:border-cyan-500' : 'border-dashed border-gray-300 bg-gray-50',
-                            selectedKey === item.key ? 'border-cyan-700 ring-1 ring-cyan-700' : item.available ? 'border-gray-200' : '',
+                            item.available ? 'border-solid bg-surface hover:border-cyan-500' : 'border-dashed border-border-strong bg-bg',
+                            selectedKey === item.key ? 'border-cyan-700 ring-1 ring-cyan-700 dark:border-primary-ink dark:ring-primary-ink' : item.available ? 'border-border' : '',
                         ]"
                         :aria-haspopup="'dialog'"
                         data-testid="library-card"
@@ -118,23 +127,23 @@
                         @click="openDetail(item, $event)"
                     >
                         <span class="flex w-full items-start justify-between gap-2">
-                            <span class="min-w-0 break-words text-[15px] font-semibold" :class="item.available ? 'text-gray-900' : 'text-gray-600'">{{ item.name }}</span>
+                            <span class="min-w-0 break-words text-[15px] font-semibold" :class="item.available ? 'text-ink' : 'text-ink-muted'">{{ item.name }}</span>
                             <i-tag v-if="item.installed" color="green" class="!m-0 shrink-0" data-testid="library-card-installed">{{ t('text.workflow.library.installed') }}</i-tag>
                         </span>
-                        <span v-if="item.description" class="break-words text-sm text-gray-600">{{ item.description }}</span>
+                        <span v-if="item.description" class="break-words text-sm text-ink-muted">{{ item.description }}</span>
                         <template v-if="item.available">
                             <span v-if="item.tags.length" class="flex flex-wrap gap-1.5">
                                 <i-tag v-for="tag in item.tags" :key="tag.key" :color="tagColor(tag.key)" class="!m-0" data-testid="library-card-tag" :data-tag="tag.key">{{ tag.label }}</i-tag>
                             </span>
-                            <span class="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-600">
+                            <span class="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-muted">
                                 <span v-if="item.modules.length" class="break-words" data-testid="library-card-needs">
                                     {{ t('text.workflow.library.needs_modules', { modules: moduleNames(item.modules) }) }} ✓
                                 </span>
-                                <span v-if="item.update_available" class="font-semibold text-amber-700" data-testid="library-card-update">{{ t('text.workflow.library.update_available') }}</span>
+                                <span v-if="item.update_available" class="font-semibold text-warning dark:text-warning-ink" data-testid="library-card-update">{{ t('text.workflow.library.update_available') }}</span>
                                 <span v-else-if="item.needs_account && !item.installed">{{ t('text.workflow.library.needs_account') }}</span>
                             </span>
                         </template>
-                        <span v-else class="break-words text-xs text-amber-800" data-testid="library-card-missing">
+                        <span v-else class="break-words text-xs text-warning-ink" data-testid="library-card-missing">
                             {{ t('text.workflow.library.needs_modules_first', { modules: moduleNames(item.missing_modules) }) }}
                         </span>
                     </button>
@@ -152,7 +161,7 @@
             @after-open-change="onDrawerToggle"
         >
             <div v-if="selected" ref="panel" class="flex flex-col gap-4" data-testid="library-detail" :data-key="selected.key">
-                <p class="m-0 text-xs text-gray-600" data-testid="library-detail-versions">{{ versionLine }}</p>
+                <p class="m-0 text-xs text-ink-muted" data-testid="library-detail-versions">{{ versionLine }}</p>
 
                 <div v-if="drawer.stage === 'loading'" class="flex items-center gap-3" role="status" data-testid="library-detail-loading">
                     <i-spin />
@@ -169,7 +178,10 @@
                     :data-kind="drawer.error.kind"
                 >
                     <template v-if="drawer.error.retry" #action>
-                        <i-button size="xs" data-testid="library-detail-retry" @click="loadDetail">{{ t('text.workflow.package.retry') }}</i-button>
+                        <i-button size="xs" data-testid="library-detail-retry" @click="loadDetail">
+                            <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                            {{ t('text.workflow.package.retry') }}
+                        </i-button>
                     </template>
                 </i-alert>
 
@@ -193,15 +205,15 @@
                         <ul class="m-0 list-disc space-y-1 pl-5 text-sm" data-testid="library-detail-may">
                             <li v-for="(line, index) in detail.may" :key="index" class="break-words">{{ line }}</li>
                         </ul>
-                        <p v-if="detail.signature_verified" class="m-0 text-xs text-green-800" data-testid="library-detail-signed">✓ {{ t('text.workflow.library.signed') }}</p>
+                        <p v-if="detail.signature_verified" class="m-0 text-xs text-success-ink" data-testid="library-detail-signed">✓ {{ t('text.workflow.library.signed') }}</p>
                     </section>
 
                     <section
                         v-if="action === 'install_copy' || action === 'update'"
-                        class="flex flex-col gap-1.5 rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900"
+                        class="flex flex-col gap-1.5 rounded-lg border border-solid border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900 dark:border-warning dark:bg-warning-soft dark:text-warning-ink"
                         data-testid="library-detail-update"
                     >
-                        <h3 class="m-0 text-sm font-semibold text-amber-900">{{ t('text.workflow.library.update_title', { version: detail.latest_version_label }) }}</h3>
+                        <h3 class="m-0 text-sm font-semibold text-amber-900 dark:text-warning-ink">{{ t('text.workflow.library.update_title', { version: detail.latest_version_label }) }}</h3>
                         <p v-if="detail.notes" class="m-0 whitespace-pre-line break-words text-sm" data-testid="library-detail-notes">{{ detail.notes }}</p>
                         <p v-if="copyReason" class="m-0 break-words text-sm" data-testid="library-detail-copy-reason" :data-reason="copyReason">{{ t(`text.workflow.library.copy_reason.${copyReason}`) }}</p>
                         <p v-else class="m-0 break-words text-sm" data-testid="library-detail-update-in-place">{{ t('text.workflow.library.update_in_place_note') }}</p>
@@ -256,22 +268,30 @@
                                     :data-action="action"
                                     @click="install"
                                 >
+                                    <template #icon><i-icon icon="download-outline" class="size-4" /></template>
                                     {{ t(INSTALL_LABELS[action]) }}
                                 </i-button>
                                 <i-button v-if="action !== 'install'" size="lg" :disabled="installing" data-testid="library-open-current" @click="openDesigner">
+                                    <template #icon><i-icon icon="source-branch" class="size-4" /></template>
                                     {{ t('text.workflow.library.open_current') }}
                                 </i-button>
                             </div>
-                            <p class="m-0 text-xs text-gray-600" data-testid="library-install-footnote">
+                            <p class="m-0 text-xs text-ink-muted" data-testid="library-install-footnote">
                                 {{ t(action === 'update' ? 'text.workflow.library.update_footnote' : 'text.workflow.library.install_footnote') }}
                             </p>
                         </template>
-                        <p v-else class="m-0 text-sm text-gray-600" data-testid="library-install-not-allowed">{{ t('text.workflow.library.install_not_allowed') }}</p>
+                        <p v-else class="m-0 text-sm text-ink-muted" data-testid="library-install-not-allowed">{{ t('text.workflow.library.install_not_allowed') }}</p>
                     </div>
 
                     <div v-if="action === 'open'" class="flex flex-wrap gap-2">
-                        <i-button variant="primary" size="lg" data-testid="library-open-setup" @click="openSetup">{{ t('text.workflow.library.open_setup') }}</i-button>
-                        <i-button size="lg" data-testid="library-open-designer" @click="openDesigner">{{ t('text.workflow.library.open_designer') }}</i-button>
+                        <i-button variant="primary" size="lg" data-testid="library-open-setup" @click="openSetup">
+                            <template #icon><i-icon icon="tune" class="size-4" /></template>
+                            {{ t('text.workflow.library.open_setup') }}
+                        </i-button>
+                        <i-button size="lg" data-testid="library-open-designer" @click="openDesigner">
+                            <template #icon><i-icon icon="source-branch" class="size-4" /></template>
+                            {{ t('text.workflow.library.open_designer') }}
+                        </i-button>
                     </div>
                 </template>
             </div>

@@ -6,15 +6,16 @@
 <template>
     <div
         v-if="state"
-        class="space-y-2 rounded-lg border border-solid border-slate-200 bg-white px-3 py-2"
+        class="space-y-2 rounded-lg border border-solid border-border bg-surface px-3 py-2"
         data-testid="change-reviewers"
     >
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0 text-sm">
                 <span class="font-medium">{{ t('text.workflow.guard.reviewers.title') }}:</span>
-                <span class="ml-1 break-words text-gray-600" data-testid="change-reviewers-summary">{{ summary }}</span>
+                <span class="ml-1 break-words text-ink-muted" data-testid="change-reviewers-summary">{{ summary }}</span>
             </div>
             <i-button v-if="!editing" size="xs" data-testid="change-reviewers-edit" @click="startEdit">
+                <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
                 {{ t('text.workflow.guard.reviewers.change') }}
             </i-button>
         </div>
@@ -26,13 +27,17 @@
                 :label="t('text.workflow.guard.reviewers.title')"
                 @update:model-value="(value) => (draft = value)"
             />
-            <p class="m-0 text-xs text-gray-500">{{ t('text.workflow.guard.reviewers.hint') }}</p>
-            <p v-if="errorKey" class="m-0 text-xs text-red-600" role="alert">{{ t(errorKey) }}</p>
+            <p class="m-0 text-xs text-ink-faint">{{ t('text.workflow.guard.reviewers.hint') }}</p>
+            <p v-if="errorKey" class="m-0 text-xs text-red-600 dark:text-danger-ink" role="alert">{{ t(errorKey) }}</p>
             <div class="flex flex-wrap gap-2">
                 <i-button variant="primary" size="xs" :loading="busy" data-testid="change-reviewers-save" @click="save">
+                    <template #icon><i-icon icon="content-save-outline" class="size-3.5" /></template>
                     {{ t('text.workflow.guard.reviewers.save') }}
                 </i-button>
-                <i-button size="xs" :disabled="busy" @click="editing = false">{{ $t('nav.b.cancel') }}</i-button>
+                <i-button size="xs" :disabled="busy" @click="editing = false">
+                    <template #icon><i-icon icon="close" class="size-3.5" /></template>
+                    {{ $t('nav.b.cancel') }}
+                </i-button>
             </div>
         </template>
     </div>

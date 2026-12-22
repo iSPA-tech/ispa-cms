@@ -50,7 +50,7 @@
             <!-- The palette shrinks to a rail while a step is being set up, so the diagram keeps its room. -->
             <nav
                 v-if="railMode"
-                class="flex flex-wrap items-center gap-2 rounded-xl border border-solid border-slate-200 bg-white p-2 lg:flex-col lg:flex-nowrap"
+                class="flex flex-wrap items-center gap-2 rounded-xl border border-solid border-border bg-surface p-2 lg:flex-col lg:flex-nowrap"
                 :aria-label="t('text.workflow.builder.node_library')"
                 data-testid="builder-rail"
             >
@@ -66,10 +66,10 @@
                         <i-icon icon="plus" class="h-5 w-5" />
                     </i-button>
                 </i-tooltip>
-                <span class="text-xs text-slate-600">{{ t('text.workflow.canvas.rail_add') }}</span>
+                <span class="text-xs text-ink-muted">{{ t('text.workflow.canvas.rail_add') }}</span>
                 <i-tooltip v-for="group in railGroups" :key="group.key" placement="right" :title="group.label">
                     <i-button size="base" :aria-label="group.label" class="!h-11 !w-11" variant="text" @click="paletteOpen = true">
-                        <i-icon :icon="group.icon" class="h-5 w-5 text-slate-600" />
+                        <i-icon :icon="group.icon" class="h-5 w-5 text-ink-muted" />
                     </i-button>
                 </i-tooltip>
             </nav>
@@ -77,8 +77,8 @@
             <aside class="min-h-0 flex-col gap-2 max-lg:max-h-80" :class="railMode ? 'hidden' : 'flex'">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="m-0 text-[0.95rem] font-semibold text-gray-900">{{ t('text.workflow.builder.node_library') }}</p>
-                        <p class="m-0 text-xs text-gray-600">{{ t('text.workflow.builder.add_steps_desc') }}</p>
+                        <p class="m-0 text-[0.95rem] font-semibold text-ink">{{ t('text.workflow.builder.node_library') }}</p>
+                        <p class="m-0 text-xs text-ink-muted">{{ t('text.workflow.builder.add_steps_desc') }}</p>
                     </div>
                     <i-button
                         v-if="selectedNode"
@@ -96,13 +96,13 @@
             </aside>
 
             <section
-                class="relative flex h-[70vh] min-h-[360px] flex-col overflow-hidden rounded-xl border border-solid bg-slate-50 lg:h-full"
-                :class="isDragOver ? 'border-sky-400' : 'border-gray-200'"
+                class="relative flex h-[70vh] min-h-[360px] flex-col overflow-hidden rounded-xl border border-solid bg-bg lg:h-full"
+                :class="isDragOver ? 'border-sky-400' : 'border-border'"
                 data-testid="builder-canvas"
             >
-                <div class="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-gray-200 bg-white/90 px-3 py-2">
+                <div class="flex flex-wrap items-center gap-2 border-0 border-b border-solid border-border bg-surface/90 px-3 py-2">
                     <span
-                        class="rounded-lg border border-solid border-gray-200 bg-white px-2.5 py-1 text-[13px] text-slate-700"
+                        class="rounded-lg border border-solid border-border bg-surface px-2.5 py-1 text-[13px] text-ink-muted"
                         data-testid="builder-counts"
                     >
                         {{ t('text.workflow.canvas.steps_count', { count: nodes.length }) }}
@@ -120,33 +120,34 @@
                     <i-tooltip :title="t('text.workflow.canvas.error_paths_hint')">
                         <i-button size="base"
                             :aria-pressed="ui.showErrors"
-                            :class="ui.showErrors ? '!border-red-400 !bg-red-50 !text-red-800' : ''"
+                            :class="ui.showErrors ? '!border-red-400 !bg-red-50 dark:!bg-danger-soft !text-danger-ink' : ''"
                             data-testid="builder-error-paths"
                             @click="ui.showErrors = !ui.showErrors"
                         >
                             <span class="inline-flex items-center gap-1.5">
-                                <span aria-hidden="true" class="h-2 w-2 rounded-full bg-red-600" />
+                                <i-icon icon="alert-circle-outline" class="h-4 w-4 text-red-600 dark:text-danger-ink" />
                                 {{ t('text.workflow.canvas.error_paths', { count: errorLinkCount }) }}
                             </span>
                         </i-button>
                     </i-tooltip>
                     <i-button size="base"
                         v-if="setupOpenCount > 0 && !isReadOnly"
-                        class="!border-amber-400 !bg-amber-50 !text-amber-900"
+                        class="!border-amber-400 dark:!border-warning !bg-amber-50 dark:!bg-warning-soft !text-warning-ink"
                         data-testid="builder-setup"
                         @click="openSetup"
                     >
                         <span class="inline-flex items-center gap-1.5">
-                            <span aria-hidden="true" class="h-2 w-2 rounded-full bg-amber-500" />
+                            <i-icon icon="tune" class="h-4 w-4 text-warning-ink" />
                             {{ t('text.workflow.setup.list_badge', { count: setupOpenCount }) }}
                         </span>
                     </i-button>
                     <!-- Everything answered: the setup screen stays one click away, to change an answer later. -->
                     <i-button size="base" v-else-if="setupQuestions.length && !isReadOnly" data-testid="builder-setup-again" @click="openSetup">
+                        <template #icon><i-icon icon="tune" class="size-4" /></template>
                         {{ t('text.workflow.setup.nav') }}
                     </i-button>
 
-                    <div class="ml-auto flex items-center gap-0.5 rounded-lg border border-solid border-gray-200 bg-white p-0.5">
+                    <div class="ml-auto flex items-center gap-0.5 rounded-lg border border-solid border-border bg-surface p-0.5">
                         <i-tooltip :title="t('text.workflow.builder.undo')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.undo')"
@@ -167,7 +168,7 @@
                                 @click="redo"
                             />
                         </i-tooltip>
-                        <span class="mx-0.5 h-4 w-px bg-gray-200" />
+                        <span class="mx-0.5 h-4 w-px bg-border" />
                         <i-tooltip :title="t('text.workflow.builder.zoom_out')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.zoom_out')"
@@ -177,7 +178,7 @@
                                 @click="zoomOut({ duration: 150 })"
                             />
                         </i-tooltip>
-                        <span class="min-w-[44px] text-center text-[13px] text-slate-700" data-testid="builder-zoom">{{ zoomPercent }}%</span>
+                        <span class="min-w-[44px] text-center text-[13px] text-ink-muted" data-testid="builder-zoom">{{ zoomPercent }}%</span>
                         <i-tooltip :title="t('text.workflow.builder.zoom_in')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.zoom_in')"
@@ -202,14 +203,14 @@
                 <div
                     ref="canvasBox"
                     class="relative min-h-0 flex-1"
-                    :class="isDragOver ? 'bg-sky-50' : ''"
+                    :class="isDragOver ? 'bg-sky-50 dark:bg-primary-soft' : ''"
                     @dragover="onDragOver"
                     @dragleave="onDragLeave"
                     @drop="handleDrop"
                 >
                     <VueFlow
                         :connect-on-click="false"
-                        :connection-line-style="{ stroke: '#0f6e7d', strokeWidth: 2.5, strokeDasharray: '6 5' }"
+                        :connection-line-style="{ stroke: 'var(--color-primary-ink)', strokeWidth: 2.5, strokeDasharray: '6 5' }"
                         :connection-radius="30"
                         :default-edge-options="edgeDefaults"
                         :delete-key-code="isReadOnly ? null : ['Backspace', 'Delete']"
@@ -236,16 +237,16 @@
                             <div
                                 v-for="frame in frames"
                                 :key="frame.id"
-                                class="pointer-events-none absolute left-0 top-0 -z-10 rounded-[14px] border border-solid border-slate-300 bg-slate-200/40"
+                                class="pointer-events-none absolute left-0 top-0 -z-10 rounded-[14px] border border-solid border-border-strong bg-border/40"
                                 :style="{ transform: `translate(${frame.x}px, ${frame.y}px)`, width: `${frame.width}px`, height: `${frame.height}px` }"
                                 data-testid="loop-frame"
                             >
-                                <p class="m-0 flex items-center gap-2 px-3.5 py-2.5 text-[13.5px] text-slate-600">
-                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-200 text-slate-700">
+                                <p class="m-0 flex items-center gap-2 px-3.5 py-2.5 text-[13.5px] text-ink-muted">
+                                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-border text-ink-muted">
                                         <i-icon icon="sync" class="h-4 w-4" />
                                     </span>
                                     <span class="truncate">
-                                        <strong class="font-semibold text-slate-800">{{ frame.name }}</strong>
+                                        <strong class="font-semibold text-ink">{{ frame.name }}</strong>
                                         · {{ t('text.workflow.canvas.loop_hint') }}
                                     </span>
                                 </p>
@@ -271,10 +272,10 @@
                     >
                         <i-spin v-if="loading" />
                         <div v-else class="max-w-sm text-center">
-                            <p class="mb-1 text-base font-semibold text-slate-700">
+                            <p class="mb-1 text-base font-semibold text-ink-muted">
                                 {{ isDragOver ? t('text.workflow.builder.drop_node') : t('text.workflow.builder.empty_title') }}
                             </p>
-                            <p class="mb-0 text-sm text-slate-600">{{ t('text.workflow.builder.empty_hint') }}</p>
+                            <p class="mb-0 text-sm text-ink-muted">{{ t('text.workflow.builder.empty_hint') }}</p>
                         </div>
                     </div>
                 </div>
@@ -304,8 +305,8 @@
                                     @update-on-error="handleUpdateOnError"
                                 />
                             </i-form>
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-0 border-t border-solid border-gray-100 pt-3">
-                                <span class="min-w-0 break-all text-xs text-gray-500">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-0 border-t border-solid border-border pt-3">
+                                <span class="min-w-0 break-all text-xs text-ink-faint">
                                     {{ t('text.workflow.node.code_label', { code: selectedNode.data?.step_code || selectedNode.id }) }}
                                 </span>
                                 <i-button

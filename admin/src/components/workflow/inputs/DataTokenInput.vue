@@ -2,13 +2,13 @@
     <div class="space-y-1" data-testid="data-token-input">
         <div
             class="relative rounded-lg border border-solid px-2 py-1 focus-within:border-cyan-600 focus-within:ring-1 focus-within:ring-cyan-600"
-            :class="disabled ? 'border-gray-200 bg-gray-50' : 'border-gray-300 bg-white'"
+            :class="disabled ? 'border-border bg-bg' : 'border-border-strong bg-surface'"
         >
             <div
                 ref="editorRef"
                 role="textbox"
                 tabindex="0"
-                class="min-h-[1.75rem] whitespace-pre-wrap break-words py-0.5 text-sm leading-6 text-gray-900 outline-none"
+                class="min-h-[1.75rem] whitespace-pre-wrap break-words py-0.5 text-sm leading-6 text-ink outline-none"
                 :class="multiline ? 'min-h-[4.5rem]' : ''"
                 :contenteditable="disabled ? 'false' : 'true'"
                 :aria-multiline="multiline ? 'true' : 'false'"
@@ -27,7 +27,7 @@
             />
             <span
                 v-if="isEmpty && placeholder"
-                class="pointer-events-none absolute left-2 right-2 top-1.5 truncate text-sm leading-6 text-gray-500"
+                class="pointer-events-none absolute left-2 right-2 top-1.5 truncate text-sm leading-6 text-ink-faint"
                 aria-hidden="true"
             >
                 {{ placeholder }}
@@ -42,17 +42,18 @@
                 @mousedown.prevent
                 @click="pickerOpen = !pickerOpen"
             >
-                + {{ t('text.workflow.data.insert') }}
+                <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                {{ t('text.workflow.data.insert') }}
             </i-button>
         </div>
         <div
             v-if="mentionOpen && !disabled && mentions.length"
             role="listbox"
             :aria-label="t('text.workflow.pick.mention_title')"
-            class="flex flex-wrap items-center gap-1 rounded-lg border border-solid border-gray-300 bg-white p-2 shadow"
+            class="flex flex-wrap items-center gap-1 rounded-lg border border-solid border-border-strong bg-surface p-2 shadow"
             data-testid="data-token-mentions"
         >
-            <span class="text-xs text-gray-600">{{ t('text.workflow.pick.mention_title') }}</span>
+            <span class="text-xs text-ink-muted">{{ t('text.workflow.pick.mention_title') }}</span>
             <i-button v-for="name in mentions" :key="name" size="xs" role="option" :data-mention="name" @mousedown.prevent @click="insertMention(name)">
                 {{ name }}
             </i-button>
@@ -104,8 +105,8 @@ const pickerOpen = ref(false)
 const isEmpty = ref(true)
 
 const CHIP = 'mx-0.5 inline-block max-w-full select-none truncate rounded-md border border-solid px-2 align-middle text-xs leading-5'
-const CHIP_DATA = `${CHIP} border-cyan-200 bg-cyan-50 text-cyan-900`
-const CHIP_FORMULA = `${CHIP} border-slate-300 bg-slate-100 text-slate-700`
+const CHIP_DATA = `${CHIP} border-cyan-200 dark:border-primary bg-cyan-50 dark:bg-primary-soft text-cyan-900 dark:text-primary-ink`
+const CHIP_FORMULA = `${CHIP} border-border-strong bg-surface-sunken text-ink-muted`
 
 const textOf = (value) => (value === null || value === undefined ? '' : String(value))
 

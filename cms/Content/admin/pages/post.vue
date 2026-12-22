@@ -28,6 +28,7 @@ import dayjs from 'dayjs'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { useAppRuntime } from '@/runtime'
 import { authorsPayload } from '../authors/model'
+import { filledSeoRows } from '../seo-rows'
 
 defineComponent({
     name: 'Post',
@@ -158,6 +159,7 @@ const submitForm = (data) => {
     value.published_at = normalizePublishedAt(value.published_at)
     //  Authors and translators: `[{ author_uuid, role, position }]`; left out when the operator did not touch them.
     value.authors = authorsPayload(form.value.authors)
+    value.seos = filledSeoRows(value.seos)
 
     //  check type audio and file selected before submit
     if (['audio', 'document'].includes(value.type) && value.attachments.length < 1) {

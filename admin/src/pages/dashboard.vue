@@ -43,7 +43,7 @@
             </i-alert>
 
             <!-- "Cần xử lý" comes first, before settings notices (1c). -->
-            <i-attention-strip v-if="summary?.attention?.length" :items="summary.attention" />
+            <i-attention-strip v-if="summary?.attention?.length" :items="summary.attention" :class="ATTENTION_PANEL_CLASS" />
 
             <!-- Unread contact-form messages right after "Cần xử lý", so none is forgotten after the switch to Webmail. -->
             <dashboard-contacts-unread v-if="canViewEmails" />
@@ -253,7 +253,7 @@
 
         <!-- Accounts without summary access (e.g. helpdesk agents) still see their own attention row. -->
         <div v-else-if="taskItems.length || canViewEmails" class="space-y-6">
-            <i-attention-strip :items="taskItems" />
+            <i-attention-strip :items="taskItems" :class="ATTENTION_PANEL_CLASS" />
             <dashboard-contacts-unread v-if="canViewEmails" />
         </div>
 
@@ -430,6 +430,17 @@ const loadSummary = async (reload = false) => {
         loading.value = false
     }
 }
+
+/**
+ * Compact form of the shared attention panel on this page: low rows without lines between them, two or three side by
+ * side on wide screens.
+ */
+const ATTENTION_PANEL_CLASS = [
+    '[&>header]:border-b-0 [&>header]:pt-2 [&>header]:pb-1',
+    '[&>[role=list]]:grid [&>[role=list]]:divide-y-0 [&>[role=list]]:pb-1.5 md:[&>[role=list]]:grid-cols-2 xl:[&>[role=list]]:grid-cols-3',
+    '[&_[role=listitem]]:gap-2 [&_[role=listitem]]:py-1',
+    '[&_[data-testid=attention-count]]:h-6 [&_[data-testid=attention-count]]:min-w-6 [&_[data-testid=attention-action]]:h-6 [&_[data-testid=attention-action]]:px-2',
+]
 
 // Attention rows for accounts that cannot read the summary: built from the personal task inbox.
 const taskItems = ref([])

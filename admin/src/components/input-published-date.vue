@@ -3,7 +3,7 @@
         <span
             @click="openModal"
             role="button"
-            class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+            class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
         >
             <i-icon
                 icon="calendar-clock-outline"
@@ -15,7 +15,7 @@
         <span
             @click="openModal"
             role="button"
-            class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+            class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
         >
             <i-icon icon="pencil-outline" class="size-4 text-slate-600 hover:text-slate-800" />
         </span>

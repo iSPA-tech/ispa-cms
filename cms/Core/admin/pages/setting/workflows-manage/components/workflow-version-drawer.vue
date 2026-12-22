@@ -20,11 +20,14 @@
             </div>
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.history.load_failed')" data-testid="version-load-error">
                 <template #action>
-                    <i-button size="xs" @click="load">{{ t('text.workflow.guard.retry') }}</i-button>
+                    <i-button size="xs" @click="load">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                        {{ t('text.workflow.guard.retry') }}
+                    </i-button>
                 </template>
             </i-alert>
             <template v-else>
-                <p class="mb-3 mt-0 text-sm text-gray-600" data-testid="version-draft-state">{{ draftText }}</p>
+                <p class="mb-3 mt-0 text-sm text-ink-muted" data-testid="version-draft-state">{{ draftText }}</p>
 
                 <i-empty v-if="!versions.length" :title="t('text.workflow.guard.history.empty')" data-testid="version-empty" />
 
@@ -32,25 +35,26 @@
                     <li
                         v-for="version in versions"
                         :key="version.uuid"
-                        class="rounded-lg border border-solid border-slate-200 px-3 py-3"
+                        class="rounded-lg border border-solid border-border px-3 py-3"
                         :data-number="version.number"
                         data-testid="version-row"
                     >
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-semibold text-gray-800">{{ t('text.workflow.guard.version_n', { number: version.number }) }}</span>
+                                <span class="font-semibold text-ink">{{ t('text.workflow.guard.version_n', { number: version.number }) }}</span>
                                 <i-tag :color="versionStatus(version).color" class="!m-0">{{ t(versionStatus(version).key) }}</i-tag>
                             </div>
-                            <span class="text-xs text-gray-500">{{ formatDate(version.created_at) }}</span>
+                            <span class="text-xs text-ink-faint">{{ formatDate(version.created_at) }}</span>
                         </div>
-                        <p class="m-0 mt-1 text-sm text-gray-600">
+                        <p class="m-0 mt-1 text-sm text-ink-muted">
                             {{ version.created_by_name ? t('text.workflow.guard.history.by', { name: version.created_by_name }) : t('text.workflow.guard.history.by_system') }}
                             · {{ t('text.workflow.guard.history.steps', { count: version.steps || 0 }) }}
                         </p>
-                        <p v-if="version.note" class="m-0 mt-1 break-words text-sm text-gray-700">{{ version.note }}</p>
+                        <p v-if="version.note" class="m-0 mt-1 break-words text-sm text-ink-muted">{{ version.note }}</p>
 
                         <div class="mt-2 flex flex-wrap gap-2">
                             <i-button size="xs" :data-testid="`version-compare-${version.number}`" @click="toggleCompare(version)">
+                                <template #icon><i-icon :icon="compare.uuid === version.uuid ? 'eye-off-outline' : 'eye-outline'" class="size-3.5" /></template>
                                 {{ compare.uuid === version.uuid ? t('text.workflow.guard.history.hide_changes') : t('text.workflow.guard.history.show_changes') }}
                             </i-button>
                             <i-button
@@ -61,14 +65,15 @@
                                 :data-testid="`version-rollback-${version.number}`"
                                 @click="askRollback(version)"
                             >
+                                <template #icon><i-icon icon="restore" class="size-3.5" /></template>
                                 {{ t('text.workflow.guard.history.rollback') }}
                             </i-button>
                         </div>
 
                         <!-- What changed from this version to the draft or to another version. -->
-                        <div v-if="compare.uuid === version.uuid" class="mt-3 space-y-2 rounded-md bg-slate-50 px-3 py-3" data-testid="version-diff">
+                        <div v-if="compare.uuid === version.uuid" class="mt-3 space-y-2 rounded-md bg-bg px-3 py-3" data-testid="version-diff">
                             <label class="block space-y-1">
-                                <span class="text-xs text-gray-500">{{ t('text.workflow.guard.history.compare_with') }}</span>
+                                <span class="text-xs text-ink-faint">{{ t('text.workflow.guard.history.compare_with') }}</span>
                                 <i-select
                                     v-model="compare.against"
                                     class="w-full"
@@ -79,13 +84,13 @@
                             </label>
                             <i-spin v-if="compare.loading" size="small" />
                             <i-alert v-else-if="compare.error" variant="error" show-icon :message="t('text.workflow.guard.history.diff_failed')" />
-                            <p v-else-if="!compare.rows.length" class="m-0 text-sm text-gray-600" data-testid="version-diff-same">
+                            <p v-else-if="!compare.rows.length" class="m-0 text-sm text-ink-muted" data-testid="version-diff-same">
                                 {{ t('text.workflow.guard.history.no_difference') }}
                             </p>
                             <ul v-else class="m-0 list-disc space-y-1 pl-5 text-sm">
                                 <li v-for="row in compare.rows" :key="row.key" class="break-words" :class="toneClass[row.tone]" data-testid="version-diff-row">
                                     {{ row.text }}
-                                    <span v-if="row.detail" class="block text-xs text-gray-500">{{ row.detail }}</span>
+                                    <span v-if="row.detail" class="block text-xs text-ink-faint">{{ row.detail }}</span>
                                 </li>
                             </ul>
                         </div>
@@ -139,7 +144,7 @@ const rollingBack = ref('')
 const compare = reactive({ uuid: '', against: 'draft', loading: false, error: false, rows: [] })
 
 const drawerWidth = computed(() => (typeof window !== 'undefined' && window.innerWidth < 560 ? '100%' : 520))
-const toneClass = { added: 'text-green-700', removed: 'text-red-700', changed: 'text-gray-800', muted: 'text-gray-500' }
+const toneClass = { added: 'text-green-700 dark:text-success-ink', removed: 'text-red-700 dark:text-danger-ink', changed: 'text-ink', muted: 'text-ink-faint' }
 const formatDate = (value) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
 
 const draftText = computed(() => {

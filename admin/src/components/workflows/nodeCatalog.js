@@ -216,13 +216,13 @@ export const safetyBadges = (node) =>
 
 /** Badges of a step card, the most consequential first. `waits_person` is not a safety flag: an approval step waits. */
 const CARD_BADGE_CLASSES = {
-    publish: 'bg-red-100 text-red-800',
-    external_call: 'bg-purple-100 text-purple-800',
-    ai_spend: 'bg-amber-100 text-amber-900',
-    waits_person: 'bg-violet-100 text-violet-800',
-    orchestration: 'bg-cyan-100 text-cyan-800',
-    internal_write: 'bg-blue-100 text-blue-800',
-    read: 'bg-slate-100 text-slate-700',
+    publish: 'bg-danger-soft text-danger-ink',
+    external_call: 'bg-purple-100 dark:bg-info-soft text-purple-800 dark:text-info-ink',
+    ai_spend: 'bg-warning-soft text-warning-ink',
+    waits_person: 'bg-violet-100 dark:bg-info-soft text-violet-800 dark:text-info-ink',
+    orchestration: 'bg-cyan-100 dark:bg-primary-soft text-cyan-800 dark:text-primary-ink',
+    internal_write: 'bg-blue-100 dark:bg-info-soft text-blue-800 dark:text-info-ink',
+    read: 'bg-surface-sunken text-ink-muted',
 }
 
 /**

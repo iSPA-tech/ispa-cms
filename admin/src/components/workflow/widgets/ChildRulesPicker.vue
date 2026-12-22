@@ -1,7 +1,7 @@
 <template>
     <div ref="root" class="space-y-2" data-testid="child-rules-picker">
-        <p class="mb-0 break-words text-xs text-gray-600">{{ t('text.workflow.child_rules.hint') }}</p>
-        <div v-for="(row, index) in rows" :key="row.id" class="space-y-2 rounded-md border border-solid border-slate-200 p-2" data-testid="child-rule-row">
+        <p class="mb-0 break-words text-xs text-ink-muted">{{ t('text.workflow.child_rules.hint') }}</p>
+        <div v-for="(row, index) in rows" :key="row.id" class="space-y-2 rounded-md border border-solid border-border p-2" data-testid="child-rule-row">
             <div class="flex items-center gap-1">
                 <i-input
                     class="min-w-0 flex-1"
@@ -61,11 +61,12 @@
                 @blur="commitChild(row)"
                 @keydown.enter.prevent="commitChild(row)"
             />
-            <p v-if="!row.key" class="mb-0 break-words text-xs text-amber-700" data-testid="child-rule-needs-name">{{ t('text.workflow.child_rules.name_needed') }}</p>
-            <p v-else-if="!row.child" class="mb-0 break-words text-xs text-amber-700" data-testid="child-rule-needs-result">{{ t('text.workflow.child_rules.result_needed') }}</p>
+            <p v-if="!row.key" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="child-rule-needs-name">{{ t('text.workflow.child_rules.name_needed') }}</p>
+            <p v-else-if="!row.child" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="child-rule-needs-result">{{ t('text.workflow.child_rules.result_needed') }}</p>
         </div>
         <i-button v-if="!readOnly && !full" size="xs" variant="dashed" block data-testid="child-rule-add" @click="add">
-            + {{ t('text.workflow.child_rules.add') }}
+            <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+            {{ t('text.workflow.child_rules.add') }}
         </i-button>
     </div>
 </template>

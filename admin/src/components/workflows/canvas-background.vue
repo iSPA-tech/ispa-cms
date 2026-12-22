@@ -6,5 +6,5 @@ import { Background } from '@vue-flow/background'
 </script>
 
 <template>
-    <Background :gap="20" :size="1.5" pattern-color="#cbd5e1" />
+    <Background :gap="20" :size="1.5" pattern-color="var(--color-border-strong)" />
 </template>

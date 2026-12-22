@@ -16,13 +16,13 @@
             @focus="onFocus"
             @update:modelValue="onChange"
         />
-        <p v-if="failed" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="resource-picker-failed">
+        <p v-if="failed" class="mb-0 break-words text-xs text-warning-ink" role="alert" data-testid="resource-picker-failed">
             {{ t('text.workflow.field.resources_load_failed') }}
         </p>
-        <p v-else-if="unavailable" class="mb-0 break-words text-xs text-amber-600" role="alert" data-testid="resource-picker-unavailable">
+        <p v-else-if="unavailable" class="mb-0 break-words text-xs text-warning-ink" role="alert" data-testid="resource-picker-unavailable">
             {{ t('text.workflow.field.resources_unavailable') }}
         </p>
-        <p v-if="!failed && full" class="mb-0 break-words text-xs text-gray-500" data-testid="resource-picker-full">
+        <p v-if="!failed && full" class="mb-0 break-words text-xs text-ink-faint" data-testid="resource-picker-full">
             {{ t('text.workflow.field.resources_full', { max }) }}
         </p>
     </div>

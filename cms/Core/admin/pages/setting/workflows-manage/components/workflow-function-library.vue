@@ -29,35 +29,35 @@
                         <div
                             v-for="item in group.items"
                             :key="item.class"
-                            class="rounded border border-gray-100 p-3 hover:border-cyan-400/60"
+                            class="rounded border border-border p-3 hover:border-cyan-400/60"
                         >
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="font-medium text-sm text-gray-800 truncate">
+                                    <p class="font-medium text-sm text-ink truncate">
                                         {{ item.display_name || item.short_name || item.class }}
                                     </p>
-                                    <p class="text-xs text-gray-500 mt-0.5">
+                                    <p class="text-xs text-ink-faint mt-0.5">
                                         {{ item.description || item.class }}
                                     </p>
                                 </div>
                                 <i-tag>{{ item.category }}</i-tag>
                             </div>
                             <div class="mt-3">
-                                <p class="text-xs uppercase text-gray-400 tracking-wide">
+                                <p class="text-xs uppercase text-ink-faint tracking-wide">
                                     {{ $t('text.workflow.library.functions') }}
                                 </p>
                                 <ul class="mt-1 space-y-1">
                                     <li
                                         v-for="fn in item.functions"
                                         :key="`${item.class}-${fn.name}`"
-                                        class="text-xs text-gray-600"
+                                        class="text-xs text-ink-muted"
                                     >
-                                        <span class="font-medium text-gray-700">
+                                        <span class="font-medium text-ink-muted">
                                             {{ fn.name }}
                                         </span>
                                         <span
                                             v-if="fn.parameters && fn.parameters.length"
-                                            class="text-gray-400"
+                                            class="text-ink-faint"
                                         >
                                             ({{ formatParameters(fn.parameters) }})
                                         </span>

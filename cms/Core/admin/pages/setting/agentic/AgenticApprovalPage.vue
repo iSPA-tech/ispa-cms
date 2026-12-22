@@ -19,7 +19,10 @@
                         <span>{{ t('text.agentic.auto_next.switch') }}</span>
                     </label>
                     <router-link :to="{ name: 'approvals' }" data-testid="approval-back">
-                        <i-button size="base">{{ t('text.agentic.approval.back_to_list') }}</i-button>
+                        <i-button size="sm">
+                            <template #icon><i-icon icon="arrow-left" class="size-3.5" /></template>
+                            {{ t('text.agentic.approval.back_to_list') }}
+                        </i-button>
                     </router-link>
                 </div>
             </breadcrumbs>
@@ -39,10 +42,12 @@
                         : t('text.agentic.auto_next.countdown_list', { seconds: countdown }) }}
                 </span>
                 <div class="flex flex-wrap gap-2">
-                    <i-button size="base" variant="primary" data-testid="auto-next-now" @click="openNext">
+                    <i-button size="sm" variant="primary" data-testid="auto-next-now" @click="openNext">
+                        <template #icon><i-icon icon="arrow-right" class="size-3.5" /></template>
                         {{ nextRoute.name === 'approval-detail' ? t('text.agentic.auto_next.open_now') : t('text.agentic.auto_next.list_now') }}
                     </i-button>
-                    <i-button size="base" data-testid="auto-next-stay" @click="stayHere">
+                    <i-button size="sm" data-testid="auto-next-stay" @click="stayHere">
+                        <template #icon><i-icon icon="close" class="size-3.5" /></template>
                         {{ t('text.agentic.auto_next.stay') }}
                     </i-button>
                 </div>

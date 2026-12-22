@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3" data-testid="loop-each-editor">
         <div class="space-y-1">
-            <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.field.collectionExpr') }}</p>
+            <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.collectionExpr') }}</p>
             <ExpressionEditor
                 :model-value="config.collectionExpr"
                 variant="pick"
@@ -9,12 +9,12 @@
                 :disabled="readOnly"
                 @update:model-value="(value) => set('collectionExpr', value)"
             />
-            <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.field.collectionExpr_hint') }}</p>
+            <p class="mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.field.collectionExpr_hint') }}</p>
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div class="space-y-1">
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.field.itemVar') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.itemVar') }}</p>
                 <StoreNameInput
                     :model-value="config.itemVar"
                     :label="t('text.workflow.field.itemVar')"
@@ -23,7 +23,7 @@
                 />
             </div>
             <div class="space-y-1">
-                <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.field.indexVar') }}</p>
+                <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.indexVar') }}</p>
                 <StoreNameInput
                     :model-value="config.indexVar"
                     :label="t('text.workflow.field.indexVar')"
@@ -32,10 +32,10 @@
                 />
             </div>
         </div>
-        <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.field.itemVar_hint') }}</p>
+        <p class="mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.field.itemVar_hint') }}</p>
 
         <div class="space-y-1">
-            <p class="mb-1 text-sm font-semibold text-gray-700">{{ t('text.workflow.field.maxItems') }}</p>
+            <p class="mb-1 text-sm font-semibold text-ink-muted">{{ t('text.workflow.field.maxItems') }}</p>
             <i-input-number
                 :modelValue="config.maxItems"
                 :min="1"
@@ -44,7 +44,7 @@
                 :disabled="readOnly"
                 @update:modelValue="(value) => set('maxItems', value)"
             />
-            <p class="mb-0 break-words text-xs text-gray-500">{{ t('text.workflow.editor.loop_each.max_items_hint') }}</p>
+            <p class="mb-0 break-words text-xs text-ink-faint">{{ t('text.workflow.editor.loop_each.max_items_hint') }}</p>
         </div>
     </div>
 </template>

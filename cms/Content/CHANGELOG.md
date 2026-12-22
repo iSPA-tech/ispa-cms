@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.21 - 2026-12-23
+- The post editor saves the SEO title, keywords and description typed for a new post, or for a post that had none. This needs iSPA CMS 2026.12.15.
+- Opening a post to edit it no longer says that there are unsaved changes, and opening the SEO box no longer counts as a change.
+- The Comments button of a post opens the comments page instead of the new post page.
+
 ## 2026.12.20 - 2026-12-22
 - Fixed: the cached list of latest posts by type keeps each post's category.
 

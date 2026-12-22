@@ -17,20 +17,21 @@
                     :loading="running"
                     @click="runNow"
                 >
+                    <template #icon><i-icon icon="play" class="size-4" /></template>
                     {{ t('text.workflow.runs.run_now') }}
                 </i-button>
-                <p v-if="runBlockedReason" class="m-0 text-sm text-gray-500" data-testid="run-blocked-reason">
+                <p v-if="runBlockedReason" class="m-0 text-sm text-ink-faint" data-testid="run-blocked-reason">
                     {{ runBlockedReason }}
                 </p>
             </div>
 
             <!-- Schedule -->
             <div v-if="!workflow.system_managed" class="space-y-3" data-testid="schedule-control">
-                <div class="text-sm font-medium text-gray-700">{{ t('text.workflow.schedule.title') }}</div>
+                <div class="text-sm font-medium text-ink-muted">{{ t('text.workflow.schedule.title') }}</div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label class="block space-y-1">
-                        <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.repeat') }}</span>
+                        <span class="text-xs text-ink-faint">{{ t('text.workflow.schedule.repeat') }}</span>
                         <i-select
                             v-model="form.mode"
                             class="w-full"
@@ -41,7 +42,7 @@
                     </label>
 
                     <label v-if="form.mode === 'weekly'" class="block space-y-1">
-                        <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.day') }}</span>
+                        <span class="text-xs text-ink-faint">{{ t('text.workflow.schedule.day') }}</span>
                         <i-select
                             v-model="form.day"
                             class="w-full"
@@ -52,7 +53,7 @@
                     </label>
 
                     <label v-if="form.mode === 'daily' || form.mode === 'weekly'" class="block space-y-1">
-                        <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.time') }}</span>
+                        <span class="text-xs text-ink-faint">{{ t('text.workflow.schedule.time') }}</span>
                         <i-time-picker
                             v-model="form.time"
                             class="w-full"
@@ -65,18 +66,18 @@
                     </label>
 
                     <label v-if="form.mode === 'custom'" class="block space-y-1 sm:col-span-2">
-                        <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.custom_label') }}</span>
+                        <span class="text-xs text-ink-faint">{{ t('text.workflow.schedule.custom_label') }}</span>
                         <i-input
                             v-model="form.custom"
                             data-testid="schedule-custom"
                             placeholder="0 8 * * 1-5"
                             :disabled="!canUpdate || saving"
                         />
-                        <span class="block text-xs text-gray-500">{{ t('text.workflow.schedule.custom_help') }}</span>
+                        <span class="block text-xs text-ink-faint">{{ t('text.workflow.schedule.custom_help') }}</span>
                     </label>
 
                     <label v-if="form.mode !== 'off'" class="block space-y-1 sm:col-span-2">
-                        <span class="text-xs text-gray-500">{{ t('text.workflow.schedule.timezone') }}</span>
+                        <span class="text-xs text-ink-faint">{{ t('text.workflow.schedule.timezone') }}</span>
                         <i-select
                             v-model="form.timezone"
                             class="w-full"
@@ -98,22 +99,24 @@
                         :loading="saving"
                         @click="saveSchedule"
                     >
+                        <template #icon><i-icon icon="content-save-outline" class="size-4" /></template>
                         {{ t('text.workflow.schedule.save') }}
                     </i-button>
-                    <span class="text-xs text-gray-500" data-testid="schedule-last-run">
+                    <span class="text-xs text-ink-faint" data-testid="schedule-last-run">
                         {{ lastScheduledRunText }}
                     </span>
                 </div>
 
-                <p v-if="scheduleNote" class="m-0 text-xs text-gray-500" data-testid="schedule-note">{{ scheduleNote }}</p>
-                <p v-if="canUpdate" class="m-0 text-xs text-gray-500" data-testid="schedule-publish-note">{{ t('text.workflow.guard.draft.schedule_note') }}</p>
+                <p v-if="scheduleNote" class="m-0 text-xs text-ink-faint" data-testid="schedule-note">{{ scheduleNote }}</p>
+                <p v-if="canUpdate" class="m-0 text-xs text-ink-faint" data-testid="schedule-publish-note">{{ t('text.workflow.guard.draft.schedule_note') }}</p>
             </div>
 
             <!-- Recent runs -->
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-sm font-medium text-gray-700">{{ t('text.workflow.runs.recent') }}</div>
+                    <div class="text-sm font-medium text-ink-muted">{{ t('text.workflow.runs.recent') }}</div>
                     <i-button size="xs" :loading="loadingRuns" data-testid="runs-refresh" @click="loadRuns()">
+                        <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.runs.refresh') }}
                     </i-button>
                 </div>
@@ -140,7 +143,7 @@
                         <!-- One column for when, who and how long: the panel is narrow and "view steps" must stay in sight. -->
                         <template v-else-if="column.key === 'started'">
                             <div class="whitespace-nowrap" data-testid="run-started">{{ formatDate(record.started_at || record.created_at) }}</div>
-                            <div class="text-xs text-gray-500">
+                            <div class="text-xs text-ink-faint">
                                 <span data-testid="run-source">{{ runSourceLabel(record.source) }}</span>
                                 ·
                                 <span data-testid="run-duration">{{ formatDuration(record.duration_ms) }}</span>
@@ -158,6 +161,7 @@
                                     {{ t('text.workflow.runs.open_approval') }}
                                 </router-link>
                                 <i-button variant="link" size="xs" class="px-0" @click="openSteps(record)">
+                                    <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                                     {{ t('text.workflow.runs.view_steps') }}
                                 </i-button>
                             </div>

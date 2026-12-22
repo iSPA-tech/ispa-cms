@@ -1,10 +1,16 @@
 <template>
-    <div class="set-var-editor space-y-3">
+    <div class="set-var-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="flex items-center justify-between">
-            <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.set_variable.assignments') }}</p>
+            <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.set_variable.assignments') }}</p>
             <div class="flex items-center gap-2">
-                <i-button size="xs" @click="validateAll" :loading="validating" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.validate_all') }}</i-button>
-                <i-button size="xs" variant="primary" @click="addRow" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.add_variable') }}</i-button>
+                <i-button size="xs" @click="validateAll" :loading="validating" :disabled="readOnly">
+                    <template #icon><i-icon icon="check-circle-outline" class="size-3.5" /></template>
+                    {{ t('text.workflow.editor.set_variable.validate_all') }}
+                </i-button>
+                <i-button size="xs" variant="primary" @click="addRow" :disabled="readOnly">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.editor.set_variable.add_variable') }}
+                </i-button>
             </div>
         </div>
 
@@ -12,7 +18,7 @@
             <div
                 v-for="(row, index) in rows"
                 :key="row.__id"
-                class="rounded border border-gray-200 p-3 bg-white flex flex-col gap-2"
+                class="rounded border border-border p-3 bg-surface flex flex-col gap-2"
             >
                 <div class="flex items-center gap-2">
                     <i-input
@@ -23,7 +29,10 @@
                         @change="emitRows"
                         :disabled="readOnly"
                     />
-                    <i-button size="xs" danger @click="removeRow(index)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</i-button>
+                    <i-button size="xs" danger @click="removeRow(index)" :disabled="readOnly">
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
+                        {{ t('text.workflow.editor.remove') }}
+                    </i-button>
                 </div>
                 <div class="flex flex-col gap-1">
                     <ExpressionEditor
@@ -35,20 +44,23 @@
                         :disabled="readOnly"
                     />
                     <div class="flex items-center gap-2 text-xs">
-                        <span v-if="row.status === 'ok'" class="text-green-600">{{ t('text.workflow.editor.valid') }}</span>
-                        <span v-else-if="row.status === 'error'" class="text-red-600">
+                        <span v-if="row.status === 'ok'" class="text-success-ink">{{ t('text.workflow.editor.valid') }}</span>
+                        <span v-else-if="row.status === 'error'" class="text-red-600 dark:text-danger-ink">
                             {{ t('text.workflow.editor.set_variable.invalid_with_message', { message: row.errors?.[0]?.message || t('mgs.title.error') }) }}
                         </span>
-                        <i-button size="xs" variant="link" @click="promptInsert(index)" :disabled="readOnly">{{ t('text.workflow.editor.set_variable.insert_var') }}</i-button>
+                        <i-button size="xs" variant="link" @click="promptInsert(index)" :disabled="readOnly">
+                            <template #icon><i-icon icon="variable" class="size-3.5" /></template>
+                            {{ t('text.workflow.editor.set_variable.insert_var') }}
+                        </i-button>
                     </div>
                 </div>
                 <div class="flex items-center justify-between text-xs">
-                    <span v-if="rowInvalid(row)" class="text-red-600">{{ t('text.workflow.editor.set_variable.key_must_start') }}</span>
-                    <span v-else class="text-green-600">{{ t('text.workflow.editor.set_variable.key_ok') }}</span>
-                    <span class="text-gray-400">{{ t('text.workflow.editor.set_variable.row', { number: index + 1 }) }}</span>
+                    <span v-if="rowInvalid(row)" class="text-red-600 dark:text-danger-ink">{{ t('text.workflow.editor.set_variable.key_must_start') }}</span>
+                    <span v-else class="text-success-ink">{{ t('text.workflow.editor.set_variable.key_ok') }}</span>
+                    <span class="text-ink-faint">{{ t('text.workflow.editor.set_variable.row', { number: index + 1 }) }}</span>
                 </div>
             </div>
-            <div v-if="!rows.length" class="text-xs text-gray-500">{{ t('text.workflow.editor.set_variable.add_at_least_one') }}</div>
+            <div v-if="!rows.length" class="text-xs text-ink-faint">{{ t('text.workflow.editor.set_variable.add_at_least_one') }}</div>
         </div>
     </div>
 </template>
@@ -168,12 +180,3 @@ const validateAll = async () => {
     }
 }
 </script>
-
-<style scoped>
-.set-var-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

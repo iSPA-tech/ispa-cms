@@ -9,7 +9,7 @@
             data-testid="store-name"
             @update:modelValue="onInput"
         />
-        <p v-if="unusable" class="mb-0 break-words text-xs text-amber-700" data-testid="store-name-unusable">
+        <p v-if="unusable" class="mb-0 break-words text-xs text-amber-700 dark:text-warning-ink" data-testid="store-name-unusable">
             {{ t('text.workflow.schema_form.store_hint') }}
         </p>
     </div>

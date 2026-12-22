@@ -1,8 +1,8 @@
 <template>
-    <div class="log-message-editor space-y-3">
+    <div class="log-message-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
             <div class="md:col-span-1">
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.level') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('validation.attributes.level') }}</p>
                 <i-select
                     v-model="config.level"
                     :options="levelOptions"
@@ -12,7 +12,7 @@
                 />
             </div>
             <div class="md:col-span-2 space-y-1">
-                <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.message') }}</p>
+                <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.message') }}</p>
                 <TemplateEditor
                     v-model:model-value="config.message"
                     :placeholder="'Order {{ root.id }} processed'"
@@ -23,14 +23,17 @@
 
         <div class="space-y-2">
             <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-gray-700">{{ t('text.workflow.editor.log_message.context') }}</p>
-                <i-button size="xs" @click="addContext" :disabled="readOnly">{{ t('text.workflow.editor.log_message.add_context') }}</i-button>
+                <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.log_message.context') }}</p>
+                <i-button size="xs" @click="addContext" :disabled="readOnly">
+                    <template #icon><i-icon icon="plus" class="size-3.5" /></template>
+                    {{ t('text.workflow.editor.log_message.add_context') }}
+                </i-button>
             </div>
-            <div v-if="!contextRows.length" class="text-xs text-gray-500">{{ t('text.workflow.editor.log_message.no_context') }}</div>
+            <div v-if="!contextRows.length" class="text-xs text-ink-faint">{{ t('text.workflow.editor.log_message.no_context') }}</div>
             <div
                 v-for="(row, idx) in contextRows"
                 :key="row.__id"
-                class="rounded border border-gray-200 p-3 bg-gray-50 space-y-2"
+                class="rounded border border-border p-3 bg-bg space-y-2"
             >
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
                     <i-input
@@ -48,33 +51,37 @@
                     />
                 </div>
                 <div class="flex justify-end">
-                    <i-button size="xs" danger @click="removeContext(idx)" :disabled="readOnly">{{ t('text.workflow.editor.remove') }}</i-button>
+                    <i-button size="xs" danger @click="removeContext(idx)" :disabled="readOnly">
+                        <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
+                        {{ t('text.workflow.editor.remove') }}
+                    </i-button>
                 </div>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
             <i-button size="xs" @click="preview" :loading="previewing" :disabled="readOnly">
+                <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                 {{ t('nav.b.preview') }}
             </i-button>
-            <span v-if="previewStatus === 'ok'" class="text-xs text-green-600">{{ t('text.workflow.editor.log_message.preview_ready') }}</span>
-            <span v-else-if="previewStatus === 'error'" class="text-xs text-red-600">{{ t('text.workflow.editor.preview_failed') }}</span>
+            <span v-if="previewStatus === 'ok'" class="text-xs text-success-ink">{{ t('text.workflow.editor.log_message.preview_ready') }}</span>
+            <span v-else-if="previewStatus === 'error'" class="text-xs text-red-600 dark:text-danger-ink">{{ t('text.workflow.editor.preview_failed') }}</span>
         </div>
 
-        <div v-if="previewMessage !== null" class="p-2 rounded border bg-gray-50 text-sm text-gray-800">
+        <div v-if="previewMessage !== null" class="p-2 rounded border bg-bg text-sm text-ink">
             {{ previewMessage }}
         </div>
 
         <div v-if="previewContext && Object.keys(previewContext).length" class="space-y-1 text-sm">
-            <p class="font-semibold text-gray-700 mb-0">{{ t('text.workflow.editor.log_message.context_preview') }}</p>
+            <p class="font-semibold text-ink-muted mb-0">{{ t('text.workflow.editor.log_message.context_preview') }}</p>
             <div v-for="(val, key) in previewContext" :key="key" class="flex items-center gap-2">
-                <span class="text-gray-500">{{ key }}:</span>
-                <span class="text-gray-800">{{ val }}</span>
+                <span class="text-ink-faint">{{ key }}:</span>
+                <span class="text-ink">{{ val }}</span>
             </div>
         </div>
 
         <div v-if="errors.length" class="space-y-1">
-            <div v-for="(err, idx) in errors" :key="idx" class="text-xs text-red-600">
+            <div v-for="(err, idx) in errors" :key="idx" class="text-xs text-red-600 dark:text-danger-ink">
                 • {{ err }}
             </div>
         </div>
@@ -220,12 +227,3 @@ watch(
     { deep: true }
 )
 </script>
-
-<style scoped>
-.log-message-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>

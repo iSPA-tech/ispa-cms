@@ -56,12 +56,12 @@ const mountDetail = (approval: Record<string, unknown>) => {
                 'a-modal': {
                     props: ['open', 'title'],
                     emits: ['ok', 'update:open'],
-                    template: '<div v-if="open" data-testid="modal" :data-title="title"><slot /><button data-testid="modal-ok" @click="$emit(\'ok\')" /></div>',
+                    template: '<div v-if="open" data-testid="modal" :data-title="title"><slot /><slot name="footer" /></div>',
                 },
                 'i-modal': asElementField({
                     props: ['open', 'title'],
                     emits: ['ok', 'update:open'],
-                    template: '<div v-if="open" data-testid="modal" :data-title="title"><slot /><button data-testid="modal-ok" @click="$emit(\'ok\')" /></div>',
+                    template: '<div v-if="open" data-testid="modal" :data-title="title"><slot /><slot name="footer" /></div>',
                 }, 'a-modal', 'open'),
             },
         },

@@ -4,27 +4,32 @@
 
 <template>
     <template v-if="canViewAgentic">
-        <div class="space-y-4">
+        <!-- One control height on this page: the tabs, the filters and every button are `sm` -->
+        <div class="flex flex-col gap-3">
             <breadcrumbs :items="[{ text: t('nav.a.approvals'), icon: 'clipboard-check-outline' }]">
                 <template v-if="pendingCount > 0" #badge>
                     <i-tag color="orange" class="m-0" data-testid="inbox-pending-count">{{ pendingCount }}</i-tag>
                 </template>
                 <template #description>{{ t('text.agentic.inbox.description') }}</template>
                 <router-link :to="{ name: 'approvals-sla' }" data-testid="inbox-open-sla">
-                    <i-button size="base">{{ t('text.agentic.sla.summary_title') }}</i-button>
+                    <i-button size="sm">
+                        <template #icon><i-icon icon="clock-outline" class="size-3.5" /></template>
+                        {{ t('text.agentic.sla.summary_title') }}
+                    </i-button>
                 </router-link>
             </breadcrumbs>
 
             <!-- Filters: the status tabs scroll sideways on a phone instead of cutting their labels -->
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-full overflow-x-auto">
-                    <i-segmented v-model="statusFilter" :options="statusTabs" data-testid="inbox-status" />
+                    <i-segmented v-model="statusFilter" :options="statusTabs" size="sm" data-testid="inbox-status" />
                 </div>
-                <div class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="flex min-w-0 items-center gap-3">
                     <!-- Only what is still waiting can be overdue -->
                     <i-checkbox
                         v-if="waitingTab"
                         :modelValue="approvalFilters.overdue === true"
+                        class="shrink-0"
                         data-testid="inbox-overdue-only"
                         @update:modelValue="setOverdueOnly"
                     >
@@ -36,21 +41,23 @@
                         :placeholder="t('text.agentic.inbox.all_modules')"
                         :aria-label="t('text.agentic.inbox.all_modules')"
                         allow-clear
-                        class="w-full sm:w-56"
+                        size="sm"
+                        class="min-w-0 flex-1 sm:w-44 sm:flex-none"
                     />
                 </div>
             </div>
 
             <!-- A loop sends its items one at a time: say so, so the next item does not read as hidden work or a fault -->
-            <p v-if="showBatchHint" class="m-0 break-words rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink-muted" data-testid="inbox-batch-hint">
-                {{ t('text.agentic.inbox.batch_hint') }}
+            <p v-if="showBatchHint" class="m-0 flex items-start gap-1.5 text-xs leading-5 text-ink-muted" data-testid="inbox-batch-hint">
+                <i-icon icon="information-outline" class="mt-0.5 size-4 shrink-0" />
+                <span class="min-w-0 break-words">{{ t('text.agentic.inbox.batch_hint') }}</span>
             </p>
 
-            <div v-if="isLoading" class="py-8 text-center"><i-spin /></div>
+            <div v-if="isLoading" class="py-6 text-center"><i-spin /></div>
 
             <div
                 v-else-if="approvals.length === 0"
-                class="rounded-xl border border-dashed border-border bg-surface px-4 py-10 text-center text-sm text-ink-muted"
+                class="rounded-xl border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-ink-muted"
                 data-testid="inbox-empty"
             >
                 {{ emptyText }}
@@ -60,62 +67,51 @@
                 <li
                     v-for="approval in approvals"
                     :key="approval.id"
-                    class="flex min-w-0 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
+                    class="flex min-w-0 flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:gap-4"
                     data-testid="inbox-row"
                 >
                     <div class="min-w-0 flex-1 space-y-1">
                         <router-link
                             :to="detailRoute(approval)"
-                            class="block break-words text-sm font-semibold leading-6 text-ink hover:underline"
+                            class="line-clamp-2 break-words text-sm font-semibold leading-5 text-ink hover:underline"
                             data-testid="inbox-row-title"
                         >
                             {{ rowTitle(approval) }}
                         </router-link>
-                        <div v-if="rowSubject(approval)" class="break-words text-xs text-ink-muted" data-testid="inbox-row-subject">
-                            {{ rowSubject(approval) }}
-                        </div>
-                        <div v-if="approval.record" class="min-w-0 text-xs" data-testid="inbox-row-record">
-                            <approval-record-line :record="approval.record" />
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-faint">
-                            <i-tag :color="statusTagColor(approval.status)" class="m-0" data-testid="inbox-row-status">{{ rowStatus(approval) }}</i-tag>
+                        <!-- Everything else about the row on one wrapping line: what is urgent first, the date last -->
+                        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted [&>.i-tag]:me-0">
+                            <!-- Every row of the waiting tabs waits, so the state is only written where it varies -->
+                            <i-tag v-if="!waitingTab" :color="statusTagColor(approval.status)" class="m-0" data-testid="inbox-row-status">{{ rowStatus(approval) }}</i-tag>
+                            <i-tag v-if="rowDue(approval)" :color="rowDue(approval).color" class="m-0" :data-tone="rowDue(approval).tone" data-testid="inbox-row-due">
+                                {{ rowDue(approval).text }}
+                            </i-tag>
+                            <i-tag v-if="approval.assignment?.assigned_to_me" color="blue" class="m-0" data-testid="inbox-row-mine">
+                                {{ t('text.agentic.sla.assigned_to_you') }}
+                            </i-tag>
                             <i-tag v-if="rowRound(approval)" class="m-0" data-testid="inbox-row-round">{{ rowRound(approval) }}</i-tag>
-                            <i-tag v-if="rowBatch(approval)" color="blue" class="m-0" data-testid="inbox-row-batch">{{ rowBatch(approval) }}</i-tag>
+                            <i-tag v-if="rowBatch(approval)" class="m-0" data-testid="inbox-row-batch">{{ rowBatch(approval) }}</i-tag>
                             <i-tag v-if="rowType(approval)" class="m-0" data-testid="inbox-row-type">{{ rowType(approval) }}</i-tag>
-                            <!-- Workflow step: approval mode, and who decided when it was not a person -->
-                            <!-- An AI proposal (`kind: proposal`) has no approval mode of its own, so it gets no mode tag -->
-                            <template v-if="approval.diff_data?.workflow_node && approval.diff_data.workflow_node.kind !== 'proposal'">
-                                <i-tag class="m-0" data-testid="row-workflow-node">{{ workflowModeLabel(approval.diff_data.workflow_node, approval) }}</i-tag>
-                                <i-tag v-if="automaticDecision(approval.diff_data.workflow_node)" color="purple" class="m-0" data-testid="inbox-row-decided-by">
-                                    {{ decidedByJev(approval) && rowJev(approval) ? t('text.agentic.auto_publish.decided_by_jev') : decidedByLabel(approval.diff_data.workflow_node.decided_by) }}
-                                </i-tag>
-                            </template>
+                            <i-tag v-if="rowMode(approval)" class="m-0" data-testid="row-workflow-node">{{ rowMode(approval) }}</i-tag>
+                            <!-- Who decided, when it was a rule and not a person -->
+                            <i-tag v-if="rowDecidedBy(approval)" color="purple" class="m-0" data-testid="inbox-row-decided-by">{{ rowDecidedBy(approval) }}</i-tag>
                             <!-- What JEV concluded, and how sure it was -->
                             <i-tag v-if="rowJev(approval)" :color="rowJev(approval).color" class="m-0" :data-verdict="rowJev(approval).verdict" data-testid="inbox-row-jev">
                                 {{ rowJevText(approval) }}
                             </i-tag>
-                            <span>{{ formatApprovalDate(approval.created_at) }}</span>
-                        </div>
-                        <!-- Why the item waits for a person instead of being published on its own -->
-                        <div v-if="rowHeld(approval)" class="break-words text-xs text-ink-muted" data-testid="inbox-row-held">
-                            {{ rowHeld(approval) }}
-                        </div>
-                        <!-- JEV approved it on its own: where to take it back -->
-                        <div v-if="rowTakeBack(approval)" class="text-xs" data-testid="inbox-row-take-back">
-                            <router-link :to="rowTakeBack(approval)" class="break-words font-semibold text-ink underline">
-                                {{ t('text.agentic.auto_publish.take_back') }}
-                            </router-link>
-                        </div>
-                        <!-- Who was asked to review, and the time left (the chip always says it in words) -->
-                        <div v-if="approval.assignment" class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted" data-testid="inbox-row-assignment">
-                            <i-tag v-if="rowDue(approval)" :color="rowDue(approval).color" class="m-0" :data-tone="rowDue(approval).tone" data-testid="inbox-row-due">
-                                {{ rowDue(approval).text }}
-                            </i-tag>
-                            <i-tag v-if="approval.assignment.assigned_to_me" color="blue" class="m-0" data-testid="inbox-row-mine">
-                                {{ t('text.agentic.sla.assigned_to_you') }}
-                            </i-tag>
-                            <span v-if="assigneeNames(approval)" class="min-w-0 break-words" data-testid="inbox-row-assignees">
-                                {{ t('text.agentic.sla.assigned_to') }}: {{ assigneeNames(approval) }}
+                            <!-- Why the item waits for a person instead of being published on its own -->
+                            <span v-if="rowHeld(approval)" class="min-w-0 break-words" data-testid="inbox-row-held">{{ rowHeld(approval) }}</span>
+                            <span v-if="rowSubject(approval)" class="min-w-0 break-words" data-testid="inbox-row-subject">{{ rowSubject(approval) }}</span>
+                            <span v-if="approval.record" class="min-w-0" data-testid="inbox-row-record"><approval-record-line :record="approval.record" /></span>
+                            <span v-if="rowAssignees(approval)" class="inline-flex min-w-0 items-center gap-1" data-testid="inbox-row-assignees">
+                                <i-icon icon="account-multiple-outline" class="size-3.5 shrink-0" />
+                                <span class="min-w-0 break-words"><span class="sr-only">{{ t('text.agentic.sla.assigned_to') }}: </span>{{ rowAssignees(approval) }}</span>
+                            </span>
+                            <span class="whitespace-nowrap text-ink-faint">{{ formatApprovalDate(approval.created_at) }}</span>
+                            <!-- JEV approved it on its own: where to take it back -->
+                            <span v-if="rowTakeBack(approval)" data-testid="inbox-row-take-back">
+                                <router-link :to="rowTakeBack(approval)" class="break-words font-semibold text-ink underline">
+                                    {{ t('text.agentic.auto_publish.take_back') }}
+                                </router-link>
                             </span>
                         </div>
                     </div>
@@ -127,16 +123,18 @@
                             :cancel-text="t('text.agentic.inbox.cancel')"
                             @confirm="approveApplyRow(approval)"
                         >
-                            <i-button size="base"
+                            <i-button size="sm"
                                 data-testid="row-approve-apply"
                                 :loading="activeApprovalActionId === approval.id && approvalActionMode === 'approve_apply'"
                                 :disabled="Boolean(approvalActionMode)"
                             >
+                                <template #icon><i-icon icon="check-all" class="size-3.5" /></template>
                                 {{ t('text.agentic.inbox.approve_apply') }}
                             </i-button>
                         </i-popconfirm>
                         <router-link :to="detailRoute(approval)" data-testid="inbox-row-open">
-                            <i-button size="base" :variant="approval.status === 'pending' ? 'primary' : 'default'">
+                            <i-button size="sm" :variant="approval.status === 'pending' ? 'primary' : 'default'">
+                                <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                                 {{ approval.status === 'pending' && canApproveAgentic ? t('text.agentic.inbox.review') : t('text.agentic.inbox.view') }}
                             </i-button>
                         </router-link>
@@ -272,8 +270,9 @@ function rowType(approval) {
     return label && label !== t('text.agentic.artifact.unknown') && !rowTitle(approval).includes(label) ? label : ''
 }
 
-/** A draft sent back reads "being rewritten" until its rewrite exists, then "rewritten". */
+/** A draft sent back reads "being rewritten" until its rewrite exists, then "rewritten"; a waiting one reads like its tab. */
 function rowStatus(approval) {
+    if (approval.status === 'pending') return t('text.agentic.inbox.pending')
     const rewritten = approval.status === 'changes_requested' && approval.diff_data?.workflow_node?.next_approval_id
     return rewritten ? t('text.agentic.rewrite.rewritten') : sl(approval.status)
 }
@@ -309,12 +308,18 @@ async function approveApplyRow(approval) {
     if (outcome) router.push(detailRoute(approval))
 }
 
-/** Approval mode of a workflow node item (a question is always answered by a person). */
-function workflowModeLabel(node, approval = null) {
-    if (node?.kind === 'question') return t('text.agentic.workflow_node.kind_question')
-    // JEV handed this item to a person: say so, rather than "JEV decides" next to an item that waits for you.
-    if (node?.mode === 'jev' && (approval?.held_reason || node?.held_reason)) return t('text.agentic.workflow_node.mode_jev_handed')
-    return t(`text.agentic.workflow_node.mode_${['auto', 'jev'].includes(node?.mode) ? node.mode : 'human'}`)
+/**
+ * Approval mode of a workflow step, when it is not the usual one (a person approves). An AI proposal
+ * (`kind: proposal`) has no mode of its own. An item JEV handed over says why it waits, so the mode is left out.
+ */
+function rowMode(approval) {
+    const node = approval.diff_data?.workflow_node
+    if (!node || node.kind === 'proposal') return ''
+    if (node.kind === 'question') return t('text.agentic.workflow_node.kind_question')
+    if (node.mode === 'jev' && (approval.held_reason || node.held_reason)) {
+        return rowHeld(approval) ? '' : t('text.agentic.workflow_node.mode_jev_handed')
+    }
+    return ['auto', 'jev'].includes(node.mode) ? t(`text.agentic.workflow_node.mode_${node.mode}`) : ''
 }
 
 /** Whether a rule, not a person, decided the item (auto, JEV, reversible fields, expiry). */
@@ -338,6 +343,19 @@ function rowHeld(approval) {
 
 /** Where a row JEV approved on its own can be taken back: the owning module's review screen. */
 const rowTakeBack = (approval) => (decidedByJev(approval) ? agenticAutoApprovedLink(approval) : null)
+
+/** The rule that decided the row (JEV, automatic, expiry); empty when a person did or nobody has yet. */
+function rowDecidedBy(approval) {
+    const node = approval.diff_data?.workflow_node
+    if (!node || node.kind === 'proposal' || !automaticDecision(node)) return ''
+    return decidedByJev(approval) && rowJev(approval) ? t('text.agentic.auto_publish.decided_by_jev') : decidedByLabel(node.decided_by)
+}
+
+/** Names of the reviewers; left out when the signed-in person is the only one, as "assigned to you" says it. */
+function rowAssignees(approval) {
+    const alone = approval.assignment?.assigned_to_me && approval.assignment.assignees?.length === 1
+    return alone ? '' : assigneeNames(approval)
+}
 
 function decidedByLabel(decidedBy) {
     const known = ['human', 'auto', 'jev', 'reversible_fields', 'expiry']

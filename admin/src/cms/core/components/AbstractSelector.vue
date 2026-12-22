@@ -9,6 +9,7 @@
 import { defineComponent, onMounted, ref, watch, computed } from 'vue'
 import { debounce, isEmpty } from 'lodash-es'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 const props = defineProps({
     modelValue: {
@@ -61,8 +62,14 @@ defineComponent({
     name: 'AbstractSelector',
 })
 
-const items = ref([])
 const innerValue = ref(props.modelValue || null)
+const {
+    rows: items,
+    offerRows,
+    showFound,
+    onOpenChange,
+    chosen,
+} = usePickerRows(innerValue, { valueKey: props.optionValueKey, labelKey: props.optionLabelKey })
 const loadingState = ref(false)
 
 const fetchItems = async (value, typeKey) => {
@@ -71,8 +78,8 @@ const fetchItems = async (value, typeKey) => {
     }
     loadingState.value = true
     try {
-        const res = await props.apiFunction(params)
-        items.value = res
+        const found = await props.apiFunction(params)
+        typeKey === props.searchParams.keyword ? showFound(found) : offerRows(found)
     } catch (err) {
         iAlert(err, true)
     } finally {
@@ -111,10 +118,9 @@ watch(
 )
 
 onMounted(() => {
+    fetchItems(props.initialPageSize, props.searchParams.pageSize)
     if (props.modelValue > 0) {
         fetchItems(props.modelValue, props.searchParams.id)
-    } else {
-        fetchItems(props.initialPageSize, props.searchParams.pageSize)
     }
 })
 </script>
@@ -137,14 +143,16 @@ onMounted(() => {
         "
     >
         <i-select
-            v-model="innerValue"
+            :model-value="chosen"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="options"
             :placeholder="$t('text.f.search')"
             allow-clear
-            class="w-full md:min-w-[150px]"
+            class="w-full min-w-[150px]"
             show-search
+            @dropdown-visible-change="onOpenChange"
+            @update:model-value="(value) => (innerValue = value)"
             @search="fetchListDebounce"
             :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />

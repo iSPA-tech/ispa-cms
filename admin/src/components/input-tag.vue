@@ -39,7 +39,7 @@
                 :field-names="{ label: 'name', value: 'id' }"
                 :filter-option="false"
                 :not-found-content="loadingState ? undefined : null"
-                :options="searchTags || []"
+                :options="tagOptions"
                 :placeholder="$t('text.select')"
                 allow-clear
                 class="w-full"
@@ -64,7 +64,7 @@
 </template>
 
 <script setup>
-import { defineComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, onMounted, ref, watch } from 'vue'
 import { useTags } from '@/hooks'
 import { searchFilterTags } from '@/libs'
 import { iAlert, rule } from '@/mixins'
@@ -112,7 +112,7 @@ const searchItem = (data = [], id = 0) => {
 //  Handle change event
 const handleChange = (val) => {
     //  Get last item in val then find it in tag list, send this item to parent
-    const item = searchItem(tag.value?.data, val[val.length - 1])
+    const item = searchItem(tags.value?.data, val[val.length - 1])
 
     if (item) {
         emit('change-last', item)
@@ -120,6 +120,9 @@ const handleChange = (val) => {
 }
 //  Process to update query and search
 const searchTags = ref([])
+// Names only: i-select draws an option's `description` as a second line, and a tag introduction is a whole paragraph
+// that stretched the list across the screen.
+const tagOptions = computed(() => (searchTags.value || []).map(({ id, name }) => ({ id, name })))
 const loadingState = ref(false)
 const fetchTag = async (value, type = 'keywords') => {
     const params = {

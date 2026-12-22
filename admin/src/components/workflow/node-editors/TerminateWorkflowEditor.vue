@@ -1,5 +1,5 @@
 <template>
-    <div class="terminate-editor space-y-3">
+    <div class="terminate-editor rounded-lg border border-solid border-border bg-surface p-2.5 space-y-3">
         <i-alert
             variant="warning"
             show-icon
@@ -8,7 +8,7 @@
         />
 
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('validation.attributes.status') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('validation.attributes.status') }}</p>
             <i-select
                 v-model="config.status"
                 :options="statusOptions"
@@ -19,7 +19,7 @@
         </div>
 
         <div class="space-y-1">
-            <p class="text-sm font-semibold text-gray-700 mb-1">{{ t('text.workflow.editor.message') }}</p>
+            <p class="text-sm font-semibold text-ink-muted mb-1">{{ t('text.workflow.editor.message') }}</p>
             <i-textarea
                 v-model="config.message"
                 :auto-size="{ minRows: 2, maxRows: 6 }"
@@ -79,12 +79,3 @@ const emitConfig = () => {
     })
 }
 </script>
-
-<style scoped>
-.terminate-editor {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
-}
-</style>
