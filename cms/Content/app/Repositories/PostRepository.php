@@ -1114,6 +1114,12 @@ class PostRepository extends RepositoriesAbstract implements PostInterface
                         'published_at' => 'desc',
                         'created_at' => 'desc',
                     ],
+                    // The listing widgets print each post's category; loaded
+                    // lazily, every row paid a category, slug and image query
+                    // on every page view, cache hit or not.
+                    'with' => [
+                        'category',
+                    ],
                     'when' => [
                         [
                             $type === 'document',

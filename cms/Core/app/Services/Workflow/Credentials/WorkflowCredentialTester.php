@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * "Test" button of the credential screen: one harmless read call per type against the type's fixed host
- * (Telegram getMe, Facebook page lookup, OpenAI model list, SMTP connect). HTTP auth credentials have no fixed host,
+ * (Telegram getMe, Facebook page lookup, Meta app lookup, OpenAI model list, SMTP connect). HTTP auth credentials have no fixed host,
  * so they are reported as not testable. Results never contain a payload value.
  *
  * @package Cms\Core\Services\Workflow\Credentials
@@ -43,6 +43,11 @@ class WorkflowCredentialTester
                 'facebook_page' => $this->http()->get(
                     IntegrationHosts::FACEBOOK . '/' . IntegrationHosts::facebookVersion() . '/' . rawurlencode((string) ($payload['page_id'] ?? '')),
                     ['fields' => 'id,name', 'access_token' => (string) ($payload['access_token'] ?? '')],
+                ),
+                // App lookup with the app access token "app_id|app_secret"; the secret is redacted from any error below.
+                'facebook_app' => $this->http()->get(
+                    IntegrationHosts::FACEBOOK . '/' . IntegrationHosts::facebookVersion() . '/' . rawurlencode((string) ($payload['app_id'] ?? '')),
+                    ['access_token' => ($payload['app_id'] ?? '') . '|' . ($payload['app_secret'] ?? '')],
                 ),
                 'tts' => $this->http()->withToken((string) ($payload['api_key'] ?? ''))->get(IntegrationHosts::OPENAI . '/v1/models'),
                 'smtp' => $this->checkSmtp($payload),

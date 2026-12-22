@@ -1924,6 +1924,7 @@
             "places": "public function places(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
             "posts": "public function posts(): Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany",
             "public_children": "public function public_children(): Illuminate\\Database\\Eloquent\\Relations\\HasMany",
+            "resolveChildrenExists": "public static function resolveChildrenExists(iterable $models): void",
             "route": "public function route(): Illuminate\\Database\\Eloquent\\Casts\\Attribute",
             "scopeArchived": "public function scopeArchived(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",
             "scopeDraft": "public function scopeDraft(Illuminate\\Database\\Eloquent\\Builder $query): Illuminate\\Database\\Eloquent\\Builder",

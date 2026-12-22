@@ -7,20 +7,28 @@ namespace Cms\Core\Services\Ai\Usage;
 /**
  * Provider-neutral token counts of one LLM response.
  *
- * `input` excludes cached tokens, so the three counters can be priced independently.
+ * `input` excludes cache reads (`cached`), so the counters can be priced independently. `cacheWrite` is the share of
+ * `input` that was written to a prompt cache (Anthropic `cache_creation_input_tokens`): providers bill it above the
+ * base input price, so it is carried apart while `input` keeps its meaning for every existing reader.
  */
 final readonly class AiUsageTokens
 {
+    /** Prompt-cache write tokens: the share of `input` billed at the cache-write rate. */
+    public int $cacheWrite;
+
     /**
      * @param int $input Non-cached input tokens.
      * @param int $cached Cached input tokens.
      * @param int $output Output tokens.
+     * @param int $cacheWrite Prompt-cache write tokens, already counted in `$input` (clamped to it).
      */
     public function __construct(
         public int $input = 0,
         public int $cached = 0,
         public int $output = 0,
+        int $cacheWrite = 0,
     ) {
+        $this->cacheWrite = max(0, min($cacheWrite, $input));
     }
 
     /**
@@ -53,10 +61,13 @@ final readonly class AiUsageTokens
             return new self($in - $cached, $cached, $n($usage['output_tokens'] ?? 0));
         }
 
+        $cacheWrite = $n($usage['cache_creation_input_tokens'] ?? 0);
+
         return new self(
-            $n($usage['input_tokens'] ?? 0) + $n($usage['cache_creation_input_tokens'] ?? 0),
+            $n($usage['input_tokens'] ?? 0) + $cacheWrite,
             $n($usage['cache_read_input_tokens'] ?? 0),
             $n($usage['output_tokens'] ?? 0),
+            $cacheWrite,
         );
     }
 }

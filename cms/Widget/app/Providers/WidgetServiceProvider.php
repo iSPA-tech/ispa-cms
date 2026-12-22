@@ -208,7 +208,9 @@ final class WidgetServiceProvider extends ModuleServiceProvider
             fn ($app) => $app->make(WidgetTargetContextRegistry::class)
         );
 
-        $this->app->singleton(WidgetSlotRuntime::class, fn ($app) => new WidgetSlotRuntimeService(
+        // Scoped, not a singleton: the runtime remembers the published Release
+        // for the request it serves, and a queue worker must not keep it.
+        $this->app->scoped(WidgetSlotRuntime::class, fn ($app) => new WidgetSlotRuntimeService(
             $app->make(WidgetSlotRegistry::class),
         ));
 

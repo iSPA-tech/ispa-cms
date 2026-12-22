@@ -38,6 +38,9 @@ use Throwable;
  *                   An unknown value is ignored; the AI Runtime task setting wins over it.
  * - `max_tokens`, `storeAs`, `on_invalid_output` (`retry` once then fail, default | `fail`). A failed step follows the
  *   executor's `on_error` (fail / continue / route to `error`).
+ * - `record_inputs` Optional `true`: the inputs the last call sent are kept with the step execution
+ *                   (WorkflowStepInputStore: secrets removed, size capped, pruned), so AiPromptReplay can send the step
+ *                   again on its own. Off unless a step asks for it.
  *
  * @package Cms\Core\Workflows\Runtime\Runners\Ai
  * @since   2026-11-24
@@ -55,6 +58,9 @@ abstract class AiNodeRunner implements StepRunner
 
     /** @var list<array<string, mixed>> */
     protected array $logs = [];
+
+    /** @var array<string, mixed>|null What the last call sent, when the step sets `record_inputs`. */
+    protected ?array $recordedInputs = null;
 
     public function __construct(
         protected TemplateRenderer $renderer = new TemplateRenderer(),
@@ -75,6 +81,7 @@ abstract class AiNodeRunner implements StepRunner
     {
         $config = is_array($step->stepConfig) ? $step->stepConfig : [];
         $this->logs = [];
+        $this->recordedInputs = null;
         $taskKey = $this->taskKey($config);
         $this->meter = new AiUsageMeter($taskKey ?? $this->defaultTaskKey());
 
@@ -101,7 +108,9 @@ abstract class AiNodeRunner implements StepRunner
             $usage['tokens_out'],
         )];
 
-        return $result->withUsage($usage);
+        $result = $result->withUsage($usage);
+
+        return $this->recordedInputs !== null ? $result->withRecordedInputs($this->recordedInputs) : $result;
     }
 
     protected function defaultTaskKey(): string
@@ -178,8 +187,17 @@ abstract class AiNodeRunner implements StepRunner
         if (in_array($effort, self::REASONING_EFFORTS, true)) {
             $payload['reasoning_effort'] = $effort;
         }
+        if (($config['record_inputs'] ?? false) === true) {
+            $this->recordedInputs = [
+                'trusted' => $trustedInputs,
+                'untrusted' => $untrusted,
+                'revision_text' => $revisionText,
+                'prompt_sha256' => hash('sha256', $payload['messages'][0]['content'] . "\n\n" . $payload['messages'][1]['content']),
+                'model_choice' => is_string($config['model_choice'] ?? null) ? $config['model_choice'] : null,
+            ];
+        }
 
-        $run = app(AiTaskRuntime::class)->run($this->meter->usage()['task_key'], $payload, null, $this->modelOverride($config, $context));
+        $run = $this->send($payload, $config, $context);
         $this->meter->addRun($run);
 
         if (($run['refused_reason'] ?? null) !== null) {
@@ -187,6 +205,19 @@ abstract class AiNodeRunner implements StepRunner
         }
 
         return trim((string) ($run['content'] ?? ''));
+    }
+
+    /**
+     * Send one call through AiTaskRuntime (metered under the step's task key). A replay that must not call a model
+     * replaces it.
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    protected function send(array $payload, array $config, WorkflowContext $context): array
+    {
+        return app(AiTaskRuntime::class)->run($this->meter->usage()['task_key'], $payload, null, $this->modelOverride($config, $context));
     }
 
     /**

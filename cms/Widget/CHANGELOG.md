@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.07 - 2026-12-22
+- A page reads its published layout once instead of once per slot, so pages with many widgets load faster.
+
 ## 2026.12.06 - 2026-12-17
 - Changing a widget layout or placement now refreshes the website template preview and usage counts straight away.
 

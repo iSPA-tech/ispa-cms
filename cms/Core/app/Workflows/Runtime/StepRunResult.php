@@ -114,6 +114,26 @@ class StepRunResult
     }
 
     /**
+     * The inputs an AI step sent, for WorkflowStepInputStore (only when the step sets `record_inputs`).
+     *
+     * @param  array<string, mixed> $inputs
+     */
+    public function withRecordedInputs(array $inputs): self
+    {
+        $this->meta['recorded_inputs'] = $inputs;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function recordedInputs(): ?array
+    {
+        $inputs = $this->meta['recorded_inputs'] ?? null;
+
+        return is_array($inputs) ? $inputs : null;
+    }
+
+    /**
      * Reported usage, or null when the runner reported none.
      *
      * @return array<string, mixed>|null

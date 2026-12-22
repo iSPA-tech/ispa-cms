@@ -25,6 +25,7 @@ use Cms\Widget\SiteLayout\Slots\WidgetTemplateContextRegistry;
 use Cms\Widget\SiteLayout\WidgetSlotRuntimeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
 use Predis\ClientInterface;
@@ -214,6 +215,41 @@ final class WidgetSlotRuntimePublishedTargetTest extends TestCase
 
         $noTarget = $this->service()->render(self::SLOT, new WidgetRenderContext(projectName: self::PROJECT));
         $this->assertSame('<i>W7</i><i>W9</i>', $noTarget->html);
+    }
+
+    /**
+     * A page renders several slots; each used to read the layout and its
+     * published release again (4 slots = 8 queries on every page view).
+     */
+    public function test_slots_of_one_request_read_the_published_release_once(): void
+    {
+        $this->publishRelease();
+        $service = $this->service();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        foreach (range(1, 3) as $_) {
+            $this->assertSame('<i>W7</i><i>W9</i>', $service->render(self::SLOT, new WidgetRenderContext(projectName: self::PROJECT))->html);
+        }
+        $layoutReads = array_filter(
+            DB::getQueryLog(),
+            static fn (array $query): bool => preg_match('/from [`"]widget_layout(s|_versions)[`"]/', $query['query']) === 1,
+        );
+        DB::disableQueryLog();
+
+        $this->assertCount(2, $layoutReads);
+    }
+
+    /** The runtime remembers the release for one request only, so a long-lived worker sees the next publish. */
+    public function test_each_request_resolves_a_fresh_runtime(): void
+    {
+        $runtime = app(WidgetSlotRuntime::class);
+        $this->assertInstanceOf(WidgetSlotRuntimeService::class, $runtime);
+        $this->assertSame($runtime, app(WidgetSlotRuntime::class));
+
+        $this->app->forgetScopedInstances();
+
+        $this->assertNotSame($runtime, app(WidgetSlotRuntime::class));
     }
 
     public function test_slot_component_passes_the_request_page_target(): void

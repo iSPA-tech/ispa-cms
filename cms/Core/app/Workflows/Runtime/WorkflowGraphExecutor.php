@@ -683,6 +683,15 @@ class WorkflowGraphExecutor
 
         $instanceStep->fill($payload);
         $instanceStep->save();
+
+        if ($result->recordedInputs() !== null) {
+            // Best effort: keeping the inputs for replay must never fail a step that already ran (and may have spent).
+            try {
+                app(\Cms\Core\Services\Workflow\StepInputs\WorkflowStepInputStore::class)->store($instanceStep, (string) $context['step_code'], $result->recordedInputs());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     protected function persistInstanceResumeState(

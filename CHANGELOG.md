@@ -2,6 +2,20 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.14
+
+- **Ships Core module 2026.12.19, Content 2026.12.20 and Widget 2026.12.07.**
+- **AI workflow steps**: a step can keep the inputs it sent for a set number of days, with secrets removed, and an
+  administrator can render that step again from the command line. Writing to the prompt cache is counted at its own,
+  higher price in the AI cost log.
+- **Workflow credentials**: a credential type for Meta (Facebook) apps.
+- **Approvals**: the approval screen shows article text formatted in the current and proposed blocks.
+- **Faster pages**: a page reads its published widget layout once instead of once per slot.
+- **Fixes**: cached public menus carry the subtree of their categories, and the cached list of latest posts by type
+  keeps each post's category.
+- **Security**: phpseclib 3.0.60 and league/commonmark 2.11.1.
+- **Design system**: iSPA Element 2026.12.10: the line under the active tab matches the tab at every display scale.
+
 ## 2026.12.13
 
 - **Ships Core module 2026.12.18, Content 2026.12.19 and Widget 2026.12.06.**

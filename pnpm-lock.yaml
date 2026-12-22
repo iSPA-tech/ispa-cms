@@ -43,11 +43,11 @@ importers:
   .:
     dependencies:
       '@ispa-tech/element-alpine':
-        specifier: 2026.12.9
-        version: 2026.12.9(alpinejs@3.17.6)
+        specifier: 2026.12.10
+        version: 2026.12.10(alpinejs@3.17.6)
       '@ispa-tech/element-tokens':
-        specifier: 2026.12.9
-        version: 2026.12.9(tailwindcss@4.2.4)
+        specifier: 2026.12.10
+        version: 2026.12.10(tailwindcss@4.2.4)
       '@tiptap/extension-link':
         specifier: ^3.35.0
         version: 3.35.0(@tiptap/core@3.35.0(@tiptap/pm@3.35.0))(@tiptap/pm@3.35.0)
@@ -134,11 +134,11 @@ importers:
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.46(typescript@5.9.3))
       '@ispa-tech/element-tokens':
-        specifier: 2026.12.9
-        version: 2026.12.9(tailwindcss@4.3.0)
+        specifier: 2026.12.10
+        version: 2026.12.10(tailwindcss@4.3.0)
       '@ispa-tech/element-vue':
-        specifier: 2026.12.9
-        version: 2026.12.9(@jamescoyle/vue-icon@0.1.2)(apexcharts@5.14.0)(dayjs@1.11.21)(vue-router@5.1.0(@vue/compiler-sfc@3.5.46)(vite@8.1.7(@types/node@25.9.2)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
+        specifier: 2026.12.10
+        version: 2026.12.10(@jamescoyle/vue-icon@0.1.2)(apexcharts@5.14.0)(dayjs@1.11.21)(vue-router@5.1.0(@vue/compiler-sfc@3.5.46)(vite@8.1.7(@types/node@25.9.2)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
       '@vue-flow/core':
         specifier: ^1.48.2
         version: 1.48.2(vue@3.5.46(typescript@5.9.3))
@@ -722,21 +722,21 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@ispa-tech/element-alpine@2026.12.9':
-    resolution: {integrity: sha512-2HIkLB5u+RaV5MMFRTHKBeK0gUmdGr9sTH4Os09jv0El7X33w3BKAWys/M1l5HA6WZGhF8tbAdsLwMt5uDinAQ==}
+  '@ispa-tech/element-alpine@2026.12.10':
+    resolution: {integrity: sha512-ZPJ8bb4eEZhigUucI2aqWeQkJ0oeLkQ9Iqb2HwJg8VbeN+emSjKorWdpEJd2v7HHqNdlwHmgnUmL46M7CY/xBg==}
     peerDependencies:
       alpinejs: '>=3.13'
 
-  '@ispa-tech/element-core@2026.12.9':
-    resolution: {integrity: sha512-l2ggsjvUDrSff+hU0e+tEVi9coprsfyDbTsMSKBytX+UTOv2qA0rOzYf31Af90KhPR7KjBhqbRjRsyeymVjdPA==}
+  '@ispa-tech/element-core@2026.12.10':
+    resolution: {integrity: sha512-VYEzLoEbgO/hKfd2U2g6CA2Hr5dKfIACFyDJApwVr/+fuOZy+DGggM1OC1nTiiW7zyjomyyX1fQWcYo0bDPVfA==}
 
-  '@ispa-tech/element-tokens@2026.12.9':
-    resolution: {integrity: sha512-CIyZIFZJxsWyPShBzCyguVPIESNPLDIESU5a5+qJ/bWLb/m74ZIzuaQfexS6hyGN0wDRLx9OJpikJti0QAucyA==}
+  '@ispa-tech/element-tokens@2026.12.10':
+    resolution: {integrity: sha512-lEdcdtiYxrQM0TkHGuNnk5aQnH202tk3y6DlcOs+InsiLUsRP0dk72m/L+sW+QqKoLriSerQA78vpwZRzv0SSw==}
     peerDependencies:
       tailwindcss: '>=4.2'
 
-  '@ispa-tech/element-vue@2026.12.9':
-    resolution: {integrity: sha512-iuODnWjrQL35Am2C8WESIVvNPRKXg0Dboqz4XX57jBnWk9cldAFfqrMXQgvPe9bryeLnWWtzU6ZMNGmnHW1t7A==}
+  '@ispa-tech/element-vue@2026.12.10':
+    resolution: {integrity: sha512-IH9qHyM/RWzQIxWbXswh4bIUtnu7H8R3tws6cEnw/eC4qxG3+LWCTjfqUFKHburnromb3y51WPbXkgU9FtVfug==}
     peerDependencies:
       '@jamescoyle/vue-icon': '*'
       apexcharts: '*'
@@ -4096,29 +4096,29 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@ispa-tech/element-alpine@2026.12.9(alpinejs@3.17.6)':
+  '@ispa-tech/element-alpine@2026.12.10(alpinejs@3.17.6)':
     dependencies:
-      '@ispa-tech/element-core': 2026.12.9
+      '@ispa-tech/element-core': 2026.12.10
       alpinejs: 3.17.6
 
-  '@ispa-tech/element-core@2026.12.9':
+  '@ispa-tech/element-core@2026.12.10':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@tanstack/table-core': 8.21.3
       async-validator: 4.2.5
       qrcode-generator: 2.0.4
 
-  '@ispa-tech/element-tokens@2026.12.9(tailwindcss@4.2.4)':
+  '@ispa-tech/element-tokens@2026.12.10(tailwindcss@4.2.4)':
     dependencies:
       tailwindcss: 4.2.4
 
-  '@ispa-tech/element-tokens@2026.12.9(tailwindcss@4.3.0)':
+  '@ispa-tech/element-tokens@2026.12.10(tailwindcss@4.3.0)':
     dependencies:
       tailwindcss: 4.3.0
 
-  '@ispa-tech/element-vue@2026.12.9(@jamescoyle/vue-icon@0.1.2)(apexcharts@5.14.0)(dayjs@1.11.21)(vue-router@5.1.0(@vue/compiler-sfc@3.5.46)(vite@8.1.7(@types/node@25.9.2)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))':
+  '@ispa-tech/element-vue@2026.12.10(@jamescoyle/vue-icon@0.1.2)(apexcharts@5.14.0)(dayjs@1.11.21)(vue-router@5.1.0(@vue/compiler-sfc@3.5.46)(vite@8.1.7(@types/node@25.9.2)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))':
     dependencies:
-      '@ispa-tech/element-core': 2026.12.9
+      '@ispa-tech/element-core': 2026.12.10
       vue: 3.5.46(typescript@5.9.3)
     optionalDependencies:
       '@jamescoyle/vue-icon': 0.1.2

@@ -7063,4 +7063,8 @@ return [
     $entry(null, 'text', 'text.workflow.result.children', 'Runs', 'Các lần chạy', createdAt: '2026-12-18 12:00:00'),
     $entry(null, 'text', 'text.workflow.result.outcome', 'Outcome', 'Kết quả', createdAt: '2026-12-18 12:00:00'),
     $entry(null, 'text', 'text.media.upload_rejected', 'Not added: {files}. This file type is not accepted here.', 'Không thêm được {files} vì ở đây không nhận loại tệp này.', createdAt: '2026-12-19 12:00:00'),
+    $entry(null, 'text', 'text.workflow_credential.type_facebook_app', 'Meta app (Facebook)', 'Ứng dụng Meta (Facebook)', createdAt: '2026-12-21 12:00:00'),
+    $entry(null, 'text', 'text.workflow_credential.field.app_id', 'App ID', 'ID ứng dụng', createdAt: '2026-12-21 12:00:00'),
+    $entry(null, 'text', 'text.workflow_credential.field.app_secret', 'App secret', 'Khóa bí mật của ứng dụng', createdAt: '2026-12-21 12:00:00'),
+    $entry(null, 'text', 'text.workflow_credential.field.webhook_verify_token', 'Webhook verify token (created automatically)', 'Mã xác minh webhook (tạo tự động)', createdAt: '2026-12-21 12:00:00'),
 ];

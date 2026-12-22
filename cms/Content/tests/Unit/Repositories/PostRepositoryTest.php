@@ -576,3 +576,27 @@ it('generates valid SQL for multi-word keyword search', function (): void {
             ->and($bindings->filter(fn ($b) => is_array($b))->all())->toBeEmpty();
     });
 });
+
+test('post repository latest by type caches each post with its category', function () {
+    //  Listing widgets (document-latest, latest-audio) print the category of
+    //  every post. Left out of the cached query, each row lazy-loaded its
+    //  category — plus that category's slug and image — on every page view.
+    $original = getenv('SKIP_LANGUAGES_QUERY');
+    putenv('SKIP_LANGUAGES_QUERY=true');
+    cache()->flush();
+
+    $repo = makePostRepositoryStub();
+
+    try {
+        $repo->getLatestPostByType('document', 4);
+
+        expect($repo->lastGet['with'] ?? [])->toContain('category');
+        expect($repo->lastGet['page'])->toBe(4);
+    } finally {
+        if ($original === false) {
+            putenv('SKIP_LANGUAGES_QUERY');
+        } else {
+            putenv('SKIP_LANGUAGES_QUERY=' . $original);
+        }
+    }
+});

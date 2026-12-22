@@ -24,6 +24,9 @@ final class AiUsageLedger
 
     public const VIA_DIRECT = 'direct';
 
+    /** Anthropic bills prompt-cache writes at 1.25x the base input price; a model's price config may set its own. */
+    public const DEFAULT_CACHE_WRITE_MULTIPLIER = 1.25;
+
     /** Day ranges the admin usage summary accepts besides a month: key => number of UTC days including today. */
     public const PERIOD_DAYS = ['7d' => 7, '30d' => 30];
 
@@ -41,14 +44,14 @@ final class AiUsageLedger
      * Resolve per-1M-token pricing of a model (settings override over config).
      *
      * @param string $model Model name.
-     * @return array{input_per_1m_usd: float, cached_input_per_1m_usd: ?float, output_per_1m_usd: ?float}|null Null when the model has no input/output price.
+     * @return array{input_per_1m_usd: float, cached_input_per_1m_usd: ?float, output_per_1m_usd: ?float, cache_write_multiplier: ?float}|null Null when the model has no input/output price.
      */
     public function price(string $model): ?array
     {
         // Index the array instead of a dotted config path: model names contain dots (gpt-5.6-luna, grok-4.3).
         $base = (array) (((array) config('core.ai_usage.pricing', []))[$model] ?? []);
         $out = [];
-        foreach (['input_per_1m_usd', 'cached_input_per_1m_usd', 'output_per_1m_usd'] as $field) {
+        foreach (['input_per_1m_usd', 'cached_input_per_1m_usd', 'output_per_1m_usd', 'cache_write_multiplier'] as $field) {
             $value = $base[$field] ?? null;
             $stored = $this->setting(AiRuntimeConfigResolver::PRICING_KEY_PREFIX . $model . '.' . $field);
             if ($stored !== '' && is_numeric($stored)) {
@@ -79,9 +82,12 @@ final class AiUsageLedger
         }
 
         $cachedPrice = $price['cached_input_per_1m_usd'] ?? $price['input_per_1m_usd'];
+        // Cache writes are part of `input`: the plain share at the input price, the writes at input x multiplier.
+        $writeMultiplier = $price['cache_write_multiplier'] ?? self::DEFAULT_CACHE_WRITE_MULTIPLIER;
 
         return round(
-            ($tokens->input * $price['input_per_1m_usd']
+            (($tokens->input - $tokens->cacheWrite) * $price['input_per_1m_usd']
+                + $tokens->cacheWrite * $price['input_per_1m_usd'] * $writeMultiplier
                 + $tokens->cached * $cachedPrice
                 + $tokens->output * $price['output_per_1m_usd']) / 1_000_000,
             6,

@@ -150,6 +150,7 @@ import {
     mdiEyeOff,
     mdiEyeOffOutline,
     mdiEyeOutline,
+    mdiFacebook,
     mdiFactory,
     mdiFerry,
     mdiFile,
@@ -434,6 +435,13 @@ import {
     mdiSelectGroup,
     mdiUploadOutline,
     mdiCheck,
+    mdiCheckAll,
+    mdiCommentTextMultipleOutline,
+    mdiDotsHorizontal,
+    mdiMessageReplyTextOutline,
+    mdiRobotOffOutline,
+    mdiShareVariantOutline,
+    mdiThumbUpOutline,
 } from '@mdi/js'
 
 export const iconMaps = {
@@ -803,6 +811,7 @@ export const iconMaps = {
     'drama-masks': mdiDramaMasks,
     'dumbbell': mdiDumbbell,
     'engine': mdiEngine,
+    'facebook': mdiFacebook,
     'factory': mdiFactory,
     'ferry': mdiFerry,
     'fire': mdiFire,
@@ -869,6 +878,14 @@ export const iconMaps = {
     'weather-night': mdiWeatherNight,
     'weather-rainy': mdiWeatherRainy,
     'weather-sunny': mdiWeatherSunny,
+    //  Social page inbox: menu icons and comment actions
+    'check-all': mdiCheckAll,
+    'comment-text-multiple-outline': mdiCommentTextMultipleOutline,
+    'dots-horizontal': mdiDotsHorizontal,
+    'message-reply-text-outline': mdiMessageReplyTextOutline,
+    'robot-off-outline': mdiRobotOffOutline,
+    'share-variant-outline': mdiShareVariantOutline,
+    'thumb-up-outline': mdiThumbUpOutline,
 }
 
 export const iconNames = Object.keys(iconMaps).sort()
@@ -950,6 +967,7 @@ export const iconAliases = {
     'email-open-outline': 'đánh dấu đã đọc, thư đã đọc',
     'engine': 'động cơ, máy móc',
     'eye': 'con mắt, xem, thị lực',
+    'facebook': 'facebook, mạng xã hội',
     'factory': 'nhà máy, công nghiệp',
     'ferry': 'phà, tàu thủy',
     'file': 'tệp tin, tài liệu',

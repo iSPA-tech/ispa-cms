@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Cms\Widget\Listeners;
 
+use App\Contracts\Widget\WidgetSlotRuntime;
 use Cms\Widget\Events\WidgetLayoutPublished;
 use Cms\Widget\Events\WidgetLayoutRolledBack;
 use Cms\Widget\Observability\WidgetRuntimeTelemetry;
 use Cms\Widget\SiteLayout\Resolution\WidgetPlacementCache;
+use Cms\Widget\SiteLayout\WidgetSlotRuntimeService;
 use Throwable;
 
 /**
@@ -54,6 +56,12 @@ class InvalidateWidgetPlacementCache
     public function handle(WidgetLayoutPublished|WidgetLayoutRolledBack $event): void
     {
         try {
+            // The runtime of this request may already have read the superseded Release.
+            $runtime = app()->resolved(WidgetSlotRuntime::class) ? app(WidgetSlotRuntime::class) : null;
+            if ($runtime instanceof WidgetSlotRuntimeService) {
+                $runtime->forgetPublishedRelease($event->projectName);
+            }
+
             $this->cache->forgetAllForLayout($event->projectName, $event->layoutUuid);
             $this->telemetry->recordCache($event->projectName, '*', 'invalidate');
         } catch (Throwable $exception) {

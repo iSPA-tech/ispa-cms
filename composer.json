@@ -19,7 +19,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "guzzlehttp/guzzle": "^7.8",
         "intervention/image": "^3.2",
-        "ispa-tech/element-blade": "2026.12.9",
+        "ispa-tech/element-blade": "2026.12.10",
         "jenssegers/agent": "^2.6",
         "laravel/framework": "^13.0",
         "laravel/passkeys": "^0.2.1",

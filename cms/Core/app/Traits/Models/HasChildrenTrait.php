@@ -102,6 +102,62 @@ trait HasChildrenTrait
     }
 
     /**
+     * Answer `has_children` for models that are already loaded, with one query.
+     *
+     * For a caller that walks a tree after loading it — the public menu
+     * resolves the categories its items point at — where the scope above could
+     * not be added to the query that loaded them. Models that already know the
+     * answer, from the scope or a loaded `children` relation, are left alone.
+     *
+     * @param  iterable<int, mixed> $models
+     * @return void
+     *
+     * @author iSPA Team
+     * @since  8.1.0 (2026-12-20)
+     */
+    public static function resolveChildrenExists(iterable $models): void
+    {
+        $pending = [];
+        foreach ($models as $model) {
+            if ($model instanceof self
+                && $model->getKey() !== null
+                && ! array_key_exists(self::CHILDREN_EXISTS_ALIAS, $model->attributes)
+                && ! $model->relationLoaded('children')) {
+                $pending[(string) $model->getKey()][] = $model;
+            }
+        }
+
+        if ($pending === []) {
+            return;
+        }
+
+        $instance = new static();
+        $relation = $instance->children();
+        $foreignKey = $relation->getForeignKeyName();
+
+        $query = DB::table($relation->getRelated()->getTable())
+            ->whereIn($foreignKey, array_keys($pending))
+            ->distinct();
+
+        // Mirror the soft-delete filter the relation would have applied.
+        if (method_exists($instance, 'getDeletedAtColumn')) {
+            $query->whereNull($instance->getDeletedAtColumn());
+        }
+
+        $parents = array_flip(array_map('strval', $query->pluck($foreignKey)->all()));
+
+        foreach ($pending as $key => $group) {
+            $exists = isset($parents[(string) $key]);
+            foreach ($group as $model) {
+                // Set as the scope's column would hydrate it, so the model is
+                // not left dirty with a column its table does not have.
+                $model->attributes[self::CHILDREN_EXISTS_ALIAS] = $exists;
+                $model->original[self::CHILDREN_EXISTS_ALIAS] = $exists;
+            }
+        }
+    }
+
+    /**
      * Attribute accessor to check if the model has children.
      *
      * Returns true if the children relation is loaded and not empty, or if children exist in the database.

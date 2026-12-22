@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.19 - 2026-12-22
+- AI workflow steps can keep the inputs they sent for a set number of days, with secrets removed, so a step can be rendered again from the command line.
+- New workflow credential type for Meta (Facebook) apps.
+- AI cost: writing to the prompt cache is counted at its own, higher price.
+- The approval screen shows article text formatted in the current and proposed blocks.
+- Fixed: cached public menus carry the subtree of their categories.
+
 ## 2026.12.17 - 2026-12-18
 - Workflows can start child workflows and wait for them: a child declares its outcomes, the parent branches on them, several children can run in a join group, and cancelling or timing out a parent also ends its waiting children. A workflow whose declared outcomes are not all connected is refused, also on package import and hub install.
 - Workflow cost caps per day and per run chain; AI calls and web search fees are counted against the run that made them, retries included.

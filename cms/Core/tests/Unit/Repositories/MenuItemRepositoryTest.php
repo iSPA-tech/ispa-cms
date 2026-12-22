@@ -581,3 +581,145 @@ test('Core public menu cache key memo holds inside the window and clears on dema
 
     expect($cache->groupItemsKey('main_menu', $languageId))->not->toBe($original);
 });
+
+/**
+ * Seed a category chain 10 → 11 → 12 → 13 and one top-level menu item that
+ * targets category 10 with the given custom settings.
+ */
+function seedMenuCategoryChain(?array $custom): int
+{
+    createMenuRepositoryCacheTables();
+    createMenuRepositoryCategoryTables();
+    createMenuRepositorySlugTables();
+
+    //  Menu items load their target's language label.
+    if (! Schema::hasTable('languages')) {
+        Schema::create('languages', static function (Blueprint $table): void {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+
+    $languageId = lang('id', get_lang_id());
+    $now = now();
+
+    DB::table(CoreTableConstant::MENUS)->insert([
+        'id' => 1,
+        'group_key' => 'main_menu',
+        'name' => 'Main menu',
+        'language_id' => $languageId,
+        'status' => 'status_published',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    foreach (range(10, 13) as $index => $id) {
+        DB::table(CoreTableConstant::CATEGORIES)->insert([
+            'id' => $id,
+            'uid' => 'cat' . str_pad((string) $id, 7, '0', STR_PAD_LEFT),
+            'name' => 'Category ' . $id,
+            'parent_id' => $index === 0 ? null : $id - 1,
+            'language_id' => $languageId,
+            'priority' => 0,
+            'type' => 0,
+            'featured' => false,
+            'status' => 'status_published',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('slugs')->insert([
+            'id' => $id,
+            'full_uri' => 'category-' . $id,
+            'slug' => 'category-' . $id,
+            'target_type' => Category::class,
+            'target_id' => $id,
+            'language_id' => $languageId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    DB::table(CoreTableConstant::MENU_ITEMS)->insert([
+        'id' => 1,
+        'menu_id' => 1,
+        'name' => 'Category link',
+        'title' => 'Category link',
+        'url' => 'category-10',
+        'type' => 'category',
+        'target_type' => Category::class,
+        'target_id' => 10,
+        'parent_id' => null,
+        'priority' => 0,
+        'custom' => $custom === null ? null : json_encode($custom, JSON_THROW_ON_ERROR),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    return $languageId;
+}
+
+test('a cached menu renders its category subtree without querying', function (?array $custom, array $visible, array $hidden) {
+    Cache::flush();
+    //  Serialize like Redis does, so the render below reads a cache copy and
+    //  not the objects the loader built.
+    config(['cache.stores.array.serialize' => true]);
+    Cache::purge('array');
+    seedMenuCategoryChain($custom);
+
+    $repo = new MenuItemRepository();
+    $repo->getMenuItemListByMenuGroup('main_menu');
+    $target = $repo->getMenuItemListByMenuGroup('main_menu')->first()->target;
+
+    //  The language helpers read the session at runtime, as on a real page.
+    session([
+        'language-locale-vi' => (object) [],
+        'language-locales' => [],
+        'current-language' => (object) [],
+    ]);
+
+    DB::connection()->flushQueryLog();
+    DB::connection()->enableQueryLog();
+    $hasChildren = $target->has_children;
+    $html = view('components.tools.category-multiple-level', ['item' => $target, 'prefix' => 'danh-muc'])->render();
+    $queries = DB::getQueryLog();
+    DB::connection()->disableQueryLog();
+
+    expect($hasChildren)->toBeTrue()
+        ->and(array_column($queries, 'query'))->toBe([]);
+    foreach ($visible as $name) {
+        expect($html)->toContain('>' . $name . '</a>');
+    }
+    foreach ($hidden as $name) {
+        expect($html)->not->toContain('>' . $name . '</a>');
+    }
+})->with([
+    'default levels, not expanded' => [null, ['Category 11', 'Category 12'], ['Category 13']],
+    'one level, expanded' => [['isExpandChild' => true, 'expandChildLevel' => 1], ['Category 11'], ['Category 12', 'Category 13']],
+    'all levels' => [['expandChildLevel' => 0], ['Category 11', 'Category 12', 'Category 13'], []],
+]);
+
+test('Core public menu cache fingerprints the subtree of a category item that is not expanded', function () {
+    Cache::flush();
+    config(['core.public_menu.fingerprint_ttl' => 0]);
+    $languageId = seedMenuCategoryChain(null);
+
+    $cache = new CorePublicMenuCacheService();
+    $key = $cache->groupItemsKey('main_menu', $languageId);
+
+    //  Level 3 is outside the default two levels the menu renders.
+    DB::table(CoreTableConstant::CATEGORIES)->where('id', 13)->update([
+        'name' => 'Changed outside the rendered levels',
+        'updated_at' => now()->addSecond(),
+    ]);
+
+    expect($cache->groupItemsKey('main_menu', $languageId))->toBe($key);
+
+    DB::table(CoreTableConstant::CATEGORIES)->where('id', 12)->update([
+        'name' => 'Renamed grandchild',
+        'updated_at' => now()->addSeconds(2),
+    ]);
+
+    expect($cache->groupItemsKey('main_menu', $languageId))->not->toBe($key);
+});

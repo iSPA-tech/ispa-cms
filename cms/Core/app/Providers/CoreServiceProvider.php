@@ -396,6 +396,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
             $schedule->command('sanctum:prune-expired --hours=24')->dailyAt('03:10')->name('sanctum:prune-expired')->withoutOverlapping()->onOneServer();
             $schedule->command('cms:tokens-revoke-unused --force')->dailyAt('03:20')->name('cms:tokens-revoke-unused')->withoutOverlapping()->onOneServer();
+            // Recorded AI step inputs (workflow_step_inputs) are kept record_inputs_keep_days only.
+            $schedule->command('cms:workflow-step-inputs-prune')->dailyAt('03:30')->name('cms:workflow-step-inputs-prune')->withoutOverlapping()->onOneServer();
         });
     }
 
@@ -700,6 +702,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\TokensCutoverCommand::class,
             \Cms\Core\Console\Commands\BackgroundTaskPruneCommand::class,
             \Cms\Core\Console\Commands\NotificationsPruneCommand::class,
+            \Cms\Core\Console\Commands\WorkflowStepInputsPruneCommand::class,
             \Cms\Core\Console\Commands\ConfigPackageRunPruneCommand::class,
             \Cms\Core\Console\Commands\ConfigExportCommand::class,
             \Cms\Core\Console\Commands\ConfigImportCommand::class,

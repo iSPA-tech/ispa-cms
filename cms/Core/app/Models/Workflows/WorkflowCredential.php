@@ -8,8 +8,8 @@ use Cms\Core\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A named credential a workflow node uses through `$bind:<name>` (Telegram bot, SMTP server, Facebook page, HTTP
- * auth, text-to-speech key). The payload is encrypted at rest and never leaves the server through the admin API.
+ * A named credential a workflow node uses through `$bind:<name>` (Telegram bot, SMTP server, Facebook page, Meta
+ * app, HTTP auth, text-to-speech key). The payload is encrypted at rest and never leaves the server through the admin API.
  *
  * @property int         $id
  * @property string      $uuid
@@ -38,6 +38,8 @@ class WorkflowCredential extends Model
             'from_address' => true, 'from_name' => false,
         ],
         'facebook_page' => ['page_id' => true, 'access_token' => true],
+        // A Meta app: the app access token is "app_id|app_secret"; the module that connects the page generates the webhook verify token.
+        'facebook_app' => ['app_id' => true, 'app_secret' => true, 'webhook_verify_token' => false],
         // allowed_hosts: where http_request may send the credential (comma-separated host entries, same forms as the
         // site's allowed hosts list). Optional so an http_header credential can serve as an HMAC key only; http_request
         // refuses a credential without it.
@@ -47,7 +49,7 @@ class WorkflowCredential extends Model
     ];
 
     /** Fields whose values are not secret (never used as redaction needles). */
-    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'username', 'allowed_hosts'];
+    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'app_id', 'username', 'allowed_hosts'];
 
     /** @var string */
     protected $table = self::TABLE;

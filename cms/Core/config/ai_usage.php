@@ -2,6 +2,7 @@
 
 return [
     // Model name => USD per 1M tokens: input, cached input (null = input price), output.
+    // Optional `cache_write_multiplier`: prompt-cache writes cost input price x this (default 1.25, Anthropic's rate).
     // Standard-tier list prices read from the vendors' official pricing pages on 2026-10-21:
     //   OpenAI    https://developers.openai.com/api/docs/pricing
     //   Anthropic https://platform.claude.com/docs/en/about-claude/pricing

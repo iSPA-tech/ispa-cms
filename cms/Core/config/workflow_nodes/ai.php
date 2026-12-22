@@ -141,5 +141,9 @@ return [
         // ai_translate / ai_summarize chunking: characters per chunk and the most chunks (= AI calls) per step.
         'chunk_chars' => 6000,
         'max_chunks' => 20,
+        // Inputs of steps that set `record_inputs` (WorkflowStepInputStore): larger records keep only their size and
+        // prompt hash; `cms:workflow-step-inputs-prune` deletes records older than keep_days.
+        'record_inputs_max_bytes' => 262144,
+        'record_inputs_keep_days' => 30,
     ],
 ];

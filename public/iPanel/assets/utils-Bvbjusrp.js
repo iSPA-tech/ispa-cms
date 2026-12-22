@@ -1,0 +1,1 @@
+import{i as e}from"./config-B4pIrvq6.js";var t=async()=>await e.get(`utilities/projects`).then(e=>e.data.data||[]),n=async()=>await e.get(`utilities/modules/list`).then(e=>e.data.data||[]);export{t as n,n as t};

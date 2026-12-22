@@ -145,7 +145,7 @@ const webmaster = computed(() => isWebmaster())
 const BASE = 'workflow/credentials'
 const quiet = { silent: true }
 const stepUp = useStepUpRunner({ purpose: CREDENTIAL_PURPOSE, wait: true })
-const SECRET_FIELDS = ['token', 'password', 'access_token', 'value', 'api_key']
+const SECRET_FIELDS = ['token', 'password', 'access_token', 'value', 'api_key', 'app_secret', 'webhook_verify_token']
 
 const items = ref([])
 const types = ref({})

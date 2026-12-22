@@ -33,11 +33,20 @@
         </li>
     </ul>
 
+    <!-- Article HTML reads formatted (headings, paragraphs, lists); SafeHtml strips scripts, handlers and unsafe links. -->
+    <SafeHtml
+        v-else-if="value.kind === 'html'"
+        :html="value.html"
+        class="prose prose-sm prose-slate max-w-none break-words prose-h2:text-base prose-h3:text-sm prose-img:rounded-md"
+        data-testid="readable-html"
+    />
+
     <p v-else class="m-0 whitespace-pre-line break-words text-sm leading-6 text-ink">{{ value.text }}</p>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import SafeHtml from '@/components/common/SafeHtml.vue'
 
 defineOptions({ name: 'AgenticReadableValue' })
 

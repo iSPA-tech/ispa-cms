@@ -365,15 +365,16 @@ class CorePublicMenuCacheService
             ->values()
             ->all();
 
-        $expandedItems = $categoryItems
-            ->filter(static fn (MenuItem $item): bool => data_get($item->custom, 'isExpandChild') === true);
-
-        if ($rootIds === [] || $expandedItems->isEmpty() || ! $this->tableExists($categoryTable)) {
+        if ($rootIds === [] || ! $this->tableExists($categoryTable)) {
             return $this->targetCategoryIdsMemo[$memoKey] = $rootIds;
         }
 
+        // Every category item carries its subtree in the cached menu, down to
+        // its expansion level (MenuItemRepository::preloadCategoryTrees), and
+        // themes render that tree whether or not isExpandChild is set, so each
+        // one fingerprints the same levels.
         $descendantIds = [];
-        foreach ($expandedItems as $item) {
+        foreach ($categoryItems as $item) {
             $descendantIds = array_merge(
                 $descendantIds,
                 $this->categoryDescendantIds(

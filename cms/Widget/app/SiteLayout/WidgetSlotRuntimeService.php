@@ -115,6 +115,9 @@ final class WidgetSlotRuntimeService implements WidgetSlotRuntime
 
     private readonly WidgetTemplateContextRegistry $templateContexts;
 
+    /** @var array<string, array{0: ?WidgetLayout, 1: ?WidgetLayoutVersion}> see publishedRelease() */
+    private array $publishedReleases = [];
+
     public function __construct(
         private readonly WidgetSlotRegistry $slots,
         ?WidgetPlacementResolver $resolver = null,
@@ -346,6 +349,40 @@ final class WidgetSlotRuntimeService implements WidgetSlotRuntime
     }
 
     /**
+     * Drops the remembered Release of a project after a publish or rollback, so a render later in the same process
+     * reads the new one ({@see \Cms\Widget\Listeners\InvalidateWidgetPlacementCache}).
+     */
+    public function forgetPublishedRelease(string $projectName): void
+    {
+        unset($this->publishedReleases[$projectName]);
+    }
+
+    /**
+     * The project's layout and its published Release, read once per request.
+     *
+     * Every slot on a page needs the same pair, so reading it per slot cost
+     * two queries a slot (eight on a four-slot page). The memo lives only as
+     * long as this service, which WidgetServiceProvider binds scoped: a queue
+     * worker or a long-lived process gets a fresh one per job or request and
+     * so sees the next publish or rollback.
+     *
+     * @return array{0: ?WidgetLayout, 1: ?WidgetLayoutVersion}
+     */
+    private function publishedRelease(string $projectName): array
+    {
+        if (array_key_exists($projectName, $this->publishedReleases)) {
+            return $this->publishedReleases[$projectName];
+        }
+
+        $layout = WidgetLayout::query()->where('project_name', $projectName)->first();
+        $release = $layout?->current_published_version_id === null
+            ? null
+            : WidgetLayoutVersion::query()->find($layout->current_published_version_id);
+
+        return $this->publishedReleases[$projectName] = [$layout, $release];
+    }
+
+    /**
      * Real, cache-backed, published-Release Placement resolution. Returns
      * null (never a failure result) whenever there is nothing to render
      * from real Placements, so {@see self::render()} can fall through to
@@ -353,13 +390,8 @@ final class WidgetSlotRuntimeService implements WidgetSlotRuntime
      */
     private function renderFromPublishedPlacements(string $slotKey, WidgetSlotDeclaration $declaration, WidgetRenderContext $context): ?WidgetRenderResult
     {
-        $layout = WidgetLayout::query()->where('project_name', $context->projectName)->first();
-        if ($layout === null || $layout->current_published_version_id === null) {
-            return null;
-        }
-
-        $release = WidgetLayoutVersion::query()->find($layout->current_published_version_id);
-        if ($release === null) {
+        [$layout, $release] = $this->publishedRelease($context->projectName);
+        if ($layout === null || $release === null) {
             return null;
         }
 

@@ -175,6 +175,17 @@ class LogRedactor
         . '|(?<![0-9])\d{1,12}\|[A-Za-z0-9]{40,}(?![A-Za-z0-9])/';
 
     /**
+     * URL query parameters whose name holds token, key, secret, password or signature ("?api_key=...", "&X-Amz-Signature=...").
+     */
+    protected const string SECRET_QUERY_PARAM_PATTERN = '/([?&;][A-Za-z0-9_.\-\[\]]*?(?:token|key|secret|passw(?:or)?d|signature)[A-Za-z0-9_.\-\[\]]*=)(?!\[REDACTED\])[^&#\s"\'<>]+/i';
+
+    /**
+     * Candidates for a long hex or base64 secret: a run of 32+ base64 / base64url characters. Each candidate is
+     * confirmed by {@see self::isLongSecret()}, so slugs, prices, dates and plain URL paths stay readable.
+     */
+    protected const string LONG_SECRET_CANDIDATE_PATTERN = '/(?<![A-Za-z0-9+\/_=-])[A-Za-z0-9+\/_-]{32,}={0,2}(?![A-Za-z0-9+\/_=-])/';
+
+    /**
      * Replacement for IP addresses.
      */
     public const string IP_MASK = '[IP]';
@@ -398,6 +409,39 @@ class LogRedactor
 
         // strtr() prefers the longest match at each position, so "secret-value" is masked whole before "secret".
         return $value === '' || $map === [] ? $value : strtr($value, $map);
+    }
+
+    /**
+     * Mask secrets and personal data inside rendered text that is stored or exported (AI prompt inputs, replay
+     * fixtures): credentials in URLs, well-known token shapes, secret query parameters, Bearer/Basic credentials,
+     * e-mails, cards, phones, secret key/value pairs, and long hex/base64 secrets. IP addresses and ordinary text
+     * (prices such as "1.039.000.000", dates, model codes, plain URLs) stay unchanged. Fails closed.
+     *
+     * @param string $value Free text.
+     *
+     * @return string The masked text.
+     *
+     * @author iSPA Team
+     * @since  8.0.0 (2026-12-21)
+     */
+    public function redactSecretText(string $value): string
+    {
+        if ($value === '') {
+            return $value;
+        }
+
+        $value = $this->redactUrlCredentials($value);
+        $value = $this->redactTokenShapes($value);
+        $value = preg_replace(self::SECRET_QUERY_PARAM_PATTERN, '$1' . self::MASK, $value) ?? self::MASK;
+        $value = $this->redactString($value);
+        $value = $this->redactKeyValuePairs($value);
+        $value = preg_replace_callback(
+            self::LONG_SECRET_CANDIDATE_PATTERN,
+            fn (array $m): string => $this->isLongSecret($m[0]) ? self::MASK : $m[0],
+            $value,
+        );
+
+        return $value ?? self::MASK;
     }
 
     /**
@@ -625,6 +669,24 @@ class LogRedactor
         return $words === ['key'] && preg_match('/^[A-Za-z0-9_\-+\/=]+$/', $value) === 1
             && (preg_match('/^[0-9a-f]{32,}$/i', $value) === 1
                 || (preg_match('/[A-Z]/', $value) === 1 && preg_match('/[a-z]/', $value) === 1 && preg_match('/\d/', $value) === 1));
+    }
+
+    /**
+     * Whether a 32+ character base64/base64url run is a secret: hex with letters and digits, or upper case, lower case
+     * and digits together when the run has no "-" or holds an unbroken letter/digit stretch of 20+ characters (so a
+     * slug such as "Tucson-Hybrid-2026-Price-In-Vietnam" stays readable).
+     */
+    protected function isLongSecret(string $run): bool
+    {
+        $core = rtrim($run, '=');
+        if (preg_match('/^(?:[0-9a-f]{32,}|[0-9A-F]{32,})$/', $core) === 1) {
+            return preg_match('/\d/', $core) === 1 && preg_match('/[A-Fa-f]/', $core) === 1;
+        }
+        if (preg_match('/[A-Z]/', $core) !== 1 || preg_match('/[a-z]/', $core) !== 1 || preg_match('/\d/', $core) !== 1) {
+            return false;
+        }
+
+        return !str_contains($core, '-') || preg_match('/[A-Za-z0-9]{20,}/', $core) === 1;
     }
 
     /**

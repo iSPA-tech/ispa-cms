@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.20 - 2026-12-22
+- Fixed: the cached list of latest posts by type keeps each post's category.
+
 ## 2026.12.19 - 2026-12-20
 - A page whose address has no root page view in the theme redirects to its page address; covered by a new test.
 

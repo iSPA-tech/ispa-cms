@@ -35,6 +35,19 @@ const isMap = (value) => value !== null && typeof value === 'object' && !Array.i
 const isBlank = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
 const isUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim())
 
+/** Tags an article body is written with: a string that holds one is HTML, shown formatted rather than as raw tags. */
+const HTML_TAG = /<\/?(p|br|hr|h[1-6]|ul|ol|li|strong|b|em|i|u|s|a|blockquote|figure|figcaption|img|table|thead|tbody|tr|th|td|pre|code|div|span)(\s[^>]*)?\/?>/i
+const isHtml = (value) => typeof value === 'string' && HTML_TAG.test(value)
+
+/** Words of an HTML fragment on one line (for a nested value shown as a list entry). */
+const htmlWords = (html) =>
+    html
+        .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+([.,;:!?])/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim()
+
 /**
  * Authored text of a key, or null when there is none. `te` (vue-i18n's "has this key") decides when it is given: the
  * admin's missing-key handler answers a made-up label, so comparing the answer with the key is not enough there.
@@ -106,8 +119,8 @@ function listEntry(item, t, te) {
 }
 
 /**
- * Display form of one value: `{ kind: 'empty' }`, `{ kind: 'text', text }`, `{ kind: 'link', text, url }` or
- * `{ kind: 'list', items: [{ lead, text, url }] }`.
+ * Display form of one value: `{ kind: 'empty' }`, `{ kind: 'text', text }`, `{ kind: 'html', html }` (unsanitized:
+ * the view must sanitize it), `{ kind: 'link', text, url }` or `{ kind: 'list', items: [{ lead, text, url }] }`.
  */
 export function displayValue(value, t, te) {
     if (isBlank(value)) return { kind: 'empty' }
@@ -118,10 +131,15 @@ export function displayValue(value, t, te) {
     if (isMap(value)) {
         const items = Object.entries(value)
             .filter(([key, inner]) => !isHiddenField(key) && !isBlank(inner))
-            .map(([key, inner]) => ({ lead: fieldLabel(key, t, te), text: isMap(inner) || Array.isArray(inner) ? compactText(inner, t, te) : scalarText(inner, t), url: '' }))
+            .map(([key, inner]) => ({
+                lead: fieldLabel(key, t, te),
+                text: isMap(inner) || Array.isArray(inner) ? compactText(inner, t, te) : isHtml(inner) ? htmlWords(inner) : scalarText(inner, t),
+                url: '',
+            }))
         return items.length ? { kind: 'list', items } : { kind: 'empty' }
     }
     if (isUrl(value)) return { kind: 'link', text: shortUrl(value), url: value.trim() }
+    if (isHtml(value)) return { kind: 'html', html: value }
     return { kind: 'text', text: scalarText(value, t) }
 }
 
@@ -129,6 +147,7 @@ export function displayValue(value, t, te) {
 function compactText(value, t, te) {
     const shown = displayValue(value, t, te)
     if (shown.kind === 'list') return shown.items.map((item) => [item.lead, item.text].filter(Boolean).join(': ')).join(', ')
+    if (shown.kind === 'html') return htmlWords(shown.html)
     return shown.kind === 'empty' ? '' : shown.text
 }
 

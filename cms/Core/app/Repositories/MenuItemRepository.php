@@ -14,6 +14,7 @@ use Cms\Core\Interfaces\MenuItemInterface;
 use Cms\Core\Repositories\Eloquent\RepositoriesAbstract;
 use Cms\Core\Services\Cache\CorePublicMenuCacheService;
 use Cms\Core\Support\MenuCategoryExpansion;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
  * Eloquent repository for menu item persistence and cached group-based queries.
@@ -31,6 +32,9 @@ use Cms\Core\Support\MenuCategoryExpansion;
  */
 class MenuItemRepository extends RepositoriesAbstract implements MenuItemInterface
 {
+    /** Deepest category level loaded for an "all levels" (0) expansion; also ends a parent_id cycle. */
+    private const MAX_PRELOADED_CATEGORY_DEPTH = 10;
+
     /**
      * Initialize the repository with the MenuItem model.
      *
@@ -106,9 +110,94 @@ class MenuItemRepository extends RepositoriesAbstract implements MenuItemInterfa
                     ],
                 ]);
 
-                return $this->attachCategoryExpansionLevels($items);
+                return $this->preloadCategoryTrees($this->attachCategoryExpansionLevels($items));
             }
         );
+    }
+
+    /**
+     * Load each target category's published subtree into the cached menu.
+     *
+     * The shared renderer (components.tools.category-multiple-level) walks
+     * `has_children` and `public_children` node by node. Left lazy, a cached
+     * menu still queried every node on every page view — 30 to 50 queries a
+     * page on a busy site. Here the whole tree costs one query per level for all
+     * targets together, and it is cached with the menu:
+     * CorePublicMenuCacheService fingerprints the same levels, so a category
+     * change still moves the cache key.
+     *
+     * The deepest loaded level does not learn `has_children`: that answer
+     * depends on the level below, which the fingerprint does not cover, so it
+     * stays a live query for any view that asks.
+     */
+    private function preloadCategoryTrees(mixed $items): mixed
+    {
+        $frontier = [];
+        foreach ($this->categoryTargets($items) as $target) {
+            $level = (int) $target->getAttribute('menu_expand_child_level');
+            $frontier[spl_object_id($target)] = [$target, $level === 0 ? null : $level];
+        }
+
+        if ($frontier === []) {
+            return $items;
+        }
+
+        Category::resolveChildrenExists(array_column($frontier, 0));
+
+        for ($depth = 0; $frontier !== [] && $depth < self::MAX_PRELOADED_CATEGORY_DEPTH; $depth++) {
+            $batches = [];
+            foreach ($frontier as [$node, $remaining]) {
+                if ($remaining === 0 || $node->relationLoaded('public_children') || $node->has_children !== true) {
+                    continue;
+                }
+
+                $childRemaining = $remaining === null ? null : $remaining - 1;
+                $batches[$childRemaining === 0 ? 'leaf' : 'branch'][] = [$node, $childRemaining];
+            }
+
+            $frontier = [];
+            foreach ($batches as $kind => $batch) {
+                (new EloquentCollection(array_column($batch, 0)))->load([
+                    'public_children' => static fn ($query) => $kind === 'branch' ? $query->withChildrenExists() : $query,
+                ]);
+
+                foreach ($batch as [$node, $childRemaining]) {
+                    foreach ($node->public_children as $child) {
+                        $frontier[spl_object_id($child)] = [$child, $childRemaining];
+                    }
+                }
+            }
+        }
+
+        return $items;
+    }
+
+    /** @return list<Category> saved categories the menu items point at, nested items included */
+    private function categoryTargets(mixed $items): array
+    {
+        if (! is_iterable($items)) {
+            return [];
+        }
+
+        $targets = [];
+        foreach ($items as $item) {
+            if (! $item instanceof MenuItem) {
+                continue;
+            }
+
+            if ($item->type === 'category'
+                && $item->relationLoaded('target')
+                && $item->target instanceof Category
+                && $item->target->exists) {
+                $targets[] = $item->target;
+            }
+
+            if ($item->relationLoaded('items')) {
+                array_push($targets, ...$this->categoryTargets($item->items));
+            }
+        }
+
+        return $targets;
     }
 
     private function attachCategoryExpansionLevels(mixed $items): mixed
