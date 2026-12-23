@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.21 - 2026-12-23
+- A module that is switched off can be updated. It stays switched off, and the message of the update says so. "Update all" does the same.
+- When the Composer step of a core update fails, its last output lines are kept in the log with credentials masked, and `ispa upgrade` prints them.
+- While a core update replaces files, or puts them back after a failure, visitors see a short "updating" page that reloads by itself.
+- Building a module package refuses a wrong version number: one that is not `YYYY.MM.NN`, a first release that is not `01`, or one that is not above the release before it.
+
 ## 2026.12.20 - 2026-12-23
 - Saving a user keeps the extra information the form does not change. Before, every save deleted all of it.
 - Search boxes that pick a user, role, brand, contact, investor or place now use the typed words. Before, they showed the same rows whatever was typed.

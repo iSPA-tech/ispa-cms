@@ -418,13 +418,21 @@ test('offline upload upgrade: old folder moves to .previous, new one is placed, 
 
 test('a disabled module stays disabled after an upgrade', function () {
     upInstallOld($this, UP_NAME, '1.0.0', false);
+    // The real cms:modules-sync refuses a module that is switched off.
+    $this->artisan = upArtisan(['cms:modules-sync']);
+    $this->app->instance(ArtisanSubprocess::class, $this->artisan);
     Sanctum::actingAs(upAdmin('up-wm2@test.local', true));
     [$zip, $sig] = upPackage($this, '1.1.0');
 
     [, $install] = upUploadAndRun($this, $zip, $sig);
 
+    $row = DB::table('module_statuses')->where('name', UP_NAME)->first();
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
-        ->and((bool) DB::table('module_statuses')->where('name', UP_NAME)->value('enabled'))->toBeFalse();
+        ->and($install->step_message)->toContain('switched off')
+        ->and((bool) $row->enabled)->toBeFalse()
+        ->and($row->version)->toBe('1.1.0')
+        ->and(array_column($this->artisan->calls, 0))->toContain('module:migrate', 'cms:translation-sync', 'cms:translation-generate')
+        ->and(array_column($this->artisan->calls, 0))->not->toContain('cms:modules-sync');
 });
 
 test('a failing migration restores the previous folder, keeps the module enabled and audits the failure', function () {

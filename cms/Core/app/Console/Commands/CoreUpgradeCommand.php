@@ -95,6 +95,10 @@ class CoreUpgradeCommand extends Command
     private function failed(CoreUpgradeException $e): int
     {
         $this->components->error('['.$e->errorCode.'] '.$e->getMessage());
+        // The other Composer runs already printed their output.
+        if ($e->errorCode === 'CORE_COMPOSER_FAILED' && is_string($e->details['composer_output'] ?? null)) {
+            $this->output->writeln($e->details['composer_output'], \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+        }
         if ($e->backupUuid !== null) {
             $this->line(CoreUpgrader::RESTORE_HINT.' '.$e->backupUuid.' (admin > Backups).');
         }

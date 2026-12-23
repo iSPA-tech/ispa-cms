@@ -16,6 +16,7 @@ use Cms\Core\Models\Backup\Backup;
 use Cms\Core\Services\Backup\BackupGate;
 use Cms\Core\Services\Backup\BackupRequiredException;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /** Upgrader on a temp base that records run() and restore() and never swaps files. */
 final class CrrFakeUpgrader extends CoreUpgrader
@@ -186,6 +187,17 @@ test('a failing upgrade closes the task and leaves no request', function () {
     // The next minute does not retry.
     expect($this->runner->tick())->toBe('idle')
         ->and($this->upgrader->runs)->toHaveCount(1);
+});
+
+test('a Composer failure puts its last output lines in the log and not in the task', function () {
+    $log = Log::spy();
+    $task = $this->requests->create('upgrade', '2026.12.0', 7);
+    $this->upgrader->throw = new CoreUpgradeException('CORE_COMPOSER_FAILED', 'Composer could not install.', null, ['composer_output' => "exit 2\ncurl error 28"]);
+
+    expect($this->runner->tick())->toBe('failed');
+    $log->shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => $message === 'Core upgrade request failed.'
+        && ($context['composer_output'] ?? null) === "exit 2\ncurl error 28")->once();
+    expect(json_encode($task->refresh()->getAttributes()))->not->toContain('curl error 28');
 });
 
 test('an unexpected error closes the task with a translation key, never the raw error', function () {

@@ -392,6 +392,22 @@ test('an upgrade runs the new version install commands after cms:modules-sync', 
         ->and(array_slice(ictCommands($this), 0, 3))->toBe(['module:migrate', 'cms:modules-sync', 'cms:probe-commands:sync-permission']);
 });
 
+test('an upgrade of a switched-off module runs no install command, because its commands are not registered', function () {
+    ictInstallOld($this, '1.0.0');
+    (new DatabaseActivator(app()))->setActiveByName(ICT_NAME, false);
+    $this->artisan = ictArtisan(['cms:modules-sync', 'cms:probe-commands:sync-permission']);
+    $this->app->instance(ArtisanSubprocess::class, $this->artisan);
+    ictWebmaster('ict-off@test.local');
+    [$zip, $sig] = ictPackage($this, '1.1.0', ['artisan' => ['cms:probe-commands:sync-permission']]);
+
+    $install = ictRun(ictUpload($this, $zip, $sig));
+
+    expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
+        ->and($install->step_message)->toContain('switched off')
+        ->and(ictCommands($this))->not->toContain('cms:modules-sync')
+        ->and(ictCommands($this))->not->toContain('cms:probe-commands:sync-permission');
+});
+
 test('a failing install command on upgrade restores the old version and writes module.upgrade_failed', function () {
     ictInstallOld($this, '1.0.0');
     $this->artisan = ictArtisan(['cms:probe-commands:sync-permission']);

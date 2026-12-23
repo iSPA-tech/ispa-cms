@@ -129,7 +129,8 @@ final class CoreRequestRunner
             // Cron discards the output and the task keeps only a translation key, so the details go to the log.
             if ($e instanceof CoreUpgradeException) {
                 $code = $e->errorCode;
-                logger()->warning('Core upgrade request failed.', ['code' => $code, 'message' => $e->getMessage(), 'task_uuid' => $request['task_uuid']]);
+                logger()->warning('Core upgrade request failed.', ['code' => $code, 'message' => $e->getMessage(), 'task_uuid' => $request['task_uuid']]
+                    + array_intersect_key($e->details, ['composer_output' => true]));
             } else {
                 report($e);
                 $code = 'CORE_UPGRADE_FAILED';

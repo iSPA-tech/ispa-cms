@@ -221,7 +221,7 @@ it('refuses a built file with a disallowed extension', function (string $extensi
 })->with(['map', 'html', 'php'])->skip(fn () => pkgfeSkipReason() !== null, (string) pkgfeSkipReason());
 
 it('reports the built front-end files through the artisan command', function () {
-    $root = pkgfeFixture();
+    $root = pkgfeFixture(['version' => '2026.03.01']);
     try {
         $this->artisan('cms:module-package-build', ['module' => 'Demo', '--modules-path' => $root . '/mods', '--out' => $root . '/out', '--key-id' => PKGFE_KEY])
             ->expectsOutputToContain('Frontend: ')

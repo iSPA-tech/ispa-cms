@@ -13,6 +13,7 @@ use Cms\Core\Services\CoreUpgrade\CoreIntegrity;
 use Cms\Core\Services\CoreUpgrade\CoreManifest;
 use Cms\Core\Services\CoreUpgrade\CorePackageSource;
 use Cms\Core\Services\CoreUpgrade\CoreRunnerTick;
+use Cms\Core\Services\CoreUpgrade\CoreUpdatingPage;
 use Cms\Core\Services\CoreUpgrade\CoreUpgradeException;
 use Cms\Core\Services\CoreUpgrade\CoreUpgradePreflight;
 use Cms\Core\Services\CoreUpgrade\CoreUpgradeRequests;
@@ -194,8 +195,23 @@ function cdoUpgrader(string $release, array $pkg, ?CoreHealthCheck $health = nul
         public function run(array $cmd, ?string $cwd, array $env = [], bool $quiet = false): int
         {
             $this->commands[] = $line = implode(' ', array_slice($cmd, 1));
+            $this->page[$line] = $this->watch !== null && is_file($this->watch.'/'.CoreUpdatingPage::FILE);
+            $this->last = in_array($line, $this->failing, true) ? "Output of {$line}\nIt failed." : '';
 
-            return in_array($line, $this->failing, true) ? 1 : 0;
+            return $this->last === '' ? 0 : 1;
+        }
+
+        private string $last = '';
+
+        /** Release whose "being updated" page is looked at before every command. */
+        public ?string $watch = null;
+
+        /** @var array<string, bool> command => whether visitors got the page while it started */
+        public array $page = [];
+
+        public function lastOutput(): string
+        {
+            return $this->last;
         }
     };
     $health ??= new class extends CoreHealthCheck {
@@ -607,6 +623,48 @@ test('a failing Composer autoload after the swap puts vendor/, composer.lock and
         ->and(glob($this->release.'/vendor.old-*'))->toBe([])
         ->and(CoreManifest::installed($this->release)->version)->toBe('2026.11.05');
 });
+
+test('a Composer failure keeps the exit code and the last output lines for the log', function (string $failing) {
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up] = cdoUpgrader($this->release, $pkg, null, [$failing]);
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(fn (CoreUpgradeException $e) => expect($e->details['composer_output'] ?? null)
+        ->toBe("exit 1\nOutput of {$failing}\nIt failed."));
+})->with(['in staging' => CDO_STAGING_INSTALL, 'after the swap' => CDO_ROOT_AUTOLOAD]);
+
+test('visitors get the static page only while vendor/ cannot be loaded', function () {
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    mkdir($this->dir.'/storage/framework');
+    [$up, $runner] = cdoUpgrader($this->release, $pkg);
+    $runner->watch = $this->release;
+
+    $up->run('2026.11.55', false);
+
+    expect($runner->page)->toMatchArray([CDO_STAGING_INSTALL => false, CDO_ROOT_AUTOLOAD => true, 'artisan migrate --force' => false])
+        ->and(is_file($this->release.'/'.CoreUpdatingPage::FILE))->toBeFalse();
+});
+
+test('the static page also covers putting a failed update back, and is gone afterwards', function (array $failing, bool $healthy) {
+    $pkg = cdoPackage($this->dir.'/sync', [], CDO_SYNC_LOCK);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    mkdir($this->dir.'/storage/framework');
+    $health = $healthy ? null : new class extends CoreHealthCheck {
+        public function check(): array
+        {
+            return ['home page answered 500'];
+        }
+    };
+    [$up, $runner] = cdoUpgrader($this->release, $pkg, $health, $failing);
+    $runner->watch = $this->release;
+
+    expect(fn () => $up->run('2026.11.55', false))->toThrow(CoreUpgradeException::class);
+
+    // recacheRestored() runs config:clear first, on the restored vendor/.
+    expect($runner->page['artisan config:clear'])->toBeTrue()
+        ->and(is_file($this->release.'/'.CoreUpdatingPage::FILE))->toBeFalse();
+})->with(['Composer fails after the swap' => [[CDO_ROOT_AUTOLOAD], true], 'the health check fails' => [[], false]]);
 
 test('a deploy whose composer.json pins older packages than the new core still updates: no root install checks it', function () {
     // A deploy site, 2026-12-19: 2026.12.12 ships nesbot/carbon 3.16.0 and predis/predis 3.8, the deploy's

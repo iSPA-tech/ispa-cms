@@ -99,7 +99,8 @@ use Throwable;
  * front-end assets next to the old ones (before anything moves), swaps the module link to the new version folder and
  * moves the old folder to `<runtime>/.previous/<Name>-<old version>`; the module keeps the enabled state it had;
  * `module:migrate` runs only the new migrations, then `cms:modules-sync` and the new version's `install.artisan`
- * commands (idempotent sync commands such as permission syncs, which a deploy also reruns); audit `module.upgraded`;
+ * commands (idempotent sync commands such as permission syncs, which a deploy also reruns), both only while the module
+ * is switched on (a switched-off module is not booted; switching it on syncs it); audit `module.upgraded`;
  * older `.previous/<Name>-*` folders and the other published asset versions are removed only after that success. A failure after placement restores the old
  * folder and link and the stored version, removes the new asset version, disables nothing and writes audit
  * `module.upgrade_failed`.
@@ -875,11 +876,14 @@ class ModuleInstaller
      * Upgrade steps after placement: migrate (new migrations only), sync, caches, admin rebuild, audit.
      *
      * The module keeps the enabled state it had; nothing is enabled or disabled. A failure restores the old version.
+     * A switched-off module is not booted, so `cms:modules-sync` refuses it and its own commands are not registered:
+     * both are left out here. Switching the module on runs its migrations and `cms:modules-sync` again.
      *
      * @param array<string, mixed> $upgrade from {@see self::placeUpgrade()}
      */
     private function upgradeActivate(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, array $upgrade): void
     {
+        $enabled = $this->activator()->hasStatus($manifest->name, true);
         $code = self::ERROR_MIGRATE;
         try {
             ModuleFacade::resetModules();
@@ -888,10 +892,12 @@ class ModuleInstaller
 
             $code = self::ERROR_ACTIVATION;
             $this->recorder->progress($task, 85, 'text.background_tasks.step.module_install.syncing');
-            $this->artisanStep(['cms:modules-sync', $manifest->name, '--skip-translations'], self::STEP_TIMEOUT);
-            $code = self::ERROR_INSTALL_COMMAND;
-            $this->runInstallCommands($manifest->name);
-            $code = self::ERROR_ACTIVATION;
+            if ($enabled) {
+                $this->artisanStep(['cms:modules-sync', $manifest->name, '--skip-translations'], self::STEP_TIMEOUT);
+                $code = self::ERROR_INSTALL_COMMAND;
+                $this->runInstallCommands($manifest->name);
+                $code = self::ERROR_ACTIVATION;
+            }
             $this->artisanStep(['cms:translation-sync', $manifest->name], self::STEP_TIMEOUT);
             $this->artisanStep(['cms:translation-generate', '--public-only'], self::STEP_TIMEOUT);
         } catch (Throwable $e) {
@@ -958,7 +964,7 @@ class ModuleInstaller
 
         $install->forceFill([
             'status' => ModuleInstall::STATUS_SUCCEEDED,
-            'step_message' => 'Module upgraded.',
+            'step_message' => $enabled ? 'Module upgraded.' : 'Module upgraded. It is still switched off; its data is synced when it is switched on.',
             'warnings' => $warnings,
             'error_code' => null,
             'finished_at' => Carbon::now(),

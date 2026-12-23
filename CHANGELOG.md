@@ -2,6 +2,18 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.16
+
+- **Ships Core module 2026.12.21, Content 2026.12.21 and Widget 2026.12.07.**
+- **Module updates**: a module that is switched off can be updated, one by one or with "Update all". It stays switched
+  off, and the message of the update says so.
+- **Core updates**: while an update replaces files, or puts them back after a failure, visitors see a short "updating"
+  page that reloads by itself instead of an error. When the Composer step fails, its last output lines are kept in the
+  log with credentials masked, and `ispa upgrade` prints them. Both help from the update after this one, because the
+  version already installed on a site is the one that runs the update.
+- **Module packages**: `cms:module-package-build` refuses a version that is not `YYYY.MM.NN`, a first release that is
+  not `01`, and a version that is not above the release before it in the changelog of the module.
+
 ## 2026.12.15
 
 - **Ships Core module 2026.12.20, Content 2026.12.21 and Widget 2026.12.07.**

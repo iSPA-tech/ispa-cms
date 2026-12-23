@@ -263,6 +263,10 @@ class CoreUpgrader
             }
             $this->assertOwnStaging($staging);
             $swapper = new CoreFileSwapper($swapDir);
+            if ($layout === null) {
+                // In place, visitors would get PHP errors until finish() has a loadable vendor/ again.
+                (new CoreUpdatingPage($this->base))->show();
+            }
             $state['aside'] = $swapper->apply($plan, $tree, $stamp, $new->checked);
 
             $this->progress($task, 70, 'migrate');
@@ -524,8 +528,8 @@ class CoreUpgrader
             throw $this->needsDeploy($lost, $targetVersion, 'Installing this core version with Composer would remove PHP packages this site uses ('.implode(', ', array_slice($lost, 0, 10)).'); sync the deploy repository and deploy instead.');
         }
         $install = array_merge([(string) $this->composerBinary(), 'install'], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction', '--no-progress', '--no-scripts', '--no-autoloader']);
-        if ($this->runner()->run($install, $tree, [], true) !== 0) {
-            throw new CoreUpgradeException('CORE_COMPOSER_FAILED', 'Composer could not install the PHP packages of this core version (is the network reachable?); nothing was changed.');
+        if (($exit = $this->runner()->run($install, $tree, [], true)) !== 0) {
+            throw new CoreUpgradeException('CORE_COMPOSER_FAILED', 'Composer could not install the PHP packages of this core version (is the network reachable?); nothing was changed.', null, $this->composerOutput($exit));
         }
     }
 
@@ -545,7 +549,7 @@ class CoreUpgrader
             return $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--no-install', '--no-interaction', '--no-progress', '--no-scripts']), $tree, [], false);
         });
         if ($exit !== 0) {
-            throw $this->needsDeploy($packages, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($packages, 0, 10)).'), and Composer cannot add them to the site\'s newer packages without changing those (see the Composer output above); sync the deploy repository and deploy instead.');
+            throw $this->needsDeploy($packages, $targetVersion, 'This core version needs PHP packages this site does not have yet ('.implode(', ', array_slice($packages, 0, 10)).'), and Composer cannot add them to the site\'s newer packages without changing those (see the Composer output above); sync the deploy repository and deploy instead.', $this->composerOutput($exit));
         }
     }
 
@@ -580,13 +584,25 @@ class CoreUpgrader
     }
 
     /**
-     * @param list<string> $packages
+     * Exit code and last lines of the Composer run that just failed, as exception details: the log of the cron runner
+     * and the CLI show them, the background task never does ({@see self::fail()} copies named keys only).
+     *
+     * @return array{composer_output: string}
      */
-    private function needsDeploy(array $packages, string $targetVersion, string $message): CoreUpgradeException
+    private function composerOutput(int $exit): array
+    {
+        return ['composer_output' => trim("exit {$exit}\n".$this->runner()->lastOutput())];
+    }
+
+    /**
+     * @param list<string> $packages
+     * @param array<string, string> $details
+     */
+    private function needsDeploy(array $packages, string $targetVersion, string $message, array $details = []): CoreUpgradeException
     {
         return new CoreUpgradeException('CORE_NEEDS_DEPLOY', $message, null, [
             'modules' => array_slice($packages, 0, 10), 'to' => $targetVersion, 'lock_sha' => CoreUpgradeRequests::lockHash($this->base),
-        ]);
+        ] + $details);
     }
 
     /**
@@ -694,7 +710,7 @@ class CoreUpgrader
         }
         $exit = $this->withSiteComposerFiles($new, $tree, fn (): int => $this->runner()->run(array_merge([$this->composerCommand(), 'update'], $packages, ['--with-all-dependencies', '--no-dev', '--no-install', '--no-interaction']), $tree, [], false));
         if ($exit !== 0) {
-            throw new CoreUpgradeException('CORE_CUSTOM_DEPS_CONFLICT', 'Composer could not resolve this site\'s own packages against the new core (see the Composer output above). Packages: '.implode(', ', $packages).'.');
+            throw new CoreUpgradeException('CORE_CUSTOM_DEPS_CONFLICT', 'Composer could not resolve this site\'s own packages against the new core (see the Composer output above). Packages: '.implode(', ', $packages).'.', null, $this->composerOutput($exit));
         }
     }
 
@@ -947,8 +963,8 @@ class CoreUpgrader
         if ($customDeps) {
             $step = $vendorBuilt ? 'dump-autoload' : 'install';
             $command = array_merge([$this->composerCommand(), $step], $this->composerDev ? [] : ['--no-dev'], ['--no-interaction']);
-            if ($this->runner()->run($command, $root, [], true) !== 0) {
-                throw new CoreUpgradeException('CORE_COMPOSER_FAILED', "`composer {$step}` failed. Is Composer installed and the network reachable?");
+            if (($exit = $this->runner()->run($command, $root, [], true)) !== 0) {
+                throw new CoreUpgradeException('CORE_COMPOSER_FAILED', "`composer {$step}` failed. Is Composer installed and the network reachable?", null, $this->composerOutput($exit));
             }
             // vendor/ changed: the cached provider and service lists may name classes it no longer has, and the app
             // could not boot to rebuild them (Laravel's own post-autoload-dump clears the same two files).
@@ -956,6 +972,8 @@ class CoreUpgrader
                 @unlink($root.'/bootstrap/cache/'.$cached);
             }
         }
+        // The new code can load from here on; the steps below may take minutes, so visitors do not wait for them.
+        (new CoreUpdatingPage($root))->hide();
         if (is_file($root.'/'.CoreUpgradeFinisher::COMMAND_FILE)) {
             return $this->finishWithNewVersion($root, $deploy);
         }
@@ -1130,8 +1148,12 @@ class CoreUpgrader
             }
         } else {
             [$tar, $aside, $added] = $this->validFlatState($state);
+            // Hidden only once the old files run again: a revert that fails leaves the page, which ends by itself.
+            $page = new CoreUpdatingPage($this->base);
+            $page->show();
             (new CoreFileSwapper($this->base))->revert($tar, $aside, $added);
             $this->recacheRestored(($state['deploy'] ?? false) === true);
+            $page->hide();
         }
         $this->clearState($state);
     }
