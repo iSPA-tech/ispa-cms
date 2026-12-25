@@ -277,7 +277,7 @@ test('hub refusals map to fixed codes, never the hub text', function () {
     $this->postJson(CP_BASE . '/Probe/feedback', ['kind' => 'praise', 'body' => 'Nice'])->assertStatus(404)->assertJsonPath('error_code', 'MODULE_COMMUNITY_NOT_FOUND');
 
     $this->hub['write'] = [500, ['message' => 'boom secret detail']];
-    $response = $this->postJson(CP_BASE . '/Probe/questions', ['body' => 'Hi'])->assertStatus(502)->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
+    $response = $this->postJson(CP_BASE . '/Probe/questions', ['body' => 'Hi'])->assertStatus(424)->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
     expect($response->getContent())->not->toContain('boom secret detail');
 });
 

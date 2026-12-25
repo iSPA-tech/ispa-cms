@@ -2,6 +2,28 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.17
+
+- **Ships Core module 2026.12.22, Content 2026.12.22 and Widget 2026.12.08.**
+- **Ant Design is gone from the admin.** The admin and its modules use iSPA Element only, so the admin is smaller to
+  download. A module package that still imports `ant-design-vue` or `@ant-design/icons-vue` is refused when it is built
+  and when it is installed. Before this update, update every module installed from the hub that is older than December
+  2026; an old one stops the rebuild of the admin.
+- **Modules from the hub**: messages and errors worded on the server show their text instead of a translation key such as
+  `text.example.title`.
+- **Errors from iSPA Hub**: the admin shows the reason again on sites behind Cloudflare. These answers now have status 424,
+  because Cloudflare replaces 502 and 504 with a page of its own.
+- **Workflows**: "Run now" says when a workflow needs information first, or is only started by another workflow, instead of
+  leaving a failed run.
+- **Credentials**: new types for a Google app, a YouTube channel, a TikTok app and a TikTok account.
+- **Website templates**: the preview works again after a template was updated.
+- **Phones**: form fields are at least 16px on touch screens, so an iPhone no longer zooms the page when a field is
+  touched.
+- **Vietnamese lunar calendar**: Core converts dates in both directions, and the leap month falls where the published
+  calendar puts it.
+- **PostgreSQL**: `DB_TIMEZONE` sets the time zone of the database session. Set it only on a new site, before it stores
+  data.
+
 ## 2026.12.16
 
 - **Ships Core module 2026.12.21, Content 2026.12.21 and Widget 2026.12.07.**

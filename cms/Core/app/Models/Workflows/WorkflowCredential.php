@@ -40,6 +40,13 @@ class WorkflowCredential extends Model
         'facebook_page' => ['page_id' => true, 'access_token' => true],
         // A Meta app: the app access token is "app_id|app_secret"; the module that connects the page generates the webhook verify token.
         'facebook_app' => ['app_id' => true, 'app_secret' => true, 'webhook_verify_token' => false],
+        // An OAuth client of a Google Cloud project, and one YouTube channel that allowed it. Access tokens are short-lived
+        // and never stored here.
+        'google_app' => ['client_id' => true, 'client_secret' => true],
+        'youtube_channel' => ['channel_id' => true, 'refresh_token' => true],
+        // The same for a TikTok developer app (its "client key" is the client_id) and one TikTok account.
+        'tiktok_app' => ['client_id' => true, 'client_secret' => true],
+        'tiktok_account' => ['open_id' => true, 'refresh_token' => true],
         // allowed_hosts: where http_request may send the credential (comma-separated host entries, same forms as the
         // site's allowed hosts list). Optional so an http_header credential can serve as an HMAC key only; http_request
         // refuses a credential without it.
@@ -49,7 +56,7 @@ class WorkflowCredential extends Model
     ];
 
     /** Fields whose values are not secret (never used as redaction needles). */
-    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'app_id', 'username', 'allowed_hosts'];
+    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'app_id', 'client_id', 'channel_id', 'open_id', 'username', 'allowed_hosts'];
 
     /** @var string */
     protected $table = self::TABLE;

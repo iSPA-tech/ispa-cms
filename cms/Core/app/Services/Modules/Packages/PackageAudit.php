@@ -50,8 +50,12 @@ use Symfony\Component\Console\Output\BufferedOutput;
  */
 final class PackageAudit
 {
-    /** Packages always allowed in admin code, even when the shared list omits them (`@/...` is allowed too). */
-    public const ADMIN_ALWAYS_ALLOWED_PACKAGES = ['vue', 'vue-i18n', 'vue-router', 'ant-design-vue', 'icons'];
+    /**
+     * Packages always allowed in admin code, even when the shared list omits them (`@/...` is allowed too).
+     * `ant-design-vue` and `@ant-design/icons-vue` left with the antd compat bridge (Core 2026.12.12): the admin shell no
+     * longer installs them, so a module that imports them cannot build there and is refused.
+     */
+    public const ADMIN_ALWAYS_ALLOWED_PACKAGES = ['vue', 'vue-i18n', 'vue-router', 'icons'];
 
     /**
      * Path aliases of the admin shell (base-admin vite.config.js) that module admin code may import by exact name.
@@ -77,7 +81,7 @@ final class PackageAudit
      * recorded major would block every module built in one year on a shell updated in the next.
      */
     public const ADMIN_BASELINE_PACKAGES = [
-        'vue', 'vue-i18n', 'vue-router', 'ant-design-vue', '@ant-design/icons-vue', '@tanstack/vue-query', 'dayjs', 'icons',
+        'vue', 'vue-i18n', 'vue-router', '@tanstack/vue-query', 'dayjs', 'icons',
         '@ispa-tech/element-vue',
     ];
 

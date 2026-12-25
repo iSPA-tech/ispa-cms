@@ -209,16 +209,16 @@ test('an admin who is not a Webmaster gets 403 on both endpoints', function () {
     Http::assertNothingSent();
 });
 
-test('an untrusted hub answer returns 502 with an error code, not an empty list', function () {
+test('an untrusted hub answer returns 424 with an error code, not an empty list', function () {
     catalogFakeHub($this->payload, null);
     Sanctum::actingAs(catalogAdmin('catalog-webmaster2@test.local', true));
 
     $this->getJson('/api/v2/admin/utilities/modules/catalog')
-        ->assertStatus(502)
+        ->assertStatus(424)
         ->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE')
         ->assertJsonMissingPath('data');
     $this->getJson('/api/v2/admin/utilities/modules/catalog/Alpha/2026.1.0/preflight')
-        ->assertStatus(502);
+        ->assertStatus(424);
 });
 
 test('a hub that refuses this site with 401 answers MODULE_HUB_NOT_RECOGNISED, an outage keeps MODULE_CATALOG_UNAVAILABLE', function () {
@@ -226,13 +226,13 @@ test('a hub that refuses this site with 401 answers MODULE_HUB_NOT_RECOGNISED, a
 
     catalogFakeHub(['message' => 'Platform request is not authorized.', 'error_code' => 'PLATFORM_UNAUTHORIZED', 'status' => 'error'], null, 401);
     $this->getJson('/api/v2/admin/utilities/modules/catalog')
-        ->assertStatus(502)
+        ->assertStatus(424)
         ->assertJsonPath('error_code', 'MODULE_HUB_NOT_RECOGNISED')
         ->assertJsonMissingPath('data');
 
     catalogFakeHub(['message' => 'down'], null, 503);
     $this->getJson('/api/v2/admin/utilities/modules/catalog')
-        ->assertStatus(502)
+        ->assertStatus(424)
         ->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
 });
 

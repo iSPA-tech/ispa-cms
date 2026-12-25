@@ -237,6 +237,7 @@ const errorText = (error, fallbackKey) => {
         breaker_tripped: 'text.workflow.guard.run.blocked_breaker',
         integrity_mismatch: 'text.workflow.guard.paused.reason.integrity',
         workflow_not_runnable: 'text.workflow.runs.blocked_system',
+        workflow_input_required: 'text.workflow.runs.error.input_required',
         forbidden: 'text.workflow.runs.error.forbidden',
         validation_failed: 'text.workflow.schedule.error.invalid',
     }

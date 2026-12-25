@@ -19,17 +19,16 @@ const legacyNodeModuleAliases: Record<string, string> = { icons: 'vue-material-d
 
 /**
  * The node_modules alias map as it was before the list existed (, 2026-11-12), plus `html-to-image` (widget hub
- * distribution Task 6, 2026-11-21: the Core design editor captures design pictures with it).
+ * distribution Task 6, 2026-11-21: the Core design editor captures design pictures with it), without `ant-design-vue` and
+ * `@ant-design/icons-vue` (removed with the antd compat bridge: the admin no longer installs them).
  */
 const aliasMapBefore: Record<string, string> = {
-    '@ant-design/icons-vue': '@ant-design/icons-vue',
     '@vueuse/core': '@vueuse/core',
     axios: 'axios',
     'lodash-es': 'lodash-es',
     vuedraggable: 'vuedraggable',
     '@tanstack/vue-query': '@tanstack/vue-query',
     '@vue-flow/core': '@vue-flow/core',
-    'ant-design-vue': 'ant-design-vue',
     dayjs: 'dayjs',
     'html-to-image': 'html-to-image',
     numeral: 'numeral',

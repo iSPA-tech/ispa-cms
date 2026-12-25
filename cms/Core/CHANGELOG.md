@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.22 - 2026-12-25
+- New workflow credential types for a Google app, a YouTube channel, a TikTok app and a TikTok account.
+- When iSPA Hub refuses a request, the admin shows the reason again on sites behind Cloudflare.
+- "Run now" says when a workflow needs information first, or is only started by another workflow, instead of leaving a failed run.
+- The preview of a website template works again after the template was updated.
+- Vietnamese lunar calendar in both directions, with the leap month where the published calendar puts it.
+- A module package that imports Ant Design is refused when it is built and when it is installed, because the admin no longer includes it.
+
 ## 2026.12.21 - 2026-12-23
 - A module that is switched off can be updated. It stays switched off, and the message of the update says so. "Update all" does the same.
 - When the Composer step of a core update fails, its last output lines are kept in the log with credentials masked, and `ispa upgrade` prints them.

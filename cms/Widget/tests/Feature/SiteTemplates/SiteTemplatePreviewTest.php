@@ -229,6 +229,29 @@ it('shows an inner draft page at its own root address', function () {
     $this->get($url)->assertOk()->assertSee('Nội dung trang giới thiệu của mẫu.')->assertSee('data-look="candidate-template"', false);
 });
 
+it('previews the pages the first download imported with the look of a newer downloaded version', function () {
+    // A template's content is imported once, so the run of a newer version has no records of its own.
+    $newer = '2026.12.02';
+    $old = RuntimeTemplates::versionDir(STP_NAME, STP_VERSION);
+    $dir = RuntimeTemplates::versionDir(STP_NAME, $newer);
+    File::copyDirectory($old, $dir);
+    foreach (['template.json' => [STP_VERSION, $newer], 'theme/views/layout/index.blade.php' => ['candidate-template', 'newer-template']] as $file => [$from, $to]) {
+        file_put_contents("{$dir}/{$file}", str_replace($from, $to, (string) file_get_contents("{$old}/{$file}")));
+    }
+    File::copyDirectory(RuntimeAssets::path() . '/templates/' . STP_NAME . '/' . STP_VERSION, RuntimeAssets::path() . '/templates/' . STP_NAME . '/' . $newer);
+    SiteTemplateRun::query()->create(['template' => STP_NAME, 'version' => $newer, 'status' => SiteTemplateRun::STATUS_READY, 'step' => 'ready']);
+
+    $home = stpPreviewUrl($this, $this->home->uuid)->assertOk()->json('data.url');
+    $this->get($home)->assertOk()->assertSee('data-look="newer-template"', false)
+        ->assertSee('/templates/' . STP_NAME . '/' . $newer . '/assets/theme-1.css', false)
+        ->assertSee('Nội dung trang chủ của mẫu.')
+        ->assertSee('Mục menu của mẫu')->assertDontSee('Mục menu đang dùng');
+
+    $about = stpPreviewUrl($this, $this->about->uuid)->assertOk()->json('data.url');
+    $this->get($about)->assertOk()->assertSee('data-look="newer-template"', false)
+        ->assertSee('Nội dung trang giới thiệu của mẫu.');
+});
+
 it('refuses the same URL a second time', function () {
     $url = stpPreviewUrl($this, $this->about->uuid)->json('data.url');
 

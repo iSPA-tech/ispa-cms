@@ -5,6 +5,7 @@ namespace App\Providers\Abstracts;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
+use App\Support\Modules\ModuleTranslationFallback;
 use App\Support\Themes\SiteTheme;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,7 @@ abstract class ModuleServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
+        $this->app->make(ModuleTranslationFallback::class)->addPath(module_path($this->getModuleName(), 'lang'));
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->getModuleName(), 'database/migrations'));

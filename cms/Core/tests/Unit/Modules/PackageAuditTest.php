@@ -50,7 +50,7 @@ function pauFixture(array $module = [], array $files = [], string $name = 'Demo'
     }
     file_put_contents($root . '/composer.lock', json_encode(['packages' => [['name' => 'vendor/present']], 'packages-dev' => []]));
     $shared = [];
-    foreach (['vue' => 3, 'vue-i18n' => 11, 'vue-router' => 5, 'ant-design-vue' => 4, 'dayjs' => 1, 'axios' => 1] as $pkg => $major) {
+    foreach (['vue' => 3, 'vue-i18n' => 11, 'vue-router' => 5, 'dayjs' => 1, 'axios' => 1] as $pkg => $major) {
         $shared[$pkg] = ['major' => $major, 'used_by' => []];
     }
     file_put_contents($root . '/shared-packages.json', json_encode(['format' => 1, 'packages' => $shared]));

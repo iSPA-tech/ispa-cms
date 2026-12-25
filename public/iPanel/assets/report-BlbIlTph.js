@@ -1,0 +1,1 @@
+import{S as e,Z as t,j as n,t as r}from"./vue.runtime.esm-bundler-Mt5f1LWy.js";import{C as i}from"./index-U-3O55gs.js";r();var a={__name:`report`,setup(r){return n({name:`Report`}),(n,r)=>{let a=i;return t(),e(a,{type:n.Place},null,8,[`type`])}}};export{a as default};

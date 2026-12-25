@@ -6,17 +6,14 @@
  *
  * Usage:
  *   import { useAppRuntime } from '@/runtime'
- *   const { locale, antLocale, toggleLocale, formatLocalizedDateTime, languages, globalSettings } = useAppRuntime()
+ *   const { locale, toggleLocale, formatLocalizedDateTime, languages, globalSettings } = useAppRuntime()
  */
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import relativeTime from 'dayjs/plugin/relativeTime'
-// Registers the 'vi' dayjs locale. Ant pickers read month/weekday names from dayjs by the locale code
-// of the active antLocale, so without this import vi falls back to English names.
+// Registers the 'vi' dayjs locale, so dayjs month and weekday names follow the admin language.
 import 'dayjs/locale/vi'
-import viVN from 'ant-design-vue/es/locale/vi_VN'
-import enUS from 'ant-design-vue/es/locale/en_US'
 import { cookie, COOKIE_KEY_LOCALE, defaultLocale, i18n, setI18nLanguage } from '@/config'
 
 // Extend dayjs with localized format plugin
@@ -112,14 +109,6 @@ function createAppRuntime() {
     }
 
     /**
-     * Computed Ant Design locale object
-     * Reactive: updates when locale changes
-     */
-    const antLocale = computed(() => {
-        return locale.value === 'vi' ? viVN : enUS
-    })
-
-    /**
      * Format date/time using current locale
      * @param {string|Date|dayjs.Dayjs} dateInput
      * @returns {string} Formatted date string
@@ -170,7 +159,6 @@ function createAppRuntime() {
         locale,
         setLocale,
         toggleLocale,
-        antLocale,
         formatLocalizedDateTime,
         bindLanguages,
         getLanguages,

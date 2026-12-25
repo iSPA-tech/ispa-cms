@@ -13,6 +13,7 @@ trait CreatesApplication
     public function createApplication(): Application
     {
         self::isolateModulesStatusesFile();
+        self::silenceAlertChannels();
 
         $app = require __DIR__.'/../bootstrap/app.php';
         self::isolateStorageForParallelWorker($app);
@@ -30,6 +31,22 @@ trait CreatesApplication
         $app->make('translator');
 
         return $app;
+    }
+
+    /**
+     * Tests boot with the developer's own .env: without this, a test that makes something fail on purpose posts its
+     * alert to the real Telegram, Discord or Slack channel. Set before the .env is read, which never replaces a value
+     * that is already there. A test of an alert channel sets its own config and fakes HTTP.
+     */
+    private static function silenceAlertChannels(): void
+    {
+        foreach ([
+            'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'DISCORD_BOT_TOKEN', 'DISCORD_CHANNEL_ID_GENERAL',
+            'LOG_SLACK_WEBHOOK_URL', 'LOG_SLACK_WEBHOOK_URL_CRITICAL', 'FLARE_KEY',
+        ] as $key) {
+            putenv($key.'=');
+            $_ENV[$key] = $_SERVER[$key] = '';
+        }
     }
 
     /**

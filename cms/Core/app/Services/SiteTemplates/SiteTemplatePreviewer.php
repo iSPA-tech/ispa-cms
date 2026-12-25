@@ -57,7 +57,7 @@ final class SiteTemplatePreviewer
             throw new SiteTemplateException(SiteTemplateSwitcher::NOT_READY, "The files of template {$name} {$version} are missing or damaged; download it again.");
         }
 
-        $record = SiteTemplateRecord::query()->where('run_id', $run->id)->where('record_type', 'page')
+        $record = SiteTemplateRecord::query()->where('run_id', $this->contentRunId($run))->where('record_type', 'page')
             ->where('record_uuid', $pageUuid)->first();
         $page = $record === null ? null : DB::table('posts')->where('id', $record->record_id)->where('type', 'page')->first(['id', 'language_id']);
         if ($page === null) {
@@ -79,15 +79,15 @@ final class SiteTemplatePreviewer
     }
 
     /**
-     * The id of the previewed page: the draft page the session names, when it is still one of the pages the ready
-     * download of that template version imported. Null otherwise.
+     * The id of the previewed page: the draft page the session names, when that template version is still a ready
+     * download and the page is one of the pages the template imported. Null otherwise.
      *
      * @param  array{template: string, version: string, page_uuid: string}  $preview
      */
     public function pageId(array $preview): ?int
     {
         $run = $this->runOf($preview);
-        $id = $run === null ? null : SiteTemplateRecord::query()->where('run_id', $run->id)->where('record_type', 'page')
+        $id = $run === null ? null : SiteTemplateRecord::query()->where('run_id', $this->contentRunId($run))->where('record_type', 'page')
             ->where('record_uuid', $preview['page_uuid'])->value('record_id');
 
         return $id === null ? null : (int) $id;
@@ -136,12 +136,21 @@ final class SiteTemplatePreviewer
         if ($run === null || $pageId === null) {
             return null;
         }
-        $ids = SiteTemplateRecord::query()->where('run_id', $run->id)->where('record_type', 'menu')->pluck('record_id')->all();
+        $ids = SiteTemplateRecord::query()->where('run_id', $this->contentRunId($run))->where('record_type', 'menu')->pluck('record_id')->all();
         $languageId = DB::table('posts')->where('id', $pageId)->value('language_id');
 
         return Menu::query()->whereIn('id', $ids)->where('group_key', $group)
             ->when($languageId !== null, static fn ($q) => $q->where('language_id', $languageId))
             ->orderByDesc('id')->first();
+    }
+
+    /**
+     * The run that holds the records of the template's pages and menus. Content is imported once per template, so the
+     * run of a newer version has no records of its own.
+     */
+    private function contentRunId(SiteTemplateRun $run): int
+    {
+        return (int) (SiteTemplateRun::contentRun((string) $run->template) ?? $run)->id;
     }
 
     /** @param array{template: string, version: string} $preview */

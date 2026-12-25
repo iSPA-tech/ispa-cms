@@ -137,6 +137,14 @@ describe('Workflow run panel', () => {
         expect(toast.error).toHaveBeenCalledWith('runs.error.already_running')
     })
 
+    it('says in plain words that the workflow needs information entered first', async () => {
+        api.runWorkflowProject.mockRejectedValue({ response: { status: 422, data: { error_code: 'workflow_input_required', message: 'raw server text' } } })
+        const wrapper = await mountPanel()
+        await wrapper.get('[data-testid="run-now"]').trigger('click')
+        await flushPromises()
+        expect(toast.error).toHaveBeenCalledWith('runs.error.input_required')
+    })
+
     it('hides the run and save buttons from a person who may only look', async () => {
         const wrapper = await mountPanel({ canUpdate: false, canRun: false })
         expect(wrapper.find('[data-testid="run-now"]').exists()).toBe(false)

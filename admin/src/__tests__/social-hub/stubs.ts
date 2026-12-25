@@ -44,6 +44,21 @@ export const socialHubStubs = {
     'i-button': IButton,
     'i-icon': defineComponent({ props: { icon: { type: String, default: '' } }, setup: (props) => () => h('i', { 'data-icon': props.icon }) }),
     'i-tag': pass('span'),
+    // A plain checkbox with the switch role: `setValue(true)` turns it on.
+    'i-switch': defineComponent({
+        inheritAttrs: false,
+        props: { modelValue: { type: Boolean, default: false }, disabled: Boolean },
+        emits: ['update:modelValue'],
+        setup: (props, { attrs, emit }) => () =>
+            h('input', {
+                ...attrs,
+                type: 'checkbox',
+                role: 'switch',
+                checked: props.modelValue,
+                disabled: props.disabled || undefined,
+                onChange: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).checked),
+            }),
+    }),
     'i-alert': IAlert,
     'i-dropdown': defineComponent({ setup: (_, { slots }) => () => h('div', [slots.default?.(), slots.overlay?.()]) }),
     'i-menu': pass('div'),

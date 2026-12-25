@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
 /**
  * Installable module catalog and install preflight (Webmaster only, enforced by the route middleware).
  *
- * Hub failures return a 502 with errorCode MODULE_CATALOG_UNAVAILABLE (MODULE_HUB_NOT_RECOGNISED when the hub refuses
+ * Hub failures return a 424 with errorCode MODULE_CATALOG_UNAVAILABLE (MODULE_HUB_NOT_RECOGNISED when the hub refuses
  * this site's credentials with 401); they never look like an empty catalog.
  *
  * Ratings, questions and private feedback go to the hub through {@see ModuleCommunityClient}, which asserts
@@ -71,7 +71,7 @@ final class ModuleCatalogController extends AdminController
      * the installed version.
      *
      * A hub that predates listings answers `available = false` with 200, so the store tab keeps working; every other
-     * hub failure is the 502 MODULE_CATALOG_UNAVAILABLE answer, never a made-up listing.
+     * hub failure is the 424 MODULE_CATALOG_UNAVAILABLE answer, never a made-up listing.
      *
      * @return mixed
      */
@@ -279,7 +279,7 @@ final class ModuleCatalogController extends AdminController
     }
 
     /**
-     * Map a hub refusal of a community write to a fixed code; anything else is the usual 502.
+     * Map a hub refusal of a community write to a fixed code; anything else is the usual 424.
      */
     private function communityError(PlatformHubException $e): mixed
     {
@@ -329,7 +329,7 @@ final class ModuleCatalogController extends AdminController
     {
         Log::warning('Module catalog could not be loaded from the platform hub.', ['reason' => $e->reason(), 'status' => $e->status()]);
         if ($e->siteNotRecognised()) {
-            return ires()->error()->code(502)->errorCode(PlatformHubException::SITE_NOT_RECOGNISED_CODE)
+            return ires()->error()->code(PlatformHubException::ANSWER_STATUS)->errorCode(PlatformHubException::SITE_NOT_RECOGNISED_CODE)
                 ->message('iSPA Hub does not recognise the connection of this website.');
         }
         if ($e->hubBusy()) {
@@ -338,7 +338,7 @@ final class ModuleCatalogController extends AdminController
         }
 
         return ires()->error()
-            ->code(502)
+            ->code(PlatformHubException::ANSWER_STATUS)
             ->errorCode('MODULE_CATALOG_UNAVAILABLE')
             ->message('The module catalog is not available from the platform hub (' . $e->reason() . ').');
     }

@@ -46,12 +46,9 @@ class TriggerStartRunner implements StepRunner
             default => [],
         } + $base;
 
-        $schema = $step->stepConfig['input_schema'] ?? null;
-        if (isset($data['input']) && is_array($schema) && $schema !== []) {
-            $errors = app(JsonSchemaShapeValidator::class)->validate($schema, $data['input']);
-            if ($errors !== []) {
-                return StepRunResult::failed('Trigger input does not match input_schema: ' . implode('; ', array_slice($errors, 0, 5)));
-            }
+        $errors = isset($data['input']) ? self::inputErrors($step->stepConfig['input_schema'] ?? null, $data['input']) : [];
+        if ($errors !== []) {
+            return StepRunResult::failed('Trigger input does not match input_schema: ' . implode('; ', array_slice($errors, 0, 5)));
         }
 
         $storeAs = $step->stepConfig['storeAs'] ?? null;
@@ -64,5 +61,25 @@ class TriggerStartRunner implements StepRunner
         }
 
         return StepRunResult::success($data, [['level' => 'info', 'message' => "Started by {$step->stepType}" . ($source !== '' ? " ({$source})" : '')]]);
+    }
+
+    /**
+     * What is wrong with a run input for a start step's `input_schema` ([] = nothing, also when no schema is set).
+     * Also asked before a run exists (WorkflowRunController), so both give the same answer.
+     *
+     * @param array<string, mixed> $input
+     * @return list<string>
+     */
+    public static function inputErrors(mixed $schema, array $input): array
+    {
+        if (! is_array($schema) || $schema === []) {
+            return [];
+        }
+        // An empty PHP array is a list to the validator, not an object: only the required fields count.
+        if ($input === []) {
+            return array_map(static fn ($key): string => "\$.{$key} is required.", array_values((array) ($schema['required'] ?? [])));
+        }
+
+        return array_values(app(JsonSchemaShapeValidator::class)->validate($schema, $input));
     }
 }

@@ -37,6 +37,12 @@ final class PlatformHubException extends RuntimeException
     public const HUB_BUSY_CODE = 'MODULE_HUB_BUSY';
 
     /**
+     * HTTP status of an admin answer that words a hub failure (424 Failed Dependency). Never 502 or 504: Cloudflare
+     * replaces an origin answer with those statuses by its own page, so the sentence would not reach the browser.
+     */
+    public const ANSWER_STATUS = 424;
+
+    /**
      * @param  string  $reason  One of the reason constants.
      * @param  string  $message  Generic, secret-free description.
      * @param  int  $status  HTTP status when relevant, otherwise 0.

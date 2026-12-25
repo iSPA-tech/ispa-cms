@@ -16,6 +16,19 @@ html, body {
 	@apply min-h-[100vh];
 }
 
+@layer base {
+    /*
+     * iPhone and iPad zoom the page when a field with text under 16px gets the focus, and stay zoomed. Fields are at
+     * least 16px on touch screens; a field that is larger on purpose keeps its size. Plain CSS because it has to cover
+     * every field, also those that inherit a small size. `!important` in the base layer wins over `text-sm`.
+     */
+    @media (pointer: coarse) {
+        :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"], [type="reset"]), textarea, select):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"]) {
+            font-size: max(1rem, 16px) !important;
+        }
+    }
+}
+
 @layer components {
     .skip-link {
         position: absolute;

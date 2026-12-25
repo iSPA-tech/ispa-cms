@@ -257,6 +257,9 @@ return [
         'refused' => 'Một quy tắc của trang không cho phép thao tác này.',
         'check_unavailable' => 'Hiện chưa kiểm tra được thao tác này nên hệ thống chưa thực hiện. Bạn thử lại sau ít phút hoặc báo cho Webmaster.',
     ],
+    'workflow_run' => [
+        'input_required' => 'Quy trình này cần nhập thông tin trước khi chạy nên không chạy trực tiếp từ đây được. Hãy mở màn hình của chức năng dùng quy trình này, nhập thông tin rồi bắt đầu từ đó.',
+    ],
     'workflow_record_run' => [
         'open' => 'Bản ghi này đang có một lượt chạy của quy trình này chưa xong. Hãy chờ lượt đó kết thúc rồi chạy lại.',
     ],

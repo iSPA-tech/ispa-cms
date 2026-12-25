@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
-import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
 import { IspaElementResolver } from '@ispa-tech/element-vue/resolver'
 import fs from 'fs'
 import { adminI18nFallbackPlugin } from './src/config/admin-i18n-fallback.js'
@@ -106,6 +105,30 @@ export const runtimeConfigCacheBust = () => {
     }
 }
 
+// admin-modules.js globs `runtime-modules/*` (every copy installed from the hub) after the release's `cms/*`, and the
+// release copy of a module wins. A glob still compiles all its matches, so an outdated hub copy that is never used could
+// stop the build with an import this admin no longer has (an old Content copy and
+// ant-design-vue). Such a copy is replaced with an empty module; a hub copy without a release copy builds as before.
+const runtimeModuleEntryPattern = /[\\/]runtime-modules[\\/]([^\\/.][^\\/]*)[\\/]admin[\\/]module\.js(?:\?.*)?$/
+const shadowedRuntimeModuleId = '\0shadowed-runtime-module'
+export const shadowedRuntimeModules = (adminPath = __dirname) => ({
+    name: 'shadowed-runtime-modules',
+    enforce: 'pre',
+    resolveId(source) {
+        const moduleName = source.match(runtimeModuleEntryPattern)?.[1]
+        const shipped =
+            moduleName &&
+            ['../ispa-cms/cms', '../cms', 'cms'].some((root) =>
+                fs.existsSync(path.resolve(adminPath, root, moduleName, 'admin/module.js'))
+            )
+
+        return shipped ? shadowedRuntimeModuleId : null
+    },
+    load(id) {
+        return id === shadowedRuntimeModuleId ? 'export {}' : null
+    },
+})
+
 const adminBuildOutputDir =
     process.env.ADMIN_BUILD_OUTPUT_DIR || (isProduction ? '../public/iPanel' : 'dist')
 
@@ -144,15 +167,11 @@ export default defineConfig({
         temmlSurrogateEscapeFix,
         devEmptyRuntimeConfig,
         runtimeConfigCacheBust(),
+        shadowedRuntimeModules(),
         adminI18nFallbackPlugin(coreAdminPath),
         vue({ include: [/\.vue$/] }),
         Components({
-            // Compat bridge: the admin's own sources use iSPA Element only (`pnpm antd:check` is 0). A deployed site also builds
-            // the modules it installed from the hub (runtime/admin-workspace links their `.versions/<Module>-<version>`), and
-            // versions published before wave A5 still use Ant Design tags and imports. Keep ant-design-vue, the icons package
-            // and this resolver until every hub module has an element release, then remove all three (and the
-            // `vendor-antdv` chunk rule below).
-            resolvers: [IspaElementResolver(), AntDesignVueResolver({ importStyle: false })],
+            resolvers: [IspaElementResolver()],
         }),
     ],
     resolve: {
@@ -168,7 +187,7 @@ export default defineConfig({
             icons: path.resolve(__dirname, 'node_modules/vue-material-design-icons'),
         },
         // Module admin code outside base-admin gets its <i-*> imports from the resolver: they resolve from here.
-        // (Not an alias: an alias to the folder would bypass the package's `exports`, which `/antd-theme` needs.)
+        // (Not an alias: an alias to the folder would bypass the package's `exports`.)
         dedupe: ['@ispa-tech/element-vue'],
         extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
     },
@@ -190,7 +209,6 @@ export default defineConfig({
             output: {
                 manualChunks(id) {
                     if (id.includes('node_modules')) {
-                        if (id.includes('ant-design-vue')) return 'vendor-antdv'
                         if (id.includes('@tiptap')) return 'vendor-tiptap'
                         if (id.includes('apexcharts') || id.includes('vue3-apexcharts'))
                             return 'vendor-charts'

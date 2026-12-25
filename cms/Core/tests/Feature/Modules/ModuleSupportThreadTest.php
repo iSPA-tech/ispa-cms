@@ -207,18 +207,18 @@ test('hub refusals of a reply map to fixed codes', function () {
     $this->postJson(MST_BASE . '/' . MST_UUID . '/reply', ['body' => 'Hello'])->assertStatus(429)->assertJsonPath('error_code', 'MODULE_SUPPORT_RATE_LIMITED');
 
     $this->hub['status'] = 500;
-    $this->getJson(MST_BASE)->assertStatus(502)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
+    $this->getJson(MST_BASE)->assertStatus(424)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
 
     // The hub does not recognise this site's connection: a plain code of its own, not "check the connection".
     $this->hub['status'] = 401;
     $this->hub['data'] = ['message' => 'Platform request is not authorized.', 'error_code' => 'PLATFORM_UNAUTHORIZED'];
-    $this->getJson(MST_BASE)->assertStatus(502)->assertJsonPath('error_code', 'MODULE_HUB_NOT_RECOGNISED');
-    $this->getJson(MST_BASE . '/' . MST_UUID)->assertStatus(502)->assertJsonPath('error_code', 'MODULE_HUB_NOT_RECOGNISED');
+    $this->getJson(MST_BASE)->assertStatus(424)->assertJsonPath('error_code', 'MODULE_HUB_NOT_RECOGNISED');
+    $this->getJson(MST_BASE . '/' . MST_UUID)->assertStatus(424)->assertJsonPath('error_code', 'MODULE_HUB_NOT_RECOGNISED');
 
     // A hub answer of the wrong shape is a hub failure, not an empty list.
     $this->hub['status'] = 200;
     $this->hub['data'] = ['tickets' => 'nope'];
-    $this->getJson(MST_BASE)->assertStatus(502)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
+    $this->getJson(MST_BASE)->assertStatus(424)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
 });
 
 test('only a Webmaster may list, read or reply, and an invalid reply never reaches the hub', function () {
@@ -236,7 +236,7 @@ test('only a Webmaster may list, read or reply, and an invalid reply never reach
     expect($this->hub['requests'])->toBe([]);
 });
 
-test('without hub credentials the list answers 502 and nothing is sent', function () {
+test('without hub credentials the list answers 424 and nothing is sent', function () {
     mstAdmin();
     $this->app->instance(ModuleSupportClient::class, new class extends ModuleSupportClient {
         protected function hub(): PlatformHubClient
@@ -245,7 +245,7 @@ test('without hub credentials the list answers 502 and nothing is sent', functio
         }
     });
 
-    $this->getJson(MST_BASE)->assertStatus(502)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
+    $this->getJson(MST_BASE)->assertStatus(424)->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
     // Only requests to the hub count (a 5xx answer may also raise the site's own error alert).
     expect(array_filter($this->hub['requests'], fn (array $r): bool => str_starts_with($r['path'], '/api/v2/public/platform/')))->toBe([]);
 });

@@ -4362,6 +4362,7 @@ return [
     $entry(null, 'text', 'text.workflow.runs.step_number', 'Step {number}', 'Bước {number}', updatedAt: '2026-11-23 21:00:00'),
     $entry(null, 'text', 'text.workflow.runs.step_error', 'This step failed', 'Bước này bị lỗi', updatedAt: '2026-11-23 21:00:00'),
     $entry(null, 'text', 'text.workflow.runs.error.already_running', 'This workflow is still running. Wait for it to finish, then run it again.', 'Quy trình này vẫn đang chạy. Hãy chờ chạy xong rồi chạy lại.', updatedAt: '2026-11-23 21:00:00'),
+    $entry(null, 'text', 'text.workflow.runs.error.input_required', 'This workflow needs information entered before it runs, so it cannot be started from here. Open the screen of the feature that uses it, enter the information and start it there.', 'Quy trình này cần nhập thông tin trước khi chạy nên không chạy trực tiếp từ đây được. Hãy mở màn hình của chức năng dùng quy trình này, nhập thông tin rồi bắt đầu từ đó.', createdAt: '2026-12-23 14:30:00'),
     $entry(null, 'text', 'text.workflow.runs.error.forbidden', 'You do not have permission to do this.', 'Bạn không có quyền thực hiện việc này.', updatedAt: '2026-11-23 21:00:00'),
     $entry(null, 'text', 'text.workflow.runs.error.start_failed', 'The workflow could not be started. Please try again.', 'Chưa chạy được quy trình. Hãy thử lại.', updatedAt: '2026-11-23 21:00:00'),
     $entry(null, 'text', 'text.workflow.runs.error.load_failed', 'The list of runs could not be loaded. Please try again.', 'Chưa tải được danh sách lần chạy. Hãy thử lại.', updatedAt: '2026-11-23 21:00:00'),

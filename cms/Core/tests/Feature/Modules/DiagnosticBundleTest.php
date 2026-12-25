@@ -345,7 +345,7 @@ test('hub failures map to fixed codes and never pass the hub text on', function 
 
     $this->hub['status'] = 500;
     $response = $this->postJson(DB_BASE . '/Probe/support', ['subject' => 'x', 'description' => 'y', 'line_ids' => []])
-        ->assertStatus(502)
+        ->assertStatus(424)
         ->assertJsonPath('error_code', 'MODULE_SUPPORT_UNAVAILABLE');
     expect($response->getContent())->not->toContain('hub-internal-detail');
 });

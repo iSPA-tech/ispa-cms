@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Hub refusals map to fixed codes (MODULE_SUPPORT_RENEWAL_REQUIRED 403 when the module's licence ended on the hub,
  * MODULE_SUPPORT_NOT_FOUND 404, MODULE_SUPPORT_INVALID 422, MODULE_SUPPORT_RATE_LIMITED 429, MODULE_HUB_NOT_RECOGNISED
- * 502 when the hub refuses this site's credentials with 401, otherwise MODULE_SUPPORT_UNAVAILABLE 502); the hub's own
+ * 424 when the hub refuses this site's credentials with 401, otherwise MODULE_SUPPORT_UNAVAILABLE 424); the hub's own
  * text is never passed on.
  *
  * @package Cms\Core\Http\Controllers\V2\Admin
@@ -205,7 +205,7 @@ final class ModuleSupportController extends AdminController
             return $this->ticketNotFound();
         }
         if ($e->siteNotRecognised()) {
-            return ires()->error()->code(502)->errorCode(PlatformHubException::SITE_NOT_RECOGNISED_CODE)
+            return ires()->error()->code(PlatformHubException::ANSWER_STATUS)->errorCode(PlatformHubException::SITE_NOT_RECOGNISED_CODE)
                 ->message('iSPA Hub does not recognise the connection of this website.');
         }
 
@@ -217,9 +217,9 @@ final class ModuleSupportController extends AdminController
                 409 => [409, 'MODULE_SUPPORT_CLOSED', 'This support request is closed. Send a new request instead.'],
                 422 => [422, 'MODULE_SUPPORT_INVALID', 'The platform hub refused the request.'],
                 429 => [429, 'MODULE_SUPPORT_RATE_LIMITED', 'Too many support requests from this website. Try again later.'],
-                default => [502, 'MODULE_SUPPORT_UNAVAILABLE', 'The platform hub is not available. Try again later.'],
+                default => [PlatformHubException::ANSWER_STATUS, 'MODULE_SUPPORT_UNAVAILABLE', 'The platform hub is not available. Try again later.'],
             }
-            : [502, 'MODULE_SUPPORT_UNAVAILABLE', 'The platform hub is not available. Try again later.'];
+            : [PlatformHubException::ANSWER_STATUS, 'MODULE_SUPPORT_UNAVAILABLE', 'The platform hub is not available. Try again later.'];
 
         return ires()->error()->code($status)->errorCode($code)->message($message);
     }

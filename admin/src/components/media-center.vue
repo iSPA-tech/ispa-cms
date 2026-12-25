@@ -552,7 +552,7 @@ const measureGalleryHeight = () => {
         return
     }
 
-    const modalBody = galleryElement.closest('.ant-modal-body')
+    const modalBody = galleryElement.closest('[data-part="body"]')
     const bodyRect = modalBody?.getBoundingClientRect()
     const galleryRect = galleryElement.getBoundingClientRect()
 
@@ -730,7 +730,7 @@ onMounted(() => {
     if (typeof ResizeObserver === 'function') {
         galleryResizeObserver = new ResizeObserver(measureGalleryHeightNextTick)
         nextTick(() => {
-            const modalBody = currentBox.value?.closest('.ant-modal-body')
+            const modalBody = currentBox.value?.closest('[data-part="body"]')
             if (modalBody) {
                 galleryResizeObserver.observe(modalBody)
             }
@@ -815,9 +815,6 @@ watch(
 </script>
 
 <style scoped>
-:deep(.media-center-tabs > .ant-tabs-content-holder),
-:deep(.media-center-tabs > .ant-tabs-content-holder > .ant-tabs-content),
-:deep(.media-center-tabs > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane),
 :deep(.media-center-tabs .i-spin),
 :deep(.media-center-tabs .i-spin > [data-part='content']) {
     height: 100%;

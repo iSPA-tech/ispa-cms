@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.08 - 2026-12-25
+- Nothing changes in how you use widgets. This version adds a check that the preview of a website template still shows its pages after the template was updated.
+
 ## 2026.12.07 - 2026-12-22
 - A page reads its published layout once instead of once per slot, so pages with many widgets load faster.
 

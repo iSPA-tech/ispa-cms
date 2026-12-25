@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Multi-line text input widget (a-textarea). `field.rules.max` limits the length.
+ * Multi-line text input widget (a-textarea). `field.rules.max` limits the length, `field.rules.rows` sets the height (4 rows by default).
  * v-model through `modelValue` / `update:modelValue`.
  */
 defineProps({
@@ -17,7 +17,7 @@ const emit = defineEmits(['update:modelValue'])
         :modelValue="modelValue"
         :disabled="disabled"
         :maxlength="field.rules?.max"
-        :rows="4"
+        :rows="field.rules?.rows ?? 4"
         @update:modelValue="emit('update:modelValue', $event)"
     />
 </template>

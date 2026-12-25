@@ -32,6 +32,7 @@ use App\Support\Modules\MaintenanceOnlyModuleLifecycleBarrier;
 use App\Support\Modules\ManagedModuleDisabler;
 use App\Support\Modules\ModuleDeploymentPreflightRegistry;
 use App\Support\Modules\ModuleDisableGuardRegistry;
+use App\Support\Modules\ModuleTranslationFallback;
 use App\Jobs\Modules\RefreshRuntimeCachesJob;
 use App\Support\Modules\RuntimeModuleAutoloader;
 use Cms\Core\Events\AuditLogEvent;
@@ -58,6 +59,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Laravel\Passkeys\Passkeys;
 use Cms\Core\Workflows\Runtime\StepRunnerRegistry;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
@@ -159,6 +161,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ModuleLifecycleBarrier::class, MaintenanceOnlyModuleLifecycleBarrier::class);
         $this->app->singleton(ManagedModuleDisabler::class);
         $this->app->singleton(ModuleDeploymentPreflightRegistry::class);
+
+        // A key missing in the root lang files is worded from the lang folder of the module that ships it.
+        $this->app->singleton(ModuleTranslationFallback::class);
+        $this->callAfterResolving('translator', function (Translator $translator): void {
+            $this->app->make(ModuleTranslationFallback::class)->attachTo($translator);
+        });
 
         $this->app->singleton(StepRunnerRegistry::class, function ($app) {
             $configured = \Cms\Core\Workflows\Nodes\NodeRegistry::runnerMap();

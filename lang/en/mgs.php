@@ -257,6 +257,9 @@ return [
         'refused' => 'A rule of this site does not allow this action.',
         'check_unavailable' => 'This action could not be checked right now, so it was not carried out. Please try again in a moment or tell the Webmaster.',
     ],
+    'workflow_run' => [
+        'input_required' => 'This workflow needs information entered before it runs, so it cannot be started from here. Open the screen of the feature that uses it, enter the information and start it there.',
+    ],
     'workflow_record_run' => [
         'open' => 'This record already has a run of this workflow that has not finished. Wait for it to end, then start again.',
     ],

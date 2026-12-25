@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.22 - 2026-12-25
+- Nothing changes in how you use the module. This version corrects one of its own checks, the search of post authors by a Vietnamese name.
+
 ## 2026.12.21 - 2026-12-23
 - The post editor saves the SEO title, keywords and description typed for a new post, or for a post that had none. This needs iSPA CMS 2026.12.15.
 - Opening a post to edit it no longer says that there are unsaved changes, and opening the SEO box no longer counts as a change.

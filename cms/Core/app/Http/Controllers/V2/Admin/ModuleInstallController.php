@@ -111,7 +111,7 @@ final class ModuleInstallController extends AdminController
                 }
 
                 return ires()->error()
-                    ->code(502)
+                    ->code(PlatformHubException::ANSWER_STATUS)
                     ->errorCode('MODULE_CATALOG_UNAVAILABLE')
                     ->message('The module catalog is not available from the platform hub (' . $e->reason() . ').');
             }

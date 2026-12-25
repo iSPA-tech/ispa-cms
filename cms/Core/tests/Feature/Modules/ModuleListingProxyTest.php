@@ -201,7 +201,7 @@ test('a hub error is an error answer, never a made-up listing', function () {
     lpAdmin();
     $this->hub['listing_status'] = 500;
 
-    $this->getJson(LP_BASE . '/Probe/listing')->assertStatus(502)->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
+    $this->getJson(LP_BASE . '/Probe/listing')->assertStatus(424)->assertJsonPath('error_code', 'MODULE_CATALOG_UNAVAILABLE');
 
     // The failure is not cached: the next call asks the hub again and recovers.
     $this->hub['listing_status'] = 200;

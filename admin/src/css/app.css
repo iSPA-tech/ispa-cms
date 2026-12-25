@@ -58,6 +58,17 @@
     [role="button"]:not(:disabled) {
         cursor: pointer;
     }
+
+    /*
+     * iPhone and iPad zoom the page when a field with text under 16px gets the focus, and stay zoomed. Fields are at
+     * least 16px on touch screens; a field that is larger on purpose keeps its size. Plain CSS because it has to cover
+     * every field, also those that inherit a small size. `!important` in the base layer wins over `text-sm`.
+     */
+    @media (pointer: coarse) {
+        :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"], [type="reset"]), textarea, select):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"]) {
+            font-size: max(1rem, 16px) !important;
+        }
+    }
 }
 
 html, body, div#app {
@@ -75,14 +86,6 @@ body.dragging {
 
 .cms-icon {
 
-}
-
-.ant-switch {
-    @apply bg-black/25!;
-}
-
-.ant-switch-checked {
-    @apply bg-primary!;
 }
 
 .table-variants .el-form-item {
@@ -129,78 +132,8 @@ body.dragging {
     @apply border-cyan-500;
 }
 
-.ant-form-item-explain {
-    @apply text-xs!;
-}
-
-.ant-input, .ant-select {
-    @apply rounded-sm!;
-}
-
 .submitting {
     @apply animate-spin;
-}
-
-.ant-input, .ant-picker,
-.ant-select,
-.ant-select > .ant-select-selector,
-.ant-form-item-control-input .ant-input-affix-wrapper {
-    @apply border-gray-400;
-}
-
-.ant-modal-wrap.is-fullscreen {
-    overflow: unset !important;
-    /*overflow-x: unset !important;*/
-}
-
-.modal-fullscreen.ant-modal,
-.modal-fullscreen .ant-modal-content {
-    @apply top-0 bottom-0 left-0 right-0 min-h-full;
-    @apply w-screen!;
-}
-
-.modal-fullscreen.ant-modal {
-    @apply p-0! m-0!;
-}
-
-.modal-fullscreen .ant-modal-content {
-    @apply absolute top-0 bottom-0 left-0 right-0 rounded-none flex flex-col;
-}
-
-.modal-fullscreen .ant-modal-body {
-    @apply h-full max-h-full flex-1 overflow-y-scroll;
-}
-
-.modal-fullscreen .ant-checkbox-inner {
-    @apply border-gray-500;
-}
-
-.modal-fullscreen .ant-checkbox-checked .ant-checkbox-inner {
-    @apply border-blue-500;
-}
-
-.modal-fullscreen .ant-checkbox-wrapper-disabled {
-    @apply opacity-30 cursor-not-allowed;
-}
-
-.cms-form .ant-select-selection-item-remove .anticon-close {
-    @apply align-middle!;
-}
-
-.cms-form .ant-select-selector {
-    @apply rounded-sm! pt-[2px]! pb-[2px]!;
-}
-
-.cms-form .ant-col.ant-form-item-label {
-    @apply pb-1;
-}
-
-.cms-form .ant-form-item-explain-error {
-    @apply text-xs;
-}
-
-.ant-input-data-count {
-    @apply text-xs text-gray-500;
 }
 
 .drag-box {
@@ -231,58 +164,6 @@ span.handler {
     @apply flex flex-wrap items-center rounded-md relative gap-y-4 gap-x-2;
 }
 
-.filter-group .ant-input {
-    @apply placeholder:text-xs;
-}
-
-.filter-group .ant-input-affix-wrapper, .filter-group .ant-select-selector {
-    @apply rounded-sm!;
-}
-
-.cms-form input.ant-select-selection-search-input {
-    @apply focus:ring-transparent! focus:shadow-none! focus:border-transparent! focus:ring-offset-0!;
-}
-
-.cms-form .ant-select-selection-placeholder {
-    @apply leading-[26px]!;
-}
-
-.cms-form .more_tools .ant-form-item-label > label {
-    @apply flex items-center;
-}
-
-.cms-form .ant-select .ant-select-selection-item {
-    @apply leading-6!;
-}
-
-.custom-paginator .ant-select-selector {
-    @apply min-w-[100px]!;
-}
-
-.ant-btn {
-    @apply rounded-sm!;
-}
-
-.focused-table .ant-table-thead tr > th {
-    @apply p-0!;
-}
-
-.focused-table .ant-table-thead tr > th > div {
-    @apply border border-transparent flex items-center line-clamp-1 p-1.5 whitespace-nowrap min-w-[80px];
-}
-
-.ant-tree .ant-tree-treenode {
-    @apply w-full!;
-}
-
-.ant-tree-node-content-wrapper {
-    @apply flex-1!;
-}
-
-.ant-tree-switcher {
-    @apply leading-[14px];
-}
-
 .is_confirmed {
     @apply border border-rose-500 border-dashed rounded-lg px-4 mt-4 bg-rose-50/50;
 }
@@ -291,102 +172,12 @@ span.handler {
     @apply mb-3
 }
 
-.is_confirmed .ant-form-item-label > label {
-    @apply text-rose-800 font-semibold;
-}
-
-.upload-w-full .ant-upload {
-    @apply w-full!;
-}
-
 .el-drawer__header {
     @apply pb-0;
 }
 
 .call-action {
     @apply flex flex-wrap items-center border rounded-md relative mb-2 p-4 gap-2;
-}
-
-.form-item-content-editor .ant-form-item-explain-error {
-    @apply px-2;
-}
-
-.form-item-content-editor .ant-form-item-control-input {
-    @apply hidden;
-}
-
-.ant-btn:disabled {
-    @apply opacity-50 cursor-not-allowed;
-}
-
-.ant-btn.btn-success,
-.ant-btn.btn-info,
-.ant-btn.btn-danger,
-.ant-btn.btn-warning,
-.ant-btn.btn-help {
-    @apply border-transparent text-white hover:text-white hover:border-transparent focus:border-transparent
-    focus:text-white active:border-transparent active:text-white;
-}
-
-.ant-btn.btn-success {
-    @apply bg-green-500 hover:bg-green-600;
-}
-
-.ant-btn.btn-info {
-    @apply bg-cyan-500 hover:bg-cyan-600;
-}
-
-.ant-btn.btn-danger {
-    @apply bg-rose-500 hover:bg-rose-600;
-}
-
-.ant-btn.btn-warning {
-    @apply bg-yellow-500 hover:bg-yellow-600;
-}
-
-.ant-btn.btn-help {
-    @apply bg-indigo-500 hover:bg-indigo-600;
-}
-
-.ant-btn.btn-success.plain,
-.ant-btn.btn-info.plain,
-.ant-btn.btn-danger.plain {
-    @apply bg-white hover:text-white hover:border-transparent;
-}
-
-.ant-btn.btn-success.plain {
-    @apply border-green-400 hover:bg-green-600 text-green-600
-}
-
-.ant-btn.btn-info.plain {
-    @apply border-cyan-400 hover:bg-cyan-600 text-cyan-600;
-}
-
-.ant-btn.btn-danger.plain {
-    @apply border-rose-400 hover:bg-rose-600 text-rose-600;
-}
-
-.ant-btn.btn-success.text,
-.ant-btn.btn-info.text,
-.ant-btn.btn-danger.text {
-    @apply bg-white border-transparent hover:bg-transparent;
-}
-
-.ant-btn.btn-success.text {
-    @apply text-green-600;
-}
-
-.ant-btn.btn-info.text {
-    @apply text-cyan-600;
-}
-
-.ant-btn.btn-danger.text {
-    @apply text-rose-600;
-}
-
-/** Todo: remove this below style after update ant-design-vue icon for all button */
-.ant-btn > span + span {
-    @apply ml-1;
 }
 
 .material-design-icon > .material-design-icon__svg {
@@ -622,22 +413,6 @@ span.handler {
     @apply bg-blue-100;
 }
 
-.v-toolbar .ant-select-selection-search > input {
-    @apply h-6! px-2! border-gray-300! focus:ring-0! focus:border-gray-300! focus:shadow-none!;
-}
-
-.v-toolbar .filter-group .ant-select-selector {
-    @apply h-[26px] pr-0 leading-[26px]!;
-}
-
-.v-toolbar .filter-group .ant-select-selector::after {
-}
-
-.cms-form .v-toolbar .ant-select-selection-placeholder,
-.cms-form .v-toolbar span.ant-select-selection-item {
-    @apply leading-4.5! text-xs!;
-}
-
 .v-color-board {
     @apply p-4;
 }
@@ -646,66 +421,11 @@ span.handler {
     @apply w-6 h-6;
 }
 
-/** Re-size icon inside antd button */
-.ant-popover-buttons {
-    @apply flex items-center;
-}
-
-.ant-btn {
-    @apply inline-flex! items-center!;
-}
-
-.ant-btn .material-design-icon {
-    @apply h-5 w-5;
-}
-
-.ant-btn .material-design-icon > .material-design-icon__svg {
-    @apply w-5 h-5;
-}
-
-.font-size-select .ant-select-selection-item > span {
-    @apply text-sm!;
-}
-
-.ant-popconfirm-buttons {
-    @apply flex items-center justify-end;
-}
-
 .i-box {
     @apply bg-surface border border-border shadow-xs rounded-xl p-4 space-y-2.5 *:last:mb-0;
 }
-
-/* Status tag text uses the token-file ink colours: Ant Design colours it with the raw status colour, which is
-   3.95:1 for danger on its soft fill and unreadable on the dark surface. Two classes beat its :where() styles. */
-.ant-tag.ant-tag-success { color: var(--color-success-ink); }
-.ant-tag.ant-tag-warning { color: var(--color-warning-ink); }
-.ant-tag.ant-tag-error { color: var(--color-danger-ink); }
-.ant-tag.ant-tag-processing { color: var(--color-info-ink); }
 
 .cms-modal {
 
 }
 
-.cms-modal .ant-modal-content {
-    @apply p-0 rounded-xl shadow-lg;
-}
-
-.cms-modal .ant-modal-content .ant-modal-close {
-    @apply top-3 right-3;
-}
-
-.cms-modal .ant-modal-content .ant-modal-header {
-    @apply px-3 mb-0 bg-blk-50 border-b border-blk-200 rounded-t-lg;
-}
-
-.cms-modal .ant-modal-content .ant-modal-header .ant-modal-title {
-    @apply text-sm font-medium text-gray-800 leading-8 py-2;
-}
-
-.cms-form .form-config .ant-form-item-label {
-    @apply pb-0!;
-}
-
-.ant-table-pagination {
-    @apply mb-0!;
-}

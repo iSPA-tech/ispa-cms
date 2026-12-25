@@ -85,7 +85,7 @@ it('creates, lists, shows, updates and deletes an author by uuid with the slug f
     $author = Author::query()->where('uuid', $created['uuid'])->firstOrFail();
     expect($author->project_key)->toBe('Communication');
 
-    $this->getJson('/api/v2/admin/content/authors?q=Đức')->assertOk()
+    $this->getJson('/api/v2/admin/content/authors?q=' . rawurlencode('Đức'))->assertOk()
         ->assertJsonPath('data.0.uuid', $author->uuid)->assertJsonPath('meta.total', 1);
     $this->getJson('/api/v2/admin/content/authors/' . $author->uuid)->assertOk()->assertJsonPath('data.name', 'Nguyễn Văn Đức');
 

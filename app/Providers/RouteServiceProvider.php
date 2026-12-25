@@ -112,7 +112,7 @@ class RouteServiceProvider extends ServiceProvider
                 return Limit::perMinute(120)->by('site:' . $site . '|' . $request->ip());
             }
             $platformSite = strtolower(trim((string) $request->header('x-ispa-domain')));
-            if ($platformSite !== '' && ($request->is('api/v2/public/platform/*') || $request->is('api/platform/v1/site/*'))) {
+            if ($platformSite !== '' && ($request->is('api/v2/public/platform/*') || $request->is('api/platform/v1/site/*') || $request->is('api/v2/public/social-gateway/*'))) {
                 return Limit::perMinute(120)->by('site:' . $platformSite . '|' . $request->ip());
             }
 

@@ -139,6 +139,29 @@ test('a manual run starts at the trigger node and exposes the typed input', func
     expect($bad->refresh()->status)->toBe('failed');
 });
 
+test('Run now is refused before a run exists when the start step needs information the button cannot send', function () {
+    $this->withoutMiddleware();
+    $this->actingAs(n3User('runner', ['workflow_project.viewAny', 'workflow_project.run']), 'sanctum');
+    $schema = ['type' => 'object', 'properties' => ['subject' => ['type' => 'string'], 'notes' => ['type' => ['string', 'null']]]];
+
+    [$needsInput] = n3Project([['trigger_manual', ['input_schema' => $schema + ['required' => ['subject']]]], ['log_message', ['message' => 'hello']]]);
+    $this->postJson("/api/v2/admin/workflow/projects/{$needsInput->uuid}/run")
+        ->assertStatus(422)
+        ->assertJsonPath('error_code', 'workflow_input_required')
+        ->assertJsonPath('message', __('mgs.workflow_run.input_required'));
+    expect(WorkflowInstance::query()->where('project_id', $needsInput->id)->count())->toBe(0);
+
+    // A workflow that another workflow starts with an input has the same problem.
+    [$child] = n3Project([['trigger_sub_workflow', ['input_schema' => $schema + ['required' => ['subject']]]], ['log_message', ['message' => 'hello']]]);
+    $this->postJson("/api/v2/admin/workflow/projects/{$child->uuid}/run")->assertStatus(422)->assertJsonPath('error_code', 'workflow_input_required');
+    expect(WorkflowInstance::query()->where('project_id', $child->id)->count())->toBe(0);
+
+    // Nothing is required: the same button runs it, and the empty input passes the start step.
+    [$optional] = n3Project([['trigger_manual', ['input_schema' => $schema]], ['log_message', ['message' => 'hello']]]);
+    $this->postJson("/api/v2/admin/workflow/projects/{$optional->uuid}/run")->assertStatus(202);
+    expect(WorkflowInstance::query()->where('project_id', $optional->id)->sole()->status)->toBe('completed');
+});
+
 test('saving a schedule trigger writes the project schedule and its scheduler; other start nodes never run on cron', function () {
     $editor = n3User();
     $this->actingAs($editor);

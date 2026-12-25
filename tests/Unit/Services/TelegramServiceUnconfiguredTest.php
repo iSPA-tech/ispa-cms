@@ -23,6 +23,18 @@ beforeEach(function () {
 
 afterEach(fn () => resetTelegramStatics());
 
+it('never reaches a real alert channel of the developer from a test', function () {
+    Http::fake();
+
+    TelegramService::error(['message' => 'A test made this fail on purpose.']);
+
+    Http::assertNothingSent();
+    expect(array_filter([
+        config('services.telegram.token'), config('services.telegram.chat_id'), config('services.discord.bot_token'),
+        config('logging.channels.slack.url'), config('logging.channels.simple_slack.url'), config('flare.key'),
+    ]))->toBe([]);
+});
+
 it('sends nothing and logs no error when the token is empty', function () {
     config(['services.telegram.token' => '', 'services.telegram.chat_id' => '123']);
     Http::fake();

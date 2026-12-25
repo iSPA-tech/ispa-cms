@@ -38,12 +38,6 @@ const SKIP_DIRS = new Set(['node_modules', '__tests__', 'tests', 'mocks', 'dist'
 const EXTENSIONS = new Set(['.vue', '.js', '.ts', '.jsx', '.tsx'])
 const IMPERATIVE = ['message', 'Modal', 'notification']
 const KINDS = ['tags', 'imports', 'calls']
-/**
- * The compat bridge (see the Compat bridge section of docs/element-v2/antd-retirement-result.md): the three files that
- * give the antd components of hub module versions published before wave A5 their locale and theme. They are not
- * counted, so a new use anywhere else still fails the check. Remove the entries with the bridge.
- */
-const BRIDGE_FILES = new Set(['src/App.vue', 'src/runtime/appRuntime.js', 'src/config/antd-theme.js'])
 
 /** Most files named per problem in a message. */
 const MAX_FILES_SHOWN = 10
@@ -79,7 +73,6 @@ function scan(files, base) {
     for (const file of files) {
         const source = fs.readFileSync(file, 'utf8')
         const name = path.relative(base, file).split(path.sep).join('/')
-        if (BRIDGE_FILES.has(name) || BRIDGE_FILES.has(name.replace(/^base-admin\//, ''))) continue
         const add = (kind, key) => {
             counts[kind][key] = (counts[kind][key] || 0) + 1
             const list = (where[kind][key] ||= [])

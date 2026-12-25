@@ -14,5 +14,5 @@
  * `.dark` block for a dark value) below. Today the admin changes none.
  *
  * Tailwind's `--radius-*` scale is deliberately not overridden (226 `rounded-lg` uses would shift); the component
- * radius tokens carry the target values. `src/config/antd-theme.js` reads these tokens for Ant Design.
+ * radius tokens carry the target values.
  */

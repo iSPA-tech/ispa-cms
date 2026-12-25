@@ -233,7 +233,7 @@ final class UpdateBatchController extends AdminController
                 ->message('The platform hub is limiting requests from this site; try again in a minute.');
         }
 
-        return ires()->error()->code(502)->errorCode('MODULE_CATALOG_UNAVAILABLE')
+        return ires()->error()->code(PlatformHubException::ANSWER_STATUS)->errorCode('MODULE_CATALOG_UNAVAILABLE')
             ->message('The module catalog is not available from the platform hub (' . $e->reason() . ').');
     }
 

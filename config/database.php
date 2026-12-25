@@ -98,6 +98,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('PTG_SEARCH_PATH', 'public'),
             'sslmode' => env('PTG_SSLMODE', 'prefer'),
+            // Set it (Asia/Ho_Chi_Minh) before a new site stores its first row. Never add it to a site that has data: every
+            // `timestamptz` value there was written as if the local time were UTC and would move by seven hours.
+            'timezone' => env('DB_TIMEZONE'),
         ],
 
         'sqlsrv' => [

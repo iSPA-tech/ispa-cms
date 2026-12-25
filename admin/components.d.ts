@@ -11,7 +11,6 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    AConfigProvider: typeof import('ant-design-vue/es')['ConfigProvider']
     AdvancedConfig: typeof import('./src/components/workflow/node-editors/AdvancedConfig.vue')['default']
     AgentActionEditor: typeof import('./src/components/workflow/node-editors/AgentActionEditor.vue')['default']
     AgenticInlineAssist: typeof import('./src/components/AgenticInlineAssist.vue')['default']

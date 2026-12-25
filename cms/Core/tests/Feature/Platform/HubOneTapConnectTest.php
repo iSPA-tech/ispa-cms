@@ -265,7 +265,7 @@ it('refuses a replayed state: the second finish never reaches the hub and stores
     $this->hubRoutes[HOTC_TOKEN_URL] = Http::response(['error_code' => 'HUB_CONNECT_CODE_INVALID'], 400);
     $query = hotcStart($this);
 
-    hotcFinish($this, ['code' => $this->code, 'state' => $query['state']])->assertStatus(502);
+    hotcFinish($this, ['code' => $this->code, 'state' => $query['state']])->assertStatus(424);
     hotcTokenAnswers($this);
     hotcConnectAnswers($this, ['status' => 'connected', 'reason' => null]);
     hotcFinish($this, ['code' => $this->code, 'state' => $query['state']])
@@ -309,7 +309,8 @@ it('maps exchange failures to HUB_CONNECT_EXCHANGE_FAILED and stores nothing', f
     $query = hotcStart($this);
 
     $response = hotcFinish($this, ['code' => $this->code, 'state' => $query['state']])
-        ->assertStatus(502)->assertJsonPath('error_code', 'HUB_CONNECT_EXCHANGE_FAILED');
+        ->assertStatus(424)->assertJsonPath('error_code', 'HUB_CONNECT_EXCHANGE_FAILED')
+        ->assertJsonPath('message', 'iSPA Hub chưa xác nhận được kết nối. Hãy thử lại hoặc kết nối bằng mã thủ công.');
 
     hotcStoredNothing();
     expect(DB::table(HubOneTapConnect::TABLE)->sole()->used_at)->not->toBeNull();

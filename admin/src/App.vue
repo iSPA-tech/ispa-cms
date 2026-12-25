@@ -5,317 +5,278 @@
   See the LICENSE file in the project root. This program comes with ABSOLUTELY NO WARRANTY.
 -->
 <template>
-    <a-config-provider :locale="antLocale" :theme="antdThemeConfig">
-        <template v-if="siteGate === 'ready'">
-            <router-view v-if="usesPublicShell || (usesAccountShell && token != null)" />
-            <AuthSignIn
-                v-else-if="token == null && !['auth-sign-in', 'auth-forgot'].includes(route.name)"
-            />
-            <section v-else class="flex-auto min-h-0 leading-6 h-screen overflow-hidden flex flex-col">
-                <header
-                    class="header shrink-0 bg-white border-b dark:border-gray-700 dark:bg-slate-950 h-auto max-h-12 px-3 lg:px-4 py-2 leading-6"
-                >
-                    <div class="flex items-center place-content-between gap-2 sm:gap-4">
-                        <div>
-                            <img
-                                :alt="cmsTitle"
-                                :src="logoAuthUrl"
-                                class="h-8 w-auto dark:hidden"
-                            />
-                            <img
-                                :alt="cmsTitle"
-                                :src="logoDarkUrl"
-                                class="h-8 w-auto hidden dark:block"
-                            />
-                        </div>
-                        <div class="flex-1 min-w-0 flex items-center justify-center">
-                            <!-- Suggests the sidebar pages and the settings pages this person may open. -->
-                            <shell-search :nav="mainNav" />
-                        </div>
-                        <div class="flex items-center">
-                            <background-task-bar />
-                            <my-tasks-badge />
-                            <notification-bell />
-                            <i-dropdown>
-                                <template #overlay>
-                                    <i-menu>
-                                        <i-menu-item>
-                                            <div v-if="accountData" class="flex items-center gap-3 py-3">
-                                                <i-avatar
-                                                    v-if="accountAvatarUrl"
-                                                    :size="40"
-                                                    :src="accountAvatarUrl"
-                                                />
-                                                <span
-                                                    v-else
-                                                    class="inline-flex size-10 items-center justify-center rounded-full border border-gray-300 bg-slate-100 text-slate-500"
-                                                >
-                                                    <i-icon icon="account" />
-                                                </span>
-                                                <div class="flex flex-col">
-                                                    <span class="leading-6 text-gray-900 font-semibold">
-                                                        {{ accountData.name }}
-                                                    </span>
-                                                    <span
-                                                        class="text-xs text-gray-500 inline-flex space-x-2"
-                                                    >
-                                                        <i-icon
-                                                            class="size-4 text-gray-700"
-                                                            icon="fingerprint"
-                                                        />
-                                                        {{ accountData.username }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </i-menu-item>
-                                        <i-menu-divider />
-                                        <i-menu-item>
-                                            <router-link
-                                                :to="{
-                                                    name: 'account-dashboard',
-                                                }"
-                                            >
-                                                {{ $t('nav.a.account-dashboard') }}
-                                            </router-link>
-                                        </i-menu-item>
-                                        <i-menu-item>
-                                            <router-link :to="{ name: 'account-setting' }">
-                                                {{ $t('nav.a.account-setting') }}
-                                            </router-link>
-                                        </i-menu-item>
-                                        <i-menu-item>
-                                            <router-link
-                                                :to="{
-                                                    name: 'account-password',
-                                                }"
-                                            >
-                                                {{ $t('nav.a.account-password') }}
-                                            </router-link>
-                                        </i-menu-item>
-                                        <i-menu-divider />
-                                        <i-menu-item @click="switchTheme">
-                                            <div class="flex items-center space-x-2">
-                                                <i-icon class="size-4" icon="theme-light-dark" />
-                                                <span>
-                                                    {{
-                                                        savedTheme === 'dark'
-                                                            ? $t('nav.b.light-mode')
-                                                            : $t('nav.b.dark-mode')
-                                                    }}
-                                                    {{ savedTheme ? '(' + savedTheme + ')' : '' }}
-                                                </span>
-                                            </div>
-                                        </i-menu-item>
-                                        <i-menu-item @click="changeLanguage">
-                                            <div class="flex items-center space-x-2">
-                                                <i-icon class="size-4" icon="theme-light-dark" />
-                                                <span>
-                                                    {{ $t('nav.a.languages') }}
-                                                    ({{ globalLocale }})
-                                                </span>
-                                            </div>
-                                        </i-menu-item>
-                                        <i-menu-divider />
-                                        <i-menu-item @click="signOut">
-                                            <div class="flex items-center space-x-2">
-                                                <i-icon class="size-4" icon="logout" />
-                                                <span>{{ $t('nav.b.sign-out') }}</span>
-                                            </div>
-                                        </i-menu-item>
-                                        <i-menu-divider />
-                                        <i-menu-item disabled>
-                                            <span class="text-gray-400 text-xs text-center block">
-                                                {{ cmsTitle }}
-                                                {{ cmsVersion }} build
-                                                {{ buildVersion }}
-                                            </span>
-                                        </i-menu-item>
-                                    </i-menu>
-                                </template>
-
-                                <button
-                                    :class="
-                                        clsx(
-                                            'hidden lg:inline-flex text-sm border text-gray-700 p-0.5 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200',
-                                            'size-6 rounded-full flex items-center justify-center focus:outline-hidden focus:ring-2 focus:ring-inset focus:ring-cyan-500',
-                                            'dark:border-slate-700 border-gray-300'
-                                        )
-                                    "
-                                >
-                                    <img
-                                        v-if="accountAvatarUrl"
-                                        :alt="accountData?.name || 'Account avatar'"
-                                        :src="accountAvatarUrl"
-                                        class="size-6 rounded-full object-cover"
-                                    />
-                                    <i-icon v-else icon="account-settings" />
-                                </button>
-                            </i-dropdown>
-                            <button
-                                class="lg:hidden text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
-                                @click="sidebarOpen = !sidebarOpen"
-                            >
-                                <i-icon icon="menu" />
-                            </button>
-                        </div>
+    <template v-if="siteGate === 'ready'">
+        <router-view v-if="usesPublicShell || (usesAccountShell && token != null)" />
+        <AuthSignIn
+            v-else-if="token == null && !['auth-sign-in', 'auth-forgot'].includes(route.name)"
+        />
+        <section v-else class="flex-auto min-h-0 leading-6 h-screen overflow-hidden flex flex-col">
+            <header
+                class="header shrink-0 bg-white border-b dark:border-gray-700 dark:bg-slate-950 h-auto max-h-12 px-3 lg:px-4 py-2 leading-6"
+            >
+                <div class="flex items-center place-content-between gap-2 sm:gap-4">
+                    <div>
+                        <img
+                            :alt="cmsTitle"
+                            :src="logoAuthUrl"
+                            class="h-8 w-auto dark:hidden"
+                        />
+                        <img
+                            :alt="cmsTitle"
+                            :src="logoDarkUrl"
+                            class="h-8 w-auto hidden dark:block"
+                        />
                     </div>
-                </header>
-                <div
-                    v-if="isImpersonating"
-                    class="bg-amber-100 border-b border-amber-200 px-3 lg:px-4 py-1 text-xs text-amber-900 flex items-center justify-between gap-2"
-                >
-                    <p class="m-0">
-                        {{ t('text.sign-in-as.current-account') }}
-                        <span class="font-semibold">
-                            {{ impersonationDisplayName }}
-                        </span>
-                    </p>
-                    <i-button size="xs" variant="default" @click="exitImpersonation">
-                        {{ t('nav.b.cancel') }}
-                    </i-button>
-                </div>
-                <!-- Editable demo site: the Demo module marks answers to the shared demo account with its daily reset time. -->
-                <div
-                    v-if="demoSiteReset"
-                    role="status"
-                    data-demo-site-banner
-                    class="bg-sky-100 border-b border-sky-200 px-3 lg:px-4 py-1 text-xs text-sky-900"
-                >
-                    <p class="m-0 font-medium">{{ t('text.demo.site_banner', { time: demoSiteReset }) }}</p>
-                </div>
-                <!-- Shown only while the signed-in account is the read-only demo account (the Demo project marks its answers). -->
-                <div
-                    v-else-if="demoReadOnly"
-                    role="status"
-                    data-demo-admin-banner
-                    class="bg-sky-100 border-b border-sky-200 px-3 lg:px-4 py-1 text-xs text-sky-900"
-                >
-                    <p class="m-0 font-medium">{{ t('text.demo.admin_banner') }}</p>
-                </div>
-                <section class="flex flex-row flex-auto h-full lg:pl-60 pl-0 relative flex-1 min-h-0 overflow-hidden">
-                    <aside
-                        :class="clsx(sidebarOpen ? 'left-0' : '-left-full lg:left-0')"
-                        class="w-60 shrink-0 absolute bg-blk-200 lg:bg-blk-200/60 dark:bg-slate-950 lg:dark:bg-slate-950 h-full z-10 top-0 transition-all duration-300 ease-in-out p-3"
-                    >
-                        <ul
-                            class="space-y-1 h-full overflow-y-auto overscroll-contain pb-10 pr-1 -mr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184_/_0.5)_transparent]"
-                        >
-                            <template v-for="nav in mainNav" :key="nav.name">
-                                <li v-if="rule(nav.rule) && !navHidden(nav)">
-                                    <div>
-                                        <router-link
-                                            :class="
-                                                clsx(
-                                                    activeNav(nav.name)
-                                                        ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                                                        : 'text-slate-800 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
-                                                    'rounded-lg flex items-center px-2 py-1',
-                                                    'text-sm font-medium space-x-2'
-                                                )
-                                            "
-                                            :to="{ name: nav.name }"
-                                        >
-                                            <i-icon :icon="nav.icon" class="size-4" />
-                                            <span>
-                                                {{ $t(nav.text) }}
-                                            </span>
-                                            <nav-badge :name="nav.name" />
-                                        </router-link>
-                                    </div>
-                                    <div
-                                        v-if="
-                                            nav.children &&
-                                            nav.children.length > 0 &&
-                                            activeGroupNav(nav.group)
-                                        "
-                                        class="pt-1 relative"
-                                    >
-                                        <div
-                                            :style="{
-                                                height: `calc(${activeLineOffset(nav.children)}px)`,
-                                            }"
-                                            class="absolute -top-[6px] left-[14.75px] w-[1.25px] bg-slate-800/50 dark:bg-slate-400/40"
-                                        />
-                                        <ul class="space-y-1">
-                                            <template
-                                                v-for="(child, cIndex) in nav.children"
-                                                :key="cIndex"
+                    <div class="flex-1 min-w-0 flex items-center justify-center">
+                        <!-- Suggests the sidebar pages and the settings pages this person may open. -->
+                        <shell-search :nav="mainNav" />
+                    </div>
+                    <div class="flex items-center">
+                        <background-task-bar />
+                        <my-tasks-badge />
+                        <notification-bell />
+                        <i-dropdown>
+                            <template #overlay>
+                                <i-menu>
+                                    <i-menu-item>
+                                        <div v-if="accountData" class="flex items-center gap-3 py-3">
+                                            <i-avatar
+                                                v-if="accountAvatarUrl"
+                                                :size="40"
+                                                :src="accountAvatarUrl"
+                                            />
+                                            <span
+                                                v-else
+                                                class="inline-flex size-10 items-center justify-center rounded-full border border-gray-300 bg-slate-100 text-slate-500"
                                             >
-                                                <!-- A module may draw a thin divider (`divider: true`) or a small heading (`heading: <translation key>`) between its rows. -->
-                                                <li
-                                                    v-if="child.divider"
-                                                    role="separator"
-                                                    class="mx-2 my-1 border-t border-slate-800/10 dark:border-slate-100/10"
-                                                    data-nav-divider
-                                                />
-                                                <li
-                                                    v-else-if="child.heading"
-                                                    role="presentation"
-                                                    class="flex h-6 items-end pl-8 pr-2 text-xs font-medium text-slate-500 dark:text-slate-400"
-                                                    data-nav-heading
+                                                <i-icon icon="account" />
+                                            </span>
+                                            <div class="flex flex-col">
+                                                <span class="leading-6 text-gray-900 font-semibold">
+                                                    {{ accountData.name }}
+                                                </span>
+                                                <span
+                                                    class="text-xs text-gray-500 inline-flex space-x-2"
                                                 >
-                                                    {{ $t(child.heading) }}
-                                                </li>
-                                                <li
-                                                    v-else-if="childShown(child)"
-                                                    :class="
-                                                        clsx(
-                                                            'flex flex-col items-center relative w-full'
-                                                        )
-                                                    "
+                                                    <i-icon
+                                                        class="size-4 text-gray-700"
+                                                        icon="fingerprint"
+                                                    />
+                                                    {{ accountData.username }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </i-menu-item>
+                                    <i-menu-divider />
+                                    <i-menu-item>
+                                        <router-link
+                                            :to="{
+                                                name: 'account-dashboard',
+                                            }"
+                                        >
+                                            {{ $t('nav.a.account-dashboard') }}
+                                        </router-link>
+                                    </i-menu-item>
+                                    <i-menu-item>
+                                        <router-link :to="{ name: 'account-setting' }">
+                                            {{ $t('nav.a.account-setting') }}
+                                        </router-link>
+                                    </i-menu-item>
+                                    <i-menu-item>
+                                        <router-link
+                                            :to="{
+                                                name: 'account-password',
+                                            }"
+                                        >
+                                            {{ $t('nav.a.account-password') }}
+                                        </router-link>
+                                    </i-menu-item>
+                                    <i-menu-divider />
+                                    <i-menu-item @click="switchTheme">
+                                        <div class="flex items-center space-x-2">
+                                            <i-icon class="size-4" icon="theme-light-dark" />
+                                            <span>
+                                                {{
+                                                    savedTheme === 'dark'
+                                                        ? $t('nav.b.light-mode')
+                                                        : $t('nav.b.dark-mode')
+                                                }}
+                                                {{ savedTheme ? '(' + savedTheme + ')' : '' }}
+                                            </span>
+                                        </div>
+                                    </i-menu-item>
+                                    <i-menu-item @click="changeLanguage">
+                                        <div class="flex items-center space-x-2">
+                                            <i-icon class="size-4" icon="theme-light-dark" />
+                                            <span>
+                                                {{ $t('nav.a.languages') }}
+                                                ({{ globalLocale }})
+                                            </span>
+                                        </div>
+                                    </i-menu-item>
+                                    <i-menu-divider />
+                                    <i-menu-item @click="signOut">
+                                        <div class="flex items-center space-x-2">
+                                            <i-icon class="size-4" icon="logout" />
+                                            <span>{{ $t('nav.b.sign-out') }}</span>
+                                        </div>
+                                    </i-menu-item>
+                                    <i-menu-divider />
+                                    <i-menu-item disabled>
+                                        <span class="text-gray-400 text-xs text-center block">
+                                            {{ cmsTitle }}
+                                            {{ cmsVersion }} build
+                                            {{ buildVersion }}
+                                        </span>
+                                    </i-menu-item>
+                                </i-menu>
+                            </template>
+
+                            <button
+                                :class="
+                                    clsx(
+                                        'hidden lg:inline-flex text-sm border text-gray-700 p-0.5 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200',
+                                        'size-6 rounded-full flex items-center justify-center focus:outline-hidden focus:ring-2 focus:ring-inset focus:ring-cyan-500',
+                                        'dark:border-slate-700 border-gray-300'
+                                    )
+                                "
+                            >
+                                <img
+                                    v-if="accountAvatarUrl"
+                                    :alt="accountData?.name || 'Account avatar'"
+                                    :src="accountAvatarUrl"
+                                    class="size-6 rounded-full object-cover"
+                                />
+                                <i-icon v-else icon="account-settings" />
+                            </button>
+                        </i-dropdown>
+                        <button
+                            class="lg:hidden text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+                            @click="sidebarOpen = !sidebarOpen"
+                        >
+                            <i-icon icon="menu" />
+                        </button>
+                    </div>
+                </div>
+            </header>
+            <div
+                v-if="isImpersonating"
+                class="bg-amber-100 border-b border-amber-200 px-3 lg:px-4 py-1 text-xs text-amber-900 flex items-center justify-between gap-2"
+            >
+                <p class="m-0">
+                    {{ t('text.sign-in-as.current-account') }}
+                    <span class="font-semibold">
+                        {{ impersonationDisplayName }}
+                    </span>
+                </p>
+                <i-button size="xs" variant="default" @click="exitImpersonation">
+                    {{ t('nav.b.cancel') }}
+                </i-button>
+            </div>
+            <!-- Editable demo site: the Demo module marks answers to the shared demo account with its daily reset time. -->
+            <div
+                v-if="demoSiteReset"
+                role="status"
+                data-demo-site-banner
+                class="bg-sky-100 border-b border-sky-200 px-3 lg:px-4 py-1 text-xs text-sky-900"
+            >
+                <p class="m-0 font-medium">{{ t('text.demo.site_banner', { time: demoSiteReset }) }}</p>
+            </div>
+            <!-- Shown only while the signed-in account is the read-only demo account (the Demo project marks its answers). -->
+            <div
+                v-else-if="demoReadOnly"
+                role="status"
+                data-demo-admin-banner
+                class="bg-sky-100 border-b border-sky-200 px-3 lg:px-4 py-1 text-xs text-sky-900"
+            >
+                <p class="m-0 font-medium">{{ t('text.demo.admin_banner') }}</p>
+            </div>
+            <section class="flex flex-row flex-auto h-full lg:pl-60 pl-0 relative flex-1 min-h-0 overflow-hidden">
+                <aside
+                    :class="clsx(sidebarOpen ? 'left-0' : '-left-full lg:left-0')"
+                    class="w-60 shrink-0 absolute bg-blk-200 lg:bg-blk-200/60 dark:bg-slate-950 lg:dark:bg-slate-950 h-full z-10 top-0 transition-all duration-300 ease-in-out p-3"
+                >
+                    <ul
+                        class="space-y-1 h-full overflow-y-auto overscroll-contain pb-10 pr-1 -mr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184_/_0.5)_transparent]"
+                    >
+                        <template v-for="nav in mainNav" :key="nav.name">
+                            <li v-if="rule(nav.rule) && !navHidden(nav)">
+                                <div>
+                                    <router-link
+                                        :class="
+                                            clsx(
+                                                activeNav(nav.name)
+                                                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                                                    : 'text-slate-800 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
+                                                'rounded-lg flex items-center px-2 py-1',
+                                                'text-sm font-medium space-x-2'
+                                            )
+                                        "
+                                        :to="{ name: nav.name }"
+                                    >
+                                        <i-icon :icon="nav.icon" class="size-4" />
+                                        <span>
+                                            {{ $t(nav.text) }}
+                                        </span>
+                                        <nav-badge :name="nav.name" />
+                                    </router-link>
+                                </div>
+                                <div
+                                    v-if="
+                                        nav.children &&
+                                        nav.children.length > 0 &&
+                                        activeGroupNav(nav.group)
+                                    "
+                                    class="pt-1 relative"
+                                >
+                                    <div
+                                        :style="{
+                                            height: `calc(${activeLineOffset(nav.children)}px)`,
+                                        }"
+                                        class="absolute -top-[6px] left-[14.75px] w-[1.25px] bg-slate-800/50 dark:bg-slate-400/40"
+                                    />
+                                    <ul class="space-y-1">
+                                        <template
+                                            v-for="(child, cIndex) in nav.children"
+                                            :key="cIndex"
+                                        >
+                                            <!-- A module may draw a thin divider (`divider: true`) or a small heading (`heading: <translation key>`) between its rows. -->
+                                            <li
+                                                v-if="child.divider"
+                                                role="separator"
+                                                class="mx-2 my-1 border-t border-slate-800/10 dark:border-slate-100/10"
+                                                data-nav-divider
+                                            />
+                                            <li
+                                                v-else-if="child.heading"
+                                                role="presentation"
+                                                class="flex h-6 items-end pl-8 pr-2 text-xs font-medium text-slate-500 dark:text-slate-400"
+                                                data-nav-heading
+                                            >
+                                                {{ $t(child.heading) }}
+                                            </li>
+                                            <li
+                                                v-else-if="childShown(child)"
+                                                :class="
+                                                    clsx(
+                                                        'flex flex-col items-center relative w-full'
+                                                    )
+                                                "
+                                            >
+                                                <div
+                                                    class="flex items-center relative w-full group"
                                                 >
-                                                    <div
-                                                        class="flex items-center relative w-full group"
+                                                    <!-- Not usable yet (the module says why): greyed out, the reason as tooltip, not a link. -->
+                                                    <i-tooltip
+                                                        v-if="navDisabled(child)"
+                                                        placement="right"
+                                                        :title="$t(navDisabled(child))"
                                                     >
-                                                        <!-- Not usable yet (the module says why): greyed out, the reason as tooltip, not a link. -->
-                                                        <i-tooltip
-                                                            v-if="navDisabled(child)"
-                                                            placement="right"
-                                                            :title="$t(navDisabled(child))"
+                                                        <span
+                                                            class="rounded-lg flex items-center pr-2 pl-8 py-1 w-full text-sm space-x-2 text-slate-700/80 opacity-50 cursor-not-allowed dark:text-slate-400"
+                                                            aria-disabled="true"
+                                                            :data-nav-disabled="child.name"
                                                         >
-                                                            <span
-                                                                class="rounded-lg flex items-center pr-2 pl-8 py-1 w-full text-sm space-x-2 text-slate-700/80 opacity-50 cursor-not-allowed dark:text-slate-400"
-                                                                aria-disabled="true"
-                                                                :data-nav-disabled="child.name"
-                                                            >
-                                                                <span class="flex-1">
-                                                                    {{
-                                                                        child.text
-                                                                            .map((t) => $t(t))
-                                                                            .join(' ')
-                                                                    }}
-                                                                </span>
-                                                                <i-icon
-                                                                    v-if="child.icon"
-                                                                    :icon="child.icon"
-                                                                    class="size-4 text-gray-400"
-                                                                />
-                                                            </span>
-                                                        </i-tooltip>
-                                                        <router-link
-                                                            v-else
-                                                            :class="
-                                                                clsx(
-                                                                    activeNav(child.name)
-                                                                        ? 'bg-white text-slate-900/80 font-medium shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                                                                        : 'text-slate-700/80 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
-                                                                    'rounded-lg flex items-center pr-2 pl-8 py-1 w-full',
-                                                                    'text-sm space-x-2'
-                                                                )
-                                                            "
-                                                            :to="{ name: child.name }"
-                                                        >
-                                                            <i-icon
-                                                                :class="
-                                                                    clsx(
-                                                                        activeNav(child.name)
-                                                                            ? 'text-slate-950 dark:text-slate-100'
-                                                                            : ' hidden group-hover:block'
-                                                                    )
-                                                                "
-                                                                class="absolute z-10 left-[12.1px] top-1/2 size-4 text-gray-400 transform -translate-y-1/2"
-                                                                icon="arrow-right-bottom"
-                                                            />
                                                             <span class="flex-1">
                                                                 {{
                                                                     child.text
@@ -323,150 +284,185 @@
                                                                         .join(' ')
                                                                 }}
                                                             </span>
-                                                            <nav-badge :name="child.name" />
                                                             <i-icon
                                                                 v-if="child.icon"
-                                                                :class="
-                                                                    clsx(
-                                                                        activeNav(child.name)
-                                                                            ? 'text-slate-950 dark:text-slate-100'
-                                                                            : ' hidden'
-                                                                    )
-                                                                "
                                                                 :icon="child.icon"
                                                                 class="size-4 text-gray-400"
                                                             />
-                                                        </router-link>
-                                                    </div>
-                                                    <div
-                                                        v-if="
-                                                            child.children &&
-                                                            child.children.length > 0 &&
-                                                            activeSubGroupNav(child.group)
+                                                        </span>
+                                                    </i-tooltip>
+                                                    <router-link
+                                                        v-else
+                                                        :class="
+                                                            clsx(
+                                                                activeNav(child.name)
+                                                                    ? 'bg-white text-slate-900/80 font-medium shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                                                                    : 'text-slate-700/80 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
+                                                                'rounded-lg flex items-center pr-2 pl-8 py-1 w-full',
+                                                                'text-sm space-x-2'
+                                                            )
                                                         "
-                                                        class="pt-1 relative w-full pl-4"
+                                                        :to="{ name: child.name }"
                                                     >
-                                                        <div class="w-full">
-                                                            <div
-                                                                :style="{
-                                                                    height: `calc(${
-                                                                        currentChildActivePosition(
-                                                                            child.children
-                                                                        ) *
-                                                                            32 +
-                                                                        10
-                                                                    }px)`,
-                                                                }"
-                                                                class="absolute -top-[6px] left-[30.75px] w-[1.25px] bg-slate-800/50 dark:bg-slate-400/40"
-                                                            />
-                                                            <ul class="p-0 w-full space-y-1">
-                                                                <li
-                                                                    v-for="(
-                                                                        lv2, cLv2
-                                                                    ) in child.children"
-                                                                    :key="cLv2"
-                                                                >
-                                                                    <template v-if="rule(lv2.rule)">
-                                                                        <router-link
+                                                        <i-icon
+                                                            :class="
+                                                                clsx(
+                                                                    activeNav(child.name)
+                                                                        ? 'text-slate-950 dark:text-slate-100'
+                                                                        : ' hidden group-hover:block'
+                                                                )
+                                                            "
+                                                            class="absolute z-10 left-[12.1px] top-1/2 size-4 text-gray-400 transform -translate-y-1/2"
+                                                            icon="arrow-right-bottom"
+                                                        />
+                                                        <span class="flex-1">
+                                                            {{
+                                                                child.text
+                                                                    .map((t) => $t(t))
+                                                                    .join(' ')
+                                                            }}
+                                                        </span>
+                                                        <nav-badge :name="child.name" />
+                                                        <i-icon
+                                                            v-if="child.icon"
+                                                            :class="
+                                                                clsx(
+                                                                    activeNav(child.name)
+                                                                        ? 'text-slate-950 dark:text-slate-100'
+                                                                        : ' hidden'
+                                                                )
+                                                            "
+                                                            :icon="child.icon"
+                                                            class="size-4 text-gray-400"
+                                                        />
+                                                    </router-link>
+                                                </div>
+                                                <div
+                                                    v-if="
+                                                        child.children &&
+                                                        child.children.length > 0 &&
+                                                        activeSubGroupNav(child.group)
+                                                    "
+                                                    class="pt-1 relative w-full pl-4"
+                                                >
+                                                    <div class="w-full">
+                                                        <div
+                                                            :style="{
+                                                                height: `calc(${
+                                                                    currentChildActivePosition(
+                                                                        child.children
+                                                                    ) *
+                                                                        32 +
+                                                                    10
+                                                                }px)`,
+                                                            }"
+                                                            class="absolute -top-[6px] left-[30.75px] w-[1.25px] bg-slate-800/50 dark:bg-slate-400/40"
+                                                        />
+                                                        <ul class="p-0 w-full space-y-1">
+                                                            <li
+                                                                v-for="(
+                                                                    lv2, cLv2
+                                                                ) in child.children"
+                                                                :key="cLv2"
+                                                            >
+                                                                <template v-if="rule(lv2.rule)">
+                                                                    <router-link
+                                                                        :class="
+                                                                            clsx(
+                                                                                activeNav(
+                                                                                    lv2.name,
+                                                                                    2
+                                                                                )
+                                                                                    ? 'bg-white text-slate-900/80 font-medium shadow-xs dark:bg-slate-800 dark:text-slate-100'
+                                                                                    : 'text-slate-700/80 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
+                                                                                'rounded-lg flex items-center pr-2 pl-8 py-1 w-full',
+                                                                                'text-sm space-x-2 relative'
+                                                                            )
+                                                                        "
+                                                                        :to="{ name: lv2.name }"
+                                                                    >
+                                                                        <i-icon
                                                                             :class="
                                                                                 clsx(
                                                                                     activeNav(
                                                                                         lv2.name,
                                                                                         2
                                                                                     )
-                                                                                        ? 'bg-white text-slate-900/80 font-medium shadow-xs dark:bg-slate-800 dark:text-slate-100'
-                                                                                        : 'text-slate-700/80 hover:bg-slate-50/30 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
-                                                                                    'rounded-lg flex items-center pr-2 pl-8 py-1 w-full',
-                                                                                    'text-sm space-x-2 relative'
+                                                                                        ? 'text-slate-950 dark:text-slate-100'
+                                                                                        : ' hidden group-hover:block'
                                                                                 )
                                                                             "
-                                                                            :to="{ name: lv2.name }"
-                                                                        >
-                                                                            <i-icon
-                                                                                :class="
-                                                                                    clsx(
-                                                                                        activeNav(
-                                                                                            lv2.name,
-                                                                                            2
-                                                                                        )
-                                                                                            ? 'text-slate-950 dark:text-slate-100'
-                                                                                            : ' hidden group-hover:block'
+                                                                            class="absolute z-10 left-[12.1px] top-1/2 size-4 text-gray-400 transform -translate-y-1/2"
+                                                                            icon="arrow-right-bottom"
+                                                                        />
+                                                                        <span class="flex-1">
+                                                                            {{
+                                                                                lv2.text
+                                                                                    .map((t) =>
+                                                                                        $t(t)
                                                                                     )
-                                                                                "
-                                                                                class="absolute z-10 left-[12.1px] top-1/2 size-4 text-gray-400 transform -translate-y-1/2"
-                                                                                icon="arrow-right-bottom"
-                                                                            />
-                                                                            <span class="flex-1">
-                                                                                {{
-                                                                                    lv2.text
-                                                                                        .map((t) =>
-                                                                                            $t(t)
-                                                                                        )
-                                                                                        .join(' ')
-                                                                                }}
-                                                                            </span>
-                                                                            <i-icon
-                                                                                v-if="lv2.icon"
-                                                                                :class="
-                                                                                    clsx(
-                                                                                        activeNav(
-                                                                                            lv2.name
-                                                                                        )
-                                                                                            ? 'text-slate-950 dark:text-slate-100'
-                                                                                            : ' hidden'
+                                                                                    .join(' ')
+                                                                            }}
+                                                                        </span>
+                                                                        <i-icon
+                                                                            v-if="lv2.icon"
+                                                                            :class="
+                                                                                clsx(
+                                                                                    activeNav(
+                                                                                        lv2.name
                                                                                     )
-                                                                                "
-                                                                                :icon="lv2.icon"
-                                                                                class="size-4 text-gray-400"
-                                                                            />
-                                                                        </router-link>
-                                                                    </template>
-                                                                </li>
-                                                            </ul>
-                                                        </div>
+                                                                                        ? 'text-slate-950 dark:text-slate-100'
+                                                                                        : ' hidden'
+                                                                                )
+                                                                            "
+                                                                            :icon="lv2.icon"
+                                                                            class="size-4 text-gray-400"
+                                                                        />
+                                                                    </router-link>
+                                                                </template>
+                                                            </li>
+                                                        </ul>
                                                     </div>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </div>
-                                </li>
-                            </template>
-                        </ul>
-                    </aside>
-                    <section class="flex flex-col flex-auto p-3 bg-blk-100/60 dark:bg-slate-900 flex-1 w-full h-full min-h-0 overflow-y-auto">
-                        <div class="flex-auto min-h-0 h-full">
-                            <div class="min-h-full flex flex-col">
-                                <main class="pb-4 dark:bg-slate-900 h-full flex-1">
-                                    <router-view />
-                                </main>
-                            </div>
+                                                </div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </aside>
+                <section class="flex flex-col flex-auto p-3 bg-blk-100/60 dark:bg-slate-900 flex-1 w-full h-full min-h-0 overflow-y-auto">
+                    <div class="flex-auto min-h-0 h-full">
+                        <div class="min-h-full flex flex-col">
+                            <main class="pb-4 dark:bg-slate-900 h-full flex-1">
+                                <router-view />
+                            </main>
                         </div>
-                    </section>
+                    </div>
                 </section>
             </section>
-        </template>
-        <i-skeleton v-else-if="siteGate === 'loading'" active class="max-w-md mx-auto mt-8 px-4" />
-        <!-- The site backend did not answer the status request: a retry, never a sign-in that cannot work. Hub
-             connection itself never blocks sign-in; a site connects later from Modules. -->
-        <ConnectHub
-            v-else-if="siteGate === 'unavailable'"
-            :status="siteStatusRef"
-            :unavailable="siteGate === 'unavailable'"
-            @connected="onSiteConnected"
-            @refresh="refreshSiteStatus"
-        />
-        <!-- One host each for what code raises through @ispa-tech/element-vue: `message` / `useToast`, `notification`, and `confirm` / `Modal.confirm`. -->
-        <i-toast />
-        <i-notification />
-        <i-confirm />
-    </a-config-provider>
+        </section>
+    </template>
+    <i-skeleton v-else-if="siteGate === 'loading'" active class="max-w-md mx-auto mt-8 px-4" />
+    <!-- The site backend did not answer the status request: a retry, never a sign-in that cannot work. Hub
+         connection itself never blocks sign-in; a site connects later from Modules. -->
+    <ConnectHub
+        v-else-if="siteGate === 'unavailable'"
+        :status="siteStatusRef"
+        :unavailable="siteGate === 'unavailable'"
+        @connected="onSiteConnected"
+        @refresh="refreshSiteStatus"
+    />
+    <!-- One host each for what code raises through @ispa-tech/element-vue: `message` / `useToast`, `notification`, and `confirm` / `Modal.confirm`. -->
+    <i-toast />
+    <i-notification />
+    <i-confirm />
 </template>
 
 <script setup>
 import { demoReadOnly, demoSiteReset } from '@/runtime/demoMode'
 import { computed, defineAsyncComponent, onMounted, provide, ref, watch } from 'vue'
-import { theme as antDesignTheme } from 'ant-design-vue'
-import { antdDarkComponents, antdDarkTokens, antdTheme } from '@/config/antd-theme.js'
 import {
     buildVersion,
     CACHE_KEY_ACCOUNT_DATA,
@@ -521,7 +517,6 @@ const ConnectHub = defineAsyncComponent(() => import('@/pages/auth/connect-hub.v
 // Get locale runtime (singleton)
 const {
     locale: globalLocale,
-    antLocale,
     toggleLocale: changeLanguage,
     formatLocalizedDateTime,
 } = useAppRuntime()
@@ -578,12 +573,6 @@ const activeLineOffset = (children = []) => {
     return -22
 }
 const savedTheme = ref(cookie.get(COOKIE_KEY_CMS_ADMIN_THEME, 'light'))
-// Ant Design follows the admin theme: the dark algorithm plus the token-file surface/ink values when `.dark` is on.
-const antdThemeConfig = computed(() =>
-    savedTheme.value === 'dark'
-        ? { ...antdTheme, algorithm: antDesignTheme.darkAlgorithm, token: { ...antdTheme.token, ...antdDarkTokens }, components: antdDarkComponents }
-        : { ...antdTheme, algorithm: antDesignTheme.defaultAlgorithm }
-)
 const readyToFetchGlobalData = ref(false)
 const sidebarOpen = ref(false)
 
@@ -648,8 +637,7 @@ const getCookieValue = (key) => {
 }
 provide('globleToken', token)
 provide('globalToken', token) // Correct spelling for new code
-// antLocale and globalLocale now come from appRuntime (reactive)
-provide('antLocale', antLocale)
+// globalLocale comes from appRuntime (reactive)
 provide('globalLocale', globalLocale)
 // Hub connection of this site, asked from the site's own backend; the browser holds no domain token.
 const siteStatusRef = ref(null)

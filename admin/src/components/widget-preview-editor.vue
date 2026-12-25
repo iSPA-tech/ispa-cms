@@ -115,7 +115,7 @@
             <i-collapse
                 v-if="srcdoc && offInputs.length"
                 :bordered="false"
-                class="rounded-none! border-0! border-t! border-solid! border-[#e5e7eb]! bg-[#fafbfc]! [&_.ant-collapse-content-box]:p-4! [&_.ant-collapse-content]:border-t! [&_.ant-collapse-content]:border-[#e5e7eb]! [&_.ant-collapse-content]:bg-white! [&_.ant-collapse-header]:min-h-[46px] [&_.ant-collapse-header]:items-center! [&_.ant-collapse-header]:px-4! [&_.ant-collapse-header]:py-2! [&_.ant-collapse-item]:border-0! [&_.font-mono]:hidden"
+                class="rounded-none! border-0! border-t! border-solid! border-[#e5e7eb]! bg-[#fafbfc]! [&_[data-part=content]]:p-4! [&_[data-part=content-wrap]]:border-t! [&_[data-part=content-wrap]]:border-[#e5e7eb]! [&_[data-part=content-wrap]]:bg-white! [&_[data-part=header]]:min-h-[46px] [&_[data-part=header]]:items-center! [&_[data-part=header]]:px-4! [&_[data-part=header]]:py-2! [&_[data-part=panel]]:border-0! [&_.font-mono]:hidden"
             >
                 <i-collapse-panel key="off">
                     <template #header>

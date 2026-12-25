@@ -82,6 +82,9 @@ class CalendarRepository extends RepositoriesAbstract implements CalendarInterfa
             'type' => Constant::CACHE_KEY_CALENDARS,
             'from' => $from->format('Y-m-d'),
             'to' => $to->format('Y-m-d'),
+            //  Two callers may ask for the same dates with different columns
+            'select' => implode(',', $select),
+            'status' => $status,
             'lang' => lang()->id ?? 0,
             'version' => self::calendarCacheVersion(),
         ]);

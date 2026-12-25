@@ -22,6 +22,8 @@ use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotRunnable;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowRecordRunOpen;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowSubjectRefused;
 use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
+use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
+use Cms\Core\Workflows\Runtime\Runners\Trigger\TriggerStartRunner;
 
 /**
  * Run an authored workflow project by hand, set its cron schedule and list its runs.
@@ -36,6 +38,9 @@ use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
  * that the published workflow is offered on that resource and that the caller may view the record, data scope
  * included, and the record is stored on the run (`trigger.meta.subject`). A record that still has a run of the
  * workflow that has not ended (running or waiting for a person) is refused with 409 `workflow_record_run_open`.
+ *
+ * These routes send no input. A workflow whose start step requires some (an article topic, for example) is started from
+ * the screen that asks for it, so it is refused here with 422 `workflow_input_required` instead of leaving a failed run.
  *
  * @see WorkflowProjectRunService
  * @package Cms\Core\Http\Controllers\V2\Admin
@@ -99,6 +104,11 @@ class WorkflowRunController extends Controller
         // Starting a run by hand is its own ability (B8); drafting rights are not enough.
         if (! $request->user()?->can('run', $model)) {
             return ires()->forbidden(__('mgs.no.permission'));
+        }
+
+        $start = WorkflowTriggers::publishedStartStep($model);
+        if (in_array($start?->step_type, [WorkflowTriggers::MANUAL, WorkflowTriggers::SUB_WORKFLOW], true) && TriggerStartRunner::inputErrors($start->step_config['input_schema'] ?? null, []) !== []) {
+            return ires()->error()->code(422)->errorCode('workflow_input_required')->message(__('mgs.workflow_run.input_required'));
         }
 
         $trigger = [];
