@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.23 - 2026-12-25
+- Rebuilding the admin on the site uses the copy of Content and Widget that the site really runs. Before, an old copy that still imported Ant Design stopped the rebuild after a core update.
+- A failed admin build leaves the admin and its `config.js` as they were.
+
 ## 2026.12.22 - 2026-12-25
 - New workflow credential types for a Google app, a YouTube channel, a TikTok app and a TikTok account.
 - When iSPA Hub refuses a request, the admin shows the reason again on sites behind Cloudflare.

@@ -105,29 +105,50 @@ export const runtimeConfigCacheBust = () => {
     }
 }
 
-// admin-modules.js globs `runtime-modules/*` (every copy installed from the hub) after the release's `cms/*`, and the
-// release copy of a module wins. A glob still compiles all its matches, so an outdated hub copy that is never used could
-// stop the build with an import this admin no longer has (an old Content copy and
-// ant-design-vue). Such a copy is replaced with an empty module; a hub copy without a release copy builds as before.
-const runtimeModuleEntryPattern = /[\\/]runtime-modules[\\/]([^\\/.][^\\/]*)[\\/]admin[\\/]module\.js(?:\?.*)?$/
-const shadowedRuntimeModuleId = '\0shadowed-runtime-module'
-export const shadowedRuntimeModules = (adminPath = __dirname) => ({
-    name: 'shadowed-runtime-modules',
-    enforce: 'pre',
-    resolveId(source) {
-        const moduleName = source.match(runtimeModuleEntryPattern)?.[1]
-        const shipped =
-            moduleName &&
-            ['../ispa-cms/cms', '../cms', 'cms'].some((root) =>
-                fs.existsSync(path.resolve(adminPath, root, moduleName, 'admin/module.js'))
-            )
+// admin-modules.js globs the release's `cms/*` and `runtime-modules/*` (every copy installed from the hub), and one copy
+// of a module wins. A glob still compiles all its matches, so an outdated copy that is never used could stop the build
+// with an import this admin no longer has (an old Content copy and ant-design-vue). The losing copy is replaced with an
+// empty module. The release copy wins, except for the modules named in ADMIN_RUNTIME_MODULES (comma separated): there
+// the hub copy is newer and is the one PHP runs. `cms:build` and `cms:dev` set it; the deploy's admin-rebuild.sh
+// links the winning copy into its workspace instead. A hub copy without a release copy builds as before.
+const moduleEntryPattern =
+    /[\\/](cms|runtime-modules)[\\/]([^\\/.][^\\/]*)[\\/]admin[\\/]module\.js(?:\?.*)?$/
+const shadowedModuleId = '\0shadowed-module'
+export const shadowedRuntimeModules = (
+    adminPath = __dirname,
+    runtimeWins = (process.env.ADMIN_RUNTIME_MODULES || '').split(',')
+) => {
+    const has = (roots, moduleName) =>
+        roots.some((root) =>
+            fs.existsSync(path.resolve(adminPath, root, moduleName, 'admin/module.js'))
+        )
+    const releaseRoots = ['../ispa-cms/cms', '../cms', 'cms']
+    const runtimeRoots = [
+        '../ispa-cms/runtime-modules',
+        '../runtime-modules',
+        '../storage/app/runtime-modules',
+    ]
 
-        return shipped ? shadowedRuntimeModuleId : null
-    },
-    load(id) {
-        return id === shadowedRuntimeModuleId ? 'export {}' : null
-    },
-})
+    return {
+        name: 'shadowed-runtime-modules',
+        enforce: 'pre',
+        resolveId(source) {
+            const [, root, moduleName] = source.match(moduleEntryPattern) ?? []
+            if (!moduleName) {
+                return null
+            }
+            const runtimeCopyWins =
+                runtimeWins.includes(moduleName) && has(runtimeRoots, moduleName)
+            const shadowed =
+                root === 'cms' ? runtimeCopyWins : !runtimeCopyWins && has(releaseRoots, moduleName)
+
+            return shadowed ? shadowedModuleId : null
+        },
+        load(id) {
+            return id === shadowedModuleId ? 'export {}' : null
+        },
+    }
+}
 
 const adminBuildOutputDir =
     process.env.ADMIN_BUILD_OUTPUT_DIR || (isProduction ? '../public/iPanel' : 'dist')

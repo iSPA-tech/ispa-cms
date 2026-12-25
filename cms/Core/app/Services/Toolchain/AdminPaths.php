@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\Toolchain;
 
+use App\Support\Modules\RuntimePrecedence;
+
 /**
  * Finds the Vue admin sources next to a site: `admin/` in the public (release) layout, `../base-admin` in the private
  * workspace. The base path is injectable so tests never look at the real checkout.
@@ -44,5 +46,21 @@ class AdminPaths
         }
 
         return null;
+    }
+
+    /**
+     * Modules whose hub copy (`runtime-modules/<Module>`) wins over the copy in `cms/` on this site, comma separated:
+     * the value of ADMIN_RUNTIME_MODULES. The admin build uses the admin code of the same copy PHP boots
+     * ({@see RuntimePrecedence}). A core update never replaces `cms/Content` or `cms/Widget`, so that copy can be
+     * months old and import packages the admin no longer has.
+     */
+    public function runtimeModules(): string
+    {
+        $names = array_filter(
+            RuntimePrecedence::listed($this->base()),
+            fn (string $name): bool => RuntimePrecedence::preferRuntime($this->base(), $name),
+        );
+
+        return implode(',', $names);
     }
 }

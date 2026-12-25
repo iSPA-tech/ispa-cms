@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { build, type Plugin } from 'vite'
@@ -79,5 +79,32 @@ describe('shadowedRuntimeModules', () => {
         await expect(buildAdmin([shadowedRuntimeModules(join(site, 'admin'))])).rejects.toThrow(
             /package-the-admin-dropped/
         )
+    })
+
+    it('builds the hub copy where it wins, so an old release copy cannot stop the build', async () => {
+        // A core update never replaces cms/Content: the release copy stays old and the hub copy is the one PHP runs.
+        write(
+            'cms/Content/admin/module.js',
+            "import 'package-the-admin-dropped'\nexport const content = 'old content of the release'"
+        )
+        unlinkSync(join(site, 'runtime-modules/Content'))
+        installFromHub('runtime-modules', 'Content', '2026.12.21', "export const content = 'new content from the hub'")
+        const admin = join(site, 'admin')
+
+        await expect(buildAdmin([shadowedRuntimeModules(admin, [])])).rejects.toThrow(/package-the-admin-dropped/)
+        const code = await buildAdmin([shadowedRuntimeModules(admin, ['Content'])])
+
+        expect(code).toContain('new content from the hub')
+        expect(code).toContain('product from the hub')
+        expect(code).not.toContain('old content of the release')
+        expect(code).not.toContain('package-the-admin-dropped')
+    })
+
+    it('keeps the release copy of a named module without a hub copy', async () => {
+        unlinkSync(join(site, 'runtime-modules/Content'))
+
+        const code = await buildAdmin([shadowedRuntimeModules(join(site, 'admin'), ['Content'])])
+
+        expect(code).toContain('content from the release')
     })
 })

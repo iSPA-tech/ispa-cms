@@ -66,7 +66,7 @@ class DevCommand extends Command
         return $runner->parallel([
             'serve' => ['cmd' => [PHP_BINARY, 'artisan', 'serve', '--host=127.0.0.1', '--port='.$port], 'cwd' => $paths->base(), 'env' => []],
             'site' => ['cmd' => ['pnpm', 'exec', 'vite'], 'cwd' => $paths->base(), 'env' => []],
-            'admin' => ['cmd' => ['pnpm', '--dir', $adminRoot, 'exec', 'vite', '--port', (string) $adminPort], 'cwd' => $paths->base(), 'env' => []],
+            'admin' => ['cmd' => ['pnpm', '--dir', $adminRoot, 'exec', 'vite', '--port', (string) $adminPort], 'cwd' => $paths->base(), 'env' => ['ADMIN_RUNTIME_MODULES' => $paths->runtimeModules()]],
         ]);
     }
 

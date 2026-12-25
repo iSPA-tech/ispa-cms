@@ -20,6 +20,10 @@
 @source '../**/*.{css,html,vue,js}';
 @source '../../../ispa-cms/cms/*/admin/**/*.{vue,js}';
 @source '../../../cms/*/admin/**/*.{vue,js}';
+/* Modules installed from the hub: their copy may be newer than the one in cms/ and use classes nothing else has. */
+@source '../../../ispa-cms/runtime-modules/*/admin/**/*.{vue,js}';
+@source '../../../runtime-modules/*/admin/**/*.{vue,js}';
+@source '../../../storage/app/runtime-modules/*/admin/**/*.{vue,js}';
 /* iSPA Element components carry their classes as utilities: scan the package build and its class list. */
 @source '../../node_modules/@ispa-tech/element-vue/dist';
 

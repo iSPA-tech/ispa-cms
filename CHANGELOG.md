@@ -2,6 +2,17 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.18
+
+- **Ships Core module 2026.12.23, Content 2026.12.22 and Widget 2026.12.08.**
+- **Admin rebuild on a site that builds its own admin**: the rebuild uses the copy of Content and Widget that the site
+  really runs. A core update never replaces the copies in `cms/`, so after the update to 2026.12.17 the rebuild compiled
+  an old copy that still imported Ant Design. It failed and left some admin screens, such as posts and pages, broken. If
+  that happened to your site, this update repairs the admin.
+- **A failed admin build changes nothing**: the new admin replaces the old one only after the build succeeded, so the
+  admin and its `config.js` stay as they were.
+- Styles used only by a module installed from the hub are part of the rebuilt admin.
+
 ## 2026.12.17
 
 - **Ships Core module 2026.12.22, Content 2026.12.22 and Widget 2026.12.08.**

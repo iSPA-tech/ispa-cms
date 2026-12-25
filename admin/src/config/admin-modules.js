@@ -6,7 +6,8 @@ import { resourcePage } from '@/components/resource/load-resource-page'
 // Root precedence (first match wins per module folder): workspace `ispa-cms/cms`, release `cms`, release-root `cms`,
 // then the modules installed from the hub after the release was built: `runtime-modules/<Module>` (a link to
 // `.versions/<Module>-<version>`; dot folders never match) and its fallback `storage/app/runtime-modules`. A shipped
-// module keeps its release copy here, as in the deploy's admin-rebuild.sh. A deployed release builds from
+// module keeps its release copy here, except where ADMIN_RUNTIME_MODULES names its newer hub copy: vite.config.js then
+// empties the release copy, and the next root provides the module. A deployed release builds from
 // runtime/admin-workspace, whose `cms/` already links the runtime modules, so the runtime globs find nothing there.
 const workspaceModuleFiles = import.meta.glob('../../../ispa-cms/cms/*/admin/module.js', { eager: true })
 const releaseAdminModuleFiles = import.meta.glob('../../../cms/*/admin/module.js', { eager: true })

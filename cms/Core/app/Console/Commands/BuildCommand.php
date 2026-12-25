@@ -15,13 +15,15 @@ use Cms\Core\Services\Toolchain\AdminPaths;
 use Cms\Core\Services\Toolchain\ProcessRunner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Throwable;
 
 /**
  * `./ispa build`: builds the site assets and/or the Vue admin on this machine, then writes the admin run-time config
  * and the marker that tells upgrades a local build exists (spec 5.3).
  *
- * A failed step leaves the released build in place (the admin is built straight into public/iPanel by Vite only at the
- * end of a successful build, and nothing is deleted first), writes no marker and does not touch config.js.
+ * A failed step leaves the admin that was there in place, writes no marker and does not touch config.js: the admin is
+ * built into a folder under storage/ and copied to public/iPanel only after the build succeeded. (Vite empties its
+ * output folder and can write a bundle with an unresolved import before it reports the error.)
  */
 class BuildCommand extends Command
 {
@@ -63,12 +65,15 @@ class BuildCommand extends Command
         }
 
         if ($admin && $adminRoot !== null && ! $this->installWhenMissing($runner, $adminRoot, $paths->base())) {
-            return $this->failWith('Installing the admin node packages failed.', 'Read the error above, run `pnpm install` in '.$adminRoot.', then try again. The released admin is still in place.');
+            return $this->failWith('Installing the admin node packages failed.', 'Read the error above, run `pnpm install` in '.$adminRoot.', then try again. The admin that was there is still in place.');
         }
 
         if ($admin && $adminRoot !== null) {
+            $output = storage_path('app/ispa/admin-build-'.getmypid());
+            File::deleteDirectory($output);
             $env = [
-                'ADMIN_BUILD_OUTPUT_DIR' => public_path('iPanel'),
+                'ADMIN_BUILD_OUTPUT_DIR' => $output,
+                'ADMIN_RUNTIME_MODULES' => $paths->runtimeModules(),
                 'NODE_ENV' => 'production',
                 'VITE_NODE_ENV' => 'production',
                 'VITE_BUILD_VERSION' => $version.'-'.date('YmdHis'),
@@ -81,8 +86,15 @@ class BuildCommand extends Command
                 'VITE_APP_ADMIN_AUTH_KEY' => '',
                 'VITE_CMS_API_URL' => '',
             ];
-            if ($runner->run(['pnpm', '--dir', $adminRoot, 'build'], $paths->base(), $env) !== 0) {
-                return $this->failWith('The admin build failed.', 'Read the error above, run `pnpm install` if packages are missing, then try again. The released admin is still in place.');
+            try {
+                if ($runner->run(['pnpm', '--dir', $adminRoot, 'build'], $paths->base(), $env) !== 0 || ! is_file($output.'/index.html')) {
+                    return $this->failWith('The admin build failed.', 'Read the error above, run `pnpm install` if packages are missing, then try again. The admin that was there is still in place.');
+                }
+                if (! $this->publishAdmin($output, public_path('iPanel'))) {
+                    return $this->failWith('The new admin could not be copied to public/iPanel.', 'Check the free disk space and that this user can write to public/iPanel, then try again. The admin that was there still answers.');
+                }
+            } finally {
+                File::deleteDirectory($output);
             }
 
             $adminConfig->write();
@@ -92,6 +104,51 @@ class BuildCommand extends Command
         $this->components->info('Build finished'.($admin ? '; admin config written to public/iPanel/config.js' : '').'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Put a finished admin build in place of the current one: first every other file, then index.html (renamed over
+     * the old one), and only then the files the new build no longer has go away. Asset names carry a hash, so the old
+     * admin keeps working until index.html changes, also when a copy fails half-way. config.js stays: it holds the
+     * site values and is not part of a build.
+     *
+     * @return bool False when a file could not be written
+     */
+    private function publishAdmin(string $build, string $target): bool
+    {
+        try {
+            File::ensureDirectoryExists($target);
+            $new = [];
+            foreach (File::allFiles($build, true) as $file) {
+                $path = $file->getRelativePathname();
+                $new[$path] = true;
+                if ($path === 'index.html' || $path === 'config.js') {
+                    continue;
+                }
+                File::ensureDirectoryExists(dirname($target.'/'.$path));
+                if (! @copy($file->getPathname(), $target.'/'.$path)) {
+                    return false;
+                }
+            }
+
+            $index = $target.'/index.html.tmp'.getmypid();
+            if (! @copy($build.'/index.html', $index) || ! @rename($index, $target.'/index.html')) {
+                @unlink($index);
+
+                return false;
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        foreach (File::allFiles($target, true) as $file) {
+            $path = $file->getRelativePathname();
+            if ($path !== 'config.js' && ! isset($new[$path])) {
+                @unlink($file->getPathname());
+            }
+        }
+
+        return true;
     }
 
     /**

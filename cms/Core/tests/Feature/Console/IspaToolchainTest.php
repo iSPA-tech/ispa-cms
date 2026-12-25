@@ -28,10 +28,18 @@ class FakeToolchainRunner extends ProcessRunner
     /** @var array<string, int> Exit code by "cmd joined with spaces" (substring match); default 0. */
     public array $codes = [];
 
+    /** @var array<string, string> What the admin build writes into its output folder, by path. */
+    public array $adminFiles = ['index.html' => 'NEW INDEX', 'assets/index-new.js' => 'NEW'];
+
     public function run(array $cmd, ?string $cwd, array $env = [], bool $quiet = false): int
     {
         $this->runs[] = ['cmd' => $cmd, 'cwd' => $cwd, 'env' => $env];
         $line = implode(' ', $cmd);
+        // Vite writes its files before it can still fail, so the fake writes them whatever the exit code is.
+        foreach (isset($env['ADMIN_BUILD_OUTPUT_DIR']) ? $this->adminFiles : [] as $path => $body) {
+            File::ensureDirectoryExists(dirname($env['ADMIN_BUILD_OUTPUT_DIR'].'/'.$path));
+            File::put($env['ADMIN_BUILD_OUTPUT_DIR'].'/'.$path, $body);
+        }
         foreach ($this->codes as $needle => $code) {
             if (str_contains($line, $needle)) {
                 return $code;
@@ -96,7 +104,8 @@ test('build runs site and admin, then writes config.js and the marker', function
 
     $admin = $builds[1];
     expect($admin['cmd'])->toBe(['pnpm', '--dir', realpath($this->site.'/admin'), 'build']);
-    expect($admin['env']['ADMIN_BUILD_OUTPUT_DIR'])->toBe($this->tmp.'/public/iPanel')
+    expect($admin['env']['ADMIN_BUILD_OUTPUT_DIR'])->toStartWith($this->tmp.'/storage/app/ispa/admin-build-')
+        ->and($admin['env']['ADMIN_RUNTIME_MODULES'])->toBe('')
         ->and($admin['env']['VITE_NODE_ENV'])->toBe('production')
         ->and($admin['env']['NODE_ENV'])->toBe('production')
         ->and($admin['env']['VITE_BUILD_VERSION'])->toStartWith('2026.12.0-')
@@ -215,6 +224,74 @@ test('build fails cleanly without pnpm or on a build error: exit 1, the fix, no 
 
     expect(file_exists($this->marker))->toBeFalse()
         ->and(File::get($this->tmp.'/public/iPanel/config.js'))->toBe('RELEASED');
+});
+
+test('a failed admin build leaves the admin that was there whole: index, assets and config.js', function () {
+    $old = ['index.html' => 'OLD INDEX', 'assets/index-old.js' => 'OLD', 'config.js' => 'SITE VALUES'];
+    foreach ($old as $path => $body) {
+        File::ensureDirectoryExists(dirname($this->tmp.'/public/iPanel/'.$path));
+        File::put($this->tmp.'/public/iPanel/'.$path, $body);
+    }
+    $files = fn () => collect(File::allFiles($this->tmp.'/public/iPanel', true))
+        ->mapWithKeys(fn ($f) => [$f->getRelativePathname() => $f->getContents()])->sortKeys()->all();
+    $before = $files();
+
+    // Vite wrote its bundle and then reported an import it could not resolve
+    $this->runner->codes = ['--dir' => 1];
+    $this->artisan('cms:build', ['--admin' => true])->expectsOutputToContain('The admin build failed')->assertExitCode(1);
+    expect($files())->toBe($before);
+
+    // exit 0 without an index.html is a failed build too
+    $this->runner->codes = [];
+    $this->runner->adminFiles = ['assets/index-new.js' => 'NEW'];
+    $this->artisan('cms:build', ['--admin' => true])->expectsOutputToContain('The admin build failed')->assertExitCode(1);
+    expect($files())->toBe($before)
+        ->and(file_exists($this->marker))->toBeFalse()
+        ->and(glob($this->tmp.'/storage/app/ispa/admin-build-*'))->toBe([]);
+});
+
+test('a good admin build replaces the old one, also behind a link, and writes config.js', function () {
+    File::ensureDirectoryExists($this->tmp.'/elsewhere/assets');
+    File::put($this->tmp.'/elsewhere/index.html', 'OLD INDEX');
+    File::put($this->tmp.'/elsewhere/assets/index-old.js', 'OLD');
+    File::ensureDirectoryExists($this->tmp.'/public');
+    symlink($this->tmp.'/elsewhere', $this->tmp.'/public/iPanel');
+
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+
+    expect(is_link($this->tmp.'/public/iPanel'))->toBeTrue()
+        ->and(File::get($this->tmp.'/public/iPanel/index.html'))->toBe('NEW INDEX')
+        ->and(File::get($this->tmp.'/public/iPanel/assets/index-new.js'))->toBe('NEW')
+        ->and(file_exists($this->tmp.'/public/iPanel/assets/index-old.js'))->toBeFalse()
+        ->and(File::get($this->tmp.'/public/iPanel/config.js'))->toContain('"adminAuthKey":"key-123"')
+        ->and(glob($this->tmp.'/storage/app/ispa/admin-build-*'))->toBe([]);
+});
+
+test('build and dev name the modules whose hub copy wins, so the admin is built from the same copy', function () {
+    // demo.ispa.tech 2026-12-25: cms/Content 2026.12.01 still imported ant-design-vue, the hub copy 2026.12.21 did not.
+    $module = function (string $dir, string $name, string $version) {
+        File::ensureDirectoryExists($this->site.'/'.$dir);
+        File::put($this->site.'/'.$dir.'/module.json', json_encode([
+            'name' => $name, 'version' => $version, 'providers' => [], 'requires' => ['Core' => '>=2026.12.01,<2027.00.00'],
+        ]));
+        File::put($this->site.'/'.$dir.'/composer.json', json_encode(['autoload' => ['psr-4' => ["Cms\\{$name}\\" => 'app/']]]));
+    };
+    $module('cms/Core', 'Core', '2026.12.22');
+    $module('cms/Content', 'Content', '2026.12.01');
+    $module('cms/Widget', 'Widget', '2026.12.08');
+    foreach (['Content' => '2026.12.21', 'Widget' => '2026.12.07'] as $name => $version) {
+        $module("runtime-modules/.versions/{$name}-{$version}", $name, $version);
+        symlink(".versions/{$name}-{$version}", $this->site.'/runtime-modules/'.$name);
+    }
+    File::put($this->site.'/runtime_modules.json', '["Content", "Widget"]');
+
+    $this->artisan('cms:build', ['--admin' => true])->assertExitCode(0);
+    expect($this->runner->ran('--dir')[0]['env']['ADMIN_RUNTIME_MODULES'])->toBe('Content');
+
+    File::ensureDirectoryExists($this->site.'/node_modules');
+    File::ensureDirectoryExists($this->site.'/admin/node_modules');
+    $this->artisan('cms:dev')->assertExitCode(0);
+    expect($this->runner->parallel['admin']['env'])->toBe(['ADMIN_RUNTIME_MODULES' => 'Content']);
 });
 
 test('build --admin without admin sources exits 1 and builds nothing', function () {
