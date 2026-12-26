@@ -10,10 +10,9 @@
                 v-model="item.name"
                 :aria-label="t('text.menu_editor.display-name')"
                 :maxlength="255"
-                :aria-describedby="errors.name ? errorId('name') : undefined"
             />
             <template v-if="errors.name" #help
-                ><span :id="errorId('name')">{{ errors.name }}</span></template
+                >{{ errors.name }}</template
             >
         </i-form-item>
         <i-form-item
@@ -26,10 +25,9 @@
                 :options="typeOptions"
                 @change="changeType"
                 :aria-label="t('text.menu_editor.link-type')"
-                :aria-describedby="errors.type ? errorId('type') : undefined"
             />
             <template v-if="errors.type" #help
-                ><span :id="errorId('type')">{{ errors.type }}</span></template
+                >{{ errors.type }}</template
             >
         </i-form-item>
         <template v-if="item.type === 'category'">
@@ -50,7 +48,7 @@
                         @change="chooseCategory"
                         :aria-label="t('text.menu_editor.choose-category')"
                         :aria-invalid="Boolean(errors.link)"
-                        :aria-describedby="errors.link ? errorId('link') : undefined"
+                        :aria-describedby="errors.link ? categoryErrorId : undefined"
                     />
                 </i-spin>
                 <i-alert
@@ -63,7 +61,7 @@
                     {{ t('text.menu_editor.categories-empty') }}
                 </div>
                 <template v-if="errors.link" #help
-                    ><span :id="errorId('link')">{{ errors.link }}</span></template
+                    ><span :id="categoryErrorId">{{ errors.link }}</span></template
                 >
             </i-form-item>
             <div class="menu-setting-line">
@@ -94,11 +92,10 @@
                         :precision="0"
                         @change="item.custom.expandChildLevel = $event"
                         :aria-label="$t('text.menu-expand-child-level')"
-                        :aria-describedby="errors.level ? errorId('level') : undefined"
                     />
                     <span class="field-hint">{{ t('text.menu_editor.depth-help') }}</span>
                     <template v-if="errors.level" #help
-                        ><span :id="errorId('level')">{{ errors.level }}</span></template
+                        >{{ errors.level }}</template
                     >
                 </i-form-item>
             </template>
@@ -119,7 +116,6 @@
                 @search="searchPosts"
                 @change="choosePost"
                 :aria-label="t('text.menu_editor.choose-post')"
-                :aria-describedby="errors.link ? errorId('link') : undefined"
             />
             <i-alert
                 v-if="postError"
@@ -128,7 +124,7 @@
                 show-icon
             />
             <template v-if="errors.link" #help
-                ><span :id="errorId('link')">{{ errors.link }}</span></template
+                >{{ errors.link }}</template
             >
         </i-form-item>
         <i-form-item
@@ -141,13 +137,12 @@
             <i-input
                 v-model="item.url"
                 :aria-label="$t('text.menu-url')"
-                :aria-describedby="errors.link ? errorId('link') : undefined"
             />
             <div v-if="item.type !== 'url'" class="field-hint">
                 {{ t('text.menu_editor.legacy-link-help') }}
             </div>
             <template v-if="errors.link" #help
-                ><span :id="errorId('link')">{{ errors.link }}</span></template
+                >{{ errors.link }}</template
             >
         </i-form-item>
         <div class="menu-setting-line">
@@ -230,7 +225,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['target-change'])
 const { t, locale } = useI18n()
-const errorId = (field) => `${props.item._key}-${field}-error`
+// i-cascader does not read the message of its form item, as the other fields do: it is named here.
+const categoryErrorId = computed(() => `${props.item._key}-link-error`)
 const level = computed(() =>
     Object.hasOwn(props.item.custom, 'expandChildLevel') ? props.item.custom.expandChildLevel : 2
 )

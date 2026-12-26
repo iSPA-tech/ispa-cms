@@ -681,3 +681,99 @@ it('applies the same rule through upgrade-all, which runs with nobody signed in'
         ->and($project->schedule_cron)->toBe('0 6 * * *')
         ->and((int) $project->scheduled_by_user_id)->toBe((int) $starter->id);
 });
+
+/*
+ * Seen on a live site: a weekly report that was on lost its scheduler when a second person turned it on. Upgrade-all
+ * then wrote the kept schedule answer of the `trigger_schedule` start step back to the project without a user, so the
+ * update switched the workflow off (`no_runner`) although nothing was missing. And "Save and turn on" with no changed
+ * answer turned a workflow on without a user its runs act for: "on", but every run refused.
+ */
+
+/** One version of a scheduled template: trigger_schedule → note. */
+function wlibScheduled(int $version, string $message): WorkflowBundle
+{
+    return wlibBuild($version, [
+        'start' => ['trigger_schedule', 'Every week', ['cron' => '', 'timezone' => ''], 0, true],
+        'note' => ['log_message', 'Tell the editors', ['message' => $message, 'level' => 'info'], 200, false],
+    ], [['start', 'note', null]]);
+}
+
+/** Install the scheduled template as $installer, set its schedule, publish it, then $other turns it on. */
+function wlibScheduledRunningBy(object $test, WorkflowBundle $v1, User $installer, User $other): WorkflowProject
+{
+    Sanctum::actingAs($installer);
+    ($test->serve)($v1);
+    $uuid = $test->postJson(WLIB_API . '/ispa.church-story/install')->assertCreated()->json('data.project_uuid');
+    $test->putJson("/api/v2/admin/workflows/{$uuid}/setup", ['answers' => ['schedule' => ['cron' => '0 6 * * 1', 'timezone' => null]]])->assertOk();
+    $project = WorkflowProject::query()->where('uuid', $uuid)->firstOrFail();
+    app(\Cms\Core\Services\Workflow\Versioning\WorkflowPublishService::class)->publishSystem($project, 'v1');
+
+    Sanctum::actingAs($other);
+    $project->refresh()->forceFill(['is_active' => true])->save();
+
+    return $project->refresh();
+}
+
+it('keeps a scheduled workflow on through upgrade-all when its scheduler was cleared before', function (): void {
+    $v1 = wlibScheduled(20261201, 'v1');
+    $v2 = wlibScheduled(20261202, 'v2');
+    $project = wlibScheduledRunningBy($this, $v1, wlibPublisher(), wlibPublisher());
+    expect($project->is_active)->toBeTrue()
+        ->and($project->scheduled_by_user_id)->toBeNull();
+
+    ($this->serve)($v2);
+    $starter = wlibPublisher();
+    auth()->forgetGuards();
+    $result = app(\Cms\Core\Services\Workflow\Hub\WorkflowHubInstaller::class)->updateInPlaceOnly('ispa.church-story', $starter);
+
+    $project->refresh();
+    expect($result['activation'])->toBe(['state' => 'running', 'reasons' => [], 'missing' => []])
+        ->and($project->is_active)->toBeTrue()
+        ->and($project->schedule_cron)->toBe('0 6 * * 1')
+        ->and((int) $project->scheduled_by_user_id)->toBe((int) $starter->id);
+    $run = app(\Cms\Core\Services\Workflow\WorkflowProjectRunService::class)->runDue(\Illuminate\Support\Carbon::parse('2030-01-07 06:00:00'));
+    expect($run['started'])->toContain($project->id);
+});
+
+it('makes the person who saves the setup the one scheduled runs act for, also when no answer changed', function (): void {
+    $installer = wlibPublisher();
+    Sanctum::actingAs($installer);
+    ($this->serve)(wlibScheduled(20261201, 'v1'));
+    $uuid = $this->postJson(WLIB_API . '/ispa.church-story/install')->assertCreated()->json('data.project_uuid');
+    $this->putJson("/api/v2/admin/workflows/{$uuid}/setup", ['answers' => ['schedule' => ['cron' => '0 6 * * 1', 'timezone' => null]]])
+        ->assertOk()->assertJsonPath('data.has_runner', true);
+    $project = WorkflowProject::query()->where('uuid', $uuid)->firstOrFail();
+    app(\Cms\Core\Services\Workflow\Versioning\WorkflowPublishService::class)->publishSystem($project, 'v1');
+    // The state found on a live site: a schedule, nobody the runs act for, switched off.
+    WorkflowProject::query()->whereKey($project->id)->update(['scheduled_by_user_id' => null, 'is_active' => false]);
+
+    $second = wlibPublisher();
+    Sanctum::actingAs($second);
+    $this->getJson("/api/v2/admin/workflows/{$uuid}/setup")->assertOk()->assertJsonPath('data.complete', true)->assertJsonPath('data.has_runner', false);
+    $this->putJson("/api/v2/admin/workflows/{$uuid}/setup", ['answers' => (object) []])->assertOk()->assertJsonPath('data.has_runner', true);
+    // What the page does next: the same person turns it on (WorkflowProjectController::update saves the model).
+    $project->refresh()->forceFill(['is_active' => true])->save();
+
+    $project->refresh();
+    expect($project->is_active)->toBeTrue()
+        ->and($project->schedule_cron)->toBe('0 6 * * 1')
+        ->and((int) $project->scheduled_by_user_id)->toBe((int) $second->id);
+    $run = app(\Cms\Core\Services\Workflow\WorkflowProjectRunService::class)->runDue(\Illuminate\Support\Carbon::parse('2030-01-07 06:00:00'));
+    expect($run['started'])->toContain($project->id);
+});
+
+it('says whether the workflow is meant to start by itself, so an open schedule question does not make one started by hand look stuck', function (string $startType, bool $startsItself): void {
+    Sanctum::actingAs(wlibPublisher());
+    ($this->serve)(wlibBuild(20261201, [
+        'start' => [$startType, 'Start', $startType === 'trigger_schedule' ? ['cron' => '', 'timezone' => ''] : [], 0, true],
+        'note' => ['log_message', 'Tell the editors', ['message' => 'v1', 'level' => 'info'], 200, false],
+    ], [['start', 'note', null]]));
+    $uuid = $this->postJson(WLIB_API . '/ispa.church-story/install')->assertCreated()->json('data.project_uuid');
+
+    $this->getJson("/api/v2/admin/workflows/{$uuid}/setup")->assertOk()
+        ->assertJsonPath('data.complete', false)
+        ->assertJsonPath('data.starts_itself', $startsItself);
+})->with([
+    'started by hand' => ['trigger_manual', false],
+    'started by a schedule' => ['trigger_schedule', true],
+]);

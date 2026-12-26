@@ -13,15 +13,20 @@ const path = (projectUuid) => `workflows/${encodeURIComponent(projectUuid)}/setu
 
 const shape = (body) => ({
     complete: body?.complete === true,
+    // False only when the server says so: nobody is known whom runs that start by themselves may act for, so none starts.
+    hasRunner: body?.has_runner !== false,
+    // False only when the server says so: a person starts it, so an open "when does it run" does not hold it back.
+    startsItself: body?.starts_itself !== false,
     questions: Array.isArray(body?.questions) ? body.questions.filter((row) => row?.key && row?.kind) : [],
     preset: Array.isArray(body?.preset) ? body.preset.filter((row) => row?.label) : [],
 })
 
-/** Setup questions of a workflow: `{ complete, questions: [{ key, kind, step_code?, field?, label, help, required, answered, current }], preset: [{ label }] }`. */
+/** Setup questions of a workflow: `{ complete, hasRunner, startsItself, questions: [{ key, kind, step_code?, field?, label, help, required, answered, current }], preset: [{ label }] }`. */
 export const fetchWorkflowSetup = async (projectUuid) => shape((await ajax.get(path(projectUuid), quiet)).data?.data)
 
 /**
- * Save answers (`{ <question key>: value }`) into the draft. Resolves with the new setup state; rejects with the
+ * Save answers (`{ <question key>: value }`) into the draft; the person who saves becomes the one unattended runs act
+ * for, also with no answer (`{}`). Resolves with the new setup state; rejects with the
  * request error (`setupProblems(error)` lists what the server refused, per question).
  */
 export const saveWorkflowSetup = async (projectUuid, answers) => shape((await ajax.put(path(projectUuid), { answers: wireAnswers(answers) }, quiet)).data?.data)
@@ -132,6 +137,19 @@ export const setupProgress = (questions = [], answers = {}) => {
 
 /** Number of required questions the server still counts as open (for the badge on the workflows list). */
 export const openQuestionCount = (setup) => (setup?.questions || []).filter((question) => question.required && !question.answered).length
+
+/**
+ * What the workflow does now: `on` | `stalled` (on, but its runs cannot start: a question is open, or nobody is known whom
+ * they act for) | `waiting` (off, and a version waits for a second person or its time) | `off`. An open schedule question
+ * alone does not stall a workflow that a person starts.
+ */
+export const workflowState = (workflow, setup) => {
+    if (workflow?.is_active) {
+        const blocking = (setup?.questions || []).some((question) => question.required && !question.answered && (question.kind !== 'schedule' || setup.startsItself !== false))
+        return !blocking && setup?.hasRunner !== false ? 'on' : 'stalled'
+    }
+    return Number(workflow?.pending_versions) > 0 ? 'waiting' : 'off'
+}
 
 /** The answers that differ from what is stored: only those are sent. */
 export const changedAnswers = (questions = [], answers = {}) =>

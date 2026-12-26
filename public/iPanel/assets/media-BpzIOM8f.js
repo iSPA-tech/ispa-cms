@@ -1,0 +1,1 @@
+import{A as e,C as t,O as n,X as r,et as i,t as a}from"./vue.runtime.esm-bundler-s8ehlYOI.js";import"./config-BED_-CGE.js";a();var o={class:`xl:flex-1 w-full`},s={__name:`media`,setup(a){return e({name:`Media`}),(e,a)=>{let s=i(`router-view`);return r(),t(`div`,o,[n(s)])}}};export{s as default};

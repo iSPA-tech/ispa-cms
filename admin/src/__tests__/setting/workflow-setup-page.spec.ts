@@ -37,7 +37,7 @@ vi.mock('@core-admin/pages/setting/workflows-manage/components/workflow-publish-
 
 import SetupPage from '@core-admin/pages/setting/workflow-setup.vue'
 import { fetchPermissionOptions } from '@/services/workflowApi'
-import { changedAnswers, initialAnswer, isAnswered, openQuestionCount, setupProgress, wireAnswers } from '@core-admin/workflow-setup-api'
+import { changedAnswers, initialAnswer, isAnswered, openQuestionCount, setupProgress, wireAnswers, workflowState } from '@core-admin/workflow-setup-api'
 import { asElementAlert, asElementButton, asElementField } from '@/__tests__/helpers/element-stubs'
 
 const stubs = {
@@ -87,7 +87,7 @@ const workflow = { id: 7, uuid: 'wf-7', slug: 'church-story', name: 'Bài về n
 const reviewers = (over: Record<string, unknown> = {}) => ({ key: 'review.reviewer_permission', kind: 'reviewers', step_code: 'review', field: 'reviewer_permission', label: 'Ai duyệt ở bước “Duyệt bài”?', help: 'h', required: true, answered: false, current: { permission: null, assignees: [] }, ...over })
 const notify = (over: Record<string, unknown> = {}) => ({ key: 'notify.permission', kind: 'notify_channel', step_code: 'notify', field: 'permission', label: 'Báo cho ai?', help: 'h', required: true, answered: true, current: { permission: 'sample-module.stories.review', users: [], suggested: null }, ...over })
 const schedule = (over: Record<string, unknown> = {}) => ({ key: 'schedule', kind: 'schedule', label: 'Chạy khi nào?', help: 'h', required: true, answered: false, current: { cron: null, timezone: null, by_hand: false }, ...over })
-const setupOf = (questions: unknown[], complete = false) => ({ complete, questions, preset: [{ label: 'Bài chỉ được đăng sau khi có người duyệt' }] })
+const setupOf = (questions: unknown[], complete = false, hasRunner = true) => ({ complete, hasRunner, questions, preset: [{ label: 'Bài chỉ được đăng sau khi có người duyệt' }] })
 
 const open = async () => {
     const wrapper = mount(SetupPage, { global: { stubs } })
@@ -204,11 +204,12 @@ describe('setup screen', () => {
 
     it('a change that waits for a second person is saved but not switched on', async () => {
         api.fetchWorkflowSetup.mockResolvedValue(setupOf([notify()], true))
+        api.saveWorkflowSetup.mockResolvedValue(setupOf([notify()], true))
         const wrapper = await open()
         await wrapper.get('[data-testid="setup-save-enable"]').trigger('click')
         await flushPromises()
-        // Nothing changed: no save request.
-        expect(api.saveWorkflowSetup).not.toHaveBeenCalled()
+        // Nothing changed: still saved, so the runs act for the person who pressed the button.
+        expect(api.saveWorkflowSetup).toHaveBeenCalledWith('wf-7', {})
         const dialog = wrapper.getComponent({ name: 'WorkflowPublishDialog' })
         dialog.vm.$emit('done', { path: 'pending_review' })
         dialog.vm.$emit('close')
@@ -218,13 +219,42 @@ describe('setup screen', () => {
     })
 
     it('a draft that already runs is switched on without a publish dialog', async () => {
-        api.fetchWorkflowSetup.mockResolvedValue(setupOf([notify()], true))
+        api.fetchWorkflowSetup.mockResolvedValue(setupOf([notify()], true, false))
+        api.saveWorkflowSetup.mockResolvedValue(setupOf([notify()], true))
         guard.previewPublish.mockResolvedValue({ unchanged: true })
         const wrapper = await open()
         await wrapper.get('[data-testid="setup-save-enable"]').trigger('click')
         await flushPromises()
         expect(wrapper.getComponent({ name: 'WorkflowPublishDialog' }).props('open')).toBe(false)
         expect(libs.updateWorkflow).toHaveBeenCalledWith('wf-7', { is_active: true })
+        expect(api.saveWorkflowSetup.mock.invocationCallOrder[0]).toBeLessThan(libs.updateWorkflow.mock.invocationCallOrder[0])
+        expect(wrapper.get('[data-testid="setup-state"]').attributes('data-state')).toBe('on')
+        expect(wrapper.find('[data-testid="setup-state-hint"]').exists()).toBe(false)
+    })
+
+    it('says whether the workflow is on, off, waiting or on without being able to run', async () => {
+        const complete = setupOf([notify()], true)
+        expect(workflowState({ is_active: true }, complete)).toBe('on')
+        expect(workflowState({ is_active: true }, setupOf([notify()], true, false))).toBe('stalled')
+        expect(workflowState({ is_active: true }, setupOf([schedule()]))).toBe('stalled')
+        // Started by hand: only "when does it run" is open, so nothing keeps it from running.
+        expect(workflowState({ is_active: true }, { ...setupOf([schedule()]), startsItself: false })).toBe('on')
+        expect(workflowState({ is_active: true }, { ...setupOf([reviewers(), schedule()]), startsItself: false })).toBe('stalled')
+        expect(workflowState({ is_active: false, pending_versions: 1 }, complete)).toBe('waiting')
+        expect(workflowState({ is_active: false, pending_versions: 0 }, complete)).toBe('off')
+
+        api.fetchWorkflowSetup.mockResolvedValue(complete)
+        let wrapper = await open()
+        expect(wrapper.get('[data-testid="setup-state"]').text()).toBe('text.workflow.setup.state_off')
+        expect(wrapper.get('[data-testid="setup-state-hint"]').text()).toContain('text.workflow.setup.state_off_hint')
+        expect(wrapper.get('[data-testid="setup-save-enable"]').text()).toContain('text.workflow.setup.save_enable')
+        wrapper.unmount()
+
+        api.findWorkflow.mockResolvedValue({ ...workflow, is_active: true })
+        wrapper = await open()
+        expect(wrapper.get('[data-testid="setup-state"]').text()).toBe('text.workflow.setup.state_on')
+        expect(wrapper.find('[data-testid="setup-state-hint"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="setup-save-enable"]').text()).toContain('text.workflow.setup.save_running')
     })
 
     it('marks the question whose answer the server refused and switches nothing on', async () => {
@@ -336,6 +366,14 @@ describe('after a template update', () => {
         route.query = { updated: 'switched_off', reason: 'person' }
         wrapper = await open()
         expect(wrapper.get('[data-testid="setup-updated"]').text()).toContain('text.workflow.setup.updated_off_person_hint')
+        wrapper.unmount()
+
+        // From upgrade-all there is no reason: with every answer there, only the button is left to press.
+        route.query = { updated: 'switched_off' }
+        api.fetchWorkflowSetup.mockResolvedValue(setupOf([notify()], true, false))
+        wrapper = await open()
+        expect(wrapper.get('[data-testid="setup-updated"]').text()).toContain('text.workflow.setup.state_off_hint')
+        expect(wrapper.find('[data-testid="setup-state-hint"]').exists()).toBe(false)
     })
 
     it('shows no update notice on a normal visit', async () => {

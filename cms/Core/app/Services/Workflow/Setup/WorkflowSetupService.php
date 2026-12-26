@@ -15,6 +15,7 @@ use Cms\Core\Services\Workflow\Package\WorkflowPackageBindings;
 use Cms\Core\Services\Workflow\Presets\WorkflowPresetCatalog;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishPolicy;
 use Cms\Core\Services\Workflow\Versioning\WorkflowVersionSnapshot;
+use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Services\Workflow\WorkflowScheduleService;
 use Cms\Core\Policies\AbstractModelPolicy;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
@@ -41,9 +42,11 @@ use Illuminate\Support\Str;
  *
  * apply() writes answers to the draft rows after the same checks as a designer save
  * (WorkflowPublishPolicy::draftProblems) and sets the schedule through WorkflowScheduleService (scheduler ownership).
- * When the start step is an unattended event trigger (model event, event, webhook, error), the person who answers the
- * setup becomes the user those runs act for (`scheduled_by_user_id`), as when they save the trigger in the designer:
- * a template installed from the console or by someone else would otherwise never start a run.
+ * When runs start with nobody clicking (an unattended event trigger or a schedule), the person who saves the setup
+ * becomes the user those runs act for (`scheduled_by_user_id`), as when they save the trigger in the designer, also when
+ * no answer changed ("Save and turn on" of a complete setup): a template installed from the console or by someone else,
+ * or one whose scheduler was cleared, would otherwise be on while every run is refused. describe() says whether there is
+ * such a user (`has_runner`).
  *
  * describe() leaves out the questions of steps the site switched off with a `choice` (reachable only through the
  * `true` edge of a decision answered "no"): they are asked once the branch is switched on.
@@ -65,13 +68,16 @@ class WorkflowSetupService
         protected WorkflowPublishPolicy $policy,
         protected WorkflowScheduleService $schedules,
         protected WorkflowPresetCatalog $presets,
+        protected WorkflowProjectRunService $runs,
     ) {
     }
 
     /**
-     * The GET shape: `{complete, questions, preset}`.
+     * The GET shape: `{complete, has_runner, starts_itself, questions, preset}`. `has_runner` is false when runs start
+     * with nobody clicking and no user they may act for is known: such a workflow never runs, even when it is on.
+     * `starts_itself` is false for a workflow started by hand: an open schedule question does not keep it from running.
      *
-     * @return array{complete: bool, questions: list<array<string, mixed>>, preset: list<array{label: string}>}
+     * @return array{complete: bool, has_runner: bool, starts_itself: bool, questions: list<array<string, mixed>>, preset: list<array{label: string}>}
      */
     public function describe(WorkflowProject $project): array
     {
@@ -84,9 +90,29 @@ class WorkflowSetupService
 
         return [
             'complete' => array_filter($questions, static fn (array $q): bool => $q['required'] && !$q['answered']) === [],
+            'has_runner' => !$this->runsUnattended($project, $graph) || $this->hasRunner($project),
+            'starts_itself' => $this->runsUnattended($project, $graph) || self::scheduleStart($graph) !== null,
             'questions' => $questions,
             'preset' => $this->preset($graph),
         ];
+    }
+
+    /**
+     * Whether runs start with nobody clicking and act for `scheduled_by_user_id`: an event start, or a schedule (a
+     * workflow "run only by hand" needs nobody).
+     *
+     * @param array<string, mixed>|null $graph the draft graph, when the caller already has it
+     */
+    public function runsUnattended(WorkflowProject $project, ?array $graph = null): bool
+    {
+        return trim((string) $project->schedule_cron) !== '' || $this->startsOnEvent($graph ?? WorkflowVersionSnapshot::fromDraft($project));
+    }
+
+    protected function hasRunner(WorkflowProject $project): bool
+    {
+        $runner = $project->scheduledBy()->first();
+
+        return $runner instanceof User && $this->runs->schedulerMayRun($runner);
     }
 
     /**
@@ -156,7 +182,10 @@ class WorkflowSetupService
             return $problems;
         }
 
-        DB::transaction(function () use ($project, $graph, $configs, $schedule, $user): void {
+        // Read before the step writes: the schedule-ownership observer clears it when someone else is the scheduler.
+        $kept = ['schedule_cron' => $project->schedule_cron, 'schedule_timezone' => $project->schedule_timezone];
+
+        DB::transaction(function () use ($project, $graph, $configs, $schedule, $kept, $user): void {
             foreach ($graph['steps'] as $step) {
                 $code = (string) $step['step_code'];
                 if ($configs[$code] !== $step['step_config']) {
@@ -167,9 +196,12 @@ class WorkflowSetupService
                 $cron = trim((string) $schedule['cron']);
                 $this->schedules->apply($project, $cron, $schedule['timezone'], $user, $cron === '');
             }
+            $runner = ['scheduled_by_user_id' => $user->getAuthIdentifier()];
+            // Query updates: no model events, so the schedule-ownership observer is not re-entered.
             if ($this->startsOnEvent($graph)) {
-                // A query update: no model events, so the schedule-ownership observer is not re-entered.
-                WorkflowProject::query()->whereKey($project->getKey())->update(['scheduled_by_user_id' => $user->getAuthIdentifier()]);
+                WorkflowProject::query()->whereKey($project->getKey())->update($runner);
+            } elseif ($schedule === null && trim((string) $kept['schedule_cron']) !== '') {
+                WorkflowProject::query()->whereKey($project->getKey())->update($kept + $runner);
             }
         });
 

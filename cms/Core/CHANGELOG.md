@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.24 - 2026-12-26
+- A scheduled workflow stays on after it is updated from the library, also when someone other than the person who set the schedule turned it on.
+- The setup page of a workflow says whether it is on, off, waiting to go live or on without being able to run. Saving always makes the workflow able to run by itself again.
+- An uploaded JPEG, PNG or WebP no longer carries its GPS position or other private details. Photos uploaded before stay as they are.
+- A video upload may be 100 MB when the settings of the site name no limit; it was 12 MB.
+- The sign-in and password recovery pages of the admin show all their words on sites installed long ago.
+
 ## 2026.12.23 - 2026-12-25
 - Rebuilding the admin on the site uses the copy of Content and Widget that the site really runs. Before, an old copy that still imported Ant Design stopped the rebuild after a core update.
 - A failed admin build leaves the admin and its `config.js` as they were.

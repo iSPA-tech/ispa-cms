@@ -193,7 +193,7 @@ class WorkflowHubInstaller
         if (!$user->can(WorkflowPublishService::PUBLISH_ABILITY, $project)) {
             $reasons[] = 'cannot_publish';
         }
-        if ($this->runsUnattended($project) && $project->scheduled_by_user_id === null) {
+        if ($this->setup->runsUnattended($project) && $project->scheduled_by_user_id === null) {
             $reasons[] = 'no_runner';
         }
 
@@ -219,15 +219,6 @@ class WorkflowHubInstaller
     }
 
     /**
-     * Whether runs start with nobody clicking and act for `scheduled_by_user_id`: an event start, or a schedule (a
-     * workflow "run only by hand" needs nobody).
-     */
-    protected function runsUnattended(WorkflowProject $project): bool
-    {
-        return trim((string) $project->schedule_cron) !== '' || $this->setup->startsOnEvent(WorkflowVersionSnapshot::fromDraft($project));
-    }
-
-    /**
      * Keep the schedule answer and give the unattended runs a user to act for, after the step writes of an update in
      * place. Those writes made WorkflowScheduleOwnershipObserver clear the schedule and its user whenever the updater
      * is not the scheduler (and always from a process with nobody signed in, such as upgrade-all): the workflow then
@@ -235,11 +226,20 @@ class WorkflowHubInstaller
      * becomes the owner of the new content, as a setup answer does ({@see WorkflowSetupService::apply()}); when the
      * updater may not act for runs, nobody does and {@see settleActivation()} switches a running workflow off.
      *
+     * The project may have had no schedule left before the update (cleared when someone other than the scheduler turned
+     * the workflow on) while its `trigger_schedule` start step still holds the answer. Writing that step puts the
+     * schedule back on the project (TriggerConfigSync), without a user when nobody is signed in, so the schedule is
+     * read again here and gets the updater too.
+     *
      * @param array{cron: string, timezone: ?string} $before the project schedule read before the step writes
      */
     protected function keepRunner(WorkflowProject $project, User $user, array $before): void
     {
         $runner = $this->runs->schedulerMayRun($user) ? (int) $user->getKey() : null;
+        if ($before['cron'] === '') {
+            $row = WorkflowProject::query()->whereKey($project->getKey())->first(['schedule_cron', 'schedule_timezone']);
+            $before = ['cron' => trim((string) $row?->schedule_cron), 'timezone' => $row?->schedule_timezone];
+        }
         $changes = [];
         if ($before['cron'] !== '') {
             $changes = $runner !== null

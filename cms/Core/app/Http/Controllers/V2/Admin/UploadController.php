@@ -12,6 +12,7 @@ use Cms\Core\Responses\AppResponse;
 
 use Exception;
 use JsonException;
+use RuntimeException;
 use Throwable;
 use Cms\Core\Models\Upload;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,6 @@ use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Services\Uploads\UploadFileStore;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Cms\Core\Interfaces\UploadInterface;
 use Cms\Core\Services\ImageVariantService;
 use Cms\Core\Services\UploadR2EagerSyncService;
@@ -742,9 +742,9 @@ class UploadController extends AdminController
         $uploadFolder = Str::lower(request('target', 'images') . '/' . id() . '/' . now()->format('Y-m-d'));
         $fileName = time() . '-' . str(str_replace($upload->extension(), '', request('name')))->slug() . '.' . $upload->extension();
 
-        $path = Storage::disk($disk)->putFileAs($uploadFolder, $upload, $fileName);
-
-        if (!$path) {
+        try {
+            $cleanedSize = $this->uploadStore()->write($upload, $disk, $uploadFolder, $fileName);
+        } catch (RuntimeException) {
             return ires()->error()->message(__('mgs.error.file.upload'));
         }
 
@@ -754,7 +754,7 @@ class UploadController extends AdminController
         $model->disk = $disk;
         $model->type = $upload->extension();
         $model->mime_type = $upload->getClientMimeType();
-        $model->file_size = $upload->getSize();
+        $model->file_size = $cleanedSize ?? $upload->getSize();
         $model->target_folder = request('target');
         $model->category = Str::lower(request('category', $model->target_folder));
         $model->dimensions = [

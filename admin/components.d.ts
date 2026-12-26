@@ -111,6 +111,7 @@ declare module 'vue' {
     IImage: typeof import('./src/components/i-image.vue')['default']
     IInput: typeof import('@ispa-tech/element-vue')['IInput']
     IInputNumber: typeof import('@ispa-tech/element-vue')['IInputNumber']
+    ImageLightbox: typeof import('./src/components/image-lightbox.vue')['default']
     ImagesV3: typeof import('./src/components/images-v3.vue')['default']
     ImageV3: typeof import('./src/components/image-v3.vue')['default']
     IMenu: typeof import('@ispa-tech/element-vue')['IMenu']

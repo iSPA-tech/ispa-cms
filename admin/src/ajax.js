@@ -34,8 +34,9 @@ if (!isEmpty(token)) {
 const ajax = axios.create(axiosConfig)
 
 // Every request names the language the admin is read in now (the cookie follows the language switch) in
-// `X-Admin-Locale`. The API uses it only for widget and design names; the API locale (content language, validation,
-// mails) stays the site's, so `X-Locale` is never sent by default. A caller's own `X-Admin-Locale` is kept.
+// `X-Admin-Locale`. The API uses it for widget and design names, and a module whose admin API only words sentences
+// for operators may answer in it (SocialHub does); elsewhere the API locale (content language, validation, mails)
+// stays the site's, so `X-Locale` is never sent by default. A caller's own `X-Admin-Locale` is kept.
 ajax.interceptors.request.use((config) => {
     if (!config.headers.has('X-Admin-Locale')) {
         config.headers.set('X-Admin-Locale', cookie.get(COOKIE_KEY_LOCALE, defaultLocale))

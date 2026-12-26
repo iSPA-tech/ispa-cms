@@ -17,11 +17,11 @@ use Illuminate\Http\Request;
  * Setup screen of an installed sample workflow: `GET|PUT api/v2/admin/workflows/{project}/setup` (the project key of
  * the builder routes; workflow projects have no uuid).
  *
- * GET (project `view` ability) → `{complete, questions: [{key, kind, step_code?, field?, label, help, required,
+ * GET (project `view` ability) → `{complete, has_runner, starts_itself, questions: [{key, kind, step_code?, field?, label, help, required,
  * answered, current, assignees_allowed?}], preset: [{label}]}`; `assignees_allowed` (reviewers only) says whether the
  * step takes named people (only an approval step does).
  * PUT (project `update` ability) `{answers: {<key>: value}}` writes the draft after the checks of a designer save and
- * sets the schedule through the schedule rule; 422 `{errors: [...]}` refuses the whole request; success returns the GET
+ * sets the schedule through the schedule rule, and makes the caller the user unattended runs act for (`{}` is enough); 422 `{errors: [...]}` refuses the whole request; success returns the GET
  * shape. A system-managed project cannot be changed here.
  * POST `test-run` (project `update` ability) walks the draft through the package dry run with the package sample (or
  * an empty one): side effects are stubbed, nothing is sent, published or spent. Returns the package preview report

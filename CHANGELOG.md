@@ -2,6 +2,24 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.19
+
+- **Ships Core module 2026.12.24, Content 2026.12.22 and Widget 2026.12.08.**
+- **Scheduled workflows stay on**: updating a workflow from the library no longer switches a scheduled one off when it was
+  turned on by someone other than the person who set the schedule.
+- **Workflow setup page**: it says whether the workflow is on, off, waiting to go live or on without being able to run.
+  "Save and turn on" also repairs a workflow that is on but does not run, even when no answer changed.
+- **Photos**: an uploaded JPEG, PNG or WebP no longer carries its GPS position or other private details. The picture is
+  not compressed again and keeps its colours and rotation. Photos uploaded before this update stay as they are.
+- **Videos**: when the settings of the site name no limit, a video upload may be 100 MB. It was 12 MB, less than a short
+  clip from a phone. The limits of the web server and of PHP still apply.
+- **Sign-in page of the admin**: the sign-in and password recovery pages show all their words on sites installed long ago;
+  some showed English words in a Vietnamese page.
+- **Dialogs**: Escape closes only the top dialog, and a full picture opens above an open dialog.
+- **iSPA Element 2026.12.14** in the admin and on public pages: screen readers read the message of a form field on more
+  controls, avatars show their disc in dark mode, and large text in an editable title is no longer cut off.
+- **Security**: axios 1.23.0, predis 3.8.2 and pki-framework 1.7.0.
+
 ## 2026.12.18
 
 - **Ships Core module 2026.12.23, Content 2026.12.22 and Widget 2026.12.08.**

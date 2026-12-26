@@ -44,6 +44,11 @@ Working example: `cms/Core/resources/module-template/admin/`. Real modules: `cms
 - Put a module's calls in its own `cms/<Module>/admin/api.js`; address rows by `uuid`.
 - The client sends the bearer token, `ISPA-ADMIN-AUTH-KEY` and `X-Admin-Locale`. A 401 clears the session and
   reloads to the sign-in page.
+- The API runs in the website's language, not the admin's. A sentence the API words for the operator (a refusal, a
+  form error, a reason on a row) therefore comes out in the website's language unless the module follows
+  `X-Admin-Locale`. A module whose admin API reads and writes no website content by language may switch the whole
+  request with a middleware on its admin route group (`Cms\SocialHub\Http\Middleware\UseAdminLanguage`); a module
+  that does (Content, Widget) words single values instead (`WidgetNameTranslations::displayLocale()`).
 - A module's admin code never imports another module's admin files; it keeps its own small client.
 
 ## i18n

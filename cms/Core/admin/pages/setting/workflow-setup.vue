@@ -42,9 +42,12 @@
                     <h1 class="m-0 min-w-0 break-words text-lg font-semibold" data-testid="setup-title">
                         {{ t(progress.total && progress.done < progress.total ? 'text.workflow.setup.title' : 'text.workflow.setup.title_done', { name: workflow.name }) }}
                     </h1>
-                    <i-tag v-if="progress.total" :color="progress.done === progress.total ? 'green' : 'gold'" class="!m-0" data-testid="setup-progress">
-                        {{ t('text.workflow.setup.progress', progress) }}
-                    </i-tag>
+                    <div class="flex flex-wrap gap-2">
+                        <i-tag :color="STATE_COLORS[state]" class="!m-0" data-testid="setup-state" :data-state="state">{{ t(`text.workflow.setup.state_${state}`) }}</i-tag>
+                        <i-tag v-if="progress.total" :color="progress.done === progress.total ? 'green' : 'gold'" class="!m-0" data-testid="setup-progress">
+                            {{ t('text.workflow.setup.progress', progress) }}
+                        </i-tag>
+                    </div>
                 </div>
                 <p class="m-0 text-sm text-ink-muted" data-testid="setup-intro">
                     {{ progress.total ? t('text.workflow.setup.intro', { count: progress.total }) : t('text.workflow.setup.intro_none') }}
@@ -59,6 +62,17 @@
                     :role="updatedNotice.type === 'warning' ? 'alert' : 'status'"
                     data-testid="setup-updated"
                     :data-state="route.query.updated"
+                />
+                <!-- Not running now: say so, and how it runs again. -->
+                <i-alert
+                    v-else-if="state !== 'on' && !outcome"
+                    class="!mt-3"
+                    :variant="state === 'off' ? 'info' : 'warning'"
+                    show-icon
+                    :message="t(`text.workflow.setup.state_${state}`)"
+                    :description="t(`text.workflow.setup.state_${state}_hint`)"
+                    role="status"
+                    data-testid="setup-state-hint"
                 />
             </template>
         </section>
@@ -348,11 +362,11 @@
                     </i-button>
                     <i-button size="base" v-if="canUpdate" variant="primary" :loading="saving" :disabled="!ready || run.state === 'running'" data-testid="setup-save-enable" @click="saveAndEnable">
                         <template #icon><i-icon icon="check-circle-outline" class="size-4" /></template>
-                        {{ t('text.workflow.setup.save_enable') }}
+                        {{ t(state === 'on' ? 'text.workflow.setup.save_running' : 'text.workflow.setup.save_enable') }}
                     </i-button>
                 </div>
                 <p class="m-0 text-xs text-ink-muted" data-testid="setup-actions-note">
-                    {{ ready ? t('text.workflow.setup.actions_ready') : t('text.workflow.setup.actions_wait', { count: progress.total - progress.done }) }}
+                    {{ ready ? t(state === 'on' ? 'text.workflow.setup.actions_running' : 'text.workflow.setup.actions_ready') : t('text.workflow.setup.actions_wait', { count: progress.total - progress.done }) }}
                 </p>
             </section>
         </template>
@@ -389,6 +403,7 @@ import {
     saveWorkflowSetup,
     setupProblems,
     setupProgress,
+    workflowState,
 } from '../../workflow-setup-api'
 
 defineOptions({ name: 'WorkflowSetup' })
@@ -404,7 +419,7 @@ const canManageCredentials = computed(() => rule('workflow_credential.manage'))
 /** loading | error | missing | ready */
 const stage = ref('loading')
 const workflow = ref(null)
-const setup = ref({ complete: false, questions: [], preset: [] })
+const setup = ref({ complete: false, hasRunner: true, questions: [], preset: [] })
 const answers = reactive({})
 const openKey = ref('')
 const problems = ref({})
@@ -413,6 +428,9 @@ const questions = computed(() => setup.value.questions)
 const answered = (question) => isAnswered(question, answers[question.key])
 const progress = computed(() => setupProgress(questions.value, answers))
 const ready = computed(() => progress.value.done === progress.value.total)
+
+const STATE_COLORS = { on: 'green', stalled: 'gold', waiting: 'gold', off: 'default' }
+const state = computed(() => workflowState(workflow.value, setup.value))
 
 const takeSetup = (body) => {
     setup.value = body
@@ -468,7 +486,9 @@ const updatedNotice = computed(() => {
         return { type: 'success', title: 'text.workflow.setup.updated_running_title', hint: 'text.workflow.setup.updated_running_hint' }
     }
     if (route.query.updated === 'switched_off') {
-        const hint = route.query.reason === 'person' ? 'text.workflow.setup.updated_off_person_hint' : 'text.workflow.setup.updated_off_hint'
+        // Upgrade-all opens this page without a reason: with every question answered, pressing the button is all that is left.
+        const hint =
+            route.query.reason === 'person' ? 'text.workflow.setup.updated_off_person_hint' : setup.value.complete ? 'text.workflow.setup.state_off_hint' : 'text.workflow.setup.updated_off_hint'
         return { type: 'warning', title: 'text.workflow.setup.updated_off_title', hint }
     }
     return null
@@ -701,6 +721,7 @@ async function enable() {
     try {
         const res = await updateWorkflow(workflow.value.uuid, { is_active: true })
         if (res?.status !== 'success') throw res
+        workflow.value = { ...workflow.value, is_active: true }
         outcome.value = 'enabled'
     } catch (error) {
         saveError.value = 'text.workflow.setup.enable_failed'
@@ -713,12 +734,11 @@ async function saveAndEnable() {
     saveError.value = ''
     problems.value = {}
     try {
-        const changed = changedAnswers(questions.value, answers)
-        if (Object.keys(changed).length) {
-            const open = openKey.value
-            takeSetup(await saveWorkflowSetup(workflow.value.uuid, changed))
-            openKey.value = questions.value.some((question) => question.key === open && !answered(question)) ? open : openKey.value
-        }
+        // Saved also when no answer changed: the person who presses the button becomes the one the runs act for. Without
+        // that person a workflow is on while every run is refused.
+        const open = openKey.value
+        takeSetup(await saveWorkflowSetup(workflow.value.uuid, changedAnswers(questions.value, answers)))
+        openKey.value = questions.value.some((question) => question.key === open && !answered(question)) ? open : openKey.value
     } catch (error) {
         const rows = setupProblems(error)
         problems.value = Object.fromEntries(rows.filter((row) => row.key).map((row) => [row.key, row]))

@@ -1,10 +1,10 @@
 {
-  "_bootstrap-DQPxi_qz.js": {
-    "file": "assets/bootstrap-DQPxi_qz.js",
+  "_bootstrap-uDHS7KTf.js": {
+    "file": "assets/bootstrap-uDHS7KTf.js",
     "name": "bootstrap"
   },
   "projects/Default/dev/theme.css": {
-    "file": "assets/theme-C1jBF3sZ.css",
+    "file": "assets/theme-DXB6b0z9.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -13,7 +13,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Hennd7sL.css",
+    "file": "assets/app-BdSAmvyq.css",
     "name": "app",
     "names": [
       "app.css"
@@ -22,12 +22,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DaobKETJ.js",
+    "file": "assets/app-BJtgvScM.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_bootstrap-DQPxi_qz.js"
+      "_bootstrap-uDHS7KTf.js"
     ]
   },
   "resources/js/comment.js": {
@@ -37,12 +37,12 @@
     "isEntry": true
   },
   "resources/js/home.search.js": {
-    "file": "assets/home.search-DtlBcyyU.js",
+    "file": "assets/home.search-CZ18MTMe.js",
     "name": "home.search",
     "src": "resources/js/home.search.js",
     "isEntry": true,
     "dynamicImports": [
-      "_bootstrap-DQPxi_qz.js"
+      "_bootstrap-uDHS7KTf.js"
     ]
   },
   "resources/js/iSpa.js": {

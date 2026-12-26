@@ -22,74 +22,12 @@
         >
             <i-icon icon="images" class="size-4 mx-auto" />
         </span>
-        <TransitionRoot v-if="original" :show="open" as="template">
-            <Dialog
-                as="div"
-                class="fixed z-9999 inset-0 overflow-y-auto"
-                initialFocus="#modal-headline"
-                @close="open = false"
-            >
-                <div
-                    id="modal-headline"
-                    class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0"
-                >
-                    <TransitionChild
-                        as="template"
-                        enter="ease-out duration-300"
-                        enter-from="opacity-0"
-                        enter-to="opacity-100"
-                        leave="ease-in duration-200"
-                        leave-from="opacity-100"
-                        leave-to="opacity-0"
-                    >
-                        <DialogOverlay class="fixed inset-0 bg-gray-500/75 transition-opacity" />
-                    </TransitionChild>
-                    <span
-                        aria-hidden="true"
-                        class="hidden sm:inline-block sm:align-middle sm:h-screen"
-                        >&#8203;</span
-                    >
-                    <TransitionChild
-                        as="template"
-                        enter="ease-out duration-300"
-                        enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                        enter-to="opacity-100 translate-y-0 sm:scale-100"
-                        leave="ease-in duration-200"
-                        leave-from="opacity-100 translate-y-0 sm:scale-100"
-                        leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                    >
-                        <div
-                            class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-[86%] sm:w-auto sm:p-6 relative"
-                        >
-                            <div>
-                                <img
-                                    :src="original"
-                                    alt=" "
-                                    class="rounded-sm max-w-full max-h-[80vh]"
-                                />
-                                <p
-                                    v-if="altText"
-                                    class="text-gray-500 italic text-sm leading-6 m-0"
-                                >
-                                    {{ altText }}
-                                </p>
-                            </div>
-                            <span
-                                class="absolute cursor-pointer z-10 w-8 h-8 -top-4 shadow-xs border -right-4 rounded-full bg-white text-center leading-7 text-2xl"
-                                @click="open = false"
-                            >
-                                &times;
-                            </span>
-                        </div>
-                    </TransitionChild>
-                </div>
-            </Dialog>
-        </TransitionRoot>
+        <image-lightbox v-if="original" v-model="open" :caption="altText" :src="original" />
     </div>
 </template>
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { Dialog, DialogOverlay, TransitionRoot, TransitionChild } from '@headlessui/vue'
+import ImageLightbox from '@/components/image-lightbox.vue'
 import { apiUrl } from '@/config'
 
 const props = defineProps({

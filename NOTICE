@@ -34,7 +34,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - guzzlehttp/uri-template v2.0.1 - MIT
 - intervention/gif 4.2.4 - MIT
 - intervention/image 3.11.10 - MIT
-- ispa-tech/element-blade v2026.12.10 - MIT
+- ispa-tech/element-blade v2026.12.14 - MIT
 - jaybizzle/crawler-detect v1.4.3 - MIT
 - jenssegers/agent v2.6.4 - MIT
 - laravel/framework v13.48.0 - MIT
@@ -88,7 +88,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - phpoption/phpoption 1.10.0 - Apache-2.0
 - phpseclib/phpseclib 3.0.60 - MIT
 - phpstan/phpdoc-parser 2.6.1 - MIT
-- predis/predis v3.8.1 - MIT
+- predis/predis v3.8.2 - MIT
 - psr/cache 3.0.0 - MIT
 - psr/clock 1.0.0 - MIT
 - psr/container 2.0.2 - MIT
@@ -117,7 +117,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - spatie/laravel-ignition 2.12.1 - MIT
 - spomky-labs/aes-key-wrap v7.0.1 - MIT
 - spomky-labs/cbor-php 3.5.0 - MIT
-- spomky-labs/pki-framework 1.6.4 - MIT
+- spomky-labs/pki-framework 1.7.0 - MIT
 - stevebauman/location v7.8.2 - MIT
 - stripe/stripe-php v12.8.1 - MIT
 - symfony/cache v7.4.27 - MIT
@@ -183,9 +183,9 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @floating-ui/core 1.8.0 - MIT
 - @floating-ui/dom 1.8.0 - MIT
 - @floating-ui/utils 0.2.12 - MIT
-- @ispa-tech/element-alpine 2026.12.10 - MIT
-- @ispa-tech/element-core 2026.12.10 - MIT
-- @ispa-tech/element-tokens 2026.12.10 - MIT
+- @ispa-tech/element-alpine 2026.12.14 - MIT
+- @ispa-tech/element-core 2026.12.14 - MIT
+- @ispa-tech/element-tokens 2026.12.14 - MIT
 - @jridgewell/gen-mapping 0.3.13 - MIT
 - @jridgewell/remapping 2.3.5 - MIT
 - @jridgewell/resolve-uri 3.1.2 - MIT
@@ -290,7 +290,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - async-validator 4.2.5 - MIT
 - asynckit 0.4.0 - MIT
 - autoprefixer 10.5.0 - MIT
-- axios 1.21.1 - MIT
+- axios 1.23.0 - MIT
 - baseline-browser-mapping 2.11.39 - Apache-2.0
 - browserslist 4.29.6 - MIT
 - call-bind-apply-helpers 1.0.2 - MIT
@@ -393,7 +393,6 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - prosemirror-tables 1.8.5 - MIT
 - prosemirror-transform 1.12.4 - MIT
 - prosemirror-view 1.43.0 - MIT
-- proxy-from-env 2.1.0 - MIT
 - qrcode-generator 2.0.4 - MIT
 - readdirp 4.1.2 - MIT (checked by hand: npm registry)
 - require-directory 2.1.1 - MIT
@@ -504,7 +503,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @intlify/message-compiler 11.4.23 - MIT
 - @intlify/shared 11.4.23 - MIT
 - @isaacs/nonrecursive-glob-match 1.1.0 - BlueOak-1.0.0
-- @ispa-tech/element-vue 2026.12.10 - MIT
+- @ispa-tech/element-vue 2026.12.14 - MIT
 - @jamescoyle/vue-icon 0.1.2 - MIT
 - @lezer/common 1.5.2 - MIT
 - @lezer/highlight 1.2.3 - MIT
@@ -610,6 +609,7 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @vueuse/shared 14.3.0 - MIT
 - abbrev 2.0.0 - ISC
 - acorn 8.16.0 - MIT
+- acorn 8.19.2 - MIT
 - acorn-jsx 5.3.2 - MIT
 - agent-base 7.1.4 - MIT
 - ajv 6.15.0 - MIT

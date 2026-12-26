@@ -115,3 +115,9 @@ vi.mock('@/hooks', async (importOriginal) => {
         }),
     }
 })
+
+// Vue skips a listener that was attached in the same millisecond as the event or later (`_vts`, runtime-dom), once
+// another Vue listener on the path has stamped the event. `i-button` has two listeners since element-vue 2026.12.11, so
+// a spec that renders a button and clicks it within one millisecond, or with a frozen clock, lost the click. A person
+// cannot be that fast, and a scripted event ends before Vue renders again, so the check has nothing to protect here.
+Object.defineProperty(Event.prototype, '_vts', { configurable: true, get: () => Infinity, set: () => {} })

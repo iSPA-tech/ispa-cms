@@ -37,6 +37,12 @@ class PostUploadByTypeRequest extends FormRequest
     }
 
     /**
+     * Bytes allowed for a type when the site's settings name no limit for it. Without an entry the type gets 12 MB,
+     * which a short clip from a phone already exceeds.
+     */
+    private const DEFAULT_MAX_BYTES = ['video' => 100 * 1024 * 1024];
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array|string>
@@ -47,7 +53,7 @@ class PostUploadByTypeRequest extends FormRequest
         $routeType = method_exists($this, 'route') ? ($this->route('type') ?? null) : null;
         $type = str($routeType ?: request('type', 'all'))->lower()->toString();
         //  Get max file size by type
-        $maxFileSize = $this->maxFileSizeInKilobytes((int) config('setting.upload.max_file_size.' . $type, 1024 * 1024 * 12));
+        $maxFileSize = $this->maxFileSizeInKilobytes((int) config('setting.upload.max_file_size.' . $type, self::DEFAULT_MAX_BYTES[$type] ?? 1024 * 1024 * 12));
 
         $mime_types = [
             'image' => '|mimes:jpeg,jpg,png,gif,webp,avif',
