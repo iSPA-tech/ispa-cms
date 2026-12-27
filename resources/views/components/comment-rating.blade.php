@@ -251,6 +251,8 @@
                                         </div>
                                     @endforeach
 
+                                    <x-captcha form-id="comment" :form-name="__('nav.a.comments')" />
+
                                     <div class="text-right sm:col-span-2">
                                         <button :disabled="loading" @click="submitForm" type="button"
                                                 class="inline-flex space-x-2 justify-center py-2 px-6 border border-transparent shadow-xs font-medium rounded-md text-white bg-main-500 hover:bg-main-700 focus:outline-hidden focus:ring-1 focus:ring-offset-1 focus:ring-blue-500 disabled:opacity-50">
@@ -295,17 +297,6 @@
             ?>
         @push('script')
             @if (isset($fields))
-                <script
-                    src="https://www.google.com/recaptcha/enterprise.js?render=6LdkCH4nAAAAAOqM8nh_nnWyhEJpY0Cqi84KhqbD"></script>
-
-                <script>
-                    function onClick(e) {
-                        e.preventDefault()
-                        grecaptcha.enterprise.ready(async () => {
-                            const token = await grecaptcha.enterprise.execute('6LdkCH4nAAAAAOqM8nh_nnWyhEJpY0Cqi84KhqbD', { action: 'LOGIN' })
-                        })
-                    }
-                </script>
                 @php
                     $condition = '';
                     $list = '';
@@ -325,12 +316,20 @@
                             imageUrl: '',
                             form: {
                                 {!! $stringField !!} id: '{{ $fields->form_id }}',
-                                type: '{{ str_replace('App\Models\\', '', $type) }}',
+                                type: @js(str_replace('App\Models\\', '', $type)),
                                 targetId: {{ $id }},
                                 star: 0,
                             },
                             message: '@lang('mgs.form.required')',
+                            captcha: null,
+                            init() {
+                                //  Most readers never open the dialog, so the captcha starts with it.
+                                this.$watch('commentModalState', (open) => {
+                                    if (open) this.captcha ??= window.__captcha.form('comment', 'comment')
+                                })
+                            },
                             submitForm() {
+                                if (this.loading) return
                                 const f = this.form
                                 {!! implode(';', $activeClass) !!}
 
@@ -342,12 +341,16 @@
                                     const formData = new FormData()
                                     Object.keys(f).forEach(key => formData.append(key, f[key]))
 
-                                    const opts = {
-                                        method: 'POST',
-                                        body: formData,
-                                        credentials: 'same-origin',
-                                    }
-                                    fetch('{{ route('ajax.comment-request') }}', opts)
+                                    v.captcha.token()
+                                        .then((token) => {
+                                            formData.append('captcha-response', token)
+                                            return fetch('{{ route('ajax.comment-request') }}', {
+                                                method: 'POST',
+                                                headers: { 'Accept': 'application/json', 'X-CSRF-Token': '{{ csrf_token() }}' },
+                                                body: formData,
+                                                credentials: 'same-origin',
+                                            })
+                                        })
                                         .then(function(res) {
                                             return res.json()
                                         })
@@ -396,7 +399,7 @@
                                 this.form = {
                                     {!!  $stringField !!}
                                     id: '{{ $fields->form_id }}',
-                                    type: '{{ str_replace('App\Models\\', '', $type) }}',
+                                    type: @js(str_replace('App\Models\\', '', $type)),
                                     targetId: {{ $id }},
                                     star: 0,
                                 }

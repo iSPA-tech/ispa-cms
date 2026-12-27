@@ -120,7 +120,7 @@
                         >
                             <td class="py-2 pr-3">
                                 <div class="font-medium">{{ item.name }}</div>
-                                <i-tag v-if="!item.enabled" class="mt-1">{{ $t('text.backup.disabled') }}</i-tag>
+                                <i-tag v-if="!item.enabled" class="mt-1 me-2">{{ $t('text.backup.disabled') }}</i-tag>
                                 <i-tag v-if="item.use_for_safety" color="blue" class="mt-1">{{ $t('text.backup.safety_short') }}</i-tag>
                             </td>
                             <td class="py-2 pr-3">
@@ -187,7 +187,7 @@
                                         :cancel-text="$t('nav.b.cancel')"
                                         @confirm="removeDestination(item)"
                                     >
-                                        <i-button size="sm" variant="danger" data-testid="backup-delete">{{ $t('nav.b.delete') }}</i-button>
+                                        <i-button size="sm" danger data-testid="backup-delete">{{ $t('nav.b.delete') }}</i-button>
                                     </i-popconfirm>
                                 </div>
                             </td>

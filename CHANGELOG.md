@@ -2,6 +2,27 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.20
+
+- **Ships Core module 2026.12.25, Content 2026.12.25 and Widget 2026.12.08.**
+- **AI agents can work with the site (MCP)**: an app such as Claude Code, Codex or Cursor connects to the site with a
+  token. A Webmaster turns this on under Settings > Security > Sessions and tokens, picks a staff account and ticks what
+  the agent may do. The agent never gets more than that account may do. It is off until someone turns it on.
+- **Changes wait for an approval**: before an agent changes something visitors or customers see, it has to show the change
+  and get a yes. The approval fits only the change that was shown and works once. An agent can write drafts of posts, but
+  it cannot publish them.
+- **Tokens under control**: each token shows its permissions by module and what the agent did in the last 24 hours and 7
+  days. It can be paused at once without a password, or ended. Tools of a module appear after that module is updated too:
+  Content comes with this release; Webmail, Product, Inventory and Ecommerce are updated from the hub.
+- **Captcha**: every form open to visitors uses the captcha chosen in the admin, and a form says what is wrong when the
+  captcha cannot load. It also works on sites that do not use the settings runtime.
+- **Mail**: every mail is sent by the queue, so a slow mail server no longer holds up a page.
+- **Restore**: whoever may delete a comment or a language may also restore it.
+- **Widgets**: a widget whose version was withdrawn from the hub stays as it is and gets the next published version.
+- **iSPA Element 2026.12.18** in the admin and on public pages: delete buttons look the same everywhere, tags no longer
+  touch each other, fields and buttons of one row have one height, and ticked checkboxes show their tick. The module list
+  fits a phone screen, and 75 more texts of the interface are in Vietnamese.
+
 ## 2026.12.19
 
 - **Ships Core module 2026.12.24, Content 2026.12.22 and Widget 2026.12.08.**

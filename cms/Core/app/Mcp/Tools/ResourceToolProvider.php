@@ -8,6 +8,7 @@ use App\Models\User;
 use Cms\Core\Admin\Resources\Resource;
 use Cms\Core\Admin\Resources\ResourceRegistry;
 use Cms\Core\Admin\Resources\SchemaBuilder;
+use Cms\Core\Mcp\McpTokenScope;
 use Cms\Core\Models\Translate;
 use Cms\Core\Services\DataScope\DataScope;
 use Cms\Core\Support\ApiSchema\JsonSchemaMapper;
@@ -74,6 +75,37 @@ final class ResourceToolProvider implements McpToolProvider
         }
 
         return $tools;
+    }
+
+    /**
+     * Resources the MCP server can read on this site, whoever asks: resource key => translation key of its title.
+     *
+     * @return array<string, string|null>
+     */
+    public function readable(): array
+    {
+        $readable = [];
+        foreach ($this->resources->keys() as $key) {
+            $module = McpTokenScope::moduleKey($key);
+            if (str_starts_with($module, 'game') || ! $this->moduleEnabled($module)) {
+                continue;
+            }
+            try {
+                $resource = $this->resources->make($key);
+                if (str_starts_with($resource::class, 'Cms\\Game')) {
+                    continue;
+                }
+                $list = $resource->list();
+                if ($this->listRoute($resource, ['list' => []]) !== null || $this->getRoute($resource) !== null) {
+                    $title = $list?->getLabels()['title'] ?? null;
+                    $readable[$key] = is_string($title) ? $title : null;
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $readable;
     }
 
     /**

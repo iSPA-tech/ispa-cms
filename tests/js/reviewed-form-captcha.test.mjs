@@ -33,9 +33,9 @@ function formFor(verificationProvider) {
         getResponse() { return 'already-solved-token' },
     }
     const context = {
-        window: { __captcha: { provider: 'cloudflare', verificationProvider, siteKey: 'test' }, turnstile },
+        window: { __captcha: { provider: 'cloudflare', verificationProvider, siteKey: 'test', mount: (box, _action, options) => turnstile.render(box, options) }, turnstile },
         turnstile,
-        document: { addEventListener() {} },
+        document: { addEventListener() {}, getElementById: () => ({}) },
         URL,
     }
     const factory = vm.runInNewContext(`${script}; reviewedForm1`, context)

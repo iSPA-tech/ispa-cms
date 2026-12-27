@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.25 - 2026-12-27
+- AI agents (MCP): an app such as Claude Code, Codex or Cursor can work with the site. A Webmaster turns it on under Settings > Security > Sessions and tokens, picks a staff account and ticks what the agent may do. The agent never gets more than that account may do. It is off until someone turns it on.
+- Before an agent changes something that visitors or customers see, it must show the change and get an approval; the approval fits only the change that was shown.
+- The token page counts and lists the permissions of each token, shows what the agent did, and can pause or end a token. It also gives a ready prompt for connecting an AI app.
+- The captcha turned on in the admin also works on sites that do not use the settings runtime.
+- Every mail is sent by the queue, so a slow mail server no longer holds up a page.
+- Whoever may delete a language may also restore it.
+- A widget whose version was withdrawn from the hub stays as it is and gets the next published version.
+- The admin uses iSPA Element 2026.12.18. Delete buttons look the same everywhere: a red outline in lists, solid red only on the last confirmation. Tags no longer touch each other, and the module list fits a phone screen.
+- New credential types for ten social networks and for the connection of two websites.
+- The Vietnamese admin has words for 75 more texts of the interface, such as the table filters and the date picker.
+
 ## 2026.12.24 - 2026-12-26
 - A scheduled workflow stays on after it is updated from the library, also when someone other than the person who set the schedule turned it on.
 - The setup page of a workflow says whether it is on, off, waiting to go live or on without being able to run. Saving always makes the workflow able to run by itself again.

@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Cms\Core\Notifications;
 
 use Cms\Core\Facades\CMSLogger;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Base in-app notification for admin users.
  *
- * Stored in the database channel only; the mail channel is added when the site setting
- * `notifications.mail` is on (default off). The payload must hold scalar values only and stay
+ * Stored in the database channel at once; a mail is added when the site setting `notifications.mail` is on
+ * (default off) and always goes through the queue ({@see QueuedMailChannel}). The payload must hold scalar values only and stay
  * within 1024 bytes of JSON; an invalid notification is dropped (no channels) and a warning is logged.
  */
 class AdminNotification extends Notification
@@ -69,7 +70,8 @@ class AdminNotification extends Notification
         $channels = ['database'];
 
         if (iSetting('notifications.mail', false)) {
-            $channels[] = 'mail';
+            // A queued subclass is already in a worker when it mails.
+            $channels[] = $this instanceof ShouldQueue ? 'mail' : QueuedMailChannel::class;
         }
 
         return $channels;

@@ -1,6 +1,6 @@
 <template>
     <div data-testid="revoke-all">
-        <i-button variant="danger" size="md" :disabled="busy" data-testid="revoke-all-open" @click="openDialog">
+        <i-button danger size="md" :disabled="busy" data-testid="revoke-all-open" @click="openDialog">
             {{ triggerLabel }}
         </i-button>
 
@@ -56,7 +56,8 @@
                         {{ t('text.security_tokens.revoke_all.cancel') }}
                     </i-button>
                     <i-button
-                        variant="danger"
+                        variant="primary"
+                        danger
                         size="md"
                         native-type="submit"
                         :loading="busy"

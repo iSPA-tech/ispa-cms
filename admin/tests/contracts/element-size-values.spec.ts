@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '../..')
 const cms = [path.resolve(root, '../cms'), path.resolve(root, '../cms')].find((dir) => existsSync(dir))
 
 const SIZES: Record<string, string[]> = {
-    'i-segmented': ['sm', 'md'],
+    'i-segmented': ['xs', 'sm', 'base', 'md', 'lg'],
     'i-button': ['xs', 'sm', 'base', 'md', 'lg'],
     'i-badge': ['sm', 'md', 'lg'],
     'i-switch': ['small', 'default', 'big'],
@@ -57,6 +57,19 @@ export function unknownSizes(source: string, file: string): string[] {
     return unknown
 }
 
+/** Buttons that still use the deprecated look `variant="danger"` (iSPA Element 2026.12.17) in place of the `danger` prop. */
+export function deprecatedDanger(source: string, file: string): string[] {
+    return [...source.matchAll(TAG)]
+        .filter((tag) => tag[1] === 'i-button' && /(?:^|\s):?variant="(?:danger|[^"]*'danger'[^"]*)"/.test(tag[2]))
+        .map((tag) => `${file}:${source.slice(0, tag.index).split('\n').length}`)
+}
+
+function adminSources(): { file: string; source: string }[] {
+    const dirs = [path.join(root, 'src')]
+    if (cms) for (const name of readdirSync(cms)) if (existsSync(path.join(cms, name, 'admin'))) dirs.push(path.join(cms, name, 'admin'))
+    return dirs.flatMap((dir) => vueFiles(dir)).map((file) => ({ file: path.relative(path.resolve(root, '..'), file), source: readFileSync(file, 'utf8') }))
+}
+
 describe('iSPA Element size values', () => {
     it('recognises an Ant Design size on an element tag and lets known and bound sizes pass', () => {
         const page = [
@@ -77,11 +90,20 @@ describe('iSPA Element size values', () => {
     })
 
     it('finds no unknown size in base-admin src or in the module admins', () => {
-        const dirs = [path.join(root, 'src')]
-        if (cms) for (const name of readdirSync(cms)) if (existsSync(path.join(cms, name, 'admin'))) dirs.push(path.join(cms, name, 'admin'))
-
-        const unknown = dirs.flatMap((dir) => vueFiles(dir).flatMap((file) => unknownSizes(readFileSync(file, 'utf8'), path.relative(path.resolve(root, '..'), file))))
+        const unknown = adminSources().flatMap(({ file, source }) => unknownSizes(source, file))
 
         expect(unknown).toEqual([])
+    })
+
+    it('marks a destructive button with the danger prop, not with the deprecated variant', () => {
+        const page = [
+            '<i-button size="sm" variant="danger">Delete</i-button>',
+            '<i-button\n    :variant="risky ? \'danger\' : \'default\'"\n>Delete</i-button>',
+            '<i-button variant="primary" danger>Delete</i-button>',
+            '<i-alert variant="danger" />',
+        ].join('\n')
+
+        expect(deprecatedDanger(page, 'page.vue')).toEqual(['page.vue:1', 'page.vue:2'])
+        expect(adminSources().flatMap(({ file, source }) => deprecatedDanger(source, file))).toEqual([])
     })
 })

@@ -201,4 +201,9 @@ return [
     $entry(null, 'text', 'text.authors.public.tab_author', 'As author', 'Là tác giả', forWeb: true, forAdm: false, createdAt: '2026-12-17 16:00:00'),
     $entry(null, 'text', 'text.authors.public.tab_translator', 'As translator', 'Là người dịch', forWeb: true, forAdm: false, createdAt: '2026-12-17 16:00:00'),
     $entry(null, 'text', 'text.authors.public.empty', 'No posts yet.', 'Chưa có bài viết nào.', forWeb: true, forAdm: false, createdAt: '2026-12-17 16:00:00'),
+    // Permissions of an MCP token (Mcp/ContentMcpScopes).
+    $entry(null, 'text', 'text.content.mcp.read', 'Read articles and pages', 'Đọc bài viết và trang', createdAt: '2026-12-26 00:00:00'),
+    $entry(null, 'text', 'text.content.mcp.read_hint', 'Titles, texts and categories of articles and pages, unpublished drafts included. Questions from visitors are not included.', 'Tiêu đề, nội dung và chuyên mục của bài viết, trang, kể cả bản nháp chưa đăng. Không gồm câu hỏi của khách.', createdAt: '2026-12-26 00:00:00'),
+    $entry(null, 'text', 'text.content.mcp.draft', 'Write drafts', 'Soạn bản nháp', createdAt: '2026-12-26 00:00:00'),
+    $entry(null, 'text', 'text.content.mcp.draft_hint', 'Creates and changes drafts only. A published article cannot be changed, and publishing stays with a person.', 'Chỉ tạo và sửa bản nháp. Không sửa được bài đã đăng, việc đăng bài do người quản trị thực hiện.', createdAt: '2026-12-26 00:00:00'),
 ];

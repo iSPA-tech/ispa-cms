@@ -38,6 +38,9 @@ use Throwable;
  * - A key the hub does not serve (404, or a key the hub could not hold): kept unchanged and reported ("không có trên
  *   hub — giữ nguyên"), because a 404 can also mean an unpublished or misconfigured widget and a site copy is hard to
  *   undo. `--convert-missing` turns those into site copies too.
+ * - Content that differs while the widget's own `version` is newer than every version the hub lists: the hub withdrew
+ *   that version. Kept unchanged and reported ("phiên bản này không còn trên hub — giữ nguyên"), so the site gets the
+ *   next published version.
  *
  * Only render-relevant content decides the match ({@see self::usableHash()}): widget fields, design content/css/query/
  * name, inputs, assets and requires. Left out on both sides: per-language names; design `project_name` (hub bundles
@@ -204,6 +207,12 @@ class WidgetHubAdoptCommand extends Command
                 $note = $metadata === [] ? '' : ($dryRun ? '; hub names/labels would be copied' : '; hub names/labels copied');
                 $note .= $fillable === 0 ? '' : ($dryRun ? "; {$fillable} preview image(s) would be filled" : "; {$fillable} preview image(s) filled");
                 $rows[] = [$key, 'recorded as downloaded' . $note, $version];
+
+                continue;
+            }
+
+            if ($versions !== null && (int) $widget->version > max(array_keys($versions))) {
+                $rows[] = [$key, 'phiên bản này không còn trên hub — giữ nguyên (the hub withdrew this version)', (int) $widget->version];
 
                 continue;
             }

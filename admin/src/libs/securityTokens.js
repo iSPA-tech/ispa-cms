@@ -329,7 +329,7 @@ export const revokeAll = async (confirm, grant) =>
     unwrap(await ajax.post('security/tokens/revoke-all', { confirm }, grantConfig(grant)))
 
 // ---------------------------------------------------------------------------------------------------------------------
-// MCP server tokens (Webmaster): an external AI agent reads the site with the rights of one staff account
+// MCP server tokens (Webmaster): an external AI agent works on the site with the rights of one staff account
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Stands in for the token in the client configuration until a token has just been created. */
@@ -337,9 +337,10 @@ export const MCP_TOKEN_PLACEHOLDER = 'YOUR_TOKEN'
 
 /**
  * State of the MCP server and its live tokens.
- * @returns {Promise<object>} Body whose `data` has `enabled`, `switch` (`setting`, `locked`, `server`), `modules`
- * (`[{ key, name }]`), `env_flag`, `endpoint`, `limits`, `address_list`, `expiry_options`, `default_expiry` and `items`
- * (each with `paused` and `modules`: module keys, or null for every module).
+ * @returns {Promise<object>} Body whose `data` has `enabled`, `switch` (`setting`, `locked`, `server`), `permissions`
+ * (`[{ key, name, scopes: [{ name, label, hint, changes, requires }], items: { label, hint, options }|null }]`), `env_flag`, `endpoint`, `limits`, `address_list`, `expiry_options`, `default_expiry` and `items`
+ * (each with `paused`, `scopes`: permission names, `picked`: item ids by module; a token made before permissions existed has
+ * `scopes` null and only reads, limited to `modules` unless that is null).
  */
 export const fetchMcpState = async () => unwrap(await ajax.get('security/mcp-tokens', quiet))
 
@@ -353,14 +354,57 @@ export const setMcpServer = async (enabled, grant = null) =>
     unwrap(await ajax.put('security/mcp-tokens/server', { enabled: !!enabled }, grant ? grantConfig(grant) : quiet))
 
 /**
- * Change the modules one token may read.
+ * Change what one token may do.
  * @param {string} uuid Token uuid.
- * @param {string[]} modules Module keys; an empty list means every module.
+ * @param {{ scopes: string[], items: Record<string, string[]> }} access Permission names, and the picked item ids by module.
  * @param {string} grant Step-up grant.
  * @returns {Promise<object>} Body whose `data` has `item`.
  */
-export const setMcpTokenModules = async (uuid, modules, grant) =>
-    unwrap(await ajax.put(`security/mcp-tokens/${uuid}/modules`, { modules: Array.isArray(modules) ? modules : [] }, grantConfig(grant)))
+export const setMcpTokenAccess = async (uuid, access, grant) =>
+    unwrap(await ajax.put(`security/mcp-tokens/${uuid}/scopes`, { scopes: access.scopes, items: access.items }, grantConfig(grant)))
+
+/**
+ * A permission in words. One a module declares has its own wording (and a hint); a plain read permission carries the name
+ * of the admin list it reads. Pure.
+ * @param {{ name: string, label: string|null, hint: string|null }} scope Permission.
+ * @param {(key: string, params?: object) => string} t Translator.
+ * @returns {string} Label.
+ */
+export const mcpScopeLabel = (scope, t) => {
+    if (!scope.label) return scope.name
+    return scope.hint ? t(scope.label) : t('text.security_tokens.mcp.read_list', { name: t(scope.label) })
+}
+
+/**
+ * Why a choice of permissions cannot be sent yet. Pure.
+ * @param {{ scopes: string[], items: Record<string, string[]> }} access Choice.
+ * @param {Array<object>} permissions Permissions of the site by module.
+ * @returns {string} Translation key, empty when the choice is complete.
+ */
+export const mcpPermissionError = (access, permissions) => {
+    if (!access.scopes.length) return 'text.security_tokens.mcp.required_modules'
+    const missing = permissions.some((module) => module.items && module.scopes.some((s) => access.scopes.includes(s.name)) && !access.items[module.key]?.length)
+    return missing ? 'text.security_tokens.mcp.required_items' : ''
+}
+
+/**
+ * What a token may do now, as a choice to start editing from. Names and items the site no longer has are left out. A token
+ * made before permissions existed starts with the lists it reads today. Pure.
+ * @param {object} record Token of the list.
+ * @param {Array<object>} permissions Permissions of the site by module.
+ * @returns {{ scopes: string[], items: Record<string, string[]> }} Choice.
+ */
+export const mcpCurrentAccess = (record, permissions) => {
+    const older = !Array.isArray(record.scopes)
+    const reads = (module, scope) => !module.items && !scope.changes && !scope.declared && (!record.modules?.length || record.modules.includes(module.key))
+    const held = (module) => module.scopes.filter((scope) => (older ? reads(module, scope) : record.scopes.includes(scope.name)))
+    const items = {}
+    for (const module of permissions) {
+        const ids = (module.items?.options || []).map((option) => option.id).filter((id) => record.picked?.[module.key]?.includes(id))
+        if (ids.length && held(module).length) items[module.key] = ids
+    }
+    return { scopes: permissions.flatMap((module) => held(module).map((scope) => scope.name)), items }
+}
 
 /**
  * Pause one token (no confirmation: an emergency action).
@@ -396,8 +440,8 @@ export const searchMcpStaff = async (q = '') => {
 
 /**
  * Create a token for a staff account. The answer carries the token itself, once.
- * @param {{ user: string, label: string, expires: string, modules?: string[] }} body Staff account uuid, name of the
- * token, expiry option, and the module keys it may read (left out or empty: every module).
+ * @param {{ user: string, label: string, expires: string, scopes: string[], items: Record<string, string[]> }} body
+ * Staff account uuid, name of the token, expiry option, permission names and the picked item ids by module.
  * @param {string} grant Step-up grant.
  * @returns {Promise<object>} Body whose `data` has `token` and `item`.
  */

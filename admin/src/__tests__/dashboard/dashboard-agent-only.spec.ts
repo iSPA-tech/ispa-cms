@@ -27,7 +27,11 @@ vi.mock('@ispa-tech/element-vue', async (importOriginal) => {
         IAttentionStrip: defineComponent({
             name: 'IAttentionStrip',
             props: ['items'],
-            setup: (p) => () => h('div', { 'data-strip': p.items.map((i: { key: string }) => i.key).join(',') }),
+            setup: (p) => () =>
+                h('div', {
+                    'data-strip': p.items.map((i: { key: string }) => i.key).join(','),
+                    'data-tones': p.items.map((i: { tone?: string }) => i.tone).join(','),
+                }),
         }),
     }
 })
@@ -86,6 +90,19 @@ describe('dashboard for an agent-only account', () => {
         expect(w.get('[data-strip]').attributes('data-strip')).toBe('helpdesk')
         expect(getDashboardSummary).not.toHaveBeenCalled()
         expect(getMyTasks).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the tone of each row, so urgent work is shown first and in red', async () => {
+        vi.mocked(getMyTasks).mockResolvedValue({
+            items: [
+                { key: 'social_hub_reconnect', count: 1, route: 'social-hub-channel', tone: 'danger', items: [] },
+                { key: 'social_hub_comments', count: 5, route: 'social-hub-inbox', query: { tab: 'owner' }, tone: 'warning', items: [] },
+            ],
+            total: 6,
+        })
+        const w = await mountPage([['social-hub', 'engage']])
+        expect(w.get('[data-strip]').attributes('data-strip')).toBe('social_hub_reconnect,social_hub_comments')
+        expect(w.get('[data-strip]').attributes('data-tones')).toBe('danger,warning')
     })
 
     it('renders nothing and does not crash when there are no tasks', async () => {

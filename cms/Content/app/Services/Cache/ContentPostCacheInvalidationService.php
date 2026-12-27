@@ -327,6 +327,8 @@ class ContentPostCacheInvalidationService
             $snapshot['deleted_at'] ?? null,
             $snapshot['category_ids'] ?? [],
             $snapshot['category_scope_ids'] ?? [],
+            // Lists link to the post by its address: a new address must not leave a dead link on them.
+            $snapshot['slugs'] ?? [],
             (bool) ($snapshot['featured'] ?? false),
         ]);
     }

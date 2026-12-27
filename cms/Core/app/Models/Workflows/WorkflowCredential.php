@@ -47,6 +47,27 @@ class WorkflowCredential extends Model
         // The same for a TikTok developer app (its "client key" is the client_id) and one TikTok account.
         'tiktok_app' => ['client_id' => true, 'client_secret' => true],
         'tiktok_account' => ['open_id' => true, 'refresh_token' => true],
+        // The same again for the other social networks, app and account. LinkedIn and Threads have no refresh token: their
+        // access token is the one that lasts.
+        'linkedin_app' => ['client_id' => true, 'client_secret' => true],
+        'linkedin_account' => ['person_id' => true, 'access_token' => true],
+        'threads_app' => ['client_id' => true, 'client_secret' => true],
+        'threads_account' => ['user_id' => true, 'access_token' => true],
+        'zalo_app' => ['client_id' => true, 'client_secret' => true],
+        'zalo_oa' => ['oa_id' => true, 'refresh_token' => true],
+        'x_app' => ['client_id' => true, 'client_secret' => true],
+        'x_account' => ['user_id' => true, 'refresh_token' => true],
+        'pinterest_app' => ['client_id' => true, 'client_secret' => true],
+        'pinterest_account' => ['account_id' => true, 'refresh_token' => true],
+        // A place in a Google Business Profile, on the same `google_app` as a YouTube channel.
+        'google_business_location' => ['location' => true, 'refresh_token' => true],
+        // Networks where a person copies a key instead of signing in.
+        'bluesky_account' => ['did' => true, 'handle' => true, 'app_password' => true],
+        'mastodon_account' => ['url' => true, 'account_id' => true, 'token' => true],
+        'discord_webhook' => ['webhook_id' => true, 'token' => true],
+        // The connection of two iSPA websites, on either side: the other one's address, the id both know it by and the key
+        // their requests are signed with.
+        'website_feed' => ['url' => true, 'feed_id' => true, 'secret' => true],
         // allowed_hosts: where http_request may send the credential (comma-separated host entries, same forms as the
         // site's allowed hosts list). Optional so an http_header credential can serve as an HMAC key only; http_request
         // refuses a credential without it.
@@ -56,7 +77,8 @@ class WorkflowCredential extends Model
     ];
 
     /** Fields whose values are not secret (never used as redaction needles). */
-    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'app_id', 'client_id', 'channel_id', 'open_id', 'username', 'allowed_hosts'];
+    public const PLAIN_FIELDS = ['host', 'port', 'encryption', 'from_address', 'from_name', 'header', 'page_id', 'app_id', 'client_id', 'channel_id', 'open_id', 'username', 'allowed_hosts', 'url', 'feed_id',
+        'person_id', 'user_id', 'oa_id', 'account_id', 'did', 'handle', 'webhook_id', 'location'];
 
     /** @var string */
     protected $table = self::TABLE;

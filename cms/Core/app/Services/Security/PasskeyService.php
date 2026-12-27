@@ -6,6 +6,7 @@ namespace Cms\Core\Services\Security;
 
 use App\Models\User;
 use Cms\Core\Actions\Security\StoreRestorePasskey;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Passkeys\Actions\DeletePasskey;
@@ -116,6 +117,9 @@ final class PasskeyService
                 : app(StorePasskey::class)($user, $name, $credential, $registrationOptions);
         } catch (AuthenticatorResponseVerificationException) {
             throw InvalidPasskeyException::make(__('core::text.core.web.passkey.domain_mismatch'));
+        } catch (UniqueConstraintViolationException) {
+            // The credential is already stored for another owner type, which the package's own check does not see.
+            throw InvalidPasskeyException::make(__('core::text.core.web.passkey.invalid_credential'));
         }
 
         return $passkey;

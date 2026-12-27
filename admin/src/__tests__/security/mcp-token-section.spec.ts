@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import McpTokenSection from '@core-admin/components/security/mcp-token-section.vue'
 import SecurityTokensPage from '@core-admin/pages/setting/security-tokens.vue'
-import { AUDIENCES, MCP_TOKEN_PLACEHOLDER, dropGrant, holdGrant, mcpClientConfig, staffLabel } from '@/libs/securityTokens'
+import { AUDIENCES, MCP_TOKEN_PLACEHOLDER, dropGrant, holdGrant, mcpClientConfig, mcpCurrentAccess, staffLabel } from '@/libs/securityTokens'
 import { asElementAlert, asElementField, asElementSwitch } from '@/__tests__/helpers/element-stubs'
 
 const state = vi.hoisted(() => ({ webmaster: true, locale: 'vi', tab: '' }))
@@ -94,6 +94,7 @@ const stubs = {
         emits: ['click'],
         template: '<button :type="nativeType || \'button\'" :disabled="disabled" @click="$emit(\'click\', $event)"><slot /></button>',
     },
+    'i-icon': true,
     TokenList: true,
     TokenSettingsForm: true,
     RevokeAllDialog: true,
@@ -115,17 +116,33 @@ const item = (over: Record<string, unknown> = {}) => ({
     current: false,
     user: staff[0],
     paused: false,
+    scopes: ['content.posts.read'],
+    picked: {},
     modules: null,
     ...over,
 })
-const modules = [
-    { key: 'content', name: 'Content' },
-    { key: 'product', name: 'Product' },
+const read = (name: string, label: string) => ({ name, label, hint: null, changes: false, requires: [] })
+const mail = (name: string, changes: boolean, requires: string[]) => ({ name: `webmail.${name}`, label: `mail.${name}`, hint: `mail.${name}_hint`, changes, requires })
+const permissions = [
+    {
+        key: 'core',
+        name: 'Core',
+        scopes: [{ ...read('core.tasks.read', 'tasks'), hint: 'tasks_hint', private: true, declared: true }],
+        items: null,
+    },
+    { key: 'content', name: 'Content', scopes: [read('content.posts.read', 'nav.a.posts')], items: null },
+    { key: 'product', name: 'Product', scopes: [read('product.items.read', 'nav.a.products')], items: null },
+    {
+        key: 'webmail',
+        name: 'Webmail',
+        scopes: [mail('read', false, []), mail('draft', true, ['webmail.read']), mail('send', true, ['webmail.draft'])],
+        items: { label: 'mail.mailboxes', hint: 'mail.mailboxes_hint', options: [{ id: 'm-1', name: 'info@site.example' }, { id: 'm-2', name: 'boss@site.example' }] },
+    },
 ]
 const server = (over: Record<string, unknown> = {}) => ({
     enabled: true,
     switch: { setting: true, locked: false, server: 'unset' },
-    modules,
+    permissions,
     env_flag: 'CMS_MCP_ENABLED',
     endpoint: 'https://site.example/api/v2/mcp',
     limits: { requests_per_minute: 60, max_page_size: 50 },
@@ -143,12 +160,15 @@ const mountSection = async () => {
     await flushPromises()
     return w
 }
-const fill = async (w: ReturnType<typeof mount>) => {
+const fill = async (w: ReturnType<typeof mount>, tick = true) => {
     await t(w, 'mcp-staff').find('select').trigger('focus')
     await flushPromises()
     await t(w, 'mcp-staff').find('select').setValue('s-1')
     await t(w, 'mcp-label').setValue('  Reporting agent  ')
+    if (tick) await box(w, 'mcp-create-access-option-content.posts.read').setValue(true)
 }
+const box = (w: ReturnType<typeof mount>, id: string) => t(w, id).find('input')
+const isOn = (w: ReturnType<typeof mount>, id: string) => (box(w, id).element as HTMLInputElement).checked
 const writeText = vi.fn()
 
 beforeEach(() => {
@@ -226,6 +246,13 @@ describe('MCP token section', () => {
 
         await t(w, 'mcp-copy-config').trigger('click')
         expect(writeText).toHaveBeenCalledWith(mcpClientConfig('https://site.example/api/v2/mcp'))
+
+        // The prompt for an AI app carries the same configuration and leaves the token to the reader.
+        await t(w, 'mcp-copy-prompt').trigger('click')
+        const prompt = String(writeText.mock.calls.at(-1)?.[0])
+        expect(prompt).toContain('https://site.example/api/v2/mcp')
+        expect(prompt).toContain('text.security_tokens.mcp.prompt_token_missing')
+        expect(t(w, 'mcp-created-prompt').exists()).toBe(false)
     })
 
     it('warns when the admin address list applies and says so when there is no token', async () => {
@@ -297,7 +324,7 @@ describe('MCP token section', () => {
         await flushPromises()
 
         const call = ajaxMock.post.mock.calls.find(([url]) => url === 'security/mcp-tokens')
-        expect(call?.[1]).toEqual({ user: 's-1', label: 'Reporting agent', expires: '30d' })
+        expect(call?.[1]).toEqual({ user: 's-1', label: 'Reporting agent', expires: '30d', scopes: ['content.posts.read'], items: {} })
         expect(call?.[2].headers['X-Step-Up-Grant']).toBe('g-1')
 
         expect(t(w, 'mcp-created-token').text()).toBe(PLAIN)
@@ -312,6 +339,13 @@ describe('MCP token section', () => {
 
         await t(w, 'mcp-copy-token').trigger('click')
         expect(writeText).toHaveBeenCalledWith(PLAIN)
+
+        await t(w, 'mcp-copy-created-prompt').trigger('click')
+        const prompt = String(writeText.mock.calls.at(-1)?.[0])
+        expect(prompt).toContain(PLAIN)
+        expect(prompt).toContain('text.security_tokens.mcp.prompt_token_included')
+        await t(w, 'mcp-copy-prompt').trigger('click')
+        expect(String(writeText.mock.calls.at(-1)?.[0])).not.toContain(PLAIN)
 
         // A refused copy is said on the button and next to the token, not only further down the page.
         writeText.mockRejectedValueOnce(new Error('denied'))
@@ -468,20 +502,31 @@ describe('MCP token section', () => {
         expect(t(off, 'mcp-switch-error').text()).toContain('text.security_tokens.mcp.error_forbidden')
     })
 
-    it('shows what each token may read and marks a paused token', async () => {
+    it('shows what each token may do and marks a paused token', async () => {
         current = server({
-            items: [item(), item({ uuid: 'k-2', label: 'Shop agent', paused: true, modules: ['product', 'gone'] })],
+            items: [
+                item({ scopes: ['content.posts.read', 'webmail.read', 'gone.list.read'], picked: { webmail: ['m-2', 'm-gone'] } }),
+                item({ uuid: 'k-2', label: 'Shop agent', paused: true, scopes: null, modules: ['product', 'gone'] }),
+                item({ uuid: 'k-3', scopes: null }),
+            ],
         })
         const w = await mountSection()
 
-        expect(t(w, 'mcp-scope-k-1').text()).toBe('text.security_tokens.mcp.modules_all')
+        // The card counts the permissions; the list names them by module, with the picked mailboxes. A permission the site no
+        // longer lists is shown as it is.
+        expect(t(w, 'mcp-scope-k-1').text()).toContain('text.security_tokens.mcp.access_count|3,2')
+        const list = t(w, 'mcp-access-list-k-1')
+        expect(list.findAll('li').map((line) => line.text())).toEqual(['text.security_tokens.mcp.read_list|nav.a.posts', 'mail.read', 'gone.list.read'])
+        expect(list.text()).toContain('boss@site.example')
+        expect(t(w, 'mcp-access-list-k-2').exists()).toBe(false)
         expect(t(w, 'mcp-status-k-1').text()).toBe('text.security_tokens.mcp.status_active')
         expect(t(w, 'mcp-paused-note-k-1').exists()).toBe(false)
         expect(t(w, 'mcp-pause-k-1').exists()).toBe(true)
         expect(t(w, 'mcp-resume-k-1').exists()).toBe(false)
 
-        // Module names come from the list of the site; a key without a name is shown as it is.
-        expect(t(w, 'mcp-scope-k-2').text()).toBe('Product, gone')
+        // Tokens made before permissions existed only read.
+        expect(t(w, 'mcp-scope-k-2').text()).toBe('text.security_tokens.mcp.reads_only: Product, gone')
+        expect(t(w, 'mcp-scope-k-3').text()).toBe('text.security_tokens.mcp.reads_only: text.security_tokens.mcp.modules_all')
         expect(t(w, 'mcp-status-k-2').text()).toBe('text.security_tokens.mcp.status_paused')
         expect(t(w, 'mcp-token-k-2').attributes('data-paused')).toBe('true')
         expect(t(w, 'mcp-paused-note-k-2').text()).toBe('text.security_tokens.mcp.paused_note')
@@ -538,61 +583,86 @@ describe('MCP token section', () => {
         expect(t(w, 'mcp-empty').exists()).toBe(true)
     })
 
-    it('creates a token for every module by default and for the ticked modules when narrowed', async () => {
+    it('creates a token with exactly the ticked permissions and mailboxes, nothing ticked to start with', async () => {
         holdGrant('g-held', 300)
         const w = await mountSection()
-        const mode = (value: string) => t(w, 'mcp-create-modules-mode').find(`input[value="${value}"]`)
+        const submit = async () => {
+            await w.find('form').trigger('submit')
+            await flushPromises()
+        }
+        await fill(w, false)
+        await submit()
+        expect(t(w, 'mcp-create-access-error').text()).toBe('text.security_tokens.mcp.required_modules')
 
-        expect((mode('all').element as HTMLInputElement).checked).toBe(true)
-        expect(t(w, 'mcp-create-modules-list').exists()).toBe(false)
-
-        // Narrowed with nothing ticked: asked to tick one, nothing sent.
-        await fill(w)
-        await mode('some').trigger('change')
-        await w.find('form').trigger('submit')
-        await flushPromises()
-        expect(t(w, 'mcp-create-modules-error').text()).toBe('text.security_tokens.mcp.required_modules')
+        // Sending needs drafting, which needs reading: all three are ticked, and the mailboxes appear.
+        expect(t(w, 'mcp-create-access-items-webmail').exists()).toBe(false)
+        await box(w, 'mcp-create-access-option-webmail.send').setValue(true)
+        expect(isOn(w, 'mcp-create-access-option-webmail.read')).toBe(true)
+        expect(isOn(w, 'mcp-create-access-option-webmail.draft')).toBe(true)
+        await submit()
+        expect(t(w, 'mcp-create-access-error').text()).toBe('text.security_tokens.mcp.required_items')
         expect(ajaxMock.post).not.toHaveBeenCalled()
 
-        await t(w, 'mcp-create-modules-option-product').find('input').setValue(true)
-        await w.find('form').trigger('submit')
-        await flushPromises()
-        expect(ajaxMock.post.mock.calls[0][1]).toEqual({ user: 's-1', label: 'Reporting agent', expires: '90d', modules: ['product'] })
-        // The form goes back to every module.
-        expect((mode('all').element as HTMLInputElement).checked).toBe(true)
+        // Without drafting there is no sending; reading stays.
+        await box(w, 'mcp-create-access-option-webmail.draft').setValue(false)
+        expect(isOn(w, 'mcp-create-access-option-webmail.send')).toBe(false)
+        expect(isOn(w, 'mcp-create-access-option-webmail.read')).toBe(true)
+        await box(w, 'mcp-create-access-item-m-2').setValue(true)
+        await submit()
+        expect(ajaxMock.post.mock.calls[0][1]).toEqual({
+            user: 's-1', label: 'Reporting agent', expires: '90d', scopes: ['webmail.read'], items: { webmail: ['m-2'] },
+        })
+        // The form starts empty again.
+        expect(isOn(w, 'mcp-create-access-option-webmail.read')).toBe(false)
 
-        ajaxMock.post.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_MODULE_UNKNOWN' } } })
+        ajaxMock.post.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_SCOPE_INVALID' } } })
         await fill(w)
-        await w.find('form').trigger('submit')
-        await flushPromises()
+        await submit()
         expect(t(w, 'mcp-create-error').text()).toContain('text.security_tokens.mcp.error_module_unknown')
     })
 
-    it('offers only "every module" when the site lists no module', async () => {
-        current = server({ modules: [] })
+    it('ticks the read permissions at once but never private data or mail, and drops the mailboxes with the last mail permission', async () => {
         const w = await mountSection()
-        expect(t(w, 'mcp-create-modules-mode').findAll('input')).toHaveLength(1)
+        await t(w, 'mcp-create-access-all-reads').trigger('click')
+        expect(isOn(w, 'mcp-create-access-option-content.posts.read')).toBe(true)
+        expect(isOn(w, 'mcp-create-access-option-product.items.read')).toBe(true)
+        expect(isOn(w, 'mcp-create-access-option-webmail.read')).toBe(false)
+        expect(isOn(w, 'mcp-create-access-option-core.tasks.read')).toBe(false)
+
+        await box(w, 'mcp-create-access-option-webmail.read').setValue(true)
+        await box(w, 'mcp-create-access-item-m-1').setValue(true)
+        await box(w, 'mcp-create-access-option-webmail.read').setValue(false)
+        await box(w, 'mcp-create-access-option-webmail.read').setValue(true)
+        expect(isOn(w, 'mcp-create-access-item-m-1')).toBe(false)
+
+        await t(w, 'mcp-create-access-clear').trigger('click')
+        expect(isOn(w, 'mcp-create-access-option-content.posts.read')).toBe(false)
     })
 
-    it('changes the modules of a token behind the confirmation and keeps the choice open until it is saved', async () => {
-        current = server({ items: [item({ modules: ['content'] })] })
-        ajaxMock.put.mockResolvedValue({ data: { data: { item: item({ modules: ['content', 'product'] }) } } })
+    it('starts an older token from the lists it reads today, never from mail or tasks', () => {
+        expect(mcpCurrentAccess(item({ scopes: null }), permissions)).toEqual({ scopes: ['content.posts.read', 'product.items.read'], items: {} })
+        expect(mcpCurrentAccess(item({ scopes: null, modules: ['product', 'webmail'] }), permissions)).toEqual({ scopes: ['product.items.read'], items: {} })
+    })
+
+    it('changes the permissions of a token behind the confirmation and keeps the choice open until it is saved', async () => {
+        const saved = item({ scopes: ['content.posts.read', 'webmail.read'], picked: { webmail: ['m-1'] } })
+        ajaxMock.put.mockResolvedValue({ data: { data: { item: saved } } })
         const w = await mountSection()
-        expect(t(w, 'mcp-modules-dialog').exists()).toBe(false)
-        await t(w, 'mcp-modules-open-k-1').trigger('click')
+        expect(t(w, 'mcp-access-dialog').exists()).toBe(false)
+        await t(w, 'mcp-access-open-k-1').trigger('click')
 
-        // Opens with what the token may read now.
-        expect((t(w, 'mcp-edit-modules-option-content').find('input').element as HTMLInputElement).checked).toBe(true)
-        expect((t(w, 'mcp-edit-modules-option-product').find('input').element as HTMLInputElement).checked).toBe(false)
+        // Opens with what the token may do now.
+        expect(isOn(w, 'mcp-edit-access-option-content.posts.read')).toBe(true)
+        expect(isOn(w, 'mcp-edit-access-option-product.items.read')).toBe(false)
+        expect(t(w, 'mcp-access-older').exists()).toBe(false)
 
-        await t(w, 'mcp-edit-modules-option-content').find('input').setValue(false)
-        await t(w, 'mcp-modules-save').trigger('click')
-        expect(t(w, 'mcp-edit-modules-error').text()).toBe('text.security_tokens.mcp.required_modules')
+        await box(w, 'mcp-edit-access-option-webmail.read').setValue(true)
+        await t(w, 'mcp-access-save').trigger('click')
+        expect(t(w, 'mcp-edit-access-error').text()).toBe('text.security_tokens.mcp.required_items')
         expect(t(w, 'stepup-intro').exists()).toBe(false)
 
-        await t(w, 'mcp-edit-modules-option-content').find('input').setValue(true)
-        await t(w, 'mcp-edit-modules-option-product').find('input').setValue(true)
-        await t(w, 'mcp-modules-save').trigger('click')
+        await box(w, 'mcp-edit-access-item-m-1').setValue(true)
+        await t(w, 'mcp-access-save').trigger('click')
         await flushPromises()
         expect(ajaxMock.put).not.toHaveBeenCalled()
         expect(t(w, 'stepup-intro').text()).toContain('text.security_tokens.mcp.confirm_modules')
@@ -600,21 +670,21 @@ describe('MCP token section', () => {
         await t(w, 'stepup-password-form').trigger('submit')
         await flushPromises()
 
-        expect(ajaxMock.put.mock.calls[0].slice(0, 2)).toEqual(['security/mcp-tokens/k-1/modules', { modules: ['content', 'product'] }])
+        expect(ajaxMock.put.mock.calls[0].slice(0, 2)).toEqual([
+            'security/mcp-tokens/k-1/scopes', { scopes: ['content.posts.read', 'webmail.read'], items: { webmail: ['m-1'] } },
+        ])
         expect(ajaxMock.put.mock.calls[0][2].headers['X-Step-Up-Grant']).toBe('g-1')
-        expect(t(w, 'mcp-modules-dialog').exists()).toBe(false)
-        expect(t(w, 'mcp-scope-k-1').text()).toBe('Content, Product')
+        expect(t(w, 'mcp-access-dialog').exists()).toBe(false)
+        expect(t(w, 'mcp-access-list-k-1').text()).toContain('info@site.example')
         expect(t(w, 'mcp-notice').text()).toContain('text.security_tokens.mcp.modules_saved|Reporting agent')
 
-        // Back to every module is sent as an empty list; a failed save keeps the dialog open with the reason.
-        ajaxMock.put.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_MODULE_UNKNOWN' } } })
-        await t(w, 'mcp-modules-open-k-1').trigger('click')
-        await t(w, 'mcp-edit-modules-mode').find('input[value="all"]').trigger('change')
-        await t(w, 'mcp-modules-save').trigger('click')
+        // A failed save keeps the dialog open with the reason.
+        ajaxMock.put.mockRejectedValueOnce({ response: { data: { error_code: 'MCP_SCOPE_INVALID' } } })
+        await t(w, 'mcp-access-open-k-1').trigger('click')
+        await t(w, 'mcp-access-save').trigger('click')
         await flushPromises()
-        expect(ajaxMock.put.mock.calls[1].slice(0, 2)).toEqual(['security/mcp-tokens/k-1/modules', { modules: [] }])
-        expect(t(w, 'mcp-modules-save-error').text()).toContain('text.security_tokens.mcp.error_module_unknown')
-        expect(t(w, 'mcp-modules-dialog').exists()).toBe(true)
+        expect(t(w, 'mcp-access-save-error').text()).toContain('text.security_tokens.mcp.error_module_unknown')
+        expect(t(w, 'mcp-access-dialog').exists()).toBe(true)
     })
 
     it('shows what a token did: counts, the last call and the recent calls with failed ones marked', async () => {
@@ -626,6 +696,8 @@ describe('MCP token section', () => {
             recent: [
                 { at, tool: 'content_posts_list', outcome: 'ok', address: '203.0.113.9' },
                 { at, tool: 'product_items_get', outcome: 'unknown_tool', address: '203.0.113.9' },
+                { at, tool: 'helpdesk_tickets_reply', outcome: 'waiting_for_approval', address: '203.0.113.9' },
+                { at, tool: 'helpdesk_tickets_reply', outcome: 'done_after_approval', address: '203.0.113.9' },
             ],
         }
         const w = await mountSection()
@@ -645,11 +717,13 @@ describe('MCP token section', () => {
         expect(t(w, 'mcp-activity-7d').text()).toBe('12')
         expect(t(w, 'mcp-activity-last').text()).toContain('09:30 08/12/2026')
         const rows = w.findAll('[data-testid="mcp-activity-row"]').map((row) => row.text())
-        expect(rows).toHaveLength(2)
+        expect(rows).toHaveLength(4)
         expect(rows[0]).toContain('content_posts_list')
         expect(rows[0]).toContain('text.security_tokens.mcp.activity_ok')
         expect(rows[0]).toContain('text.security_tokens.mcp.activity_address|203.0.113.9')
         expect(rows[1]).toContain('text.security_tokens.mcp.activity_failed')
+        expect(rows[2]).toContain('text.security_tokens.mcp.activity_waiting')
+        expect(rows[3]).toContain('text.security_tokens.mcp.activity_approved')
     })
 
     it('says so when a token has not been used', async () => {

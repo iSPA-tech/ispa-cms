@@ -7,8 +7,9 @@ namespace Cms\Core\Mcp\Tools;
 /**
  * Token abilities of the MCP server. A tool names the ability a token needs to see and call it.
  *
- * Only {@see self::READ} is issued today. {@see self::WRITE} is reserved for create, update, delete and action tools:
- * no token holds it and no tool asks for it yet, so the server is read-only.
+ * {@see self::READ} opens the read tools of the registered resources. {@see self::WRITE} is reserved for general create,
+ * update and delete tools: no token holds it. A module declares permissions of its own, changes included
+ * ({@see \Cms\Core\Mcp\McpScope}), which the Webmaster gives token by token.
  */
 final class McpAbility
 {

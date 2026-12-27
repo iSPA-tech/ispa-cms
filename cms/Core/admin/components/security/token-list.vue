@@ -109,7 +109,7 @@
                     </dl>
                     <i-button
                         size="sm"
-                        variant="danger"
+                        danger
                         :disabled="record.current || busy"
                         :data-testid="`token-revoke-${record.uuid}`"
                         @click="revokeOne(record)"
@@ -171,7 +171,7 @@
                     <template v-else-if="column.key === 'actions'">
                         <i-button
                             size="sm"
-                            variant="danger"
+                            danger
                             :disabled="record.current || busy"
                             :data-testid="`token-revoke-${record.uuid}`"
                             @click="revokeOne(record)"
@@ -190,7 +190,7 @@
         <div v-if="mode === 'mine'" class="flex flex-wrap items-center justify-between gap-2" data-testid="token-others-row">
             <span class="text-sm text-ink-muted">{{ t('text.security_tokens.list.others_hint') }}</span>
             <i-button
-                variant="danger"
+                danger
                 size="md"
                 :disabled="busy || !hasOthers"
                 :loading="busy"

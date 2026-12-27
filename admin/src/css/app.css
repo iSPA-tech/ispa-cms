@@ -26,6 +26,23 @@
 @source '../../../storage/app/runtime-modules/*/admin/**/*.{vue,js}';
 /* iSPA Element components carry their classes as utilities: scan the package build and its class list. */
 @source '../../node_modules/@ispa-tech/element-vue/dist';
+/*
+  The Element checkbox draws its tick by animating `stroke-dashoffset` from 12. With `important` above, that resting
+  value would be `!important`, which an animation cannot override, and the tick would stay invisible. So the utility
+  is not generated and the start value lives in the keyframes.
+*/
+@source not inline('expressive:[stroke-dashoffset:12]');
+
+@theme {
+    @keyframes draw {
+        from {
+            stroke-dashoffset: 12;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+}
 
 @theme {
     --color-blk-50: #f6f6f6;

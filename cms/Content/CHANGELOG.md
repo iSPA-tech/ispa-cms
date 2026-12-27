@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.25 - 2026-12-27
+- AI agents (MCP): with permission, an agent can read posts and categories and write or edit drafts. It can never publish.
+- Lists of public articles for other modules load faster.
+- Tags in the lists no longer touch each other.
+- This version needs iSPA CMS 2026.12.20 or later.
+
+## 2026.12.24 - 2026-12-26
+- Fixed: whoever may delete a post or page can now restore it from the list. Before, only its author could; everyone else was refused, the Webmaster included. No permission needs to be changed.
+
+## 2026.12.23 - 2026-12-26
+- Fixed: the news page (`/news`) follows a post at once when it is published, edited or deleted in the admin. It could keep the old list for up to an hour, with links to posts that no longer exist.
+- Fixed: the "most viewed" block follows the same changes at once. It could be up to two hours behind.
+- Fixed: after the address of a post changes, lists of posts link to the new address at once.
+
 ## 2026.12.22 - 2026-12-25
 - Nothing changes in how you use the module. This version corrects one of its own checks, the search of post authors by a Vietnamese name.
 

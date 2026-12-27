@@ -20,7 +20,7 @@
                     <button type="button" class="text-left font-medium hover:text-cyan-600" :disabled="!rule('field.update') || editLoading" @click="editForm(record.id)">{{ record.name }}</button>
                 </template>
                 <template v-else-if="column.key === 'items'">
-                    <i-tag v-for="item in record.items" :key="item.id" :color="item.custom?.required ? 'red' : undefined" class="mb-0.5">{{ item.name }}</i-tag>
+                    <i-tag v-for="item in record.items" :key="item.id" :color="item.custom?.required ? 'red' : undefined" class="mb-0.5 me-2">{{ item.name }}</i-tag>
                     <span v-if="!record.items?.length">—</span>
                 </template>
                 <template v-else-if="column.key === 'action'">

@@ -12,6 +12,7 @@ use App\Constants\Constant;
 use App\Enums\StatusEnum;
 use App\Events\SaveTracking;
 use App\Support\Widget\WidgetRenderTarget;
+use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use Cms\Content\Support\PageLayoutView;
 use Cms\Content\Widget\PageWidgetTargetContextResolver;
 use Illuminate\Contracts\View\View;
@@ -232,17 +233,18 @@ class BlogController extends Controller
     /**
      * Cache key of the news list. It carries the language: the list holds the current language's posts only, so a key
      * shared by every language served the first language's list to all of them (demo.ispa.tech, 2026-11-29: the English
-     * news page listed Vietnamese posts whose links answered 404).
+     * news page listed Vietnamese posts whose links answered 404). It also carries the version of the post list, which a
+     * change saved in the admin raises: a deleted post stayed here for up to an hour with a dead link (2026-12-26).
      */
     protected function newsCacheKey(int $languageId, mixed $page, mixed $limit): string
     {
-        return make_key([
+        return app(ContentPostCacheInvalidationService::class)->versionedKey(make_key([
             'type' => Constant::CACHE_KEY_NEWS,
             Constant::CACHE_KEY_NEWS => 'all-news',
             'lang' => $languageId,
             'page' => $page,
             'limit' => $limit,
-        ]);
+        ]), ContentPostCacheInvalidationService::listScope('post', $languageId));
     }
 
     /**

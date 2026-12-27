@@ -15,13 +15,12 @@
                 :placeholder="$t('nav.b.search')"
                 class="w-full sm:w-72 sm:mr-auto"
             />
-            <i-button v-if="webmaster" size="sm" :disabled="installBlocked" data-testid="module-upload-open" @click="openUpload">
+            <i-button v-if="webmaster" :disabled="installBlocked" data-testid="module-upload-open" @click="openUpload">
                 <template #icon><i-icon icon="upload" class="size-4" /></template>
                 {{ $t('text.modules.install.action.upload') }}
             </i-button>
             <i-button
                 v-if="webmaster"
-                size="sm"
                 :loading="integrity.checking"
                 data-testid="module-integrity-check"
                 @click="runIntegrityCheck"
@@ -91,8 +90,8 @@
         <i-spin v-show="tab === 'installed' || !webmaster" :spinning="isLoading || isRefetching">
             <i-empty v-if="!moduleList.length" :title="$t('text.no-data')" />
             <i-empty v-else-if="!filteredList.length" :title="$t('text.not-found')" />
-            <div class="grid grid-cols-24 gap-x-4 gap-y-4" v-else>
-                <div class="col-span-24" v-for="module in filteredList" :key="module.name">
+            <div class="grid gap-y-4" v-else>
+                <div class="min-w-0" v-for="module in filteredList" :key="module.name">
                     <i-card class="shadow-sm rounded-lg" data-testid="module-row">
                         <div class="flex flex-col gap-4 md:flex-row md:items-center">
                             <div class="flex-1 space-y-1">
@@ -230,7 +229,7 @@
                                 </i-button>
                                 <i-button
                                     v-if="module.source === 'runtime' && module.switchable && !isCore(module)"
-                                    variant="danger"
+                                    danger
                                     size="sm"
                                     data-testid="module-uninstall"
                                     @click="openUninstall(module)"
@@ -727,7 +726,8 @@
                             {{ $t('text.modules.install.action.cancel') }}
                         </i-button>
                         <i-button
-                            variant="danger"
+                            variant="primary"
+                            danger
                             size="sm"
                             native-type="submit"
                             data-testid="uninstall-start"

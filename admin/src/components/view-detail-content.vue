@@ -19,7 +19,7 @@
             </div>
         </template>
 
-        <div class="text-right">
+        <div class="text-right flex flex-wrap items-baseline justify-end gap-2">
             <i-tag :color="currentContent.is_confirmed ? '#108ee9' : '#f50'" class="text-sm">
                 {{ currentContent.is_confirmed ? $t('text.confirm.yes') : $t('text.confirm.no') }}
             </i-tag>

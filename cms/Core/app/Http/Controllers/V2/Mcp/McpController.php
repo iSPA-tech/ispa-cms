@@ -9,6 +9,7 @@ use App\Models\User;
 use Cms\Core\Http\Middleware\AuthenticateMcpToken;
 use Cms\Core\Mcp\McpProtocol;
 use Cms\Core\Mcp\McpServer;
+use Cms\Core\Mcp\McpSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -50,5 +51,16 @@ class McpController extends Controller
         }
 
         return $server->handle($message, $request, $user, $token);
+    }
+
+    /**
+     * Answer a GET (event stream) or a DELETE (end of a session): this server has neither, and the transport asks for a
+     * 405 then. Without a route of its own a GET would reach the site's catch-all page and answer its 404.
+     */
+    public function methodNotAllowed(McpSwitch $switch): Response
+    {
+        abort_unless($switch->enabled(), 404);
+
+        return response('', 405, ['Allow' => 'POST']);
     }
 }

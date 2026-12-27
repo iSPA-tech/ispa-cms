@@ -17,17 +17,17 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
- * Runs a resource's own read route as a staff account and hands back what the admin API would have answered.
+ * Runs a named admin route as a staff account and hands back what the admin API would have answered.
  *
- * This is the one way the MCP server reads data. The route is the named GET route of the resource's list or detail
- * view; it is dispatched through the router with its whole middleware stack (`auth:sanctum`, the admin gate with the
+ * This is the one way the MCP server reads or changes data. For a resource the route is the named GET route of its list
+ * or detail view; a module's own tool names its route. It is dispatched through the router with its whole middleware stack (`auth:sanctum`, the admin gate with the
  * admin address list, `can:` checks, throttles) and its controller, so permissions, data scope, hidden fields and
  * serialization are the admin API's own code, not a second copy that could drift.
  *
  * The account acts the way a signed-in browser session does: the sub-request carries no bearer token and no cookie,
  * the Sanctum guard is given the account for the time of the call, and the client address, host and language headers
- * of the MCP request are passed on (so the admin address list and throttles judge the real caller). Only GET routes
- * are ever dispatched.
+ * of the MCP request are passed on (so the admin address list and throttles judge the real caller).
+ * {@see self::get()} runs GET routes only; {@see self::send()} is for tools that declare a change.
  */
 final class ResourceRouteRunner
 {
@@ -77,6 +77,35 @@ final class ResourceRouteRunner
             throw new LogicException("MCP read route [{$routeName}] is missing or is not a GET route.");
         }
 
+        return $this->run('GET', $routeName, $parameters, $query, $user, $origin);
+    }
+
+    /**
+     * Run a route that changes data as the account, with a JSON body.
+     *
+     * @param  array<string, string>  $parameters  route parameters
+     * @param  array<string, mixed>  $body
+     * @return array{status: int, body: mixed} HTTP status and decoded JSON body (null when the body is not JSON)
+     *
+     * @throws LogicException when the route is unknown or does not answer the method
+     */
+    public function send(string $method, string $routeName, array $parameters, array $body, User $user, Request $origin): array
+    {
+        $route = $this->router->getRoutes()->getByName($routeName);
+        if (! in_array($method, ['POST', 'PUT', 'DELETE'], true) || $route === null || ! in_array($method, $route->methods(), true)) {
+            throw new LogicException("MCP change route [{$routeName}] is missing or does not answer {$method}.");
+        }
+
+        return $this->run($method, $routeName, $parameters, $body, $user, $origin);
+    }
+
+    /**
+     * @param  array<string, string>  $parameters
+     * @param  array<string, mixed>  $input  query of a GET, JSON body of any other method
+     * @return array{status: int, body: mixed}
+     */
+    private function run(string $method, string $routeName, array $parameters, array $input, User $user, Request $origin): array
+    {
         $server = array_diff_key($origin->server->all(), array_flip(self::DROPPED));
         foreach (array_keys($server) as $key) {
             if (str_starts_with((string) $key, 'HTTP_MCP_')) {
@@ -84,8 +113,18 @@ final class ResourceRouteRunner
             }
         }
         $server['HTTP_ACCEPT'] = 'application/json';
+        // Some admin routes also ask for the key that names the calling app. The caller here is the site itself, so it
+        // gives its own keys; the account, its permissions and the address list are still checked by the route.
+        $server['HTTP_ISPA_AUTH_KEY'] = (string) config('ispa-cms.api_auth_key', '');
+        $server['HTTP_ISPA_ADMIN_AUTH_KEY'] = (string) config('ispa-cms.admin_auth_key', '');
 
-        $request = Request::create(route($routeName, $parameters, false), 'GET', $query, [], [], $server);
+        $content = null;
+        if ($method !== 'GET') {
+            $server['CONTENT_TYPE'] = 'application/json';
+            $content = (string) json_encode($input, JSON_THROW_ON_ERROR);
+            $input = [];
+        }
+        $request = Request::create(route($routeName, $parameters, false), $method, $input, [], [], $server, $content);
 
         // The route found for the built address must be the one the resource names (a parameter can never steer the
         // call to another route).

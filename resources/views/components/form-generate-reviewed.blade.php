@@ -74,7 +74,6 @@
         <input type="hidden" name="form_id" value="{{ $fields->form_id }}">
         @if($isContactForm)<input type="hidden" name="id" value="{{ $fields->form_id }}">@endif
         @if ($submissionToken) <input type="hidden" name="submission_token" value="{{ $submissionToken }}"> @endif
-        @unless($previewOnly)<div x-show="stage !== 'success'"><x-captcha :form-id="$fields->id" :form-name="$fields->name" /></div>@endunless
 
         <ol class="rf-steps" aria-label="Các bước gửi thông tin">
             <li :aria-current="stage === 'edit' ? 'step' : null">1. Điền thông tin</li>
@@ -224,6 +223,7 @@
                 </template>
             </div>
             <div x-show="message" x-text="message" class="rounded-md bg-red-50 p-3 text-red-800" aria-live="assertive"></div>
+            @unless($previewOnly)<div><x-captcha :form-id="$fields->id" :form-name="$fields->name" /></div>@endunless
             <div class="rf-actions">
                 <button type="button" @click="stage = 'edit'" class="rounded-md border"><i class="fa fa-arrow-left mr-2" aria-hidden="true"></i>Chỉnh sửa</button>
                 @unless($previewOnly)<button type="button" @click="confirm" :disabled="loading || captchaPending" class="rounded-md bg-main-500 font-medium text-white disabled:opacity-50"><i class="fa fa-paper-plane mr-2" aria-hidden="true"></i><span x-text="loading || captchaPending ? 'Đang gửi…' : @js($isCorrection ? 'Xác nhận gửi lại' : 'Xác nhận gửi')"></span></button>@endunless
@@ -279,8 +279,7 @@
                     renderCaptcha() {
                         if (this.captchaWidgetId !== null) return;
                         const captcha = window.__captcha;
-                        this.captchaWidgetId = turnstile.render('#captcha-widget-{{ $fields->id }}', {
-                            sitekey: captcha.siteKey, action: @js($form), size: 'flexible',
+                        this.captchaWidgetId = captcha.mount(document.getElementById('captcha-widget-{{ $fields->id }}'), @js($form), {
                             execution: captcha.verificationProvider === 'hcaptcha' ? undefined : 'execute',
                             callback: (token) => {
                                 this.$refs.captchaToken.value = token;
@@ -451,7 +450,7 @@
                             return;
                         }
                         if (captcha.provider === 'google') {
-                            grecaptcha.execute(captcha.siteKey, { action: @js($form) }).then(token => { this.$refs.captchaToken.value = token; this.post(); })
+                            captcha.google(@js($form)).then(token => { this.$refs.captchaToken.value = token; this.post(); })
                                 .catch(() => { this.message = 'Không thể xác minh biểu mẫu.'; });
                             return;
                         }

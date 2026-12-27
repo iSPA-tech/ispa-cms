@@ -32,7 +32,7 @@
             <p v-if="data.last" class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="mcp-activity-last">
                 <span class="text-ink-muted">{{ t('text.security_tokens.mcp.activity_last') }}</span>
                 <span>{{ formatTime(data.last.at) }}</span>
-                <i-tag :color="isOk(data.last) ? 'green' : 'red'" class="m-0">{{ outcomeText(data.last) }}</i-tag>
+                <i-tag :color="outcomeOf(data.last).color" class="m-0">{{ t(outcomeOf(data.last).text) }}</i-tag>
             </p>
             <section v-if="recent.length" class="flex flex-col gap-2">
                 <h4 class="m-0 text-sm font-semibold">{{ t('text.security_tokens.mcp.activity_recent') }}</h4>
@@ -40,7 +40,7 @@
                     <li v-for="(row, index) in recent" :key="index" class="flex flex-col gap-1 py-2 text-sm" data-testid="mcp-activity-row">
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                             <span class="min-w-0 break-all font-medium">{{ row.tool || '-' }}</span>
-                            <i-tag :color="isOk(row) ? 'green' : 'red'" class="m-0">{{ outcomeText(row) }}</i-tag>
+                            <i-tag :color="outcomeOf(row).color" class="m-0">{{ t(outcomeOf(row).text) }}</i-tag>
                         </div>
                         <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
                             <span>{{ formatTime(row.at) }}</span>
@@ -58,7 +58,7 @@
 /**
  * What one MCP token did: calls in the last 24 hours and 7 days, the last call, and the recent calls (time, tool,
  * whether it worked, the address it came from). Loaded each time the drawer opens; a failed read offers a retry.
- * A call whose outcome is `ok` worked; any other outcome word is shown as a failed call.
+ * A call worked, waited for the user's approval or was done after it; any other outcome word is shown as a failed call.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -80,8 +80,12 @@ let run = 0
 
 const drawerWidth = computed(() => Math.min(480, windowWidth.value || 480))
 const recent = computed(() => (Array.isArray(data.value?.recent) ? data.value.recent : []))
-const isOk = (row) => row?.outcome === 'ok'
-const outcomeText = (row) => t(isOk(row) ? 'text.security_tokens.mcp.activity_ok' : 'text.security_tokens.mcp.activity_failed')
+const OUTCOMES = {
+    ok: { color: 'green', text: 'text.security_tokens.mcp.activity_ok' },
+    waiting_for_approval: { color: 'orange', text: 'text.security_tokens.mcp.activity_waiting' },
+    done_after_approval: { color: 'green', text: 'text.security_tokens.mcp.activity_approved' },
+}
+const outcomeOf = (row) => OUTCOMES[row?.outcome] || { color: 'red', text: 'text.security_tokens.mcp.activity_failed' }
 const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 
 /** Load the activity of the open token (the newest request wins). */

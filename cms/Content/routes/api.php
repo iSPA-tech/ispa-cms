@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Cms\Content\Http\Controllers\V2\Admin\AuthorController;
 use Cms\Content\Http\Controllers\V2\Admin\PostController;
+use Cms\Content\Http\Controllers\V2\Admin\PostDraftController;
 use Cms\Content\Http\Controllers\V2\Admin\ContentController;
 use Cms\Content\Http\Controllers\V2\Admin\DashboardController;
 use Cms\Content\Http\Controllers\V2\Admin\TagController;
@@ -54,6 +55,9 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
                     Route::put('{id}/update', 'switch')->where('id', '\d+');
                     Route::put('{id}/restore', 'restore');
                 });
+            // Drafts written field by field, for AI agents (Mcp/ContentToolProvider).
+            Route::post('post/drafts', [PostDraftController::class, 'store'])->name('post.drafts.store');
+            Route::put('post/drafts/{uuid}', [PostDraftController::class, 'update'])->whereUuid('uuid')->name('post.drafts.update');
             Route::resource('post', PostController::class)->except(['create']);
             //  Admin tag (moved from cms/Core/routes/api.php on 2026-11-21; same URIs, names and middleware)
             Route::get('tag/search', [TagController::class, 'search']);

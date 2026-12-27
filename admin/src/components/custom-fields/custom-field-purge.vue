@@ -16,7 +16,7 @@
             <i-input id="cf-purge-key" v-model="typed" :disabled="!backupReady || loading" autocomplete="off" data-testid="cf-purge-input" />
         </div>
         <p v-if="error" class="m-0 text-xs text-danger" data-testid="cf-purge-error">{{ error }}</p>
-        <i-button variant="danger" :disabled="!canRun" data-testid="cf-purge-button" @click="run">
+        <i-button variant="primary" danger :disabled="!canRun" data-testid="cf-purge-button" @click="run">
             {{ t('text.custom_fields.purge_button') }}
         </i-button>
     </section>

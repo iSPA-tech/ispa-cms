@@ -15,6 +15,7 @@ use Cms\Content\Models\Post;
 use App\Models\Tracking\Track;
 use Cms\Core\Facades\CMSCache;
 use Cms\Core\Helpers\CacheKeyHelper;
+use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use App\Models\Tracking\TrackingTop;
 use App\Models\Tracking\TrackingTopDaily;
 use App\Models\Tracking\TrackingTargetDaily;
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 class PostTopViewsService
 {
     /**
-     * Published articles and documents of the current language, most viewed first, cached for an hour.
+     * Published articles and documents of the current language, most viewed first, cached for 1.5 to 2 hours.
      *
      * @param string $range Tracking range name: 7d, 1m, 3m, 6m or 1y.
      * @param int $limit Number of posts.
@@ -44,10 +45,18 @@ class PostTopViewsService
         $readMode = (string) config('tracking.read_mode', 'raw');
         $contractVersion = (int) config('tracking.aggregate_contract_version', 1);
 
-        // Remember for 1 hour (3600s)
+        // The ranking is remembered for 1.5 to 2 hours; a post change saved in the admin starts a new one at once.
+        $languageId = lang('id', 1);
+        $cacheKey = app(ContentPostCacheInvalidationService::class)->versionedKey(
+            CacheKeyHelper::topViewOfPostByRange($range, $limit) . ":tracking:{$readMode}:v{$contractVersion}",
+            [
+                ContentPostCacheInvalidationService::listScope(PostTypeEnum::ARTICLE->value, $languageId),
+                ContentPostCacheInvalidationService::listScope(PostTypeEnum::DOCUMENT->value, $languageId),
+            ]
+        );
+
         $posts = CMSCache::rememberRandomWithTracking(
-            CacheKeyHelper::topViewOfPostByRange($range, $limit)
-                . ":tracking:{$readMode}:v{$contractVersion}",
+            $cacheKey,
             static function () use ($limit, $range, $readMode) {
 
                 $topData = TrackingTop::query()

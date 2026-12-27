@@ -35,12 +35,24 @@ class Captcha extends Component
      * @param string $formId Form identifier used as widget/token id suffix.
      * @param string|null $formName Optional form action name for frontend usage.
      * @param bool $renderWidget Whether to render the cloudflare widget container.
+     * @param bool $auto Whether the component drives a plain POST form by itself: it shows the widget, keeps the submit
+     *                   button locked until there is a token and prints the failure messages. Leave it off for a form
+     *                   that is sent by its own script (fetch); that script asks `window.__captcha.form(formId, action)`
+     *                   for one token per submit and never talks to a provider itself.
+     * @param string $action Action name of the token of an `auto` form; the route checks the same name (`recaptcha:<action>`).
+     * @param bool $showError Whether an `auto` form prints the refusal of the server next to the widget. Turn it off on
+     *                        a page that already lists every validation error.
+     * @param string $alertClass Utility classes of the messages of an `auto` form.
      */
     public function __construct(
         protected CaptchaServiceInterface $captchaService,
         public string $formId,
         public ?string $formName = null,
         public bool $renderWidget = true,
+        public bool $auto = false,
+        public string $action = 'submit',
+        public bool $showError = true,
+        public string $alertClass = 'mt-2 text-sm text-red-700',
     ) {
         $this->provider = $this->captchaService->provider();
         $this->siteKey = $this->resolveSiteKey($this->provider);

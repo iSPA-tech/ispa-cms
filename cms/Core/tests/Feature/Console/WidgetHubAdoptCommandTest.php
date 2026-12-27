@@ -217,6 +217,21 @@ it('a widget the hub does not have is kept unchanged by default', function () {
         ->and(AuditLog::query()->count())->toBe(0);
 });
 
+it('a widget whose own version the hub withdrew is kept unchanged', function () {
+    $widget = adoptHubWidget($this, 'example.hero');
+    DB::table('widgets')->where('id', $widget->id)->update(['version' => 3]);
+    ($this->serveVersions)('example.hero', [2 => str_repeat('b', 64), 1 => str_repeat('c', 64)]);
+    $before = (array) DB::table('widgets')->where('id', $widget->id)->first();
+
+    foreach ([[], ['--convert-missing' => true]] as $options) {
+        expect(Artisan::call('cms:widget-hub-adopt', $options))->toBe(0)
+            ->and(Artisan::output())->toContain('phiên bản này không còn trên hub — giữ nguyên');
+    }
+
+    expect((array) DB::table('widgets')->where('id', $widget->id)->first())->toBe($before)
+        ->and(AuditLog::query()->count())->toBe(0);
+});
+
 it('a widget the hub does not have becomes a site copy only with --convert-missing', function () {
     $widget = adoptHubWidget($this, 'example.gone');
 

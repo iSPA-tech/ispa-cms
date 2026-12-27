@@ -59,6 +59,12 @@ export const socialHubStubs = {
                 onChange: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).checked),
             }),
     }),
+    // Only what a screen hands over; a spec answers with `$emit('update:modelValue', …)`.
+    'i-select': defineComponent({
+        props: { modelValue: { type: [String, Array], default: null }, options: { type: Array, default: () => [] }, mode: { type: String, default: '' }, placeholder: { type: String, default: '' }, disabled: Boolean },
+        emits: ['update:modelValue'],
+        setup: () => () => h('div'),
+    }),
     'i-alert': IAlert,
     'i-dropdown': defineComponent({ setup: (_, { slots }) => () => h('div', [slots.default?.(), slots.overlay?.()]) }),
     'i-menu': pass('div'),

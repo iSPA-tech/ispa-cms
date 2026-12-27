@@ -9,8 +9,8 @@ use App\Support\LocaleManager;
 use Cms\Content\Models\Author;
 use Cms\Content\Models\Post;
 use Cms\Content\Repositories\AuthorRepository;
+use Cms\Content\Support\PostUrl;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
 
 /**
  * Public author page (`/tac-gia/{slug}` in Vietnamese, `/author/{slug}` in English): photo, bio and the published
@@ -47,7 +47,7 @@ class AuthorArchiveController extends Controller
 
         app()->setLocale($locale);
 
-        $with = ['category', 'slugs:target_id,slug', 'images'];
+        $with = ['category', 'language', 'slugs:target_id,slug', 'images'];
         $written = $author->publishedPostsAs(Author::ROLE_AUTHOR)->with($with)
             ->paginate(self::PER_PAGE, [(new Post())->qualifyColumn('*')], 'page')->withQueryString();
         $translated = $author->publishedPostsAs(Author::ROLE_TRANSLATOR)->with($with)
@@ -63,18 +63,10 @@ class AuthorArchiveController extends Controller
         ]);
     }
 
-    /** The public URL of a listed post in the current language (document posts use the project's document route). */
+    /** The public URL of a listed post, in the post's own language; null when it has none. */
     public static function postUrl(Post $post): ?string
     {
-        $lang = app()->getLocale() === 'vi' ? 'vi' : 'en';
-        $slug = $post->slug ?? $post->slugs->first()?->slug;
-        $cate = $post->category?->slug;
-        if (!$slug || !$cate) {
-            return null;
-        }
-        $name = ($post->type === 'document' && Route::has('document.show.' . $lang)) ? 'document.show.' . $lang : 'article.' . $lang;
-
-        return Route::has($name) ? route($name, ['cate' => $cate, 'slug' => $slug]) : null;
+        return PostUrl::for($post);
     }
 
     /** The URL language is on for the web, or no URL language is on and it is the site default (as ClassOnline). */

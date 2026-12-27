@@ -162,6 +162,8 @@
                                         </div>
                                     @endforeach
 
+                                    <x-captcha form-id="comment" :form-name="__('nav.a.comments')" />
+
                                     <div class="text-right sm:col-span-2">
                                         <button :disabled="loading" @click="submitForm" type="button"
                                                 class="inline-flex space-x-2 justify-center py-2 px-6 border border-transparent shadow-xs font-medium rounded-md text-white bg-main-500 hover:bg-main-700 focus:outline-hidden focus:ring-1 focus:ring-offset-1 focus:ring-blue-500 disabled:opacity-50">
@@ -206,19 +208,6 @@
             ?>
         @push('script')
             @if (isset($fields))
-                @if (!empty(config('setting.api.GOOGLE_RECAPTCHA_SITE_KEY')))
-                    <script
-                        src="https://www.google.com/recaptcha/enterprise.js?render={{ config('setting.api.GOOGLE_RECAPTCHA_SITE_KEY') }}"></script>
-                @endif
-
-                <script>
-                    function onClick(e) {
-                        e.preventDefault()
-                        grecaptcha.enterprise.ready(async () => {
-                            const token = await grecaptcha.enterprise.execute('6LdkCH4nAAAAAOqM8nh_nnWyhEJpY0Cqi84KhqbD', { action: 'LOGIN' })
-                        })
-                    }
-                </script>
                 @php
                     $condition = '';
                     $list = '';
@@ -238,54 +227,55 @@
                             imageUrl: '', isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
                             form: {
                                 {!! $stringField !!} id: '{{ $fields->form_id }}',
-                                type: '{{ str_replace('App\Models\\', '', $type) }}',
+                                type: @js(str_replace('App\Models\\', '', $type)),
                                 targetId: {{ $id }},
                                 star: 0,
                             },
                             message: '@lang('mgs.form.required')',
+                            captcha: null,
+                            init() {
+                                //  Most readers never open the dialog, so the captcha starts with it.
+                                this.$watch('commentModalState', (open) => {
+                                    if (open) this.captcha ??= window.__captcha.form('comment', 'comment')
+                                })
+                            },
                             submitForm() {
+                                if (this.loading) return
                                 const v = this
                                 const f = this.form
                                 {!! implode(';', $activeClass) !!}
 
                                 if({!! implode(' && ', $conditions) !!})
                                 {
-                                    @if (!empty(config('setting.api.GOOGLE_RECAPTCHA_SITE_KEY')))
-                                    grecaptcha.enterprise.ready(async () => {
-                                        v.loading = true
-                                        grecaptcha.enterprise.execute('{{ config('setting.api.GOOGLE_RECAPTCHA_SITE_KEY') }}', { action: 'login' }).then(function(token) {
-                                            v.error = false
-                                            const opts = {
-                                                method: 'POST',
-                                                headers: {
-                                                    'Content-Type': 'application/json',
-                                                    'X-CSRF-Token': '{{ csrf_token() }}',
-                                                },
-                                                body: JSON.stringify({ ...v.form, 'g-recaptcha-response': token }),
-                                                credentials: 'same-origin',
-                                            }
-                                            fetch('{{ route('ajax.comment-request') }}', opts).then(function(res) {
-                                                return res.json()
-                                            }).then(function(body) {
-                                                v.message = body.message
-                                                if (body?.status === 'success') {
-                                                    v.error = false
-                                                    v.resetForm()
-                                                    v.success = true
+                                    v.error = false
+                                    v.loading = true
+                                    v.captcha.token().then((token) => {
+                                        const opts = {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'Accept': 'application/json',
+                                                'X-CSRF-Token': '{{ csrf_token() }}',
+                                            },
+                                            body: JSON.stringify({ ...v.form, 'captcha-response': token }),
+                                            credentials: 'same-origin',
+                                        }
+                                        return fetch('{{ route('ajax.comment-request') }}', opts)
+                                    }).then((res) => res.json()).then((body) => {
+                                        v.message = body.message
+                                        if (body?.status === 'success') {
+                                            v.resetForm()
+                                            v.success = true
 
-                                                    setTimeout(() => {
-                                                        v.success = false
-                                                    }, 5000)
-                                                } else {
-                                                    v.error = true
-                                                }
-                                                v.loading = false
-                                            }).catch(() => {
-                                                v.loading = false
-                                            })
-                                        })
+                                            setTimeout(() => {
+                                                v.success = false
+                                            }, 5000)
+                                        } else {
+                                            v.error = true
+                                        }
+                                    }).catch(() => {}).finally(() => {
+                                        v.loading = false
                                     })
-                                    @endif
                                 }
                             else
                                 {
@@ -309,7 +299,7 @@
                                 this.form = {
                                     {!!  $stringField !!}
                                     id: '{{ $fields->form_id }}',
-                                    type: '{{ str_replace('App\Models\\', '', $type) }}',
+                                    type: @js(str_replace('App\Models\\', '', $type)),
                                     targetId: {{ $id }},
                                     star: 0,
                                 }

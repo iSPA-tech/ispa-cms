@@ -112,6 +112,9 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
     Route::post('mcp', \Cms\Core\Http\Controllers\V2\Mcp\McpController::class)
         ->middleware('mcp.token')
         ->name('mcp');
+    Route::match(['GET', 'DELETE'], 'mcp', [\Cms\Core\Http\Controllers\V2\Mcp\McpController::class, 'methodNotAllowed'])
+        ->middleware('throttle.route:60,1,mcp-method:')
+        ->name('mcp.method-not-allowed');
 
     // Admin APIs routes
     Route::prefix('admin')->group(static function () use ($moduleIsEnabled) {
@@ -382,9 +385,9 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                 });
 
             // MCP server and its tokens: Webmaster only. The server switch, and tokens listed, created (shown once),
-            // limited to modules, paused, resumed and their activity; a token is ended with the token revoke above.
+            // given permissions, paused, resumed and their activity; a token is ended with the token revoke above.
             // Listed even while the server is off, so the screen can say how to switch it on; creating is refused then.
-            // Switching on (checked in the controller), creating, resuming and changing modules need a step-up grant;
+            // Switching on (checked in the controller), creating, resuming and changing permissions need a step-up grant;
             // switching off and pausing never do, so an emergency stop is one click.
             Route::controller(\Cms\Core\Http\Controllers\V2\Admin\McpTokenController::class)
                 ->prefix('security/mcp-tokens')
@@ -396,8 +399,8 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                     Route::put('server', 'server')->middleware('throttle.route:10,1,mcp-server:')->name('server');
                     Route::post('/', 'store')
                         ->middleware(['throttle.route:10,1,mcp-tokens-create:', 'security.stepup:revoke_tokens'])->name('store');
-                    Route::put('{uuid}/modules', 'modules')->whereUuid('uuid')
-                        ->middleware(['throttle.route:20,1,mcp-tokens-change:', 'security.stepup:revoke_tokens'])->name('modules');
+                    Route::put('{uuid}/scopes', 'scopes')->whereUuid('uuid')
+                        ->middleware(['throttle.route:20,1,mcp-tokens-change:', 'security.stepup:revoke_tokens'])->name('scopes');
                     Route::post('{uuid}/pause', 'pause')->whereUuid('uuid')->middleware('throttle.route:20,1,mcp-tokens-change:')->name('pause');
                     Route::post('{uuid}/resume', 'resume')->whereUuid('uuid')
                         ->middleware(['throttle.route:20,1,mcp-tokens-change:', 'security.stepup:revoke_tokens'])->name('resume');

@@ -30,6 +30,7 @@ use Cms\Core\Models\UserMfaFactor;
 use Cms\Core\Models\UserSetting;
 use Cms\Core\Notifications\QueuedVerifyEmail;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 use Cms\Core\Observers\UserObserver;
 use Cms\Core\Services\CMSPermissionKeyResolver;
 use Cms\Core\Services\MetaAssignmentService;
@@ -129,6 +130,16 @@ class User extends Authenticatable implements CanResetPasswordContract, MustVeri
         'type' => 'integer',
         'email_verified_at' => 'datetime',
     ];
+
+    /** `passkeys` has no foreign key to `users` (it is shared with other kinds of account), so remove them here. */
+    protected static function booted(): void
+    {
+        static::forceDeleting(static function (self $user): void {
+            if (Schema::hasTable('passkeys')) {
+                $user->passkeys()->delete();
+            }
+        });
+    }
 
     /**
      * Set meta data value by key

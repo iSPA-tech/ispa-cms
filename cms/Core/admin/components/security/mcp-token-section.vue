@@ -12,7 +12,10 @@
             data-testid="mcp-error"
         >
             <template #action>
-                <i-button size="sm" data-testid="mcp-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
+                <i-button size="sm" data-testid="mcp-retry" @click="load">
+                    <template #icon><i-icon icon="reload" class="size-3.5" /></template>
+                    {{ t('text.security_tokens.list.retry') }}
+                </i-button>
             </template>
         </i-alert>
         <template v-else-if="state">
@@ -54,18 +57,37 @@
                         <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.created_token') }}</div>
                         <div class="flex flex-wrap items-center gap-2">
                             <code class="min-w-0 flex-1 break-all rounded border border-border px-2 py-1 text-sm" data-testid="mcp-created-token">{{ created.token }}</code>
-                            <i-button size="sm" variant="primary" data-testid="mcp-copy-token" @click="copy(created.token, 'token')">{{ copyText('token') }}</i-button>
+                            <i-button size="sm" variant="primary" data-testid="mcp-copy-token" @click="copy(created.token, 'token')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('token') }}
+                            </i-button>
                         </div>
+                    </div>
+                    <div class="space-y-1" data-testid="mcp-created-prompt">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.prompt_title') }}</div>
+                            <i-button size="sm" data-testid="mcp-copy-created-prompt" @click="copy(createdPrompt, 'created-prompt')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('created-prompt', 'text.security_tokens.mcp.prompt_copy') }}
+                            </i-button>
+                        </div>
+                        <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.prompt_created_hint') }}</p>
                     </div>
                     <div class="space-y-1">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.created_snippet') }}</div>
-                            <i-button size="sm" data-testid="mcp-copy-created-config" @click="copy(createdConfig, 'created-config')">{{ copyText('created-config') }}</i-button>
+                            <i-button size="sm" data-testid="mcp-copy-created-config" @click="copy(createdConfig, 'created-config')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('created-config') }}
+                            </i-button>
                         </div>
                         <pre class="m-0 overflow-x-auto rounded border border-border p-2 text-xs" data-testid="mcp-created-config">{{ createdConfig }}</pre>
                     </div>
                     <i-alert v-if="copyFailed" variant="warning" show-icon :message="t('text.security_tokens.mcp.copy_failed')" data-testid="mcp-copy-failed-created" />
-                    <i-button data-testid="mcp-created-done" @click="created = null">{{ t('text.security_tokens.mcp.created_done') }}</i-button>
+                    <i-button data-testid="mcp-created-done" @click="created = null">
+                        <template #icon><i-icon icon="check" class="size-3.5" /></template>
+                        {{ t('text.security_tokens.mcp.created_done') }}
+                    </i-button>
                 </section>
 
                 <section class="i-box space-y-3" data-testid="mcp-create">
@@ -117,10 +139,11 @@
                             </p>
                         </div>
                         <div class="md:col-span-2">
-                            <mcp-module-picker v-model="form.modules" :modules="moduleList" :disabled="creating" :error="errors.modules" test-id="mcp-create-modules" />
+                            <mcp-permission-picker v-model="form.access" wide :permissions="permissionList" :disabled="creating" :error="errors.access" test-id="mcp-create-access" />
                         </div>
                         <div class="md:col-span-2">
                             <i-button variant="primary" native-type="submit" :loading="creating" :disabled="creating" data-testid="mcp-create-submit">
+                                <template #icon><i-icon icon="key-plus" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.create') }}
                             </i-button>
                         </div>
@@ -134,13 +157,29 @@
                         <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.endpoint') }}</div>
                         <div class="flex flex-wrap items-center gap-2">
                             <code class="min-w-0 flex-1 break-all rounded border border-border px-2 py-1 text-sm" data-testid="mcp-endpoint">{{ state.endpoint }}</code>
-                            <i-button size="sm" data-testid="mcp-copy-endpoint" @click="copy(state.endpoint, 'endpoint')">{{ copyText('endpoint') }}</i-button>
+                            <i-button size="sm" data-testid="mcp-copy-endpoint" @click="copy(state.endpoint, 'endpoint')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('endpoint') }}
+                            </i-button>
                         </div>
+                    </div>
+                    <div class="space-y-1" data-testid="mcp-prompt">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.prompt_title') }}</div>
+                            <i-button size="sm" data-testid="mcp-copy-prompt" @click="copy(prompt, 'prompt')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('prompt', 'text.security_tokens.mcp.prompt_copy') }}
+                            </i-button>
+                        </div>
+                        <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.prompt_hint') }}</p>
                     </div>
                     <div class="space-y-1">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="text-sm font-medium">{{ t('text.security_tokens.mcp.snippet') }}</div>
-                            <i-button size="sm" data-testid="mcp-copy-config" @click="copy(config, 'config')">{{ copyText('config') }}</i-button>
+                            <i-button size="sm" data-testid="mcp-copy-config" @click="copy(config, 'config')">
+                                <template #icon><i-icon icon="content-copy" class="size-3.5" /></template>
+                                {{ copyText('config') }}
+                            </i-button>
                         </div>
                         <pre class="m-0 overflow-x-auto rounded border border-border p-2 text-xs" data-testid="mcp-config">{{ config }}</pre>
                         <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.snippet_hint', { placeholder: MCP_TOKEN_PLACEHOLDER }) }}</p>
@@ -159,7 +198,7 @@
                 <p v-if="!items.length" class="m-0 py-4 text-center text-sm text-ink-muted" data-testid="mcp-empty">
                     {{ t(state.enabled ? 'text.security_tokens.mcp.list_empty' : 'text.security_tokens.mcp.list_empty_off') }}
                 </p>
-                <div v-else class="grid gap-3 md:grid-cols-2">
+                <div v-else class="grid items-start gap-3 md:grid-cols-2">
                     <div
                         v-for="record in items"
                         :key="record.uuid"
@@ -177,11 +216,19 @@
                         <p v-if="record.paused" class="m-0 text-sm" :data-testid="`mcp-paused-note-${record.uuid}`">
                             {{ t('text.security_tokens.mcp.paused_note') }}
                         </p>
-                        <dl class="m-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-sm">
+                        <dl class="m-0 grid grid-cols-[minmax(5rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                             <dt class="text-ink-muted">{{ t('text.security_tokens.mcp.for') }}</dt>
                             <dd class="m-0 break-words">{{ staffLabel(record.user) || '-' }}</dd>
                             <dt class="text-ink-muted">{{ t('text.security_tokens.mcp.reads') }}</dt>
-                            <dd class="m-0 break-words" :data-testid="`mcp-scope-${record.uuid}`">{{ scopeText(record) }}</dd>
+                            <dd class="m-0 break-words" :data-testid="`mcp-scope-${record.uuid}`">
+                                <template v-if="Array.isArray(record.scopes)">
+                                    <div>{{ t('text.security_tokens.mcp.access_count', accessTotals(record)) }}</div>
+                                    <i-tag v-if="accessTotals(record).changes" color="orange" class="m-0 mt-1">
+                                        {{ t('text.security_tokens.mcp.access_changes', { count: accessTotals(record).changes }) }}
+                                    </i-tag>
+                                </template>
+                                <template v-else>{{ olderAccess(record) }}</template>
+                            </dd>
                             <dt class="text-ink-muted">{{ t('text.security_tokens.mcp.created_at') }}</dt>
                             <dd class="m-0 break-words">{{ formatTime(record.created_at) }}</dd>
                             <dt class="text-ink-muted">{{ t('text.security_tokens.list.last_used') }}</dt>
@@ -194,11 +241,36 @@
                                 <span v-else>{{ formatTime(record.expires_at) }}</span>
                             </dd>
                         </dl>
+                        <!-- The permissions one by one, by module; a short list is open from the start. -->
+                        <details v-if="accessTotals(record).count" :open="accessTotals(record).count <= 3" class="text-sm" :data-testid="`mcp-access-list-${record.uuid}`">
+                            <summary class="cursor-pointer py-1 text-primary">{{ t('text.security_tokens.mcp.access_open') }}</summary>
+                            <div class="mt-1 flex flex-col gap-3 border-t border-border pt-2">
+                                <div v-for="module in accessGroups(record)" :key="module.key" class="min-w-0">
+                                    <div v-if="module.name" class="font-medium break-words">{{ module.name }}</div>
+                                    <div v-if="module.items.length" class="text-xs break-all text-ink-muted">{{ module.items.join(', ') }}</div>
+                                    <ul class="m-0 mt-1 flex list-none flex-col gap-1 p-0">
+                                        <li v-for="scope in module.scopes" :key="scope.name" class="flex min-w-0 items-start gap-2">
+                                            <i-icon
+                                                :icon="scope.changes ? 'pencil-outline' : 'eye-outline'"
+                                                class="mt-0.5 size-4 shrink-0"
+                                                :class="scope.changes ? 'text-warning' : 'text-ink-muted'"
+                                                aria-hidden="true"
+                                            />
+                                            <span class="min-w-0 break-words">
+                                                {{ mcpScopeLabel(scope, t) }}<span v-if="scope.changes" class="sr-only"> ({{ t('text.security_tokens.mcp.changes_tag') }})</span>
+                                            </span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </details>
                         <div class="flex flex-wrap gap-2 pt-1">
                             <i-button size="sm" :data-testid="`mcp-activity-open-${record.uuid}`" @click="openActivity(record)">
+                                <template #icon><i-icon icon="clock-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.activity_open') }}
                             </i-button>
-                            <i-button size="sm" :disabled="busy" :data-testid="`mcp-modules-open-${record.uuid}`" @click="openModules(record)">
+                            <i-button size="sm" :disabled="busy" :data-testid="`mcp-access-open-${record.uuid}`" @click="openAccess(record)">
+                                <template #icon><i-icon icon="pencil-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.modules_change') }}
                             </i-button>
                             <i-button
@@ -210,12 +282,15 @@
                                 :data-testid="`mcp-resume-${record.uuid}`"
                                 @click="resume(record)"
                             >
+                                <template #icon><i-icon icon="play-circle-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.resume') }}
                             </i-button>
                             <i-button v-else size="sm" :loading="busyId === record.uuid" :disabled="busy" :data-testid="`mcp-pause-${record.uuid}`" @click="pause(record)">
+                                <template #icon><i-icon icon="pause-circle-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.pause') }}
                             </i-button>
-                            <i-button size="sm" variant="danger" :disabled="busy" :data-testid="`mcp-revoke-${record.uuid}`" @click="revoke(record)">
+                            <i-button size="sm" danger :disabled="busy" :data-testid="`mcp-revoke-${record.uuid}`" @click="revoke(record)">
+                                <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.revoke') }}
                             </i-button>
                         </div>
@@ -224,23 +299,28 @@
             </section>
         </template>
 
-        <!-- Change the modules of one token: the choice stays open until it is saved, the confirmation opens above it. -->
+        <!-- Change the permissions of one token: the choice stays open until it is saved, the confirmation opens above it. -->
         <i-modal
             :modelValue="!!editing"
             :title="t('text.security_tokens.mcp.modules_edit_title', { label: editing?.label || '' })"
             :footer="null"
             :mask-closable="false"
-            width="480px"
-            data-testid="mcp-modules-dialog"
-            @cancel="closeModules"
+            width="640px"
+            data-testid="mcp-access-dialog"
+            @cancel="closeAccess"
         >
             <div v-if="editing" class="flex flex-col gap-3">
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.mcp.modules_edit_intro') }}</p>
-                <i-alert v-if="editError" variant="error" show-icon :message="t(editError)" data-testid="mcp-modules-save-error" />
-                <mcp-module-picker v-model="editModules" :modules="moduleList" :disabled="busy" :error="editPickError" test-id="mcp-edit-modules" />
+                <i-alert v-if="editError" variant="error" show-icon :message="t(editError)" data-testid="mcp-access-save-error" />
+                <i-alert v-if="!Array.isArray(editing.scopes)" variant="info" show-icon :message="t('text.security_tokens.mcp.older_token')" data-testid="mcp-access-older" />
+                <mcp-permission-picker v-model="editAccess" :permissions="permissionList" :disabled="busy" :error="editPickError" test-id="mcp-edit-access" />
                 <div class="flex flex-wrap justify-end gap-2">
-                    <i-button :disabled="busy" data-testid="mcp-modules-cancel" @click="closeModules">{{ t('text.security_tokens.mcp.cancel') }}</i-button>
-                    <i-button variant="primary" :loading="busy" :disabled="busy" data-testid="mcp-modules-save" @click="saveModules">
+                    <i-button :disabled="busy" data-testid="mcp-access-cancel" @click="closeAccess">
+                        <template #icon><i-icon icon="close" class="size-3.5" /></template>
+                        {{ t('text.security_tokens.mcp.cancel') }}
+                    </i-button>
+                    <i-button variant="primary" :loading="busy" :disabled="busy" data-testid="mcp-access-save" @click="saveAccess">
+                        <template #icon><i-icon icon="content-save-outline" class="size-3.5" /></template>
                         {{ t('text.security_tokens.mcp.modules_save') }}
                     </i-button>
                 </div>
@@ -255,16 +335,16 @@
 
 <script setup>
 /**
- * "AI agents (MCP)" tab of Sessions and tokens (Webmaster only). The MCP server lets an AI agent outside the site read
- * records with the rights of one staff account. Here the Webmaster switches the server on or off for the site (unless
+ * "AI agents (MCP)" tab of Sessions and tokens (Webmaster only). The MCP server lets an AI agent outside the site work
+ * with records with the rights of one staff account. Here the Webmaster switches the server on or off for the site (unless
  * the server has locked the choice through its own setting), copies the address and a ready configuration, creates a
- * token for a staff account picked by name ("Name - username") and limited to some modules when wanted, sees that token
- * once, pauses and resumes a token, changes its modules, looks at what it did, and ends it. Switching on, creating,
- * resuming, changing modules and ending go through the step-up confirmation; switching off and pausing never do (they
+ * token for a staff account picked by name ("Name - username") with the permissions ticked for it, sees that token
+ * once, pauses and resumes a token, changes its permissions, looks at what it did, and ends it. Switching on, creating,
+ * resuming, changing permissions and ending go through the step-up confirmation; switching off and pausing never do (they
  * are the quick way to stop an agent). The token value lives in this component only until the operator says it is saved
  * or leaves the page.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
     MCP_TOKEN_PLACEHOLDER,
@@ -272,16 +352,19 @@ import {
     errorCode,
     fetchMcpState,
     mcpClientConfig,
+    mcpCurrentAccess,
+    mcpPermissionError,
+    mcpScopeLabel,
     pauseMcpToken,
     resumeMcpToken,
     revokeToken,
     searchMcpStaff,
     setMcpServer,
-    setMcpTokenModules,
+    setMcpTokenAccess,
     staffLabel,
     useStepUpRunner,
 } from '@/libs/securityTokens'
-import McpModulePicker from './mcp-module-picker.vue'
+import McpPermissionPicker from './mcp-permission-picker.vue'
 import McpTokenActivity from './mcp-token-activity.vue'
 import StepUpDialog from './step-up-dialog.vue'
 
@@ -302,14 +385,15 @@ const confirmIntro = ref('')
 const copied = ref('')
 const copyFailed = ref(false)
 const copyFailedKey = ref('')
-// `modules`: null = every module (the default), a list = only those modules.
-const form = reactive({ user: undefined, label: '', expires: '90d', modules: null })
-const errors = reactive({ user: '', label: '', modules: '' })
+// `access`: the ticked permissions and the items they apply to; nothing is ticked to start with.
+const noAccess = () => ({ scopes: [], items: {} })
+const form = reactive({ user: undefined, label: '', expires: '90d', access: noAccess() })
+const errors = reactive({ user: '', label: '', access: '' })
 const switching = ref(false)
 const switchError = ref('')
 const busyId = ref('')
 const editing = ref(null)
-const editModules = ref(null)
+const editAccess = ref(null)
 const editError = ref('')
 const editPickError = ref('')
 const activityOpen = ref(false)
@@ -324,7 +408,7 @@ let copiedTimer = null
 let disposed = false
 
 const items = computed(() => (Array.isArray(state.value?.items) ? state.value.items : []))
-const moduleList = computed(() => (Array.isArray(state.value?.modules) ? state.value.modules : []))
+const permissionList = computed(() => (Array.isArray(state.value?.permissions) ? state.value.permissions : []))
 const locked = computed(() => !!state.value?.switch?.locked)
 /** One plain sentence under the state: what it means and, when the server decides, who can change it. */
 const switchHint = computed(() => {
@@ -335,6 +419,14 @@ const switchHint = computed(() => {
 const envFlag = computed(() => state.value?.env_flag || 'CMS_MCP_ENABLED')
 const config = computed(() => mcpClientConfig(state.value?.endpoint || ''))
 const createdConfig = computed(() => mcpClientConfig(state.value?.endpoint || '', created.value?.token))
+/**
+ * What an AI app that can edit its own settings is asked to do. Without a token it has to leave that line to the reader,
+ * so that the token is not pasted into a chat unless the reader chose the prompt that carries it.
+ */
+const connectPrompt = (json, tokenRule) =>
+    t('text.security_tokens.mcp.prompt_body', { config: json, token_rule: t(tokenRule, { placeholder: MCP_TOKEN_PLACEHOLDER }) })
+const prompt = computed(() => connectPrompt(config.value, 'text.security_tokens.mcp.prompt_token_missing'))
+const createdPrompt = computed(() => connectPrompt(createdConfig.value, 'text.security_tokens.mcp.prompt_token_included'))
 const staffOptions = computed(() => staff.value.map((user) => ({ value: user.uuid, label: staffLabel(user) })))
 
 /** Local time of an ISO string; Vietnamese uses the 24-hour clock ("15:05 01/11/2026"). */
@@ -350,11 +442,33 @@ const formatTime = (iso) => {
     return date.toLocaleString(code, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-/** What a token may read, in words: every module, or the names of its modules (the key when a name is not listed). */
-const scopeText = (record) => {
+/** What a token made before permissions existed may do: read every module, or its listed ones. */
+const olderAccess = (record) => {
     const keys = Array.isArray(record?.modules) ? record.modules : []
-    if (!keys.length) return t('text.security_tokens.mcp.modules_all')
-    return keys.map((key) => moduleList.value.find((module) => module.key === key)?.name || key).join(', ')
+    const names = keys.map((key) => permissionList.value.find((module) => module.key === key)?.name || key)
+    return `${t('text.security_tokens.mcp.reads_only')}: ${names.length ? names.join(', ') : t('text.security_tokens.mcp.modules_all')}`
+}
+
+/**
+ * The permissions of a token by module, with the picked items (mailboxes) by name. Permissions the site no longer lists
+ * come last, without a module and under their own name.
+ */
+const accessGroups = (record) => {
+    const left = new Set(Array.isArray(record?.scopes) ? record.scopes : [])
+    const groups = permissionList.value.flatMap((module) => {
+        const scopes = module.scopes.filter((scope) => left.delete(scope.name))
+        if (!scopes.length) return []
+        const picked = record.picked?.[module.key] || []
+        const items = picked.map((id) => module.items?.options.find((option) => option.id === id)?.name).filter(Boolean)
+        return [{ key: module.key, name: module.name || module.key, scopes, items }]
+    })
+    return left.size ? [...groups, { key: '', name: '', scopes: [...left].map((name) => ({ name })), items: [] }] : groups
+}
+/** How many permissions a token has, in how many modules, and how many of them can change data. */
+const accessTotals = (record) => {
+    const groups = accessGroups(record)
+    const scopes = groups.flatMap((group) => group.scopes)
+    return { count: scopes.length, modules: groups.filter((group) => group.key).length, changes: scopes.filter((scope) => scope.changes).length }
 }
 
 /** State of a token in words. While MCP is off no token works, so a token that is not paused waits for the switch. */
@@ -435,9 +549,9 @@ const copy = async (text, key) => {
     }, 2000)
 }
 /** Label of a copy button: what happened to the last copy is said on the button that was pressed. */
-const copyText = (key) => {
+const copyText = (key, label = 'text.security_tokens.mcp.copy') => {
     if (copyFailedKey.value === key) return t('text.security_tokens.mcp.copy_failed_short')
-    return t(copied.value === key ? 'text.security_tokens.mcp.copied' : 'text.security_tokens.mcp.copy')
+    return t(copied.value === key ? 'text.security_tokens.mcp.copied' : label)
 }
 
 /** Bring the token shown once into view and move the focus to it (the form that made it sits below it). */
@@ -467,7 +581,7 @@ const failureKey = (err, fallback) => {
     if (code === 'MCP_DISABLED') return 'text.security_tokens.mcp.off_title'
     if (code === 'MCP_MANAGED_BY_SERVER') return 'text.security_tokens.mcp.error_managed'
     if (code === 'MCP_FORBIDDEN_BY_SERVER') return 'text.security_tokens.mcp.error_forbidden'
-    if (code === 'MCP_MODULE_UNKNOWN') return 'text.security_tokens.mcp.error_module_unknown'
+    if (code === 'MCP_SCOPE_INVALID') return 'text.security_tokens.mcp.error_module_unknown'
     if (code === 'MCP_TOKEN_NOT_FOUND') return 'text.security_tokens.mcp.error_token_gone'
     if (code === 'MCP_STAFF_NOT_FOUND') return 'text.security_tokens.mcp.required_staff'
     return fallback
@@ -479,12 +593,10 @@ const submit = () => {
     const label = form.label.trim()
     errors.user = form.user ? '' : 'text.security_tokens.mcp.required_staff'
     errors.label = label.length >= 2 && label.length <= 60 ? '' : 'text.security_tokens.mcp.required_label'
-    errors.modules = Array.isArray(form.modules) && !form.modules.length ? 'text.security_tokens.mcp.required_modules' : ''
-    if (errors.user || errors.label || errors.modules) return undefined
+    errors.access = mcpPermissionError(form.access, permissionList.value)
+    if (errors.user || errors.label || errors.access) return undefined
 
-    // Every module: `modules` is left out. Narrowed: the ticked module keys.
-    const body = { user: form.user, label, expires: form.expires }
-    if (Array.isArray(form.modules)) body.modules = [...form.modules]
+    const body = { user: form.user, label, expires: form.expires, ...form.access }
     const name = staffOptions.value.find((option) => option.value === form.user)?.label || ''
     confirmIntro.value = t('text.security_tokens.mcp.confirm_create', { name })
     const action = async (grant) => {
@@ -496,7 +608,7 @@ const submit = () => {
             created.value = answer?.data || null
             form.user = undefined
             form.label = ''
-            form.modules = null
+            form.access = noAccess()
             creating.value = false
             copyFailed.value = false
             revealCreated()
@@ -505,8 +617,8 @@ const submit = () => {
             if (errorCode(err) === 'step_up_required') throw err
             if (disposed) return
             createError.value = failureKey(err, 'text.security_tokens.mcp.create_error')
-            // The module list or the switch changed under the form: show the current state.
-            if (['MCP_MODULE_UNKNOWN', 'MCP_DISABLED'].includes(errorCode(err))) load()
+            // The permission list or the switch changed under the form: show the current state.
+            if (['MCP_SCOPE_INVALID', 'MCP_DISABLED'].includes(errorCode(err))) load()
         } finally {
             if (!disposed) creating.value = false
         }
@@ -615,33 +727,32 @@ const resume = (record) => {
     return stepUp.run((grant) => tokenAction(record, () => resumeMcpToken(record.uuid, grant), 'text.security_tokens.mcp.resumed_done', listError))
 }
 
-/** Open the module choice of one token with what it may read now. */
-const openModules = (record) => {
+/** Open the permissions of one token with what it may do now. */
+const openAccess = (record) => {
     if (busy.value) return
     editing.value = record
-    editModules.value = Array.isArray(record.modules) && record.modules.length ? [...record.modules] : null
+    editAccess.value = mcpCurrentAccess(record, permissionList.value)
     editError.value = ''
     editPickError.value = ''
 }
-const closeModules = () => {
+const closeAccess = () => {
     if (busy.value) return
     editing.value = null
 }
 
-/** Save the module choice behind the step-up confirmation; the dialog closes only when it was saved. */
-const saveModules = () => {
+/** Save the permissions behind the step-up confirmation; the dialog closes only when it was saved. */
+const saveAccess = () => {
     const record = editing.value
     if (!record || busy.value || stepUp.open.value) return undefined
-    editPickError.value = Array.isArray(editModules.value) && !editModules.value.length ? 'text.security_tokens.mcp.required_modules' : ''
+    editPickError.value = mcpPermissionError(editAccess.value, permissionList.value)
     if (editPickError.value) return undefined
     editError.value = ''
-    // Every module is sent as an empty list.
-    const modules = Array.isArray(editModules.value) ? [...editModules.value] : []
+    const access = editAccess.value
     confirmIntro.value = t('text.security_tokens.mcp.confirm_modules', { label: record.label, name: staffLabel(record.user) })
     return stepUp.run(async (grant) => {
         const saved = await tokenAction(
             record,
-            () => setMcpTokenModules(record.uuid, modules, grant),
+            () => setMcpTokenAccess(record.uuid, access, grant),
             'text.security_tokens.mcp.modules_saved',
             (key) => {
                 editError.value = key
@@ -656,6 +767,10 @@ const openActivity = (record) => {
     activityToken.value = record
     activityOpen.value = true
 }
+
+// A complaint about the ticked permissions goes away as soon as the choice changes.
+watch(() => form.access, () => { errors.access = '' })
+watch(editAccess, () => { editPickError.value = '' })
 
 onMounted(load)
 onBeforeUnmount(() => {

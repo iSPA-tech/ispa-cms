@@ -10,6 +10,8 @@ namespace Cms\Core\Policies;
 
 use Cms\Core\Policies\AbstractModelPolicy;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Policy for Language model actions, using permission prefix 'language'.
@@ -27,5 +29,13 @@ final class LanguagePolicy extends AbstractModelPolicy
     protected function prefix(): string
     {
         return 'language';
+    }
+
+    /**
+     * Whoever may delete a language may undo it: no role gets `language.restore` from a seeder.
+     */
+    public function restore(UserContract $user, Model $model): bool
+    {
+        return parent::restore($user, $model) || $this->delete($user, $model);
     }
 }

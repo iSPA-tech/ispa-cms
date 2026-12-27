@@ -59,7 +59,7 @@
                         <span v-if="record.effective.model" class="inline-block whitespace-nowrap">{{ record.effective.model }}</span>
                     </div>
                     <div v-else class="text-slate-400">—</div>
-                    <div class="mt-0.5">
+                    <div class="mt-0.5 flex flex-wrap gap-2">
                         <i-tag>{{ sourceText(record.effective.source) }}</i-tag>
                         <i-tag v-if="isUnpriced(record)" color="orange">{{ $t('text.ai_runtime.tasks.unpriced') }}</i-tag>
                         <i-tooltip v-if="fallbackList(record).length" :title="fallbackList(record).join(', ')">

@@ -68,7 +68,7 @@ final class CaptchaGateway implements CaptchaServiceInterface
      */
     public function provider(): string
     {
-        $raw = $this->settings->get('advanced.recaptcha_provider', 'off');
+        $raw = $this->setting('advanced.recaptcha_provider', 'off');
         $normalized = strtolower(trim((string) $raw));
 
         if ($normalized === 'cloudlfare') {
@@ -100,7 +100,7 @@ final class CaptchaGateway implements CaptchaServiceInterface
             return new CaptchaVerifyResult(ok: true, provider: 'off');
         }
 
-        $secret = (string) $this->settings->get(self::SECRET_KEYS[$provider], '');
+        $secret = (string) $this->setting(self::SECRET_KEYS[$provider], '');
 
         if ($secret === '') {
             return new CaptchaVerifyResult(ok: false, provider: $provider, error: 'secret_missing');
@@ -116,7 +116,7 @@ final class CaptchaGateway implements CaptchaServiceInterface
 
         $siteKey = null;
         if ($provider === 'hcaptcha') {
-            $siteKey = trim((string) $this->settings->get('api.HCAPTCHA_SITE_KEY', ''));
+            $siteKey = trim((string) $this->setting('api.HCAPTCHA_SITE_KEY', ''));
             if ($siteKey === '') {
                 return new CaptchaVerifyResult(ok: false, provider: $provider, error: 'site_key_missing');
             }
@@ -171,6 +171,30 @@ final class CaptchaGateway implements CaptchaServiceInterface
         }
 
         return new CaptchaVerifyResult(ok: $ok, provider: $provider, raw: $safe);
+    }
+
+    /**
+     * Read a captcha setting through the settings runtime, or through the unified resolver (generated config, `.env`)
+     * when the runtime is off: CMSSettingRuntime::get() answers null for every key there, whatever the default, so a
+     * provider turned on in the admin of such a site was read as `off`.
+     *
+     * A key that is in neither place sends the resolver to the `settings` table. When that read fails the default
+     * applies, as in the `<x-captcha>` component, so the page and the check always agree on the provider.
+     */
+    private function setting(string $key, mixed $default): mixed
+    {
+        $value = $this->settings->get($key);
+        if ($value !== null) {
+            return $value;
+        }
+
+        try {
+            return iSetting($key, $default);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $default;
+        }
     }
 
     /**

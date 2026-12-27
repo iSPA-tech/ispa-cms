@@ -18,7 +18,7 @@
                 v-if="!rt.paused.value"
                 :disabled="rt.killBusy.value"
                 :loading="rt.killBusy.value"
-                variant="danger"
+                danger
                 @click="pause"
             >
                 {{ $t('text.ai_runtime.kill.pause') }}

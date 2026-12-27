@@ -10,131 +10,160 @@ declare(strict_types=1);
 
 namespace Cms\Core\Mcp;
 
-use Cms\Core\Admin\Resources\ResourceRegistry;
 use Cms\Core\Mcp\Tools\McpAbility;
-use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
-use Nwidart\Modules\Facades\Module;
 
 /**
- * Which modules an MCP token may read, and whether it is paused, both kept in the token's abilities.
+ * What an MCP token may do, and whether it is paused, all kept in the token's abilities.
  *
- * - `mcp:module:<key>`: the token reads only the resources of the listed modules. A token with no such ability reads
- *   every module (tokens made before modules could be picked keep working as before). `<key>` is the module part of
- *   a resource key (`helpdesk` in `helpdesk/tickets`), the same word that starts the tool names.
+ * - `mcp:scope:<name>`: a permission the Webmaster ticked ({@see McpScope}), for example `mcp:scope:webmail.read`.
+ * - `mcp:item:<module>:<id>`: something picked for the permissions of a module, for example one mailbox.
  * - `mcp:paused`: the Webmaster paused the token. A paused token has no `mcp:read`, so the MCP gate refuses it like
  *   any other unusable token; resuming gives `mcp:read` back.
+ *
+ * Tokens made before permissions existed hold no `mcp:scope:` ability. They keep reading the registered resources, all
+ * of them or those of their `mcp:module:<key>` abilities, and nothing a module declares by itself (mail, for example).
  */
 final class McpTokenScope
 {
-    /** Prefix of a module ability. */
+    /** Prefix of a permission ability. */
+    public const SCOPE_PREFIX = 'mcp:scope:';
+
+    /** Prefix of a picked item ability. */
+    public const ITEM_PREFIX = 'mcp:item:';
+
+    /** Prefix of the module limit of an older token. */
     public const MODULE_PREFIX = 'mcp:module:';
 
     /** Marker of a paused token. */
     public const PAUSED = 'mcp:paused';
 
+    /** Token ability of a permission. */
+    public static function ability(string $scope): string
+    {
+        return self::SCOPE_PREFIX.$scope;
+    }
+
+    /** Read permission of a registered resource (`helpdesk/tickets` → `helpdesk.tickets.read`). */
+    public static function resourceScope(string $resourceKey): string
+    {
+        return strtolower(str_replace('/', '.', $resourceKey)).'.read';
+    }
+
     /**
-     * Module keys the token is limited to, or null when it reads every module.
+     * Permissions of the token, or null for a token made before permissions existed.
+     *
+     * @return list<string>|null
+     */
+    public static function scopes(PersonalAccessToken $token): ?array
+    {
+        $scopes = self::withPrefix($token, self::SCOPE_PREFIX);
+
+        return $scopes === [] ? null : $scopes;
+    }
+
+    /**
+     * Items picked for the permissions of each module.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function items(PersonalAccessToken $token): array
+    {
+        $items = [];
+        foreach (self::withPrefix($token, self::ITEM_PREFIX) as $entry) {
+            [$module, $id] = array_pad(explode(':', $entry, 2), 2, '');
+            $items[$module][] = $id;
+        }
+
+        return $items;
+    }
+
+    /**
+     * Module keys an older token is limited to, or null when it reads every module.
      *
      * @return list<string>|null
      */
     public static function modules(PersonalAccessToken $token): ?array
     {
-        $modules = [];
-        foreach (self::abilities($token) as $ability) {
-            if (str_starts_with($ability, self::MODULE_PREFIX)) {
-                $modules[] = substr($ability, strlen(self::MODULE_PREFIX));
-            }
-        }
+        $modules = self::withPrefix($token, self::MODULE_PREFIX);
 
         return $modules === [] ? null : $modules;
     }
 
-    /**
-     * Whether the Webmaster paused the token.
-     */
+    /** Whether the Webmaster paused the token. */
     public static function paused(PersonalAccessToken $token): bool
     {
         return in_array(self::PAUSED, self::abilities($token), true);
     }
 
     /**
-     * Abilities of a token with these modules (empty = every module), running or paused.
+     * Abilities of a token with these permissions and picked items, running or paused.
      *
-     * @param  list<string>  $modules
+     * @param  list<string>  $scopes
+     * @param  array<string, list<string>>  $items  keyed by module key
      * @return list<string>
      */
-    public static function abilitiesFor(array $modules, bool $paused): array
+    public static function abilitiesFor(array $scopes, array $items, bool $paused): array
     {
         $abilities = [$paused ? self::PAUSED : McpAbility::READ];
-        foreach (array_values(array_unique($modules)) as $module) {
-            $abilities[] = self::MODULE_PREFIX.$module;
+        foreach ($scopes as $scope) {
+            $abilities[] = self::ability($scope);
+        }
+        foreach ($items as $module => $ids) {
+            foreach ($ids as $id) {
+                $abilities[] = self::ITEM_PREFIX.$module.':'.$id;
+            }
         }
 
         return $abilities;
     }
 
     /**
-     * Module key of a resource key (`helpdesk/tickets` → `helpdesk`).
+     * The token's abilities, running or paused, with everything else kept as it is.
+     *
+     * @return list<string>
      */
+    public static function abilitiesWithPause(PersonalAccessToken $token, bool $paused): array
+    {
+        return [$paused ? self::PAUSED : McpAbility::READ, ...array_values(array_diff(self::abilities($token), [self::PAUSED, McpAbility::READ]))];
+    }
+
+    /** Module key of a resource key (`helpdesk/tickets` → `helpdesk`). */
     public static function moduleKey(string $resourceKey): string
     {
         return strtolower((string) strtok($resourceKey, '/'));
     }
 
     /**
-     * Whether a tool of this resource is inside the token's modules. A token limited to modules never sees a tool
-     * without a resource (the safe side); a token without a limit sees it.
+     * Whether the token may use the read tools of this resource. A token with permissions or a module limit never sees a
+     * read tool without a resource (the safe side).
      */
     public static function allows(PersonalAccessToken $token, ?string $resourceKey): bool
     {
+        $scopes = self::scopes($token);
+        if ($scopes !== null) {
+            return $resourceKey !== null && in_array(self::resourceScope($resourceKey), $scopes, true);
+        }
         $modules = self::modules($token);
-        if ($modules === null) {
-            return true;
-        }
 
-        return $resourceKey !== null && in_array(self::moduleKey($resourceKey), $modules, true);
+        return $modules === null || ($resourceKey !== null && in_array(self::moduleKey($resourceKey), $modules, true));
     }
 
     /**
-     * Modules a token can be limited to: enabled modules with at least one registered resource, never Game modules.
-     * `name` is the module's name in words (`DigitalLibrary` → `Digital Library`).
+     * What follows the prefix in the token's abilities that start with it.
      *
-     * @return list<array{key: string, name: string}>
+     * @return list<string>
      */
-    public static function available(): array
+    private static function withPrefix(PersonalAccessToken $token, string $prefix): array
     {
-        $keys = [];
-        foreach (app(ResourceRegistry::class)->keys() as $resourceKey) {
-            $keys[self::moduleKey($resourceKey)] = true;
-        }
-
-        $modules = [];
-        foreach (Module::all() as $module) {
-            $name = $module->getName();
-            $key = self::keyOfModule(strtolower($name), strtolower((string) $module->get('alias')), $keys);
-            if ($key === null || str_starts_with($key, 'game') || str_starts_with(strtolower($name), 'game') || ! $module->isEnabled()) {
-                continue;
+        $found = [];
+        foreach (self::abilities($token) as $ability) {
+            if (str_starts_with($ability, $prefix)) {
+                $found[] = substr($ability, strlen($prefix));
             }
-            $modules[$key] = ['key' => $key, 'name' => Str::headline($name)];
-        }
-        ksort($modules);
-
-        return array_values($modules);
-    }
-
-    /**
-     * The resource module key this module answers to (its name or its alias, the schema endpoint's rule), if any.
-     *
-     * @param  array<string, true>  $keys
-     */
-    private static function keyOfModule(string $name, string $alias, array $keys): ?string
-    {
-        if (isset($keys[$name])) {
-            return $name;
         }
 
-        return $alias !== '' && isset($keys[$alias]) ? $alias : null;
+        return $found;
     }
 
     /**

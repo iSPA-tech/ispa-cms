@@ -72,10 +72,10 @@
                         </span>
                     </template>
                     <template v-if="col.key === 'status'">
-                        <i-tag :color="bareStatus(row.status) === 'published' ? 'green' : 'default'">
+                        <i-tag class="me-2" :color="bareStatus(row.status) === 'published' ? 'green' : 'default'">
                             {{ statusLabel(row.status) }}
                         </i-tag>
-                        <i-tag v-if="row.is_locked">
+                        <i-tag class="me-2" v-if="row.is_locked">
                             <i-icon class="size-3 inline-block" icon="lock" />
                             {{ $t('text.config.locked') }}
                         </i-tag>
@@ -162,7 +162,7 @@
                                     :aria-label="$t('nav.b.delete')"
                                     :title="$t('nav.b.delete')"
                                     size="xs"
-                                    variant="danger"
+                                    danger
                                 >
                                     <i-icon class="size-4" icon="delete" />
                                 </i-button>

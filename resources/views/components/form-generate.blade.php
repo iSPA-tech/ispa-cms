@@ -5,8 +5,6 @@
     @include('components.form-layout-styles')
     <form id="form{{ str($form)->ucfirst() }}" x-data="form{{ str($form)->ucfirst() }}" @submit.prevent="submitForm"
           class="py-4 space-y-4 {{ $class ?? '' }}">
-        <x-captcha :form-id="$fields->id" :form-name="$fields->name" />
-
         <div class="block mt-5">
             <x-alert x-id="alert-error" x-show="error" type="warning" icon="fa fa-exclamation-triangle"></x-alert>
             <x-alert x-id="alert-success" x-show="success" type="success" icon="fa fa-check-circle"></x-alert>
@@ -57,6 +55,8 @@
         @endforeach
         </div>
 
+        <x-captcha :form-id="$fields->id" :form-name="$fields->name" />
+
         <div class="text-right sm:col-span-2">
             <button type="submit"
                     :disabled="loading || ((window.__captcha && window.__captcha.provider !== 'off' && !window.__captcha.siteKey) ? true : false)"
@@ -82,60 +82,20 @@
             function form{{ str($form)->ucfirst() }}() {
                 return {
                     modal: false, error: false, success: false, loading: false,
-                    captchaWidgetId: null, captchaToken: null, pendingSubmit: null,
+                    captcha: null, captchaToken: null,
                     form: {
                         {!! $stringField !!} id: '{{ $fields->form_id }}',
                     },
                     message: '@lang('mgs.form.required')',
                     messages: {!! json_encode($fieldName, JSON_THROW_ON_ERROR) !!},
                     init() {
-                        const captcha = window.__captcha || { provider: 'off' }
-                        if (captcha.provider === 'cloudflare') {
-                            if (window.turnstile) {
-                                this.renderCloudflare()
-                            } else {
-                                document.addEventListener('captcha-ready', () => this.renderCloudflare(), { once: true })
-                            }
-                        }
-                    },
-                    renderCloudflare() {
-                        if (this.captchaWidgetId !== null) return
-                        const captcha = window.__captcha
-                        this.captchaWidgetId = turnstile.render('#captcha-widget-{{ $fields->id }}', {
-                            sitekey: captcha.siteKey,
-                            action: '{{ $form }}',
-                            size: 'flexible',
-                            callback: (token) => {
-                                this.captchaToken = token
-                                document.getElementById('recaptcha-token-{{ $fields->id }}').value = token
-                                if (typeof this.pendingSubmit === 'function') {
-                                    const cb = this.pendingSubmit
-                                    this.pendingSubmit = null
-                                    cb()
-                                }
-                            },
-                        })
+                        this.captcha = window.__captcha.form('{{ $fields->id }}', '{{ $form }}')
                     },
                     executeCaptcha() {
-                        const captcha = window.__captcha || { provider: 'off' }
-                        if (captcha.provider === 'cloudflare') {
-                            if (this.captchaWidgetId === null) {
-                                this.error = true
-                                this.loading = false
-                                return
-                            }
-                            this.captchaToken = null
-                            this.pendingSubmit = () => this.processSubmission()
-                            turnstile.reset(this.captchaWidgetId)
-                        } else if (captcha.provider === 'google') {
-                            grecaptcha.execute(captcha.siteKey, { action: '{{ $form }}' }).then((token) => {
-                                this.captchaToken = token
-                                document.getElementById('recaptcha-token-{{ $fields->id }}').value = token
-                                this.processSubmission()
-                            })
-                        } else {
+                        this.captcha.token().then((token) => {
+                            this.captchaToken = token
                             this.processSubmission()
-                        }
+                        }, () => { this.loading = false })
                     },
                     submitForm() {
                         this.error = false

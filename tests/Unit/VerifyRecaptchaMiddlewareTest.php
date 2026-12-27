@@ -86,3 +86,19 @@ test('a failed captcha check answers in the language of the page', function (str
     'English' => ['en', 'Captcha verification failed. Please try again.'],
     'Vietnamese' => ['vi', 'Xác minh captcha không thành công. Vui lòng thử lại.'],
 ]);
+
+test('a refused form goes back with the message under the captcha key and keeps what was typed', function (): void {
+    $captcha = Mockery::mock(CaptchaServiceInterface::class);
+    $captcha->shouldReceive('verify')
+        ->andReturn(new CaptchaVerifyResult(ok: false, provider: 'cloudflare', error: 'missing_token'));
+    app()->instance(CaptchaServiceInterface::class, $captcha);
+    app()->setLocale('vi');
+
+    Route::post('/_recaptcha-form-probe', fn () => response('reached'))->middleware(['web', 'recaptcha:feedback']);
+    $this->withoutMiddleware([HttpsProtocol::class, App\Http\Middleware\Localization::class]);
+
+    $this->from('/_form')->post('/_recaptcha-form-probe', ['email' => 'reader@example.com'])
+        ->assertRedirect('/_form')
+        ->assertSessionHasErrors(['captcha' => __('mgs.captcha.failed')])
+        ->assertSessionHasInput('email', 'reader@example.com');
+});

@@ -10,6 +10,7 @@ use App\Support\TokenGate;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Http\Resources\ApiTokenResource;
+use Cms\Core\Mcp\McpScopeRegistry;
 use Cms\Core\Mcp\McpServer;
 use Cms\Core\Mcp\McpSwitch;
 use Cms\Core\Mcp\McpTokenScope;
@@ -32,11 +33,12 @@ use Illuminate\Support\Carbon;
  * emergency stop is one click); refused with 409 while `CMS_MCP_ENABLED` decides. Audited `mcp.server_enabled` /
  * `mcp.server_disabled`.
  *
- * An MCP token lets an external AI agent read the site through the MCP endpoint with the rights of one staff account.
+ * An MCP token lets an external AI agent use the site through the MCP endpoint, never beyond the rights of one staff
+ * account.
  * The Webmaster picks that account by name, the token is shown once, and it is ended with the ordinary token revoke
- * (`DELETE security/tokens/{uuid}`). Creating one needs a step-up grant (route middleware). A token is only ever
- * issued with the read ability, and only while the MCP server is on. It can be limited to some modules, paused
- * (no grant) and resumed (grant), all kept in its abilities ({@see McpTokenScope}) and audited; its activity is read
+ * (`DELETE security/tokens/{uuid}`). Creating one needs a step-up grant (route middleware). A token is only
+ * issued while the MCP server is on, with the permissions the Webmaster ticked ({@see McpScopeRegistry}). It can get
+ * other permissions (grant), be paused (no grant) and resumed (grant), all kept in its abilities ({@see McpTokenScope}) and audited; its activity is read
  * from the audit rows of its tool calls ({@see McpServer::AUDIT_ACTION}).
  *
  * @package Cms\Core\Http\Controllers\V2\Admin
@@ -58,6 +60,15 @@ class McpTokenController extends AdminController
     /** Most accounts one search of the staff picker returns. */
     private const MAX_STAFF = 20;
 
+    /** Shape of the permissions in a request; {@see McpScopeRegistry::normalize()} checks the values. */
+    private const SCOPE_RULES = [
+        'scopes' => ['required', 'array', 'min:1', 'max:500'],
+        'scopes.*' => ['string', 'max:150'],
+        'items' => ['sometimes', 'nullable', 'array', 'max:50'],
+        'items.*' => ['array', 'max:500'],
+        'items.*.*' => ['string', 'max:100'],
+    ];
+
     /** Most recent calls the activity of a token lists, and the days it looks back. */
     private const ACTIVITY_ROWS = 20;
 
@@ -68,7 +79,7 @@ class McpTokenController extends AdminController
      *
      * @param Request $request Signed-in Webmaster.
      * @return mixed Admin API response: `enabled`, `switch`, `env_flag`, `endpoint`, `limits`, `address_list`,
-     *               `expiry_options`, `default_expiry`, `modules`, `items`.
+     *               `expiry_options`, `default_expiry`, `permissions`, `items`.
      */
     public function index(Request $request, McpSwitch $switch): mixed
     {
@@ -97,7 +108,7 @@ class McpTokenController extends AdminController
             'address_list' => app(AdminIpGate::class)->active(),
             'expiry_options' => array_keys(self::EXPIRY_OPTIONS),
             'default_expiry' => self::DEFAULT_EXPIRY,
-            'modules' => McpTokenScope::available(),
+            'permissions' => app(McpScopeRegistry::class)->catalog(),
             'items' => $items,
         ]);
     }
@@ -186,8 +197,8 @@ class McpTokenController extends AdminController
     /**
      * Create a token for a staff account. The plain token is in this answer only.
      *
-     * @param Request $request Body: user (uuid of the staff account), label, expires (one of EXPIRY_OPTIONS), modules
-     *                         (optional module keys; none = every module).
+     * @param Request $request Body: user (uuid of the staff account), label, expires (one of EXPIRY_OPTIONS), scopes
+     *                         (permission names, at least one), items (module key => picked item ids).
      * @return mixed Admin API response: `token` (plain, shown once) and `item`.
      */
     public function store(Request $request, McpSwitch $switch): mixed
@@ -201,12 +212,10 @@ class McpTokenController extends AdminController
             'user' => ['required', 'string', 'uuid'],
             'label' => ['required', 'string', 'min:2', 'max:60'],
             'expires' => ['required', 'string', 'in:'.implode(',', array_keys(self::EXPIRY_OPTIONS))],
-            'modules' => ['sometimes', 'nullable', 'array', 'max:100'],
-            'modules.*' => ['string', 'max:100'],
-        ]);
-        $modules = $this->knownModules($data['modules'] ?? []);
-        if ($modules === null) {
-            return $this->unknownModule();
+        ] + self::SCOPE_RULES);
+        $picked = app(McpScopeRegistry::class)->normalize($data['scopes'], $data['items'] ?? []);
+        if ($picked === null) {
+            return $this->invalidScopes();
         }
 
         $owner = $this->staffAccounts()->where('uuid', $data['user'])->first();
@@ -221,7 +230,7 @@ class McpTokenController extends AdminController
             $owner,
             TokenAudience::MCP,
             trim($data['label']),
-            McpTokenScope::abilitiesFor($modules, false),
+            McpTokenScope::abilitiesFor($picked['scopes'], $picked['items'], false),
             null,
             $days !== null ? Carbon::now()->addDays($days) : null,
             'admin.mcp-token',
@@ -232,7 +241,7 @@ class McpTokenController extends AdminController
 
         event(new AuditLogEvent(
             'security.mcp_token.created',
-            ['token' => $token->uuid, 'label' => $token->name, 'for' => $owner->uuid, 'expires_at' => $token->expires_at?->toIso8601String(), 'modules' => $modules === [] ? null : $modules],
+            ['token' => $token->uuid, 'label' => $token->name, 'for' => $owner->uuid, 'expires_at' => $token->expires_at?->toIso8601String(), ...$picked],
             User::class,
             (int) $owner->getKey(),
             'fa fa-key',
@@ -244,31 +253,28 @@ class McpTokenController extends AdminController
     }
 
     /**
-     * Limit a token to some modules, or let it read every module again (an empty list).
+     * Replace the permissions of a token. Needs a step-up grant (route middleware).
      *
-     * @param Request $request Body: modules (module keys).
+     * @param Request $request Body: scopes (permission names, at least one), items (module key => picked item ids).
      * @return mixed Admin API response: `item`.
      */
-    public function modules(Request $request, string $uuid): mixed
+    public function scopes(Request $request, string $uuid): mixed
     {
-        $data = $request->validate([
-            'modules' => ['present', 'nullable', 'array', 'max:100'],
-            'modules.*' => ['string', 'max:100'],
-        ]);
+        $data = $request->validate(self::SCOPE_RULES);
         $token = $this->liveToken($uuid);
         if ($token === null) {
             return $this->tokenNotFound();
         }
-        $modules = $this->knownModules($data['modules'] ?? []);
-        if ($modules === null) {
-            return $this->unknownModule();
+        $picked = app(McpScopeRegistry::class)->normalize($data['scopes'], $data['items'] ?? []);
+        if ($picked === null) {
+            return $this->invalidScopes();
         }
 
-        $before = McpTokenScope::modules($token);
-        $token->forceFill(['abilities' => McpTokenScope::abilitiesFor($modules, McpTokenScope::paused($token))])->save();
-        $after = McpTokenScope::modules($token);
-        if ($before !== $after) {
-            $this->audit($request, $token, 'security.mcp_token.modules_changed', ['from' => $before, 'to' => $after]);
+        $before = $token->abilities;
+        $from = ['scopes' => McpTokenScope::scopes($token), 'items' => McpTokenScope::items($token)];
+        $token->forceFill(['abilities' => McpTokenScope::abilitiesFor($picked['scopes'], $picked['items'], McpTokenScope::paused($token))])->save();
+        if ($before !== $token->abilities) {
+            $this->audit($request, $token, 'security.mcp_token.scopes_changed', ['from' => $from, 'to' => $picked]);
         }
 
         return ires()->data(['item' => $this->row($request, $token)]);
@@ -350,7 +356,7 @@ class McpTokenController extends AdminController
         }
 
         if (McpTokenScope::paused($token) !== $paused) {
-            $token->forceFill(['abilities' => McpTokenScope::abilitiesFor(McpTokenScope::modules($token) ?? [], $paused)])->save();
+            $token->forceFill(['abilities' => McpTokenScope::abilitiesWithPause($token, $paused)])->save();
             $this->audit($request, $token, $paused ? 'security.mcp_token.paused' : 'security.mcp_token.resumed', ['label' => $token->name]);
         }
 
@@ -390,32 +396,10 @@ class McpTokenController extends AdminController
         return $token;
     }
 
-    /**
-     * The module keys when every one is a module a token can be limited to, otherwise null.
-     *
-     * @param list<string>|null $modules
-     * @return list<string>|null
-     */
-    private function knownModules(?array $modules): ?array
+    private function invalidScopes(): mixed
     {
-        $known = array_column(McpTokenScope::available(), 'key');
-        $picked = [];
-        foreach ($modules ?? [] as $module) {
-            $key = strtolower(trim((string) $module));
-            if (! in_array($key, $known, true)) {
-                return null;
-            }
-            $picked[$key] = $key;
-        }
-        sort($picked);
-
-        return array_values($picked);
-    }
-
-    private function unknownModule(): mixed
-    {
-        return ires()->error()->code(422)->errorCode('MCP_MODULE_UNKNOWN')
-            ->message('Pick modules from the list.');
+        return ires()->error()->code(422)->errorCode('MCP_SCOPE_INVALID')
+            ->message('Pick at least one permission from the list, and what it applies to.');
     }
 
     private function tokenNotFound(): mixed
@@ -426,7 +410,8 @@ class McpTokenController extends AdminController
 
     /**
      * One token as the section shows it: the ordinary token row plus the username of its account, whether it is
-     * paused and the modules it is limited to (null = every module).
+     * paused, its permissions (`scopes`, null for a token made before permissions existed, whose `modules` then say what it
+     * reads: null = every module) and the items picked for them.
      *
      * @return array<string, mixed>
      */
@@ -436,6 +421,8 @@ class McpTokenController extends AdminController
         $owner = $token->tokenable;
         $row['user'] = $owner instanceof User ? ['uuid' => $owner->uuid, 'name' => $owner->name, 'username' => $owner->username] : null;
         $row['paused'] = McpTokenScope::paused($token);
+        $row['scopes'] = McpTokenScope::scopes($token);
+        $row['picked'] = (object) McpTokenScope::items($token);
         $row['modules'] = McpTokenScope::modules($token);
 
         return $row;

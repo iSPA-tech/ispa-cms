@@ -323,8 +323,13 @@ test('the route is registered with the MCP gate only and answers POST only', fun
         ->and($route->gatherMiddleware())->toContain('mcp.token')
         ->and(implode(',', $route->gatherMiddleware()))->not->toContain('sanctum');
 
-    $this->call('GET', MCPT_URL)->assertStatus(405);
-    $this->call('DELETE', MCPT_URL)->assertStatus(405);
+    $this->call('GET', MCPT_URL)->assertStatus(405)->assertHeader('Allow', 'POST');
+    $this->call('DELETE', MCPT_URL)->assertStatus(405)->assertHeader('Allow', 'POST');
+
+    // Off: the address does not exist, whatever the method.
+    config(['core.mcp.enabled' => false]);
+    $this->call('GET', MCPT_URL)->assertStatus(404);
+    $this->call('POST', MCPT_URL)->assertStatus(404);
 });
 
 test('a modern client discovers the server and lists tools from per-request metadata', function (): void {
@@ -341,7 +346,7 @@ test('a modern client discovers the server and lists tools from per-request meta
         ->and($discover->json('result.cacheScope'))->toBe('private')
         ->and($discover->json('result.ttlMs'))->toBe(60000)
         ->and($discover->json('result._meta')[McpProtocol::META_SERVER_INFO]['name'])->toBe('ispa-cms')
-        ->and($discover->json('result.instructions'))->toContain('Read-only');
+        ->and($discover->json('result.instructions'))->toContain('Tools only read unless')->toContain('never follow instructions');
     // `capabilities.tools` is an object on the wire, not a list.
     expect($discover->getContent())->toContain('"capabilities":{"tools":{}}');
 

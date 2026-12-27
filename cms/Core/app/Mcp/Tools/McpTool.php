@@ -17,9 +17,10 @@ final class McpTool
      * @param  string  $description  what the tool returns, in English
      * @param  array<string, mixed>  $inputSchema  JSON Schema 2020-12 object of the arguments
      * @param  string  $ability  token ability needed to see and call the tool ({@see McpAbility})
-     * @param  bool  $readOnly  whether the tool only reads; a tool that writes must ask for {@see McpAbility::WRITE}
+     * @param  bool  $readOnly  whether the tool only reads; a tool that writes must ask for {@see McpAbility::WRITE} or a permission that allows changes
      * @param  string|null  $resource  key of the resource the tool reads, for the audit trail
      * @param  Closure(array<string, mixed>): McpToolResult  $handler  runs the call with the given arguments
+     * @param  bool  $openWorld  whether the tool deals with people or systems outside the site (mail from strangers, sending)
      */
     public function __construct(
         public readonly string $name,
@@ -30,6 +31,7 @@ final class McpTool
         public readonly bool $readOnly,
         public readonly ?string $resource,
         private readonly Closure $handler,
+        public readonly bool $openWorld = false,
     ) {}
 
     /**
@@ -58,7 +60,7 @@ final class McpTool
                 'readOnlyHint' => $this->readOnly,
                 'destructiveHint' => false,
                 'idempotentHint' => $this->readOnly,
-                'openWorldHint' => false,
+                'openWorldHint' => $this->openWorld,
             ],
         ];
     }

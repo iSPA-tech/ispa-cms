@@ -79,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Passkeys::ignoreRoutes();
+        Passkeys::usePasskeyModel(\Cms\Core\Models\Passkey::class);
 
         // `redis` cache stores flush only their own prefix, never the whole Redis database: on .215 several sites
         // share one cache database, and FLUSHDB from one site's cache:clear emptied all of them.

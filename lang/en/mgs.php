@@ -68,6 +68,7 @@ return [
     ],
     'captcha' => [
         'failed' => 'Captcha verification failed. Please try again.',
+        'unavailable' => 'The verification step could not be loaded. Reload the page and try again.',
     ],
     'code' => [
         'reset-code' => 'Password Recovery Code',

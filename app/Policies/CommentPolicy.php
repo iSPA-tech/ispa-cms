@@ -100,6 +100,8 @@ class CommentPolicy
     /**
      * Determine whether the user can restore the model.
      *
+     * Whoever may delete a comment may undo it: no role gets `comment.restore` from a seeder.
+     *
      * @param User $user
      * @param Comment $model
      *
@@ -107,7 +109,7 @@ class CommentPolicy
      */
     public function restore(User $user, Comment $model): bool
     {
-        return $user->hasRole('comment.restore') or $user->id === $model->users_id;
+        return $user->hasRole('comment.restore') or $this->delete($user, $model);
     }
 
     /**

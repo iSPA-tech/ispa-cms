@@ -458,7 +458,7 @@ const loadTaskItems = async () => {
     tasksRequested = true
     try {
         const { items } = await getMyTasks()
-        taskItems.value = items.map(({ key, count, route, query }) => ({ key, count, route, query }))
+        taskItems.value = items.map(({ key, count, route, query, tone }) => ({ key, count, route, query, tone }))
     } catch {
         taskItems.value = []
     }

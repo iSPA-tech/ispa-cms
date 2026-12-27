@@ -57,6 +57,9 @@ final class ContentServiceProvider extends ModuleServiceProvider
             \Cms\Content\Sitemap\PostSitemapSource::class,
         ], \Cms\Core\Services\Sitemap\SitemapSources::TAG);
 
+        // The articles other modules may announce, without naming a Content class.
+        $this->app->bind('content.public-articles', \Cms\Content\Services\PublicArticles::class);
+
         // The approval diff of draft proposals made by the content workflow nodes (or any tool proposing a draft).
         $this->callAfterResolving(\Cms\Core\Services\Agentic\AgentApprovalDiffBuilder::class, static function ($builder): void {
             $builder->register(\Cms\Content\Services\Agentic\PostDraftArtifactApplier::ARTIFACT_TYPE, new \Cms\Content\Services\Agentic\PostDraftDiff());
@@ -89,10 +92,21 @@ final class ContentServiceProvider extends ModuleServiceProvider
 
         $this->registerPostComponents();
         $this->registerWorkflowNodes();
+        $this->registerMcpTools();
 
         // Widget Site Layout "page" target (no-op while cms/Widget is off); after every provider booted, so a
         // project's `content.widget_page_target` opt-out and cms/Widget's registrar rebind are both in place.
         $this->app->booted(fn () => \Cms\Content\Widget\PageWidgetTargetContextResolver::registerTargetContext($this->app));
+    }
+
+    /** Post permissions and tools of the MCP server; an older Core without the shared tool helper simply has none. */
+    private function registerMcpTools(): void
+    {
+        if (class_exists(\Cms\Core\Mcp\Tools\ModuleTools::class)) {
+            // Only when MCP is used: building the registries at boot would load the data-scope services on every request.
+            $this->callAfterResolving(\Cms\Core\Mcp\McpScopeRegistry::class, static fn ($scopes) => $scopes->register(new \Cms\Content\Mcp\ContentMcpScopes()));
+            $this->callAfterResolving(\Cms\Core\Mcp\Tools\McpToolRegistry::class, static fn ($tools, $app) => $tools->provider($app->make(\Cms\Content\Mcp\ContentToolProvider::class)));
+        }
     }
 
     /**

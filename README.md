@@ -18,8 +18,8 @@ you switch on.
   edit in the admin, and whose home page lists the newest posts.
 - The `./ispa` command for development and upgrades.
 
-More modules are installed from the admin (Modules) once the site is connected to iSPA Hub. The site and the admin
-work without the hub.
+More modules are installed from the admin (Modules) once the site is connected to iSPA Hub: see
+[Modules from iSPA Hub](https://docs.ispa.tech/en/docs/hub-modules). The site and the admin work without the hub.
 
 ## Requirements
 
@@ -41,7 +41,8 @@ php artisan serve
 
 The site opens at the printed address and the admin at `/iPanel/`. The installer prints the password of the first
 administrator once; change it after signing in. Installing from the release zip, connecting to the hub and running
-without it are described in [INSTALL.md](INSTALL.md).
+without it are described in [INSTALL.md](INSTALL.md) and in the
+[installation guide](https://docs.ispa.tech/en/docs/installation) of the documentation.
 
 ## Development
 

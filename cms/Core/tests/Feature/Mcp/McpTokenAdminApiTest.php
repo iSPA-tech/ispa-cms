@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 use App\Constants\UserType;
 use App\Models\User;
+use Cms\Core\Mcp\McpScope;
+use Cms\Core\Mcp\McpScopeProvider;
+use Cms\Core\Mcp\McpScopeRegistry;
 use Cms\Core\Mcp\McpServer;
 use Cms\Core\Mcp\McpSwitch;
 use Cms\Core\Mcp\McpTokenScope;
@@ -98,6 +101,12 @@ function mtaToken(User $owner, array $abilities = [McpAbility::READ]): string
     return app(ApiTokenIssuer::class)->issue($owner, TokenAudience::MCP, 'agent', $abilities, null)->plainTextToken;
 }
 
+/** A read permission this site offers. */
+function mtaScope(): string
+{
+    return app(McpScopeRegistry::class)->catalog()[0]['scopes'][0]['name'];
+}
+
 /** A read tool of a resource, for the registry tests. */
 function mtaTool(string $resource): McpTool
 {
@@ -136,7 +145,7 @@ test('while MCP is off the endpoint answers 404 and no token can be created', fu
         ->and($state->json('data.env_flag'))->toBe('CMS_MCP_ENABLED')
         ->and($state->json('data.items'))->toHaveCount(1);
 
-    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Agent', 'expires' => '90d'], mtaGrant($this->webmaster, $this->signIn))
+    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Agent', 'expires' => '90d', 'scopes' => [mtaScope()]], mtaGrant($this->webmaster, $this->signIn))
         ->assertStatus(409)->assertJsonPath('error_code', 'MCP_DISABLED');
     expect(ApiAccessToken::query()->where('audience', TokenAudience::MCP)->count())->toBe(1);
 
@@ -152,7 +161,7 @@ test('only a Webmaster reaches the MCP token section', function (): void {
 
     mtaCall($plain, 'GET', MTA_BASE)->assertStatus(403);
     mtaCall($plain, 'GET', MTA_BASE . '/staff')->assertStatus(403);
-    mtaCall($plain, 'POST', MTA_BASE, ['user' => $this->manager->uuid, 'label' => 'Mine', 'expires' => '30d'], mtaGrant($this->manager, $plain))->assertStatus(403);
+    mtaCall($plain, 'POST', MTA_BASE, ['user' => $this->manager->uuid, 'label' => 'Mine', 'expires' => '30d', 'scopes' => [mtaScope()]], mtaGrant($this->manager, $plain))->assertStatus(403);
     app('auth')->forgetGuards();
     $this->flushHeaders()->getJson(MTA_BASE)->assertStatus(401);
     expect(ApiAccessToken::query()->where('audience', TokenAudience::MCP)->count())->toBe(0);
@@ -174,7 +183,7 @@ test('the staff picker lists active staff accounts by name and username, never c
 
 test('a Webmaster creates a read-only token for a staff account, sees it once and it works on the MCP endpoint only', function (): void {
     mtaSwitchOn();
-    $body = ['user' => $this->staff->uuid, 'label' => 'Reporting agent', 'expires' => '90d'];
+    $body = ['user' => $this->staff->uuid, 'label' => 'Reporting agent', 'expires' => '90d', 'scopes' => [mtaScope()]];
 
     // Creating needs the step-up confirmation.
     mtaCall($this->signIn, 'POST', MTA_BASE, $body)->assertStatus(403)->assertJsonPath('error_code', 'step_up_required');
@@ -185,7 +194,7 @@ test('a Webmaster creates a read-only token for a staff account, sees it once an
 
     expect($row)->not->toBeNull()
         ->and($row->audience)->toBe(TokenAudience::MCP)
-        ->and($row->abilities)->toBe([McpAbility::READ])
+        ->and($row->abilities)->toBe([McpAbility::READ, McpTokenScope::ability(mtaScope())])
         ->and((int) $row->tokenable_id)->toBe($this->staff->id)
         ->and($row->issued_via)->toBe('admin.mcp-token')
         ->and($row->ip_address)->toBeNull()
@@ -236,20 +245,20 @@ test('a token is refused for a customer, a locked or unknown account and a bad f
     $locked = mtaUser('Locked Staff', UserType::ADMIN, 50, 'user_locked');
 
     foreach ([$customer->uuid, $locked->uuid, (string) Str::uuid()] as $uuid) {
-        mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $uuid, 'label' => 'Agent', 'expires' => '30d'], $grant)
+        mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $uuid, 'label' => 'Agent', 'expires' => '30d', 'scopes' => [mtaScope()]], $grant)
             ->assertStatus(422)->assertJsonPath('error_code', 'MCP_STAFF_NOT_FOUND');
     }
-    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => '', 'expires' => '30d'], $grant)->assertStatus(422);
-    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Agent', 'expires' => '10y'], $grant)->assertStatus(422);
-    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->id, 'label' => 'Agent', 'expires' => '30d'], $grant)->assertStatus(422);
+    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => '', 'expires' => '30d', 'scopes' => [mtaScope()]], $grant)->assertStatus(422);
+    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Agent', 'expires' => '10y', 'scopes' => [mtaScope()]], $grant)->assertStatus(422);
+    mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->id, 'label' => 'Agent', 'expires' => '30d', 'scopes' => [mtaScope()]], $grant)->assertStatus(422);
     expect(ApiAccessToken::query()->where('audience', TokenAudience::MCP)->count())->toBe(0);
 
     // "Never" still obeys the lifetime the Webmaster set for MCP tokens in the token settings.
     expect(app(TokenSettings::class)->all()['lifetime'])->toHaveKey(TokenAudience::MCP);
-    $never = mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Forever', 'expires' => 'never'], $grant)->assertOk();
+    $never = mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Forever', 'expires' => 'never', 'scopes' => [mtaScope()]], $grant)->assertOk();
     expect($never->json('data.item.never_expires'))->toBeTrue();
     app(TokenSettings::class)->update(['lifetime' => [TokenAudience::MCP => '7d']]);
-    $capped = mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Capped', 'expires' => 'never'], $grant)->assertOk();
+    $capped = mtaCall($this->signIn, 'POST', MTA_BASE, ['user' => $this->staff->uuid, 'label' => 'Capped', 'expires' => 'never', 'scopes' => [mtaScope()]], $grant)->assertOk();
     expect($capped->json('data.item.never_expires'))->toBeFalse()
         ->and(abs(ApiAccessToken::findToken($capped->json('data.token'))->expires_at->diffInDays(now()->addDays(7))))->toBeLessThan(1);
 });
@@ -311,7 +320,7 @@ test('the generic settings endpoints never write the MCP switch', function (): v
     expect(\Cms\Core\Http\Controllers\V2\Admin\SettingController::PROTECTED_KEYS)->toContain(McpSwitch::SETTING_KEY);
 });
 
-test('a token limited to modules sees and calls only the tools of those modules', function (): void {
+test('a token sees and calls only the tools its permissions cover', function (): void {
     $registry = new McpToolRegistry();
     $registry->provider(new class implements McpToolProvider {
         public function tools(User $user, \Illuminate\Http\Request $request): array
@@ -324,53 +333,76 @@ test('a token limited to modules sees and calls only the tools of those modules'
 
     // No module ability: every module, as tokens made before modules could be picked.
     expect($names([McpAbility::READ]))->toBe(['alpha_things_list', 'beta_things_list', 'beta_others_list'])
-        ->and($names(McpTokenScope::abilitiesFor(['beta'], false)))->toBe(['beta_things_list', 'beta_others_list'])
-        ->and($names(McpTokenScope::abilitiesFor(['alpha', 'beta'], false)))->toHaveCount(3)
+        // A token of the time when modules were picked keeps its limit.
+        ->and($names([McpAbility::READ, McpTokenScope::MODULE_PREFIX . 'beta']))->toBe(['beta_things_list', 'beta_others_list'])
+        // Permissions name one resource each.
+        ->and($names(McpTokenScope::abilitiesFor(['beta.others.read'], [], false)))->toBe(['beta_others_list'])
         // A paused token has no read ability, so it sees nothing even here.
-        ->and($names(McpTokenScope::abilitiesFor([], true)))->toBe([]);
+        ->and($names(McpTokenScope::abilitiesFor(['beta.others.read'], [], true)))->toBe([]);
 });
 
-test('the Webmaster limits a token to modules, changes them with a step-up and every change is audited', function (): void {
+test('the Webmaster picks permissions a module declares, changes them with a step-up and every change is audited', function (): void {
     mtaSwitchOn();
-    $available = mtaCall($this->signIn, 'GET', MTA_BASE)->assertOk()->json('data.modules');
-    $keys = array_column($available, 'key');
-    expect($keys)->not->toBeEmpty()
-        ->and(array_keys($available[0]))->toBe(['key', 'name']);
-    foreach ($keys as $key) {
-        expect($key)->not->toStartWith('game');
-    }
+    app(McpScopeRegistry::class)->register(new class implements McpScopeProvider {
+        public function module(): string { return 'alpha'; }
+
+        public function scopes(): array
+        {
+            return [new McpScope('alpha.read'), new McpScope('alpha.reply', null, null, true, ['alpha.read'])];
+        }
+
+        public function items(): ?array
+        {
+            return ['label' => 'l', 'hint' => 'h', 'options' => [['id' => 'box-1', 'name' => 'One'], ['id' => 'box-2', 'name' => 'Two']]];
+        }
+    });
+    $catalog = collect(mtaCall($this->signIn, 'GET', MTA_BASE)->assertOk()->json('data.permissions'))->keyBy('key');
+    expect(array_column($catalog['alpha']['scopes'], 'name'))->toBe(['alpha.read', 'alpha.reply'])
+        ->and($catalog['alpha']['scopes'][1]['changes'])->toBeTrue()
+        ->and($catalog['content']['scopes'][0])->toMatchArray(['name' => 'content.contents.read', 'changes' => false])
+        ->and($catalog->keys()->filter(fn ($key) => str_starts_with($key, 'game')))->toBeEmpty();
+
     $grant = mtaGrant($this->webmaster, $this->signIn);
     $body = ['user' => $this->staff->uuid, 'label' => 'Scoped', 'expires' => '30d'];
+    $refused = [['scopes' => ['alpha.nothing'], 'items' => ['alpha' => ['box-1']]], ['scopes' => ['alpha.read']], ['scopes' => ['alpha.read'], 'items' => ['alpha' => ['box-9']]]];
+    foreach ($refused as $choice) {
+        mtaCall($this->signIn, 'POST', MTA_BASE, $body + $choice, $grant)->assertStatus(422)->assertJsonPath('error_code', 'MCP_SCOPE_INVALID');
+    }
+    mtaCall($this->signIn, 'POST', MTA_BASE, $body, $grant)->assertStatus(422);
+    mtaCall($this->signIn, 'POST', MTA_BASE, $body + ['scopes' => []], $grant)->assertStatus(422);
 
-    mtaCall($this->signIn, 'POST', MTA_BASE, $body + ['modules' => ['no-such-module']], $grant)
-        ->assertStatus(422)->assertJsonPath('error_code', 'MCP_MODULE_UNKNOWN');
-
-    $created = mtaCall($this->signIn, 'POST', MTA_BASE, $body + ['modules' => [strtoupper($keys[0]), $keys[0]]], $grant)->assertOk();
+    // A permission brings the ones it needs.
+    $created = mtaCall($this->signIn, 'POST', MTA_BASE, $body + ['scopes' => ['alpha.reply'], 'items' => ['alpha' => ['box-1'], 'other' => ['x']]], $grant)->assertOk();
     $row = ApiAccessToken::findToken($created->json('data.token'));
-    expect($row->abilities)->toBe([McpAbility::READ, McpTokenScope::MODULE_PREFIX . $keys[0]])
-        ->and($created->json('data.item.modules'))->toBe([$keys[0]])
-        ->and($created->json('data.item.paused'))->toBeFalse();
-    mtaPing($created->json('data.token'))->assertOk();
+    expect($row->abilities)->toBe([McpAbility::READ, 'mcp:scope:alpha.read', 'mcp:scope:alpha.reply', 'mcp:item:alpha:box-1'])
+        ->and($created->json('data.item.scopes'))->toBe(['alpha.read', 'alpha.reply'])
+        ->and($created->json('data.item.picked'))->toBe(['alpha' => ['box-1']]);
 
-    // Every module again (an empty list): needs the grant.
-    $url = MTA_BASE . '/' . $row->uuid . '/modules';
-    mtaCall($this->signIn, 'PUT', $url, ['modules' => []])->assertStatus(403);
-    mtaCall($this->signIn, 'PUT', $url, ['modules' => ['no-such-module']], mtaGrant($this->webmaster, $this->signIn))->assertStatus(422);
-    mtaCall($this->signIn, 'PUT', $url, ['modules' => []], mtaGrant($this->webmaster, $this->signIn))
-        ->assertOk()->assertJsonPath('data.item.modules', null);
-    expect($row->fresh()->abilities)->toBe([McpAbility::READ]);
+    // Pausing and resuming keep them.
+    mtaCall($this->signIn, 'POST', MTA_BASE . '/' . $row->uuid . '/pause')->assertOk();
+    mtaCall($this->signIn, 'POST', MTA_BASE . '/' . $row->uuid . '/resume', [], mtaGrant($this->webmaster, $this->signIn))->assertOk();
+    expect($row->fresh()->abilities)->toBe($row->abilities);
 
-    $audit = AuditLog::query()->where('action', 'action.security.mcp_token.modules_changed')->get();
+    $url = MTA_BASE . '/' . $row->uuid . '/scopes';
+    $only = ['scopes' => ['alpha.read'], 'items' => ['alpha' => ['box-2']]];
+    mtaCall($this->signIn, 'PUT', $url, $only)->assertStatus(403);
+    mtaCall($this->signIn, 'PUT', $url, ['scopes' => ['nope.read']], mtaGrant($this->webmaster, $this->signIn))->assertStatus(422);
+    mtaCall($this->signIn, 'PUT', $url, $only, mtaGrant($this->webmaster, $this->signIn))->assertOk()->assertJsonPath('data.item.scopes', ['alpha.read']);
+    mtaCall($this->signIn, 'PUT', $url, $only, mtaGrant($this->webmaster, $this->signIn))->assertOk();
+    expect($row->fresh()->abilities)->toBe([McpAbility::READ, 'mcp:scope:alpha.read', 'mcp:item:alpha:box-2']);
+
+    $audit = AuditLog::query()->where('action', 'action.security.mcp_token.scopes_changed')->get();
     expect($audit)->toHaveCount(1)
-        ->and($audit[0]->changed)->toBe(['token' => $row->uuid, 'from' => [$keys[0]], 'to' => null]);
+        ->and($audit[0]->changed['from'])->toEqual(['scopes' => ['alpha.read', 'alpha.reply'], 'items' => ['alpha' => ['box-1']]])
+        ->and($audit[0]->changed['to'])->toEqual($only);
 
-    mtaCall($this->signIn, 'PUT', MTA_BASE . '/' . Str::uuid() . '/modules', ['modules' => []], mtaGrant($this->webmaster, $this->signIn))
+    mtaCall($this->signIn, 'PUT', MTA_BASE . '/' . Str::uuid() . '/scopes', $only, mtaGrant($this->webmaster, $this->signIn))
         ->assertStatus(404)->assertJsonPath('error_code', 'MCP_TOKEN_NOT_FOUND');
 });
 
 test('a paused token is refused like any bad token until it is resumed with a step-up', function (): void {
     mtaSwitchOn();
-    $plain = mtaToken($this->staff, McpTokenScope::abilitiesFor(['alpha'], false));
+    $plain = mtaToken($this->staff, [McpAbility::READ, McpTokenScope::MODULE_PREFIX . 'alpha']);
     $row = ApiAccessToken::findToken($plain);
     mtaPing($plain)->assertOk();
 

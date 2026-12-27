@@ -1782,6 +1782,93 @@
             "upsert": "abstract public function upsert(array $data = array (), array $whereKey = array (), array $updateKey = array ())"
         }
     },
+    "Cms\\Core\\Mcp\\McpScope": {
+        "kind": "final class",
+        "properties": {
+            "changes": "public readonly bool $changes",
+            "hint": "public readonly ?string $hint",
+            "label": "public readonly ?string $label",
+            "name": "public readonly string $name",
+            "private": "public readonly bool $private",
+            "requires": "public readonly array $requires"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $name, ?string $label = NULL, ?string $hint = NULL, bool $changes = false, array $requires = array (), bool $private = false)",
+            "ability": "public function ability(): string"
+        }
+    },
+    "Cms\\Core\\Mcp\\McpScopeProvider": {
+        "kind": "interface",
+        "methods": {
+            "items": "abstract public function items(): ?array",
+            "module": "abstract public function module(): string",
+            "scopes": "abstract public function scopes(): array"
+        }
+    },
+    "Cms\\Core\\Mcp\\McpScopeRegistry": {
+        "kind": "final class",
+        "methods": {
+            "allowsChange": "public function allowsChange(string $ability): bool",
+            "catalog": "public function catalog(): array",
+            "normalize": "public function normalize(array $names, array $items): ?array",
+            "register": "public function register(Cms\\Core\\Mcp\\McpScopeProvider $provider): void"
+        }
+    },
+    "Cms\\Core\\Mcp\\Tools\\McpToolProvider": {
+        "kind": "interface",
+        "methods": {
+            "tools": "abstract public function tools(App\\Models\\User $user, Illuminate\\Http\\Request $request): array"
+        }
+    },
+    "Cms\\Core\\Mcp\\Tools\\McpToolRegistry": {
+        "kind": "final class",
+        "methods": {
+            "provider": "public function provider(Cms\\Core\\Mcp\\Tools\\McpToolProvider $provider): void",
+            "toolsFor": "public function toolsFor(App\\Models\\User $user, Laravel\\Sanctum\\PersonalAccessToken $token, Illuminate\\Http\\Request $request): array"
+        }
+    },
+    "Cms\\Core\\Mcp\\Tools\\McpToolResult": {
+        "kind": "final class",
+        "properties": {
+            "data": "public readonly ?array $data",
+            "message": "public readonly ?string $message",
+            "outcome": "public readonly string $outcome",
+            "reference": "public readonly ?string $reference"
+        },
+        "methods": {
+            "approved": "public function approved(?string $reference = NULL): self",
+            "error": "public static function error(string $message, string $outcome = 'error'): self",
+            "isError": "public function isError(): bool",
+            "ok": "public static function ok(array $data, ?string $reference = NULL): self",
+            "waiting": "public static function waiting(array $data, ?string $reference = NULL): self"
+        }
+    },
+    "Cms\\Core\\Mcp\\Tools\\ModuleTools": {
+        "kind": "final class",
+        "methods": {
+            "__construct": "public function __construct(Cms\\Core\\Mcp\\Tools\\ResourceRouteRunner $runner, App\\Models\\User $user, Illuminate\\Http\\Request $request, string $resource)",
+            "agent": "public function agent(): string",
+            "approved": "public function approved(string $name, string $title, string $description, array $properties, array $required, string $scope, Closure $review, Closure $apply): Cms\\Core\\Mcp\\Tools\\McpTool",
+            "change": "public function change(string $name, string $title, string $description, array $properties, array $required, string $scope, Closure $run): Cms\\Core\\Mcp\\Tools\\McpTool",
+            "changes": "public static function changes(array $new, array $now): Cms\\Core\\Mcp\\Tools\\McpToolResult|array",
+            "get": "public function get(string $route, array $parameters = array (), array $query = array (), ?string $reference = NULL): Cms\\Core\\Mcp\\Tools\\McpToolResult",
+            "granted": "public function granted(string $scope): bool",
+            "may": "public function may(string ...$permissions): bool",
+            "read": "public function read(string $name, string $title, string $description, array $properties, array $required, string $scope, Closure $run): Cms\\Core\\Mcp\\Tools\\McpTool",
+            "send": "public function send(string $method, string $route, array $parameters = array (), array $body = array (), ?string $reference = NULL): Cms\\Core\\Mcp\\Tools\\McpToolResult",
+            "withUuid": "public function withUuid(mixed $value, Closure $run): Cms\\Core\\Mcp\\Tools\\McpToolResult"
+        }
+    },
+    "Cms\\Core\\Mcp\\Tools\\ResourceRouteRunner": {
+        "kind": "final class",
+        "methods": {
+            "__construct": "public function __construct(Illuminate\\Routing\\Router $router)",
+            "get": "public function get(string $routeName, array $parameters, array $query, App\\Models\\User $user, Illuminate\\Http\\Request $origin): array",
+            "parameterNames": "public function parameterNames(string $routeName): array",
+            "readable": "public function readable(?string $routeName): bool",
+            "send": "public function send(string $method, string $routeName, array $parameters, array $body, App\\Models\\User $user, Illuminate\\Http\\Request $origin): array"
+        }
+    },
     "Cms\\Core\\Models\\AbstractBaseModel": {
         "kind": "abstract class",
         "extends": "Illuminate\\Database\\Eloquent\\Model",

@@ -105,10 +105,17 @@ final class CoreServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(\Cms\Core\Admin\Resources\ResourceRegistry::class);
+        $this->app->singleton(\Cms\Core\Mcp\McpScopeRegistry::class, static function (): \Cms\Core\Mcp\McpScopeRegistry {
+            $registry = new \Cms\Core\Mcp\McpScopeRegistry;
+            $registry->register(new \Cms\Core\Mcp\CoreMcpScopes);
+
+            return $registry;
+        });
         // MCP server: one tool registry per application; Core's provider turns every registered resource into read tools.
         $this->app->singleton(\Cms\Core\Mcp\Tools\McpToolRegistry::class, static function ($app): \Cms\Core\Mcp\Tools\McpToolRegistry {
             $registry = new \Cms\Core\Mcp\Tools\McpToolRegistry;
             $registry->provider($app->make(\Cms\Core\Mcp\Tools\ResourceToolProvider::class));
+            $registry->provider($app->make(\Cms\Core\Mcp\Tools\CoreToolProvider::class));
 
             return $registry;
         });

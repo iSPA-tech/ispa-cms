@@ -10,6 +10,8 @@ namespace Cms\Content\Policies;
 
 use Cms\Core\Policies\AbstractModelPolicy;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Authorization policy for Post management.
@@ -31,5 +33,13 @@ final class PostPolicy extends AbstractModelPolicy
     protected function prefix(): string
     {
         return 'post';
+    }
+
+    /**
+     * Whoever may delete a post may undo it: no role gets `post.restore` from a seeder.
+     */
+    public function restore(UserContract $user, Model $model): bool
+    {
+        return parent::restore($user, $model) || $this->delete($user, $model);
     }
 }

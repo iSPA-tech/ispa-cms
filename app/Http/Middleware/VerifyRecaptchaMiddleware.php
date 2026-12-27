@@ -62,7 +62,7 @@ class VerifyRecaptchaMiddleware
             }
 
             return redirect()->back()
-                ->withErrors([$message])
+                ->withErrors(['captcha' => $message])
                 ->withInput();
         }
 

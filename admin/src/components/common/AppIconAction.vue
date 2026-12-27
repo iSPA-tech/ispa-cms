@@ -5,7 +5,8 @@
             :disabled="disabled"
             :loading="loading"
             :size="size"
-            :variant="danger ? 'danger' : variant ? variant : 'default'"
+            :danger="danger"
+            :variant="variant || 'default'"
             @click="handleClick"
         >
             <template #icon>

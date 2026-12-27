@@ -68,6 +68,7 @@ return [
     ],
     'captcha' => [
         'failed' => 'Xác minh captcha không thành công. Vui lòng thử lại.',
+        'unavailable' => 'Chưa thể tải bước xác minh. Vui lòng tải lại trang rồi thử lại.',
     ],
     'code' => [
         'reset-code' => 'Mã khôi phục Mật khẩu',

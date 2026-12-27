@@ -88,7 +88,7 @@
                         </i-tag>
                     </template>
                     <template v-else-if="col.key === 'counter'">
-                        <i-tag color="green">
+                        <i-tag class="me-2" color="green">
                             <i-icon class="size-4" icon="eye" />
                             {{ row.view }}
                         </i-tag>
