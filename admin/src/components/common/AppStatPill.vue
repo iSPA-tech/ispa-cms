@@ -31,6 +31,6 @@ const props = defineProps({
 })
 
 const variantClasses = computed(() =>
-    props.variant === 'muted' ? 'bg-slate-100 text-slate-500' : 'bg-slate-100 text-slate-700'
+    props.variant === 'muted' ? 'bg-surface-sunken text-ink-faint' : 'bg-surface-sunken text-slate-700 dark:text-ink-muted'
 )
 </script>

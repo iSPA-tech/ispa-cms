@@ -13,8 +13,8 @@
                 layout="vertical"
                 @finish="submitForm"
             >
-                <div class="mb-3 rounded-sm border border-dashed border-gray-300 bg-gray-50 p-2">
-                    <div v-if="innerValue.src" class="mb-2 overflow-hidden rounded-sm bg-white">
+                <div class="mb-3 rounded-sm border border-dashed border-border-strong bg-bg p-2">
+                    <div v-if="innerValue.src" class="mb-2 overflow-hidden rounded-sm bg-surface">
                         <img
                             :alt="innerValue.alt"
                             :src="previewSrc"
@@ -124,7 +124,7 @@
             :class="
                 classNames(
                     isCurrentMediaImage() ? 'bg-cyan-600 text-white' : '',
-                    'hover:bg-gray-200 hover:text-gray-900 text-gray-600 text-center text-base rounded-sm',
+                    'hover:bg-border hover:text-ink text-ink-muted text-center text-base rounded-sm',
                     'w-6 h-6 inline-flex items-center justify-center'
                 )
             "

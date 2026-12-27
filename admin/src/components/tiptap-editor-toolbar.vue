@@ -409,7 +409,7 @@ onBeforeUnmount(() => {
 
             <button
                 type="button"
-                class="hover:bg-gray-100 text-cyan-600 text-center text-base rounded-sm w-6 h-6 inline-flex items-center justify-center"
+                class="hover:bg-surface-hover text-cyan-600 dark:text-primary-ink text-center text-base rounded-sm w-6 h-6 inline-flex items-center justify-center"
             >
                 <i-icon icon="information" class="size-4" />
             </button>

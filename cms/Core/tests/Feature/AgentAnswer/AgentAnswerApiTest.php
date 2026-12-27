@@ -76,8 +76,8 @@ it('returns the localized insufficient evidence answer without calling the provi
     ]]);
     expect($this->provider->payloads)->toBe([]);
 })->with([
-    'punctuation only' => ['???', 'vi', 'Không đủ dữ liệu đã được phê duyệt để trả lời câu hỏi này.'],
-    'no approved match, vi' => ['Thời tiết hôm nay', 'vi', 'Không đủ dữ liệu đã được phê duyệt để trả lời câu hỏi này.'],
+    'punctuation only' => ['???', 'vi', 'Không đủ dữ liệu đã được duyệt để trả lời câu hỏi này.'],
+    'no approved match, vi' => ['Thời tiết hôm nay', 'vi', 'Không đủ dữ liệu đã được duyệt để trả lời câu hỏi này.'],
     'no approved match, en' => ['Weather today', 'en', 'The approved corpus does not contain enough evidence to answer this question.'],
 ]);
 

@@ -7,7 +7,7 @@
 
 <template>
     <div class="w-full">
-        <div class="shrink-0 font-bold text-gray-700 flex items-center pb-4 gap-x-2">
+        <div class="shrink-0 font-bold text-gray-700 dark:text-ink-muted flex items-center pb-4 gap-x-2">
             <div class="flex-1"></div>
             <i-button size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="btnState" @click="syncFile">
                 {{ $t('nav.b.sync') }}
@@ -88,7 +88,7 @@
                 </i-form-item>
             </div>
             <div class="pb-6 flex flex-col space-y-2">
-                <label class="text-gray-700">
+                <label class="text-gray-700 dark:text-ink-muted">
                     {{ $t('validation.attributes.modules') }}
                 </label>
                 <i-checkbox-group v-model="form.modules">

@@ -72,14 +72,14 @@
                                                 name: 'gallery-update',
                                                 params: { id: row.id },
                                             }"
-                                            class="text-cyan-500 hover:text-cyan-700"
+                                            class="text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink"
                                         >
                                             {{ row.name }}
                                         </router-link>
                                         <span
                                             v-else
                                             :class="{
-                                                'line-through text-gray-500': row.isDeleted,
+                                                'line-through text-ink-faint': row.isDeleted,
                                             }"
                                         >
                                             {{ row.name }}

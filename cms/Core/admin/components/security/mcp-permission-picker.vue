@@ -64,7 +64,7 @@
                 </div>
             </div>
         </div>
-        <p v-if="error" class="m-0 text-xs text-red-600" role="alert" :data-testid="`${testId}-error`">{{ t(error) }}</p>
+        <p v-if="error" class="m-0 text-xs text-red-600 dark:text-danger-ink" role="alert" :data-testid="`${testId}-error`">{{ t(error) }}</p>
     </fieldset>
 </template>
 

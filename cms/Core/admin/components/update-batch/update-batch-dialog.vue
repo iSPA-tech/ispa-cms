@@ -12,7 +12,7 @@
                 <i-skeleton active :paragraph="{ rows: 5 }" />
             </div>
             <div v-else-if="state.loadError" role="alert" class="space-y-2" data-testid="update-batch-load-error">
-                <p class="m-0 text-sm text-danger">{{ t(`text.update_batch.error.${state.loadError}`) }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ t(`text.update_batch.error.${state.loadError}`) }}</p>
                 <i-button size="sm" @click="load">{{ t('text.modules.install.retry') }}</i-button>
             </div>
             <template v-else-if="state.plan">

@@ -17,13 +17,13 @@
 -->
 <template>
     <article
-        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
+        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface"
         :data-test="`library-card-${widget.id}`"
     >
         <component
             :is="themeId ? 'button' : 'div'"
             :aria-label="themeId ? $t('text.widget_library.preview_open', { name: widgetLabel(widget) }) : undefined"
-            class="group relative block aspect-[16/10] w-full overflow-hidden border-0 border-b border-solid border-slate-100 bg-slate-50 p-0"
+            class="group relative block aspect-[16/10] w-full overflow-hidden border-0 border-b border-solid border-slate-100 dark:border-border bg-bg p-0"
             :class="
                 themeId
                     ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
@@ -58,8 +58,8 @@
 
         <div class="flex flex-1 flex-col gap-2 p-3">
             <div class="min-w-0" :class="{ 'opacity-60': !themeId }">
-                <h3 class="m-0 break-words text-sm font-semibold text-slate-900">{{ widgetLabel(widget) }}</h3>
-                <p v-if="designCount > 1" class="m-0 text-xs text-slate-500">
+                <h3 class="m-0 break-words text-sm font-semibold text-ink">{{ widgetLabel(widget) }}</h3>
+                <p v-if="designCount > 1" class="m-0 text-xs text-ink-faint">
                     {{ $t('text.widget_library.designs_count', { count: designCount }) }}
                 </p>
             </div>
@@ -67,7 +67,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 <span
                     class="max-w-full break-words rounded-full px-2 py-0.5 text-xs font-medium"
-                    :class="isHub ? 'bg-sky-100 text-sky-800' : 'bg-violet-100 text-violet-800'"
+                    :class="isHub ? 'bg-sky-100 dark:bg-info-soft text-sky-800 dark:text-info-ink' : 'bg-violet-100 dark:bg-info-soft text-violet-800 dark:text-info-ink'"
                     :data-test="`library-origin-${widget.id}`"
                 >
                     <template v-if="isHub && installedVersion">
@@ -103,7 +103,7 @@
                 >{{ $t('text.widget_library.hub_has_update') }}</span>
                 <span
                     v-if="pictureStale"
-                    class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                    class="rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-ink-muted"
                     :data-test="`library-stale-${widget.id}`"
                 >{{ $t('text.widget_library.preview_stale') }}</span>
                 <span
@@ -115,19 +115,19 @@
 
             <p
                 v-if="!themeId"
-                class="m-0 break-words text-xs text-amber-800"
+                class="m-0 break-words text-xs text-amber-800 dark:text-warning-ink"
                 :data-test="`library-no-design-${widget.id}`"
             >
                 {{ $t('text.widget_library.no_usable_design') }}
             </p>
 
-            <p v-if="widget.is_blocked && widget.blocked_reason" class="m-0 break-words text-xs text-red-700">
+            <p v-if="widget.is_blocked && widget.blocked_reason" class="m-0 break-words text-xs text-red-700 dark:text-danger-ink">
                 {{ $t('text.widget_library.block_reason') }}: {{ widget.blocked_reason }}
             </p>
 
             <button
                 v-if="used"
-                class="self-start rounded text-left text-xs text-slate-600 underline decoration-dotted underline-offset-2 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                class="self-start rounded text-left text-xs text-ink-muted underline decoration-dotted underline-offset-2 hover:text-primary dark:hover:text-primary-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 :data-test="`library-usage-${widget.id}`"
                 type="button"
                 @click="$emit('usage')"

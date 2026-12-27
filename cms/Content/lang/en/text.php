@@ -21,7 +21,7 @@ return [
     ],
     'dashboard' => [
         'queue' => 'Queue',
-        'recents-posts' => 'Recents Posts',
+        'recents-posts' => 'Recent posts',
     ],
     'post' => [
         'author' => 'Author',

@@ -87,7 +87,7 @@
                     <template #bodyCell="{ column: col, record: row }">
                         <div v-if="col.key === 'name'" class="flex items-center">
                             <span
-                                class="text-cyan-500 hover:text-cyan-700 cursor-pointer inline-flex items-center gap-2"
+                                class="text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink cursor-pointer inline-flex items-center gap-2"
                                 role="button"
                                 @click="goToQuestionUpdate(row)"
                             >
@@ -104,7 +104,7 @@
                                 <span>{{ $t('nav.b.reply') }}</span>
                                 <i-icon
                                     v-if="hasAnswer(row)"
-                                    class="size-4 text-green-600"
+                                    class="size-4 text-green-600 dark:text-success-ink"
                                     icon="check-circle"
                                     :title="$t('text.qa.answered')"
                                 />

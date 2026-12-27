@@ -51,6 +51,21 @@
                     :message="t('text.workflow.runs.step_error')"
                     :description="step.error_message"
                 />
+                <!-- Facebook gave no clear answer: a person looks at the page, then lets the next run post. -->
+                <div v-if="step.held_receipt_id" class="mt-2 space-y-2" data-testid="step-held-post">
+                    <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.runs.held_post.note') }}</p>
+                    <i-popconfirm
+                        :title="t('text.workflow.runs.held_post.confirm')"
+                        :ok-text="t('text.workflow.runs.held_post.release')"
+                        :cancel-text="t('nav.b.cancel')"
+                        @confirm="releasePost(step)"
+                    >
+                        <i-button size="base" class="w-full" :loading="releasing" :disabled="releasing" data-testid="step-held-post-release">
+                            <template #icon><i-icon icon="lock-open" class="size-4" /></template>
+                            {{ t('text.workflow.runs.held_post.release') }}
+                        </i-button>
+                    </i-popconfirm>
+                </div>
             </li>
         </ol>
     </i-drawer>
@@ -59,7 +74,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getWorkflowRunSteps, workflowErrorCode } from '../workflow-run-api'
+import { message } from '@ispa-tech/element-vue'
+import { getWorkflowRunSteps, releaseHeldPost, workflowErrorCode } from '../workflow-run-api'
 import { formatRunDate, formatRunDuration, runStatusColor, useRunLabels } from '../workflow-run-labels'
 
 defineOptions({ name: 'WorkflowRunStepsDrawer' })
@@ -77,7 +93,32 @@ const { runStatusLabel, runSourceLabel } = useRunLabels()
 
 const steps = ref([])
 const loading = ref(false)
+const releasing = ref(false)
 const error = ref('')
+
+async function releasePost(step) {
+    if (releasing.value || !step.held_receipt_id) return
+    releasing.value = true
+    try {
+        await releaseHeldPost(props.run.id, step.held_receipt_id)
+        step.held_receipt_id = null
+        message.success(t('text.workflow.runs.held_post.released'))
+    } catch (err) {
+        const code = workflowErrorCode(err)
+        // Someone else decided meanwhile, or the post went through: the button has nothing left to do.
+        if (code === 'receipt_not_held') step.held_receipt_id = null
+        message.error(
+            t(
+                {
+                    forbidden: 'text.workflow.runs.error.forbidden',
+                    receipt_not_held: 'text.workflow.runs.held_post.not_held',
+                }[code] || 'text.workflow.runs.held_post.release_failed'
+            )
+        )
+    } finally {
+        releasing.value = false
+    }
+}
 
 /** Why a step sent nothing, in words (`result_data.skip_reason` of an `email_send` step), or ''. */
 const skipReason = (step) => {

@@ -286,7 +286,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('cms:workflow-run-scheduled')
             ->name('cms:workflow-run-scheduled')
             ->everyMinute()
-            ->withoutOverlapping()
+            // Minutes: a killed pass must not hold the lock for the default 24 hours.
+            ->withoutOverlapping(30)
             ->onOneServer()
             // Checked in this process: an idle site starts no extra PHP process every minute.
             ->when(static fn (): bool => \Cms\Core\Console\Commands\WorkflowRunScheduledCommand::hasWork());

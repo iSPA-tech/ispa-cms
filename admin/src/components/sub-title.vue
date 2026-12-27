@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <span v-if="!isEmpty(title)" class="text-gray-500 font-normal text-sm">
+    <span v-if="!isEmpty(title)" class="text-ink-faint font-normal text-sm">
         /
         <template v-for="(text, ind) in title" :key="ind">
             <template v-if="ind > 0"> / </template>

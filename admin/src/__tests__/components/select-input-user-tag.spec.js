@@ -61,10 +61,10 @@ describe('SelectInputUserTag', () => {
         const wrapper = mountSelect({ modelValue: [], allowCreate: true })
         await flushPromises()
         const select = componentsOf(wrapper, 'Select')[0]
-        expect(select.props('placeholder')).toBe('Chọn hoặc gõ tên tag mới')
+        expect(select.props('placeholder')).toBe('Chọn hoặc gõ tên thẻ mới')
         select.vm.$emit('search', 'Lớp A')
         await flushPromises()
-        expect(select.props('options').find((o) => o.value.startsWith('__create__:')).label).toBe('Tạo tag "Lớp A"')
+        expect(select.props('options').find((o) => o.value.startsWith('__create__:')).label).toBe('Tạo thẻ "Lớp A"')
         expect(componentsOf(mountSelect({ modelValue: [] }), 'Select')[0].props('placeholder')).toBe('Tag')
     })
 

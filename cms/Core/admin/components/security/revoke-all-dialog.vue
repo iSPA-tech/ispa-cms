@@ -20,7 +20,7 @@
                 <div class="text-sm" data-testid="revoke-all-summary">
                     <div v-if="countsLoading" role="status"><i-skeleton active :paragraph="{ rows: 1 }" /></div>
                     <template v-else-if="countsError">
-                        <span class="text-red-600">{{ t('text.security_tokens.revoke_all.counts_error') }}</span>
+                        <span class="text-red-600 dark:text-danger-ink">{{ t('text.security_tokens.revoke_all.counts_error') }}</span>
                     </template>
                     <template v-else>
                         <p class="m-0 font-medium" data-testid="revoke-all-total">

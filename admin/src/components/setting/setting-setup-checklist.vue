@@ -13,7 +13,7 @@
             class="flex items-center gap-2 px-1 text-sm text-ink-muted"
             data-testid="setting-setup-done"
         >
-            <i-icon icon="check-circle" class="size-5 shrink-0 text-success" aria-hidden="true" />
+            <i-icon icon="check-circle" class="size-5 shrink-0 text-success dark:text-success-ink" aria-hidden="true" />
             {{ $t('setting.hub.setup.all_done') }}
         </p>
         <div v-else class="i-box">
@@ -41,7 +41,7 @@
                     :data-testid="'setting-setup-' + item.key"
                     :data-done="item.done ? 'true' : 'false'"
                 >
-                    <i-icon v-if="item.done" icon="check-circle" class="size-5 shrink-0 text-success" aria-hidden="true" />
+                    <i-icon v-if="item.done" icon="check-circle" class="size-5 shrink-0 text-success dark:text-success-ink" aria-hidden="true" />
                     <span v-else class="size-5 shrink-0 rounded-full border-2 border-border-strong" aria-hidden="true" />
                     <div class="min-w-0 flex-1 basis-40">
                         <p class="break-words text-sm" :class="item.done ? 'text-ink-muted' : 'font-semibold text-ink'">

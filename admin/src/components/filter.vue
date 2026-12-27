@@ -51,7 +51,7 @@
                                 "
                                 type="text"
                                 :enterkeyhint="field.type === 'search' ? 'search' : undefined"
-                                class="text-gray-900 shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
+                                class="text-gray-900 dark:text-ink shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
                                 size="xs" v-bind="resolveProps(field)"
                             />
                             <i-select
@@ -109,7 +109,7 @@
                             v-model="innerForm.keywords"
                             :placeholder="$t('nav.b.search')"
                             allowClear
-                            class="text-gray-900 shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
+                            class="text-gray-900 dark:text-ink shadow-xs placeholder:text-gray-400 text-xs leading-[22px]"
                             size="xs"
                             type="text"
                             enterkeyhint="search"
@@ -280,7 +280,7 @@
             </template>
 
             <button
-                class="text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1 inline-flex items-center space-x-1"
+                class="text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1 inline-flex items-center space-x-1"
                 type="submit"
             >
                 <i-icon class="size-4" icon="filter" />
@@ -289,7 +289,7 @@
 
             <button
                 v-if="isShowClear()"
-                class="text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1 inline-flex items-center space-x-1"
+                class="text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1 inline-flex items-center space-x-1"
                 type="button"
                 @click="resetFilter"
             >

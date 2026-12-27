@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Running instance of a workflow project execution.
@@ -49,6 +51,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property string|null $subject_resource    Resource of the record the run (or its parent) was started on
  * @property string|null $subject_uuid        UUID of that record
  * @property float|null  $chain_budget_usd    Chain cost cap this run works under (root: its version's, child: its parent's; null = none)
+ * @property \Carbon\Carbon|null $resume_at   When a run waiting for its queued job is due (null = unknown)
+ * @property string|null $start_key           The one event that started the run (unique; null = the start has no key)
  *
  * ==== Relationships
  * @property-read \Cms\Core\Models\Workflows\WorkflowProject $project The workflow project definition
@@ -83,6 +87,8 @@ class WorkflowInstance extends Model
         'subject_resource',
         'subject_uuid',
         'chain_budget_usd',
+        'start_key',
+        'resume_at',
     ];
 
     protected $casts = [
@@ -92,6 +98,7 @@ class WorkflowInstance extends Model
         'resume_step_id' => 'integer',
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
+        'resume_at' => 'datetime',
         'delegated_by_user_id' => 'integer',
         'error_workflow_project_id' => 'integer',
         'root_instance_id' => 'integer',
@@ -115,6 +122,17 @@ class WorkflowInstance extends Model
      */
     protected static function booted(): void
     {
+        // A run that becomes ready for its queued job is due now, unless a later time was set. The sweep that queues
+        // lost runs again reads it (WorkflowProjectRunService::requeueOverdue()). A database without the column yet
+        // is left as it is.
+        static::saving(static function (self $instance): void {
+            if ($instance->isDirty('status') && in_array($instance->status, WorkflowGraphExecutor::CLAIMABLE_STATUSES, true)
+                && $instance->resume_at?->isFuture() !== true
+                && Schema::hasColumn($instance->getTable(), 'resume_at')) {
+                $instance->resume_at = now();
+            }
+        });
+
         static::updated(static function (self $instance): void {
             if (! $instance->wasChanged('status')) {
                 return;

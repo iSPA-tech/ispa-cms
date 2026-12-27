@@ -165,7 +165,7 @@
                         {{ t('text.system_logs.load_older') }}
                     </i-button>
                     <span v-else class="text-xs text-ink-muted" data-testid="sl-start">{{ t('text.system_logs.start_reached') }}</span>
-                    <span v-if="olderError" class="break-words text-xs text-red-600" role="alert" data-testid="sl-older-error">{{ olderError }}</span>
+                    <span v-if="olderError" class="break-words text-xs text-red-600 dark:text-danger-ink" role="alert" data-testid="sl-older-error">{{ olderError }}</span>
                 </div>
             </template>
         </template>

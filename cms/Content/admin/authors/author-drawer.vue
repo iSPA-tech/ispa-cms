@@ -14,17 +14,17 @@
     >
         <form class="space-y-4" data-author-form @submit.prevent="save">
             <div>
-                <label class="mb-1 block text-sm font-medium text-blk-950" for="author-name">
+                <label class="mb-1 block text-sm font-medium text-blk-950 dark:text-ink" for="author-name">
                     <span class="text-red-500">* </span>{{ t('text.authors.name') }}
                 </label>
                 <i-input id="author-name" v-model="form.name" data-author-name maxlength="150" />
-                <p v-if="nameError" class="mt-1 text-sm text-red-600" role="alert">
+                <p v-if="nameError" class="mt-1 text-sm text-red-600 dark:text-danger-ink" role="alert">
                     {{ t('text.authors.name_required') }}
                 </p>
             </div>
 
             <div>
-                <span class="mb-1 block text-sm font-medium text-blk-950">
+                <span class="mb-1 block text-sm font-medium text-blk-950 dark:text-ink">
                     {{ t('text.authors.photo') }}
                 </span>
                 <div class="flex items-center gap-3">
@@ -34,7 +34,7 @@
                         :alt="form.name || t('text.authors.photo')"
                         class="size-16 rounded-full border border-blk-200 object-cover"
                     />
-                    <div v-else class="size-16 rounded-full border border-dashed border-blk-300 bg-blk-50" />
+                    <div v-else class="size-16 rounded-full border border-dashed border-blk-300 bg-blk-50 dark:bg-bg" />
                     <div class="flex flex-wrap gap-2">
                         <i-button size="sm" data-author-photo-pick @click="mediaOpen = true">
                             {{ form.avatar_url ? t('text.authors.photo_change') : t('text.authors.photo_choose') }}
@@ -56,14 +56,14 @@
             </div>
 
             <div>
-                <label class="mb-1 block text-sm font-medium text-blk-950" for="author-bio">
+                <label class="mb-1 block text-sm font-medium text-blk-950 dark:text-ink" for="author-bio">
                     {{ t('text.authors.bio') }}
                 </label>
                 <i-textarea id="author-bio" v-model="form.bio" :rows="4" />
             </div>
 
             <div>
-                <span class="mb-1 block text-sm font-medium text-blk-950">
+                <span class="mb-1 block text-sm font-medium text-blk-950 dark:text-ink">
                     {{ t('text.authors.student_link') }}
                 </span>
                 <i-select
@@ -80,16 +80,16 @@
                     @focus="searchStudents('')"
                     @search="searchStudents"
                 />
-                <p class="mt-1 text-xs text-slate-500">{{ t('text.authors.student_link_help') }}</p>
+                <p class="mt-1 text-xs text-ink-faint">{{ t('text.authors.student_link_help') }}</p>
             </div>
 
             <div class="rounded-sm border border-blk-200 p-3">
                 <div class="flex items-start gap-3">
                     <i-switch v-model="form.public_consent" data-author-consent />
                     <div class="min-w-0 flex-1">
-                        <p class="m-0 text-sm font-medium text-blk-950">{{ t('text.authors.consent') }}</p>
-                        <p class="m-0 mt-1 text-xs text-slate-500">{{ t('text.authors.consent_help') }}</p>
-                        <p class="m-0 mt-2 text-xs text-slate-600" data-author-consent-date>
+                        <p class="m-0 text-sm font-medium text-blk-950 dark:text-ink">{{ t('text.authors.consent') }}</p>
+                        <p class="m-0 mt-1 text-xs text-ink-faint">{{ t('text.authors.consent_help') }}</p>
+                        <p class="m-0 mt-2 text-xs text-ink-muted" data-author-consent-date>
                             {{ t('text.authors.consent_date') }}: {{ consentDateLabel }}
                         </p>
                     </div>
@@ -99,8 +99,8 @@
             <div class="flex items-start gap-3">
                 <i-switch v-model="form.visible" data-author-visible />
                 <div class="min-w-0 flex-1">
-                    <p class="m-0 text-sm font-medium text-blk-950">{{ t('text.authors.visible') }}</p>
-                    <p class="m-0 mt-1 text-xs text-slate-500">{{ t('text.authors.visible_help') }}</p>
+                    <p class="m-0 text-sm font-medium text-blk-950 dark:text-ink">{{ t('text.authors.visible') }}</p>
+                    <p class="m-0 mt-1 text-xs text-ink-faint">{{ t('text.authors.visible_help') }}</p>
                 </div>
             </div>
         </form>

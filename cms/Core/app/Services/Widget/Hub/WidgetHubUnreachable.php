@@ -16,6 +16,6 @@ final class WidgetHubUnreachable extends WidgetHubException
 
     public function __construct(?Throwable $previous = null)
     {
-        parent::__construct(self::ERROR_CODE, 503, 'Chưa kết nối được kho widget. Widget trên site vẫn dùng bình thường.', $previous);
+        parent::__construct(self::ERROR_CODE, 503, 'Chưa kết nối được iSPA Hub. Widget trên website vẫn dùng bình thường.', $previous);
     }
 }

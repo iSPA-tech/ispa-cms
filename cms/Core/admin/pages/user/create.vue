@@ -45,7 +45,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div class="lg:col-span-2 space-y-3">
                         <i-box class="space-y-4">
-                            <h3 class="text-sm font-semibold text-slate-700 uppercase">
+                            <h3 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">
                                 {{ $t('text.s.basic') }}
                             </h3>
 
@@ -172,7 +172,7 @@
                         <div v-if="(attributesData || []).length" class="space-y-3">
                             <template v-for="meta in attributesData || []" :key="meta.id">
                                 <i-box v-if="meta && meta.id" class="space-y-4">
-                                    <h3 class="text-sm font-semibold uppercase text-slate-700">
+                                    <h3 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                                         {{ meta.name }}
                                     </h3>
 
@@ -193,7 +193,7 @@
 
                     <div class="space-y-3">
                         <i-box class="space-y-4">
-                            <h3 class="text-sm font-semibold uppercase text-slate-700">
+                            <h3 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                                 {{ $t('text.config.title').replace(':name', $t('nav.a.users')) }}
                             </h3>
 

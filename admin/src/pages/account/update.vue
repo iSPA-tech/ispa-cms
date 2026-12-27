@@ -28,13 +28,13 @@
                         >
                             <i-icon icon="account" />
                         </span>
-                        <h2 class="mt-4 text-lg font-semibold text-slate-900">
+                        <h2 class="mt-4 text-lg font-semibold text-ink">
                             {{ form.name || account.name || $t('text.acc.account-center') }}
                         </h2>
-                        <p class="mt-1 text-sm text-slate-500">
+                        <p class="mt-1 text-sm text-ink-faint">
                             @{{ form.username || account.username || $t('validation.attributes.username') }}
                         </p>
-                        <p class="mt-3 text-sm text-slate-500">
+                        <p class="mt-3 text-sm text-ink-faint">
                             {{ $t('text.profile.update.identity_hint') }}
                         </p>
                     </div>
@@ -53,10 +53,10 @@
                 <div class="space-y-6">
                     <i-box>
                         <div>
-                            <h2 class="text-lg font-semibold text-slate-900">
+                            <h2 class="text-lg font-semibold text-ink">
                                 {{ $t('text.s.basic') }}
                             </h2>
-                            <p class="mt-1 text-sm text-slate-500">
+                            <p class="mt-1 text-sm text-ink-faint">
                                 {{ $t('text.profile.update.fields_hint') }}
                             </p>
                         </div>
@@ -161,10 +161,10 @@
 
                     <i-box v-if="metaGroups.length > 0">
                         <div>
-                            <h2 class="text-lg font-semibold text-slate-900">
+                            <h2 class="text-lg font-semibold text-ink">
                                 {{ $t('text.acc.additional-profile-details') }}
                             </h2>
-                            <p class="mt-1 text-sm text-slate-500">
+                            <p class="mt-1 text-sm text-ink-faint">
                                 {{ $t('text.acc.additional-profile-details-desc') }}
                             </p>
                         </div>
@@ -173,9 +173,9 @@
                             <div
                                 v-for="meta in metaGroups"
                                 :key="meta.id"
-                                class="rounded-2xl border border-slate-100 p-4"
+                                class="rounded-2xl border border-slate-100 dark:border-border p-4"
                             >
-                                <h3 class="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
+                                <h3 class="text-sm font-semibold uppercase tracking-[0.16em] text-ink-faint">
                                     {{ meta.name }}
                                 </h3>
 

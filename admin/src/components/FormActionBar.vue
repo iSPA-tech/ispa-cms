@@ -10,13 +10,13 @@
         :class="
             clsx(
                 'top-1 left-1/2 -translate-x-1/2 z-20 w-full max-w-xl',
-                'bg-blk-50 border-blk-200 shadow-md rounded-full border px-2 py-1',
+                'bg-blk-50 dark:bg-surface border-blk-200 dark:border-border shadow-md rounded-full border px-2 py-1',
                 visible ? 'fixed' : 'hidden'
             )
         "
     >
         <div class="flex items-center space-x-2">
-            <div class="flex-1 text-xs text-slate-600">
+            <div class="flex-1 text-xs text-ink-muted">
                 {{ message }}
             </div>
 

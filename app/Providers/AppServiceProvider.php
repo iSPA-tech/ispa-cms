@@ -24,6 +24,7 @@ use App\Contracts\Widget\WidgetTargetContextRegistrar;
 use App\Contracts\Widget\WidgetTemplateContextRegistrar;
 use App\Services\Dashboard\AttentionRegistry;
 use App\Services\Import\ContactImportDefinition;
+use App\Services\Payment\StripeCheckoutWebhookHandler;
 use App\Support\Achievements\NullAchievementReader;
 use App\Support\Achievements\NullAchievementRecorder;
 use App\Support\LocaleManager;
@@ -50,6 +51,7 @@ use App\Support\Widget\StandardWidgetSiteAreas;
 use Cms\Core\Responses\AppResponse;
 use Cms\Core\Services\CMSSettingRuntime;
 use Cms\Core\Services\Import\ImportDefinitionRegistry;
+use Cms\Core\Services\Webhooks\WebhookInbox;
 use App\Cache\PrefixScopedRedisStore;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Eloquent\Model;
@@ -95,6 +97,11 @@ class AppServiceProvider extends ServiceProvider
 
                 return $this->repository($store->setLockConnection($config['lock_connection'] ?? $connection), $config);
             });
+        });
+
+        // Here and not in the controller: a queue worker handles the event when `core.webhooks.mode` is `queue`.
+        $this->app->resolving(WebhookInbox::class, static function (WebhookInbox $inbox): void {
+            $inbox->registerHandler(StripeCheckoutWebhookHandler::PROVIDER, StripeCheckoutWebhookHandler::class);
         });
 
         $this->app->register(CollectionMacro::class);

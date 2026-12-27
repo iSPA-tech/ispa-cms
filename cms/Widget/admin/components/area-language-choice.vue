@@ -5,7 +5,7 @@
 -->
 <template>
     <fieldset v-if="languages.length > 1" class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" data-test="placement-language">
-        <legend class="mb-1 p-0 text-sm font-medium text-slate-700">
+        <legend class="mb-1 p-0 text-sm font-medium text-slate-700 dark:text-ink-muted">
             {{ $t('widget_site_layout.area.language') }}
         </legend>
         <label
@@ -14,8 +14,8 @@
             class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
             :class="
                 modelValue === option.code
-                    ? 'border-cyan-400 bg-cyan-50 text-slate-900'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'border-cyan-400 bg-cyan-50 dark:bg-primary-soft text-ink'
+                    : 'border-border text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover'
             "
         >
             <input
@@ -29,7 +29,7 @@
             />
             <span class="min-w-0">
                 <span class="block font-medium">{{ option.label }}</span>
-                <span v-if="option.hint" class="block text-xs text-slate-500">{{ option.hint }}</span>
+                <span v-if="option.hint" class="block text-xs text-ink-faint">{{ option.hint }}</span>
             </span>
         </label>
     </fieldset>

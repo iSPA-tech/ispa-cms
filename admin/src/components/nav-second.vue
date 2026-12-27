@@ -13,7 +13,7 @@
         ]"
     >
         <div class="p-2 flex items-center">
-            <div class="font-semibold text-slate-800 flex-1">{{ title }}</div>
+            <div class="font-semibold text-slate-800 dark:text-ink flex-1">{{ title }}</div>
             <div v-if="additionButton && additionButton.rule && rule(additionButton.rule)">
                 <router-link :to="{ name: additionButton.name }">
                     <i-button variant="solid-indigo" size="xs" class="text-xs">
@@ -47,13 +47,13 @@
                             <div
                                 :class="
                                     clsx(
-                                        'text-slate-600',
+                                        'text-ink-muted',
                                         'rounded-sm flex items-center px-2 py-1.5',
                                         'text-sm space-x-3 group'
                                     )
                                 "
                             >
-                                <span v-if="nav.icon" class="text-slate-900">
+                                <span v-if="nav.icon" class="text-ink">
                                     <i-icon
                                         icon="chevron-down"
                                         class="size-4 hidden group-hover:block"
@@ -73,7 +73,7 @@
                                 <ul class="pl-2 py-0.5 border-l space-y-0.5">
                                     <li v-for="(child, cInd) in nav.children" :key="cInd">
                                         <i-tooltip v-if="rule(child.rule) && navDisabled(child)" placement="right" :title="$t(navDisabled(child))">
-                                            <span class="rounded-sm flex items-center px-2 py-1.5 text-sm space-x-3 text-slate-600 opacity-50 cursor-not-allowed" aria-disabled="true" :data-nav-disabled="child.name">
+                                            <span class="rounded-sm flex items-center px-2 py-1.5 text-sm space-x-3 text-ink-muted opacity-50 cursor-not-allowed" aria-disabled="true" :data-nav-disabled="child.name">
                                                 <span v-if="child.icon"><i-icon class="size-4" :icon="child.icon" /></span>
                                                 <span>{{ getLastItem(child.text).map((t) => $t(t)).join(' ') }}</span>
                                             </span>
@@ -83,10 +83,10 @@
                                             :class="
                                                 clsx(
                                                     activeNav(child.name)
-                                                        ? 'bg-black-100 text-slate-800'
-                                                        : 'text-slate-600',
-                                                    'rounded-sm flex items-center px-2 py-1.5 hover:text-slate-700',
-                                                    'text-sm space-x-3 hover:bg-slate-100'
+                                                        ? 'bg-black-100 text-slate-800 dark:text-ink'
+                                                        : 'text-ink-muted',
+                                                    'rounded-sm flex items-center px-2 py-1.5 hover:text-slate-700 dark:hover:text-ink-muted',
+                                                    'text-sm space-x-3 hover:bg-surface-hover'
                                                 )
                                             "
                                             :to="{ name: child.name }"
@@ -94,7 +94,7 @@
                                             <span v-if="child.icon">
                                                 <i-icon
                                                     :class="{
-                                                        'text-slate-900': activeNav(child.name),
+                                                        'text-slate-900 dark:text-ink': activeNav(child.name),
                                                     }"
                                                     class="size-4"
                                                     :icon="child.icon"
@@ -119,17 +119,17 @@
                                 :class="
                                     clsx(
                                         activeNav(nav.name)
-                                            ? 'bg-black-100 text-slate-800'
-                                            : 'text-slate-600',
-                                        'rounded-sm flex items-center px-2 py-1.5 hover:text-slate-700',
-                                        'text-sm space-x-3 hover:bg-slate-100'
+                                            ? 'bg-black-100 text-slate-800 dark:text-ink'
+                                            : 'text-ink-muted',
+                                        'rounded-sm flex items-center px-2 py-1.5 hover:text-slate-700 dark:hover:text-ink-muted',
+                                        'text-sm space-x-3 hover:bg-surface-hover'
                                     )
                                 "
                                 :to="{ name: nav.name }"
                             >
                                 <span v-if="nav.icon">
                                     <i-icon
-                                        :class="{ 'text-slate-900': activeNav(nav.name) }"
+                                        :class="{ 'text-slate-900 dark:text-ink': activeNav(nav.name) }"
                                         class="size-4"
                                         :icon="nav.icon"
                                     />

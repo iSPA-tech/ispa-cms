@@ -8,7 +8,7 @@
  * @since 5.0.0
  */
 return [
-    'added_to_cart' => 'Đã thêm sản phẩm vào giỏ hàng thành công!',
+    'added_to_cart' => 'Đã thêm sản phẩm vào giỏ hàng.',
     'btn' => [
         'place_order' => 'Đặt hàng',
     ],
@@ -20,7 +20,7 @@ return [
         'delivery_info' => 'Thông tin nhận hàng',
         'delivery_type_0' => 'Giao hàng tận nơi',
         'delivery_type_1' => 'Nhận tại cửa hàng',
-        'optional' => 'tùy chọn',
+        'optional' => 'không bắt buộc',
         'receiver_address' => 'Địa chỉ nhận hàng',
         'receiver_address_detail' => 'Nhập địa chỉ cụ thể',
         'receiver_chose_district' => 'Chọn Quận/Huyện',
@@ -33,7 +33,7 @@ return [
         'terms' => 'Bằng việc tiến hành đặt mua hàng, bạn đồng ý với Điều khoản dịch vụ, Chính sách thu thập và xử lý dữ liệu cá nhân của :brand.',
         'title' => 'Thanh toán',
     ],
-    'clear_cart' => 'Hủy đơn hàng',
+    'clear_cart' => 'Xóa giỏ hàng',
     'clear_confirm' => 'Bạn có chắc muốn xóa giỏ hàng không?',
     'continue_shopping' => 'Tiếp tục mua hàng',
     'e-invoice' => [

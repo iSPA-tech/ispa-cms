@@ -21,7 +21,7 @@
     >
         <button
             v-if="route.name === 'banner-manage'"
-            class="ml-auto text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1.5 inline-flex items-center space-x-1"
+            class="ml-auto text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1.5 inline-flex items-center space-x-1"
             @click="openModal"
         >
             <i-icon class="size-4" icon="plus-thick" />
@@ -67,7 +67,7 @@
                                 <p class="m-0">
                                     <span
                                         :class="{
-                                            'line-through text-gray-500': row.isDeleted,
+                                            'line-through text-ink-faint': row.isDeleted,
                                         }"
                                     >
                                         {{ row.name }}
@@ -100,7 +100,7 @@
                     <template v-else-if="col.key === 'action'">
                         <div class="inline-flex items-center justify-end">
                             <span
-                                class="font-medium text-cyan-500 hover:text-cyan-700"
+                                class="font-medium text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink"
                                 role="button"
                                 @click="editBanner(row.id)"
                             >

@@ -62,10 +62,10 @@
                     allow-clear
                 />
                 <i-checkbox v-model="onlyCritical">
-                    <span class="text-red-600">{{ t('text.permission.overview.critical') }}</span>
+                    <span class="text-red-600 dark:text-danger-ink">{{ t('text.permission.overview.critical') }}</span>
                 </i-checkbox>
                 <i-checkbox v-model="onlySensitive">
-                    <span class="text-purple-600">{{ t('text.permission.overview.sensitive') }}</span>
+                    <span class="text-purple-600 dark:text-info-ink">{{ t('text.permission.overview.sensitive') }}</span>
                 </i-checkbox>
                 <i-checkbox v-model="onlyPartial">
                     {{ t('text.permission.overview.partial') }}
@@ -373,8 +373,40 @@ function isActionSensitive(action) {
 </script>
 
 <style scoped>
+/* Tones of the badges. In dark mode they follow the status tokens. */
 .permission-overview {
+    --crud-soft: #dcfce7;
+    --crud-ink: #166534;
+    --read-soft: #dbeafe;
+    --read-ink: #1e40af;
+    --partial-soft: #fef3c7;
+    --partial-soft-hover: #fde68a;
+    --partial-ink: #92400e;
+    --critical-ink: #dc2626;
+    --sensitive-soft: #f3e8ff;
+    --sensitive-ink: #7c3aed;
+    --delete-soft: #fffbeb;
+    --delete-ink: #b45309;
+    --import-soft: #e0e7ff;
+    --import-ink: #4338ca;
     font-size: 11px;
+}
+
+.dark .permission-overview {
+    --crud-soft: var(--color-success-soft);
+    --crud-ink: var(--color-success-ink);
+    --read-soft: var(--color-info-soft);
+    --read-ink: var(--color-info-ink);
+    --partial-soft: var(--color-warning-soft);
+    --partial-soft-hover: var(--color-surface-hover);
+    --partial-ink: var(--color-warning-ink);
+    --critical-ink: var(--color-danger-ink);
+    --sensitive-soft: var(--color-info-soft);
+    --sensitive-ink: var(--color-info-ink);
+    --delete-soft: var(--color-warning-soft);
+    --delete-ink: var(--color-warning-ink);
+    --import-soft: var(--color-info-soft);
+    --import-ink: var(--color-info-ink);
 }
 
 .stat-badge {
@@ -382,37 +414,37 @@ function isActionSensitive(action) {
     align-items: center;
     padding: 1px 5px;
     border-radius: 3px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--color-surface-sunken);
+    color: var(--color-ink-muted);
     font-size: 9px;
     font-weight: 500;
 }
 
 .stat-crud {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--crud-soft);
+    color: var(--crud-ink);
 }
 
 .stat-read {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--read-soft);
+    color: var(--read-ink);
 }
 
 .stat-partial {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--partial-soft);
+    color: var(--partial-ink);
 }
 
 .stat-critical {
     background: transparent;
     border: 1px solid #fca5a5;
-    color: #dc2626;
+    color: var(--critical-ink);
     font-weight: 600;
 }
 
 .stat-sensitive {
-    background: #f3e8ff;
-    color: #7c3aed;
+    background: var(--sensitive-soft);
+    color: var(--sensitive-ink);
     font-weight: 600;
 }
 
@@ -423,16 +455,16 @@ function isActionSensitive(action) {
     padding: 1px 5px;
     border-radius: 3px;
     background: transparent;
-    border: 1px solid #e2e8f0;
-    color: #64748b;
+    border: 1px solid var(--color-border);
+    color: var(--color-ink-faint);
     font-size: 9px;
     cursor: pointer;
     transition: all 0.15s;
 }
 
 .expand-toggle:hover {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
+    background: var(--color-surface-sunken);
+    border-color: var(--color-border-strong);
 }
 
 .filter-bar {
@@ -441,8 +473,8 @@ function isActionSensitive(action) {
     gap: 6px;
     align-items: center;
     padding: 4px 6px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
     border-bottom: none;
     border-radius: 6px 6px 0 0;
     position: sticky;
@@ -453,9 +485,9 @@ function isActionSensitive(action) {
 .audit-btn {
     padding: 2px 6px;
     border-radius: 3px;
-    background: #fef3c7;
+    background: var(--partial-soft);
     border: 1px solid #f59e0b;
-    color: #92400e;
+    color: var(--partial-ink);
     font-size: 9px;
     font-weight: 600;
     cursor: pointer;
@@ -463,32 +495,32 @@ function isActionSensitive(action) {
 }
 
 .audit-btn:hover {
-    background: #fde68a;
+    background: var(--partial-soft-hover);
 }
 
 .clear-btn {
     padding: 2px 6px;
     border-radius: 3px;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    color: #64748b;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    color: var(--color-ink-faint);
     font-size: 9px;
     cursor: pointer;
 }
 
 .clear-btn:hover {
-    background: #e2e8f0;
+    background: var(--color-border);
 }
 
 .resource-list {
     max-height: 280px;
     overflow-y: auto;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-border);
     border-radius: 0 0 6px 6px;
 }
 
 .resource-row {
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--color-surface-sunken);
 }
 
 .resource-row:last-child {
@@ -496,7 +528,7 @@ function isActionSensitive(action) {
 }
 
 .resource-row:hover {
-    background: #f8fafc;
+    background: var(--color-bg);
 }
 
 .resource-critical {
@@ -516,7 +548,7 @@ function isActionSensitive(action) {
 }
 
 .resource-name {
-    color: #475569;
+    color: var(--color-ink-muted);
     max-width: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -534,23 +566,23 @@ function isActionSensitive(action) {
 }
 
 .level-crud {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--crud-soft);
+    color: var(--crud-ink);
 }
 
 .level-read {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--read-soft);
+    color: var(--read-ink);
 }
 
 .level-partial {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--partial-soft);
+    color: var(--partial-ink);
 }
 
 .level-none {
-    background: #f1f5f9;
-    color: #64748b;
+    background: var(--color-surface-sunken);
+    color: var(--color-ink-faint);
 }
 
 .special-badge {
@@ -564,26 +596,26 @@ function isActionSensitive(action) {
 /* Critical: outline style, not solid red */
 .special-critical {
     background: transparent;
-    color: #dc2626;
+    color: var(--critical-ink);
     border: 1px solid #fca5a5;
 }
 
 /* Delete: amber, calmer */
 .special-delete {
-    background: #fffbeb;
-    color: #b45309;
+    background: var(--delete-soft);
+    color: var(--delete-ink);
     border: 1px solid #fcd34d;
 }
 
 .special-sensitive {
-    background: #f3e8ff;
-    color: #7c3aed;
+    background: var(--sensitive-soft);
+    color: var(--sensitive-ink);
     border: 1px solid #c4b5fd;
 }
 
 .special-import {
-    background: #e0e7ff;
-    color: #4338ca;
+    background: var(--import-soft);
+    color: var(--import-ink);
 }
 
 .extra-count {
@@ -595,7 +627,7 @@ function isActionSensitive(action) {
 .resource-details {
     padding: 4px 6px 6px 26px;
     background: #fafafa;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--color-surface-sunken);
 }
 
 .extra-actions {
@@ -610,29 +642,33 @@ function isActionSensitive(action) {
     gap: 2px;
     padding: 2px 5px;
     border-radius: 3px;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--color-surface-sunken);
+    color: var(--color-ink-muted);
     font-size: 9px;
 }
 
 /* Critical action: outline red */
 .action-critical {
     background: transparent;
-    color: #dc2626;
+    color: var(--critical-ink);
     border: 1px solid #fca5a5;
     font-weight: 600;
 }
 
 /* Delete action: amber */
 .action-delete {
-    background: #fffbeb;
-    color: #b45309;
+    background: var(--delete-soft);
+    color: var(--delete-ink);
     border: 1px solid #fcd34d;
 }
 
 .action-sensitive {
-    background: #f3e8ff;
-    color: #7c3aed;
+    background: var(--sensitive-soft);
+    color: var(--sensitive-ink);
     font-weight: 600;
+}
+
+.dark .resource-details {
+    background: var(--color-bg);
 }
 </style>

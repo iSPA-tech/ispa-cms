@@ -13,7 +13,7 @@
         class="top-8 lg:top-12 w-full lg:w-[80%]"
     >
         <i-form id="widget-template-form" :model="form" layout="vertical" @finish="submitForm">
-            <div class="p-4 bg-white/80 mt-4 shadow-sm border rounded-sm">
+            <div class="p-4 bg-surface/80 mt-4 shadow-sm border rounded-sm">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div class="">
                         <i-form-item
@@ -38,7 +38,7 @@
                             </i-input>
                         </i-form-item>
                         <widget-name-translations v-model="form.name_translations" />
-                        <p class="mb-4 mt-0 break-words text-xs text-slate-600">
+                        <p class="mb-4 mt-0 break-words text-xs text-ink-muted">
                             {{ $t('text.widget_library.names_hint') }}
                         </p>
 
@@ -50,7 +50,7 @@
                     </div>
                     <div class="">
                         <p>{{ $t('text.widget.available_input') }}</p>
-                        <ul class="italic text-xs text-gray-600">
+                        <ul class="italic text-xs text-ink-muted">
                             <li>
                                 {query:model.name variable="$item" limit="0" template=`html Laravel
                                 blade code &#123;&#123; $item->name &#125;&#125;`}
@@ -86,7 +86,7 @@
                             />
                         </i-form-item>
                         <p
-                            class="text-xs italic text-gray-600"
+                            class="text-xs italic text-ink-muted"
                             v-html="$t('text.widget.template-info')"
                         />
                     </div>
@@ -95,7 +95,7 @@
                             $t('validation.attributes.widget_template_preview')
                         }}</label>
                         <SafeHtml
-                            class="mt-2 p-4 rounded-sm bg-gray-50 border shadow-sm overflow-auto"
+                            class="mt-2 p-4 rounded-sm bg-gray-50 dark:bg-bg border shadow-sm overflow-auto"
                             :html="form.content"
                         />
                     </div>

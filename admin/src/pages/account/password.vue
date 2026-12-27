@@ -7,12 +7,12 @@
 
 <template>
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_360px]">
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
             <div>
-                <h2 class="text-xl font-semibold text-slate-900">
+                <h2 class="text-xl font-semibold text-ink">
                     {{ $t('nav.a.account-password') }}
                 </h2>
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-sm text-ink-faint">
                     {{ $t('text.account-password') }}
                 </p>
             </div>
@@ -111,11 +111,11 @@
         </section>
 
         <aside class="space-y-6">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
                 <div class="flex items-center justify-between gap-4">
                     <div>
-                        <h3 class="text-lg font-semibold text-slate-900">{{ t('text.acc.password-strength') }}</h3>
-                        <p class="mt-1 text-sm text-slate-500">
+                        <h3 class="text-lg font-semibold text-ink">{{ t('text.acc.password-strength') }}</h3>
+                        <p class="mt-1 text-sm text-ink-faint">
                             {{ t('text.acc.password-strength-desc') }}
                         </p>
                     </div>
@@ -140,24 +140,24 @@
                         v-for="item in passwordRequirements"
                         :key="item.key"
                         class="flex items-start gap-3 rounded-2xl border px-4 py-3"
-                        :class="item.met ? 'border-emerald-100 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'"
+                        :class="item.met ? 'border-emerald-100 dark:border-border bg-emerald-50/50 dark:bg-success-soft' : 'border-border bg-bg'"
                     >
                         <span
                             :class="item.met ? 'bg-emerald-500' : 'bg-slate-300'"
                             class="mt-1 inline-flex size-2.5 rounded-full"
                         />
-                        <span class="text-sm text-slate-700">{{ item.label }}</span>
+                        <span class="text-sm text-slate-700 dark:text-ink-muted">{{ item.label }}</span>
                     </div>
                 </div>
             </section>
 
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h3 class="text-lg font-semibold text-slate-900">
+                        <h3 class="text-lg font-semibold text-ink">
                             {{ t('text.acc.security-preferences') }}
                         </h3>
-                        <p class="mt-1 text-sm text-slate-500">
+                        <p class="mt-1 text-sm text-ink-faint">
                             {{ t('text.acc.security-preferences-desc') }}
                         </p>
                     </div>
@@ -167,20 +167,20 @@
                 </div>
 
                 <div class="mt-6 space-y-4">
-                    <div class="rounded-2xl bg-slate-50 px-4 py-3">
+                    <div class="rounded-2xl bg-bg px-4 py-3">
                         <p class="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">
                             {{ t('text.acc.last-password-change') }}
                         </p>
-                        <p class="mt-2 text-sm text-slate-700">
+                        <p class="mt-2 text-sm text-slate-700 dark:text-ink-muted">
                             {{ lastPasswordChangeLabel }}
                         </p>
                     </div>
 
-                    <div class="rounded-2xl bg-slate-50 px-4 py-3">
+                    <div class="rounded-2xl bg-bg px-4 py-3">
                         <p class="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">
                             {{ t('text.acc.sign-in-policy') }}
                         </p>
-                        <p class="mt-2 text-sm text-slate-700">
+                        <p class="mt-2 text-sm text-slate-700 dark:text-ink-muted">
                             {{
                                 getSettingValue(settings, 'security', 'two_fa', false)
                                     ? t('text.acc.sign-in-verification-enabled')
@@ -189,11 +189,11 @@
                         </p>
                     </div>
 
-                    <div class="rounded-2xl bg-slate-50 px-4 py-3">
+                    <div class="rounded-2xl bg-bg px-4 py-3">
                         <p class="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">
                             {{ t('text.acc.security-email_change_password') }}
                         </p>
-                        <p class="mt-2 text-sm text-slate-700">
+                        <p class="mt-2 text-sm text-slate-700 dark:text-ink-muted">
                             {{
                                 getSettingValue(settings, 'security', 'email_change_password', false)
                                     ? t('text.acc.password-alert-enabled')

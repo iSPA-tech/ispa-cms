@@ -2,13 +2,13 @@
     <section
         v-if="review"
         class="mt-3 space-y-3 rounded-lg border p-3"
-        :class="needsAttention ? 'border-red-200 bg-red-50/70' : 'border-slate-200 bg-slate-50/70'"
+        :class="needsAttention ? 'border-red-200 dark:border-border bg-red-50/70 dark:bg-danger-soft' : 'border-border bg-bg/70'"
         data-editorial-review-warning
     >
         <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h4 class="text-sm font-semibold text-slate-900">{{ $t('text.post.review.title') }}</h4>
-                <p class="mt-0.5 text-xs text-slate-600">
+                <h4 class="text-sm font-semibold text-ink">{{ $t('text.post.review.title') }}</h4>
+                <p class="mt-0.5 text-xs text-ink-muted">
                     {{
                         $t('text.post.review.score_line', {
                             score: review.score ?? $t('text.not_applicable'),
@@ -19,17 +19,17 @@
             </div>
             <span
                 class="rounded-full px-2 py-1 text-[11px] font-semibold"
-                :class="needsAttention ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-700'"
+                :class="needsAttention ? 'bg-red-100 dark:bg-danger-soft text-red-800 dark:text-danger-ink' : 'bg-border text-slate-700 dark:text-ink-muted'"
             >
                 {{ $t(stateLabelKey) }}
             </span>
         </div>
 
         <div v-if="blockingWarnings.length" class="space-y-1.5">
-            <p class="text-xs font-semibold text-red-800">
+            <p class="text-xs font-semibold text-red-800 dark:text-danger-ink">
                 {{ $t('text.post.review.blocking_title') }}
             </p>
-            <ul class="list-disc space-y-1 pl-5 text-xs leading-5 text-red-900">
+            <ul class="list-disc space-y-1 pl-5 text-xs leading-5 text-red-900 dark:text-danger-ink">
                 <li v-for="warning in blockingWarnings" :key="`blocking-${warning}`">
                     {{ warning }}
                 </li>
@@ -37,21 +37,21 @@
         </div>
 
         <div v-if="advisoryWarnings.length" class="space-y-1.5">
-            <p class="text-xs font-semibold text-amber-800">
+            <p class="text-xs font-semibold text-amber-800 dark:text-warning-ink">
                 {{ $t('text.post.review.advisory_title') }}
             </p>
-            <ul class="list-disc space-y-1 pl-5 text-xs leading-5 text-amber-900">
+            <ul class="list-disc space-y-1 pl-5 text-xs leading-5 text-amber-900 dark:text-warning-ink">
                 <li v-for="warning in advisoryWarnings" :key="`advisory-${warning}`">
                     {{ warning }}
                 </li>
             </ul>
         </div>
 
-        <p v-if="hasStoredPass && !advisoryWarnings.length" class="text-xs text-slate-700">
+        <p v-if="hasStoredPass && !advisoryWarnings.length" class="text-xs text-slate-700 dark:text-ink-muted">
             {{ $t('text.post.review.no_warnings') }}
         </p>
 
-        <p class="text-xs leading-5 text-slate-600">
+        <p class="text-xs leading-5 text-ink-muted">
             {{ $t('text.post.review.disclaimer') }}
         </p>
 

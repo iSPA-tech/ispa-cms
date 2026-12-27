@@ -14,7 +14,7 @@
             <router-link
                 v-if="!card.handed_over && card.count > card.items.length"
                 :to="{ name: 'email-unread' }"
-                class="ml-auto text-xs font-semibold text-primary no-underline hover:underline"
+                class="ml-auto text-xs font-semibold text-primary dark:text-primary-ink no-underline hover:underline"
                 data-testid="contacts-unread-all"
             >
                 {{ $t('text.dashboard.contacts_unread.view_all', { n: card.count }) }}

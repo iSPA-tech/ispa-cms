@@ -18,7 +18,7 @@
             @keydown.esc.capture="guard.onEscCapture"
             @keydown.esc="guard.onEscBubble"
         >
-            <p class="text-xs text-slate-600" data-testid="task-summary">
+            <p class="text-xs text-ink-muted" data-testid="task-summary">
                 {{
                     $t('text.ai_runtime.task_drawer.summary', {
                         month: rt.usageMonth.value,
@@ -32,14 +32,14 @@
                 }}
             </p>
 
-            <p v-if="readOnly" class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <p v-if="readOnly" class="rounded-md border border-border bg-bg px-3 py-2 text-xs text-ink-muted">
                 {{ $t('text.ai_runtime.task_drawer.read_only') }}
             </p>
             <template v-else>
             <i-alert v-if="error" :message="error" role="alert" show-icon variant="error" />
 
             <div>
-                <label class="block text-xs font-medium text-slate-700" for="task-provider">{{ $t('text.ai_runtime.col.provider') }}</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-ink-muted" for="task-provider">{{ $t('text.ai_runtime.col.provider') }}</label>
                 <i-select
                     id="task-provider"
                     v-model="form.provider"
@@ -48,13 +48,13 @@
                     class="w-full"
                     @dropdown-visible-change="guard.onDropdownChange"
                 />
-                <p id="task-provider-help" class="mt-0.5 text-[11px] text-slate-500">
+                <p id="task-provider-help" class="mt-0.5 text-[11px] text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.provider_help') }}
                 </p>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-700" for="task-model">{{ $t('text.ai_runtime.col.model') }}</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-ink-muted" for="task-model">{{ $t('text.ai_runtime.col.model') }}</label>
                 <i-auto-complete
                     id="task-model"
                     v-model="form.model"
@@ -65,13 +65,13 @@
                     :placeholder="$t('text.ai_runtime.task_drawer.model_placeholder')"
                     @dropdown-visible-change="guard.onDropdownChange"
                 />
-                <p id="task-model-help" class="mt-0.5 text-[11px] text-slate-500">
+                <p id="task-model-help" class="mt-0.5 text-[11px] text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.model_help') }}
                 </p>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-700" for="task-temperature">
+                <label class="block text-xs font-medium text-slate-700 dark:text-ink-muted" for="task-temperature">
                     {{ $t('text.ai_runtime.task_drawer.temperature') }}
                 </label>
                 <i-input-number
@@ -84,13 +84,13 @@
                     class="w-full"
                     :placeholder="$t('text.ai_runtime.common.default')"
                 />
-                <p id="task-temperature-help" class="mt-0.5 text-[11px] text-slate-500">
+                <p id="task-temperature-help" class="mt-0.5 text-[11px] text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.temperature_help') }}
                 </p>
             </div>
 
             <div v-if="showReasoning">
-                <label class="block text-xs font-medium text-slate-700" for="task-reasoning">
+                <label class="block text-xs font-medium text-slate-700 dark:text-ink-muted" for="task-reasoning">
                     {{ $t('text.ai_runtime.task_drawer.reasoning') }}
                 </label>
                 <i-select
@@ -101,13 +101,13 @@
                     class="w-full"
                     @dropdown-visible-change="guard.onDropdownChange"
                 />
-                <p id="task-reasoning-help" class="mt-0.5 text-[11px] text-slate-500">
+                <p id="task-reasoning-help" class="mt-0.5 text-[11px] text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.reasoning_help') }}
                 </p>
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-700" for="task-fallback">
+                <label class="block text-xs font-medium text-slate-700 dark:text-ink-muted" for="task-fallback">
                     {{ $t('text.ai_runtime.task_drawer.fallback') }}
                 </label>
                 <i-select
@@ -122,20 +122,20 @@
                     @dropdown-visible-change="guard.onDropdownChange"
                     @update:modelValue="setFallback"
                 />
-                <p id="task-fallback-help" class="mt-0.5 text-[11px] text-slate-500">
+                <p id="task-fallback-help" class="mt-0.5 text-[11px] text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.fallback_help') }}
                 </p>
-                <p v-if="fallbackNotice" class="mt-0.5 text-[11px] text-amber-700" role="status">
+                <p v-if="fallbackNotice" class="mt-0.5 text-[11px] text-amber-700 dark:text-warning-ink" role="status">
                     {{ fallbackNotice }}
                 </p>
             </div>
             </template>
 
             <section aria-labelledby="task-calls-title" class="space-y-2">
-                <h4 id="task-calls-title" class="text-sm font-semibold text-slate-800">
+                <h4 id="task-calls-title" class="text-sm font-semibold text-slate-800 dark:text-ink">
                     {{ $t('text.ai_runtime.task_drawer.recent_calls') }}
                 </h4>
-                <div v-if="callsLoading" class="text-xs text-slate-500" role="status">
+                <div v-if="callsLoading" class="text-xs text-ink-faint" role="status">
                     {{ $t('text.ai_runtime.task_drawer.calls_loading') }}
                 </div>
                 <div
@@ -146,12 +146,12 @@
                     <span>{{ callsError }}</span>
                     <i-button size="xs" @click="loadCalls">{{ $t('text.ai_runtime.common.retry') }}</i-button>
                 </div>
-                <div v-else-if="!calls.length" class="text-xs text-slate-500">
+                <div v-else-if="!calls.length" class="text-xs text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.no_calls') }}
                 </div>
                 <template v-else>
                     <div v-if="duplicate" data-testid="duplicate-rate">
-                        <p class="text-xs text-slate-700">
+                        <p class="text-xs text-slate-700 dark:text-ink-muted">
                             {{ $t('text.ai_runtime.task_drawer.duplicate_label') }}: <b>{{ duplicate.percent }}%</b>
                             {{
                                 $t('text.ai_runtime.task_drawer.duplicate_detail', {
@@ -160,7 +160,7 @@
                                 })
                             }}
                         </p>
-                        <p class="mt-0.5 text-[11px] text-slate-500">
+                        <p class="mt-0.5 text-[11px] text-ink-faint">
                             {{ $t('text.ai_runtime.task_drawer.duplicate_help') }}
                         </p>
                     </div>
@@ -176,7 +176,7 @@
                             <template v-if="column.key === 'time'">{{ formatDateTime(record.called_at) }}</template>
                             <template v-else-if="column.key === 'model'">
                                 <span class="whitespace-nowrap">{{ record.model || '—' }}</span>
-                                <div v-if="record.provider" class="text-[11px] text-slate-500">{{ record.provider }}</div>
+                                <div v-if="record.provider" class="text-[11px] text-ink-faint">{{ record.provider }}</div>
                             </template>
                             <template v-else-if="column.key === 'result'">
                                 <i-tag :color="resultOf(record).color">{{ resultOf(record).text }}</i-tag>

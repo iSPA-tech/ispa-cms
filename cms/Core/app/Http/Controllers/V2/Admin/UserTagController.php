@@ -43,7 +43,7 @@ class UserTagController extends AdminController
     {
         $tag = $this->tags->findOrCreateByName((string) $request->validated('name'))->loadCount('users');
 
-        return ires()->data($this->present($tag))->message('Đã lưu tag.');
+        return ires()->data($this->present($tag))->message('Đã lưu thẻ.');
     }
 
     /** Hard-delete a tag by uuid; the pivot rows go with it. */
@@ -51,10 +51,10 @@ class UserTagController extends AdminController
     {
         abort_unless($request->user()?->can('user.update'), 403);
         $tag = Tag::query()->ofType(Tag::TYPE_USER)->where('uuid', $uuid)->first();
-        abort_if($tag === null, 404, 'Tag không còn tồn tại.');
+        abort_if($tag === null, 404, 'Thẻ không còn tồn tại.');
         $this->tags->deleteTag($tag);
 
-        return ires()->message('Đã xóa tag.');
+        return ires()->message('Đã xóa thẻ.');
     }
 
     /** @return array{uuid:string,name:string,users_count:int} */

@@ -1,6 +1,6 @@
 <template>
     <div class="i-box flex flex-wrap items-center justify-between gap-3">
-        <p class="text-xs text-slate-500">{{ $t('text.ai_runtime.header.subtitle') }}</p>
+        <p class="text-xs text-ink-faint">{{ $t('text.ai_runtime.header.subtitle') }}</p>
         <div class="flex flex-wrap items-center gap-2">
             <span
                 v-if="rt.spend.value"
@@ -49,7 +49,7 @@ const { t } = useI18n()
 const chipClass = computed(
     () =>
         ({
-            ok: 'border-slate-200 bg-slate-50 text-slate-700',
+            ok: 'border-border bg-bg text-slate-700 dark:text-ink-muted',
             warning: 'border-amber-300 bg-amber-50 text-amber-800',
             danger: 'border-red-300 bg-red-50 text-red-700',
         })[rt.spend.value?.level || 'ok']

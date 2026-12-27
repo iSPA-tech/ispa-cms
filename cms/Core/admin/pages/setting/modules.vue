@@ -294,7 +294,7 @@
                 <i-skeleton active :paragraph="{ rows: 4 }" />
             </div>
             <div v-else-if="catalog.error" role="alert" class="i-box space-y-2" data-testid="catalog-error">
-                <p class="m-0 text-sm text-danger">{{ catalog.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ catalog.error }}</p>
                 <i-button size="sm" data-testid="catalog-retry" @click="loadCatalog">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
@@ -329,7 +329,7 @@
                 <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="installs.error" role="alert" class="space-y-2" data-testid="history-error">
-                <p class="m-0 text-sm text-danger">{{ installs.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ installs.error }}</p>
                 <i-button size="sm" data-testid="history-retry" @click="loadInstalls()">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
@@ -377,7 +377,7 @@
                                 <div v-if="waitingForScheduler(row)" class="text-xs text-ink-muted" data-testid="history-waiting-scheduler">
                                     {{ $t('text.modules.install.status.waiting_scheduler') }}
                                 </div>
-                                <div v-if="row.error_code" class="text-xs text-danger" data-testid="history-error-code">
+                                <div v-if="row.error_code" class="text-xs text-danger dark:text-danger-ink" data-testid="history-error-code">
                                     {{ errorLabel(row.error_code) }}
                                 </div>
                                 <div
@@ -458,7 +458,7 @@
                     <i-skeleton active :paragraph="{ rows: 4 }" />
                 </div>
                 <div v-else-if="drawer.loadError" role="alert" class="space-y-2" data-testid="preflight-error">
-                    <p class="m-0 text-sm text-danger">{{ drawer.loadError }}</p>
+                    <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ drawer.loadError }}</p>
                     <i-button size="sm" data-testid="preflight-retry" @click="loadPreflight">
                         {{ $t('text.modules.install.retry') }}
                     </i-button>
@@ -652,7 +652,7 @@
                     <i-skeleton active :paragraph="{ rows: 4 }" />
                 </div>
                 <div v-else-if="uninstall.loadError" role="alert" class="space-y-2" data-testid="uninstall-load-error">
-                    <p class="m-0 text-sm text-danger">{{ uninstall.loadError }}</p>
+                    <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ uninstall.loadError }}</p>
                     <i-button size="sm" data-testid="uninstall-retry" @click="loadUninstallInfo">
                         {{ $t('text.modules.install.retry') }}
                     </i-button>

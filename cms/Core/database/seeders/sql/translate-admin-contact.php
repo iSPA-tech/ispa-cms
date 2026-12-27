@@ -29,8 +29,8 @@ $entry = static function (
 };
 
 return [
-    $entry(994750, 'text.contact.email.spam.confirm', 'Mark :count selected inbox messages as spam? All inbox messages from the same sender will also be removed from the mailbox.', 'Đánh dấu :count email inbox đã chọn là spam? Toàn bộ email inbox cùng địa chỉ người gửi cũng sẽ bị xóa khỏi hộp thư.'),
-    $entry(994751, 'text.contact.email.spam.block_custom_domain', 'Block the sender\'s custom domain; Gmail, Hotmail, Outlook, and Yahoo are excluded.', 'Chặn toàn bộ domain riêng; Gmail, Hotmail, Outlook và Yahoo được loại trừ.'),
+    $entry(994750, 'text.contact.email.spam.confirm', 'Mark :count selected inbox messages as spam? All inbox messages from the same sender will also be removed from the mailbox.', 'Đánh dấu :count email đã chọn trong hộp thư đến là spam? Mọi email trong hộp thư đến của cùng địa chỉ người gửi cũng sẽ bị xóa khỏi hộp thư.'),
+    $entry(994751, 'text.contact.email.spam.block_custom_domain', 'Block the sender\'s custom domain; Gmail, Hotmail, Outlook, and Yahoo are excluded.', 'Chặn toàn bộ tên miền riêng của người gửi. Gmail, Hotmail, Outlook và Yahoo được loại trừ.'),
     $entry(994752, 'text.contact.email.spam.action', 'Mark selected emails as spam', 'Đánh dấu các email đã chọn là spam'),
     $entry(994753, 'text.contact.email.spam.failed', 'Unable to mark emails as spam.', 'Không thể đánh dấu email là spam.'),
 ];

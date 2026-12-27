@@ -41,8 +41,8 @@
                         :class="[
                             'flex items-center justify-between px-3 py-2 rounded cursor-pointer transition-colors text-sm',
                             selectedModule === mod.module
-                                ? 'bg-blue-100 text-blue-700'
-                                : 'hover:bg-gray-100',
+                                ? 'bg-blue-100 text-blue-700 dark:bg-info-soft dark:text-info-ink'
+                                : 'hover:bg-surface-hover',
                         ]"
                         @click="selectModule(mod.module)"
                     >
@@ -103,7 +103,7 @@
                         {{ t('text.permission.overview.clear') }}
                     </i-button>
 
-                    <span class="text-sm text-gray-500 ml-auto">
+                    <span class="text-sm text-ink-faint ml-auto">
                         {{
                             t('text.permission.editor.selected_summary', {
                                 selected: selectedCount,
@@ -759,8 +759,8 @@ async function handleSave() {
 
 /* Header */
 .permission-matrix-header {
-    background: #f8fafc;
-    border-bottom: 2px solid #e2e8f0;
+    background: var(--color-bg);
+    border-bottom: 2px solid var(--color-border);
     position: sticky;
     top: 0;
     z-index: 30;
@@ -768,11 +768,11 @@ async function handleSave() {
 
 /* Row */
 .permission-matrix-row {
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .permission-matrix-row:hover {
-    background: #f1f5f9;
+    background: var(--color-surface-hover);
 }
 
 /* Resource cell (first sticky column) */
@@ -789,17 +789,17 @@ async function handleSave() {
     position: sticky;
     left: 0;
     z-index: 10;
-    background: white;
-    border-right: 1px solid #e2e8f0;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
 }
 
 .permission-matrix-header .sticky-col-resource {
-    background: #f8fafc;
+    background: var(--color-bg);
     z-index: 40;
 }
 
 .permission-matrix-row:hover .sticky-col-resource {
-    background: #f1f5f9;
+    background: var(--color-surface-hover);
 }
 
 /* All cell (second sticky column) */
@@ -816,17 +816,17 @@ async function handleSave() {
     position: sticky;
     left: var(--resource-col-w);
     z-index: 10;
-    background: white;
-    border-right: 1px solid #e2e8f0;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
 }
 
 .permission-matrix-header .sticky-col-all {
-    background: #f8fafc;
+    background: var(--color-bg);
     z-index: 40;
 }
 
 .permission-matrix-row:hover .sticky-col-all {
-    background: #f1f5f9;
+    background: var(--color-surface-hover);
 }
 
 /* Shadow on sticky columns when scrolled */
@@ -880,5 +880,24 @@ async function handleSave() {
 .preset-btn-danger:hover {
     background: #fee2e2;
     border-color: #f87171;
+}
+
+/* The buttons keep their own grays in light mode. */
+.dark .preset-btn {
+    background: var(--color-bg);
+    border-color: var(--color-border-strong);
+    color: var(--color-ink-muted);
+}
+
+.dark .preset-btn:hover {
+    background: var(--color-surface-hover);
+}
+
+.dark .preset-btn-danger {
+    color: var(--color-danger-ink);
+}
+
+.dark .preset-btn-danger:hover {
+    background: var(--color-danger-soft);
 }
 </style>

@@ -15,14 +15,16 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Cms\Core\Models\Agents\AgentSchedule;
 use Cms\Core\Services\Agentic\AgentScheduleService;
 
 /**
  * Queued job that triggers the execution of a scheduled agent run.
  *
- * Dispatched by the scheduler when an AgentSchedule is due to run. Delegates execution
- * to AgentScheduleService, recording any error on the schedule model before re-throwing.
+ * Dispatched by the scheduler when an AgentSchedule is due to run, and by the admin's manual run. Delegates to
+ * AgentScheduleService, which starts one workflow run per queued job, and records any error on the schedule model
+ * before re-throwing.
  * On job failure (after retries are exhausted) it transitions the schedule back to a
  * steady state (active or paused) and advances the next_run_at timestamp based on the
  * schedule's configured cadence_minutes.
@@ -37,6 +39,21 @@ class RunAgentScheduleJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /** Safe to retry: every attempt finds the run the first one started. */
+    public int $tries = 3;
+
+    /** @var array<int, int> */
+    public array $backoff = [10, 30, 60];
+
+    /** The job only starts the run; RunWorkflowInstanceJob executes it. Stays below the queue's retry_after (90 s). */
+    public int $timeout = 60;
+
+    /**
+     * Names this queued run, so a second delivery of the job does not start a second workflow run. Null in jobs queued
+     * before the property existed: those use the queue's own job id, which a redelivery keeps too.
+     */
+    protected ?string $runKey = null;
+
     /**
      * Create a new job instance.
      *
@@ -48,6 +65,7 @@ class RunAgentScheduleJob implements ShouldQueue
         protected string $steadyStateAfterTerminal = 'active',
     )
     {
+        $this->runKey = (string) Str::uuid();
     }
 
     /**
@@ -87,7 +105,7 @@ class RunAgentScheduleJob implements ShouldQueue
         }
 
         try {
-            $scheduleService->execute($schedule, $this->steadyStateAfterTerminal);
+            $scheduleService->execute($schedule, $this->steadyStateAfterTerminal, $this->runKey());
         } catch (\Throwable $e) {
             $schedule->fill([
                 'last_error' => $e->getMessage(),
@@ -106,7 +124,8 @@ class RunAgentScheduleJob implements ShouldQueue
      * Handle a job failure.
      *
      * Transitions the schedule from 'running' back to its steady state and advances
-     * next_run_at based on cadence_minutes when the schedule is not paused.
+     * next_run_at based on cadence_minutes when the schedule is not paused. When this job already started a workflow
+     * run, that run settles the schedule when it ends; only a run that never started is failed here.
      *
      * @param \Throwable $e The exception that caused the failure
      * @return void
@@ -115,6 +134,15 @@ class RunAgentScheduleJob implements ShouldQueue
     {
         $schedule = AgentSchedule::query()->find($this->scheduleId);
         if (! $schedule || $schedule->status !== 'running') {
+            return;
+        }
+
+        $instance = app(AgentScheduleService::class)->startedInstance($schedule, $this->runKey());
+        if ($instance) {
+            if ($instance->status === 'pending') {
+                (new RunWorkflowInstanceJob($instance->id))->failed($e);
+            }
+
             return;
         }
 
@@ -127,5 +155,10 @@ class RunAgentScheduleJob implements ShouldQueue
                 ? $schedule->next_run_at
                 : now()->addMinutes(max(1, (int) $schedule->cadence_minutes)),
         ])->save();
+    }
+
+    protected function runKey(): ?string
+    {
+        return $this->runKey ?? $this->job?->uuid();
     }
 }

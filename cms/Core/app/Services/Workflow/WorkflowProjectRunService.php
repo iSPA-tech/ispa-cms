@@ -38,6 +38,8 @@ use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\TriggerChain;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
+use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -143,6 +145,9 @@ class WorkflowProjectRunService
      */
     protected function createInstance(WorkflowProject $project, User $actor, array $trigger, string $source, ?CarbonInterface $scheduledAt, ?array &$breakerHit = null): WorkflowInstance
     {
+        $startKey = $trigger['start_key'] ?? null;
+        unset($trigger['start_key']);
+
         $locked = WorkflowProject::query()->lockForUpdate()->findOrFail($project->getKey());
 
         if (! $locked->is_active) {
@@ -216,7 +221,7 @@ class WorkflowProjectRunService
                 ],
                 'vars' => [],
             ],
-        ]);
+        ] + ($startKey === null ? [] : ['start_key' => $startKey]));
     }
 
     /**
@@ -232,12 +237,14 @@ class WorkflowProjectRunService
      * @param array<string, mixed>      $meta        Trigger payload stored under context_snapshot.trigger.meta.
      * @param list<int>|null            $parentChain Chain of the run that caused this one (null = current run).
      * @param User|null                 $actor       User the run acts for (null = the project's scheduler).
+     * @param string|null               $startKey    The one event this run is for (workflow_instances.start_key, unique):
+     *                                               a second start with the same key fails and leaves no run.
      * @return WorkflowInstance
      *
      * @throws WorkflowTriggerRefused     Loop, depth, or nobody allowed to act.
      * @throws WorkflowAlreadyRunning|WorkflowProjectInactive|WorkflowProjectNotRunnable As start().
      */
-    public function startTriggered(WorkflowProject $project, string $source, array $meta = [], ?array $parentChain = null, ?User $actor = null): WorkflowInstance
+    public function startTriggered(WorkflowProject $project, string $source, array $meta = [], ?array $parentChain = null, ?User $actor = null, ?string $startKey = null): WorkflowInstance
     {
         $parentChain ??= TriggerChain::current();
         $refusal = TriggerChain::refusal((int) $project->getKey(), $parentChain);
@@ -258,7 +265,11 @@ class WorkflowProjectRunService
 
         $meta['chain'] = TriggerChain::extend($parentChain, (int) $project->getKey());
 
-        return $this->start($project, $actor, WorkflowTriggers::capPayload($meta) + ['chain' => $meta['chain']], $source);
+        // The key travels beside the capped payload, never inside it: the payload may come from outside.
+        unset($meta['start_key']);
+        $trigger = WorkflowTriggers::capPayload($meta) + ['chain' => $meta['chain']];
+
+        return $this->start($project, $actor, $trigger + ($startKey === null ? [] : ['start_key' => $startKey]), $source);
     }
 
     /**
@@ -413,6 +424,58 @@ class WorkflowProjectRunService
         $this->settleOrphanedParents($cutoff);
 
         return $failed;
+    }
+
+    /**
+     * Queue runs again whose queued job is overdue by `core.workflow_schedule.overdue_minutes`: the job was lost
+     * between the save and the dispatch, or with a cleared queue. A run that is not due, or whose due time is unknown,
+     * is left alone, and so is every run of a switched-off project and all of them while workflows are paused.
+     *
+     * A second job is harmless (the executor's claim lets one of them run). Queueing counts as the new due time, so a
+     * run is queued at most once per overdue window however long the queue is.
+     *
+     * @return int Number of runs queued.
+     */
+    public function requeueOverdue(?CarbonInterface $now = null): int
+    {
+        if (app(WorkflowGlobalPause::class)->active()) {
+            return 0;
+        }
+
+        $now = ($now ? $now->copy() : now())->setTimezone(date_default_timezone_get());
+        $queued = 0;
+        foreach (self::overdue($now)->orderBy('resume_at')->limit(100)->get(['id', 'resume_at']) as $run) {
+            $taken = WorkflowInstance::query()
+                ->whereKey($run->id)
+                ->whereIn('status', WorkflowGraphExecutor::CLAIMABLE_STATUSES)
+                ->where('resume_at', $run->getRawOriginal('resume_at'))
+                ->update(['resume_at' => $now]);
+            if ($taken !== 1) {
+                continue;
+            }
+
+            try {
+                RunWorkflowInstanceJob::dispatch((int) $run->id);
+                $queued++;
+            } catch (\Throwable $e) {
+                Log::warning('Overdue workflow run not queued', ['instance_id' => $run->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $queued;
+    }
+
+    /**
+     * Runs requeueOverdue() would queue at $now.
+     *
+     * @return Builder<WorkflowInstance>
+     */
+    public static function overdue(CarbonInterface $now): Builder
+    {
+        return WorkflowInstance::query()
+            ->whereIn('status', WorkflowGraphExecutor::CLAIMABLE_STATUSES)
+            ->where('resume_at', '<', $now->copy()->subMinutes(max(1, (int) config('core.workflow_schedule.overdue_minutes', 5))))
+            ->whereHas('project', static fn ($query) => $query->where('is_active', true));
     }
 
     /**
@@ -609,7 +672,7 @@ class WorkflowProjectRunService
     protected function wakeAwaitingParent(int $parentId): bool
     {
         $woken = WorkflowInstance::query()->whereKey($parentId)->where('status', SubWorkflowService::AWAITING_STATUS)
-            ->update(['status' => 'waiting', 'finished_at' => null, 'updated_at' => now()]) === 1;
+            ->update(['status' => 'waiting', 'finished_at' => null, 'resume_at' => now(), 'updated_at' => now()]) === 1;
         if ($woken) {
             RunWorkflowInstanceJob::dispatch($parentId);
         }

@@ -159,6 +159,8 @@ class WorkflowTriggerController extends Controller
                     'signature' => 'sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>">',
                     'tolerance_seconds' => WebhookTriggerService::TOLERANCE_SECONDS,
                 ],
+            // Optional: a call sent again with the same event id starts no second run.
+            'event_id_header' => WebhookTriggerService::EVENT_ID_HEADER,
         ];
     }
 }

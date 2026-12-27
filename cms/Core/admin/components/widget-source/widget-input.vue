@@ -21,7 +21,7 @@
             <template #bodyCell="{ column: col, record: row, index }">
                 <template v-if="col.key === 'name'">
                     <span
-                        class="text-gray-700 font-medium"
+                        class="text-gray-700 dark:text-ink-muted font-medium"
                         :class="{ 'line-through text-gray-400': row._deleted }"
                     >
                         {{ row.name || $t('text.not_applicable') }}
@@ -31,7 +31,7 @@
                     </span>
                 </template>
                 <template v-else-if="col.key === 'type'">
-                    <span class="text-gray-700 font-medium">{{ row.type || $t('text.not_applicable') }}</span>
+                    <span class="text-gray-700 dark:text-ink-muted font-medium">{{ row.type || $t('text.not_applicable') }}</span>
                     <span
                         v-if="
                             row.type === 'image' && row.options[0] && row.options[0].is_background
@@ -42,7 +42,7 @@
                     </span>
                 </template>
                 <template v-else-if="col.key === 'default_value'">
-                    <span class="text-gray-700 font-medium">{{ row.default_value || $t('text.not_applicable') }}</span>
+                    <span class="text-gray-700 dark:text-ink-muted font-medium">{{ row.default_value || $t('text.not_applicable') }}</span>
                 </template>
                 <template v-else-if="col.key === 'action'">
                     <div class="flex items-center gap-x-4 justify-end">

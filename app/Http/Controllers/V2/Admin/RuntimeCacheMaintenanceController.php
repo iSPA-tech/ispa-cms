@@ -34,7 +34,7 @@ final class RuntimeCacheMaintenanceController extends Controller
             return ires()->data([
                 'cleared_keys' => $result['cleared'],
                 'preserved_keys' => count($result['preserved']),
-            ])->message('Đã xóa cache ứng dụng và giữ lại các cache dài hạn được cấu hình.');
+            ])->message('Đã xóa bộ nhớ đệm của ứng dụng và giữ lại các bộ nhớ đệm dài hạn đã cấu hình.');
         });
     }
 
@@ -50,7 +50,7 @@ final class RuntimeCacheMaintenanceController extends Controller
                 'user_id' => user()?->getAuthIdentifier(),
             ]);
 
-            return ires()->message('Đã tối ưu config, route, event và view cache.');
+            return ires()->message('Đã tối ưu bộ nhớ đệm của config, route, event và view.');
         });
     }
 
@@ -58,7 +58,7 @@ final class RuntimeCacheMaintenanceController extends Controller
     {
         $lock = Cache::store('file')->lock('admin:runtime-cache-maintenance', 300);
         if (! $lock->get()) {
-            return ires()->error()->code(409)->message('Một tác vụ cache khác đang chạy.');
+            return ires()->error()->code(409)->message('Một tác vụ bộ nhớ đệm khác đang chạy.');
         }
 
         try {
@@ -70,7 +70,7 @@ final class RuntimeCacheMaintenanceController extends Controller
                 'user_id' => user()?->getAuthIdentifier(),
             ]);
 
-            return ires()->error()->code(500)->message('Không thể hoàn tất tác vụ cache. Vui lòng kiểm tra log máy chủ.');
+            return ires()->error()->code(500)->message('Không thể hoàn tất tác vụ bộ nhớ đệm. Vui lòng kiểm tra nhật ký máy chủ.');
         } finally {
             $lock->release();
         }

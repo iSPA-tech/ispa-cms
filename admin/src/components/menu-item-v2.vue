@@ -7,7 +7,7 @@
 
 <template>
     <div class="max-w-lg transition transform duration-200">
-        <div class="flex items-center p-2 border leading-6 text-sm bg-white cursor-pointer">
+        <div class="flex items-center p-2 border leading-6 text-sm bg-surface cursor-pointer">
             <span>
                 <svg
                     class="h-4 w-4"
@@ -32,7 +32,7 @@
             </span>
             <i-tooltip :title="$t('nav.b.duplicate')">
                 <span
-                    class="cursor-pointer text-blue-500 hover:text-blue-700 ml-3 flex items-center"
+                    class="cursor-pointer text-blue-500 hover:text-blue-700 dark:hover:text-info-ink ml-3 flex items-center"
                     role="button"
                     @click="duplicateElement"
                 >
@@ -41,7 +41,7 @@
             </i-tooltip>
 
             <span
-                class="cursor-pointer text-green-500 hover:text-green-700 flex items-center space-x-1 flex-1"
+                class="cursor-pointer text-green-500 hover:text-green-700 dark:hover:text-success-ink flex items-center space-x-1 flex-1"
                 role="button"
                 @click="innerElement.isShow = !innerElement.isShow"
             >
@@ -66,7 +66,7 @@
         <transition class="py-4" name="accordion">
             <div
                 v-if="innerElement && innerElement.isShow"
-                class="px-2 pt-2 border-b border-dashed bg-gray-100"
+                class="px-2 pt-2 border-b border-dashed bg-surface-sunken"
             >
                 <i-form-item
                     :label="$t('text.menu-name')"
@@ -279,7 +279,7 @@
                     </i-popconfirm>
 
                     <span
-                        class="text-gray-500 hover:text-gray-800 cursor-pointer flex items-center flex-1 justify-end"
+                        class="text-ink-faint hover:text-gray-800 dark:hover:text-ink cursor-pointer flex items-center flex-1 justify-end"
                         role="button"
                         @click="innerElement.isShow = !innerElement.isShow"
                     >
@@ -305,7 +305,7 @@
             v-model="innerElement.items"
             :class="[
                 'pl-3 py-2 border-l border-b border-dashed space-y-2 transition-all',
-                dragState ? 'bg-gray-50 py-6' : '',
+                dragState ? 'bg-gray-50 dark:bg-bg py-6' : '',
             ]"
             :group="{ name: 'g1' }"
             item-key="id"

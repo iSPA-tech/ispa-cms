@@ -22,7 +22,7 @@ class WebhookInbox
     private const MAX_ERROR_LENGTH = 1000;
 
     /** Minutes after which an unfinished (received/processing) receipt may be claimed again. */
-    private const STALE_MINUTES = 10;
+    public const STALE_MINUTES = 10;
 
     /** @var array<string, class-string<WebhookHandler>> */
     private array $handlers = [];
@@ -88,7 +88,8 @@ class WebhookInbox
     /**
      * Process a receipt now, or queue it, depending on `core.webhooks.mode`.
      *
-     * In inline mode a handler exception is rethrown after the receipt is marked failed.
+     * In inline mode a handler exception is rethrown after the receipt is marked failed. A receipt that is already
+     * processed when it is passed in is a deliberate replay (`cms:webhook-replay --id`) and runs again.
      */
     public function dispatch(WebhookReceipt $receipt): void
     {
@@ -98,24 +99,48 @@ class WebhookInbox
             return;
         }
 
-        $this->process((int) $receipt->id);
+        $this->process((int) $receipt->id, $receipt->status === WebhookReceipt::STATUS_PROCESSED);
     }
 
     /**
      * Run the provider handler for a receipt; marks it processed, or failed (and rethrows).
+     *
+     * The receipt is claimed with one conditional UPDATE, so of two workers only one runs the handler. A claim that
+     * nobody finished for 10+ minutes is taken over.
+     *
+     * @param bool $replay True to run a receipt again that is already processed.
+     *
+     * @return bool False when the receipt is missing, already processed, or being processed by someone else.
      */
-    public function process(int $receiptId): void
+    public function process(int $receiptId, bool $replay = false): bool
     {
         $receipt = WebhookReceipt::query()->find($receiptId);
 
         if ($receipt === null) {
-            return;
+            return false;
         }
 
-        $receipt->forceFill([
-            'status' => WebhookReceipt::STATUS_PROCESSING,
-            'attempts' => min(65535, (int) $receipt->attempts + 1),
-        ])->save();
+        $now = now();
+        $attempts = min(65535, (int) $receipt->attempts + 1);
+        $claimed = WebhookReceipt::query()
+            ->whereKey($receiptId)
+            ->where(static function ($q) use ($now, $replay): void {
+                $q->whereIn('status', [
+                    WebhookReceipt::STATUS_RECEIVED,
+                    WebhookReceipt::STATUS_FAILED,
+                    ...($replay ? [WebhookReceipt::STATUS_PROCESSED] : []),
+                ])->orWhere(static function ($q) use ($now): void {
+                    $q->where('status', WebhookReceipt::STATUS_PROCESSING)
+                        ->where('updated_at', '<', $now->copy()->subMinutes(self::STALE_MINUTES));
+                });
+            })
+            ->update(['status' => WebhookReceipt::STATUS_PROCESSING, 'attempts' => $attempts, 'updated_at' => $now]);
+
+        if ($claimed === 0) {
+            return false;
+        }
+
+        $receipt->refresh();
 
         try {
             $this->resolveHandler((string) $receipt->provider)->handle((array) $receipt->payload);
@@ -133,6 +158,8 @@ class WebhookInbox
             'processed_at' => now(),
             'last_error' => null,
         ])->save();
+
+        return true;
     }
 
     /**

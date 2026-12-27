@@ -7,9 +7,9 @@
 
 <template>
     <div class="flex items-start space-x-3">
-        <i-icon v-if="icon" class="size-5 text-gray-500 mt-0.5" :icon="icon" />
+        <i-icon v-if="icon" class="size-5 text-gray-500 dark:text-ink-faint mt-0.5" :icon="icon" />
         <div class="flex-1">
-            <div class="text-xs text-gray-500 mb-1">{{ label }}</div>
+            <div class="text-xs text-ink-faint mb-1">{{ label }}</div>
             <div class="text-sm font-medium" :class="statusClass">
                 {{ displayValue }}
             </div>
@@ -61,13 +61,13 @@ const displayValue = computed(() => {
 })
 
 const statusClass = computed(() => {
-    if (!props.isStatus) return 'text-gray-900'
+    if (!props.isStatus) return 'text-ink'
     if (normalizedStatus.value === 'yes') {
-        return 'text-green-600'
+        return 'text-green-600 dark:text-success-ink'
     }
     if (normalizedStatus.value === 'no') {
-        return 'text-red-600'
+        return 'text-red-600 dark:text-danger-ink'
     }
-    return 'text-gray-900'
+    return 'text-ink'
 })
 </script>

@@ -39,14 +39,14 @@
                 </span>
                 <span
                     v-else-if="viewState === 'clean'"
-                    class="whitespace-nowrap text-xs text-slate-500"
+                    class="whitespace-nowrap text-xs text-ink-faint"
                     data-test="save-bar-state-clean"
                 >
                     {{ $t('widget_site_layout.area.no_changes') }}
                 </span>
                 <span
                     v-else-if="viewState === 'dirty' || viewState === 'saving'"
-                    class="whitespace-nowrap text-xs text-slate-500"
+                    class="whitespace-nowrap text-xs text-ink-faint"
                     :data-test="viewState === 'dirty' ? 'save-bar-state-dirty' : 'save-bar-state-saving'"
                     role="status"
                 >
@@ -62,7 +62,7 @@
                 </span>
                 <span
                     v-else-if="viewState === 'bootstrapping'"
-                    class="whitespace-nowrap text-xs text-slate-500"
+                    class="whitespace-nowrap text-xs text-ink-faint"
                     data-test="save-bar-state-bootstrapping"
                     role="status"
                 >
@@ -70,7 +70,7 @@
                 </span>
                 <span
                     v-else-if="viewState === 'publishing'"
-                    class="whitespace-nowrap text-xs text-slate-500"
+                    class="whitespace-nowrap text-xs text-ink-faint"
                     data-test="save-bar-state-publishing"
                     role="status"
                 >
@@ -78,7 +78,7 @@
                 </span>
                 <span
                     v-else-if="viewState === 'rolling_back'"
-                    class="whitespace-nowrap text-xs text-slate-500"
+                    class="whitespace-nowrap text-xs text-ink-faint"
                     data-test="save-bar-state-rolling-back"
                     role="status"
                 >
@@ -94,7 +94,7 @@
                 </span>
                 <button
                     v-if="viewState === 'error' && isDirty"
-                    class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    class="rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                     data-test="save-draft-button"
                     type="button"
                     @click="handleSave"
@@ -110,7 +110,7 @@
 
             <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
                 <button
-                    class="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                    class="flex items-center gap-1.5 rounded-lg border border-border-strong px-3 py-1.5 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                     data-test="open-history"
                     type="button"
                     @click="$emit('open-history')"
@@ -123,7 +123,7 @@
                     class="rounded-lg px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed"
                     :class="
                         publishDisabled
-                            ? 'border border-slate-300 text-slate-400'
+                            ? 'border border-border-strong text-slate-400'
                             : 'bg-emerald-600 text-white hover:bg-emerald-500'
                     "
                     data-test="command-publish"
@@ -138,11 +138,11 @@
 
         <div
             v-if="viewState === 'conflict'"
-            class="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-3"
+            class="space-y-3 rounded-lg border border-rose-200 dark:border-border bg-rose-50 dark:bg-danger-soft p-3"
             data-test="save-conflict-panel"
             role="alertdialog"
         >
-            <p class="m-0 text-sm text-rose-800">{{ $t('nav.a.site-layout-save-conflict-explain') }}</p>
+            <p class="m-0 text-sm text-rose-800 dark:text-danger-ink">{{ $t('nav.a.site-layout-save-conflict-explain') }}</p>
 
             <div class="flex flex-wrap gap-2">
                 <button

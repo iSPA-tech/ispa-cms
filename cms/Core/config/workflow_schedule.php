@@ -22,6 +22,9 @@ return [
 
     'stale_running_minutes' => max(1, (int) env('WORKFLOW_STALE_RUNNING_MINUTES', 30)),
 
+    // A run still waiting for its queued job this many minutes after it was due is queued again (the job was lost).
+    'overdue_minutes' => max(1, (int) env('WORKFLOW_OVERDUE_MINUTES', 5)),
+
     // A cron minute a late or overlapped pass missed is still started up to this many minutes after it was due.
     'catch_up_minutes' => max(0, (int) env('WORKFLOW_SCHEDULE_CATCH_UP_MINUTES', 10)),
 

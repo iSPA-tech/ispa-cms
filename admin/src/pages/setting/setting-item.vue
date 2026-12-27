@@ -17,7 +17,7 @@
         >
             <span class="min-w-0 break-words">
                 {{ $t(item.input_setting.title) }}
-                <span v-if="item.input_setting.required" class="pl-1 text-danger">*</span>
+                <span v-if="item.input_setting.required" class="pl-1 text-danger dark:text-danger-ink">*</span>
             </span>
             <button
                 v-if="isEditable && rule('setting.update')"
@@ -117,7 +117,7 @@
                     </i-button>
                     <span v-else class="text-xs text-ink-muted">{{ t('text.setting.color_empty') }}</span>
                 </div>
-                <p v-if="isColorInvalid" class="text-xs text-danger" data-testid="setting-color-invalid">
+                <p v-if="isColorInvalid" class="text-xs text-danger dark:text-danger-ink" data-testid="setting-color-invalid">
                     {{ t('text.setting.color_invalid') }}
                 </p>
             </div>

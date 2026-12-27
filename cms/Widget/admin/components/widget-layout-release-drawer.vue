@@ -54,12 +54,12 @@
                 <li
                     v-for="row in releases"
                     :key="row.version"
-                    class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5 text-xs"
+                    class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2.5 text-xs"
                     :data-test="`release-row-${row.version}`"
                 >
                     <div class="min-w-0">
                         <p class="m-0 flex flex-wrap items-center gap-1.5">
-                            <span class="text-sm font-semibold text-slate-800" :data-test="`release-time-${row.version}`">
+                            <span class="text-sm font-semibold text-slate-800 dark:text-ink" :data-test="`release-time-${row.version}`">
                                 {{ formatLocalDateTime(row.published_at) }}
                             </span>
                             <span
@@ -70,17 +70,17 @@
                                 {{ $t('widget_site_layout.area.live') }}
                             </span>
                         </p>
-                        <p v-if="row.published_by_name" class="m-0 text-slate-500" :data-test="`release-by-${row.version}`">
+                        <p v-if="row.published_by_name" class="m-0 text-ink-faint" :data-test="`release-by-${row.version}`">
                             {{ $t('widget_site_layout.area.published_by', { name: row.published_by_name }) }}
                         </p>
-                        <p v-if="row.rollback_of_version" class="m-0 text-amber-700">
+                        <p v-if="row.rollback_of_version" class="m-0 text-amber-700 dark:text-warning-ink">
                             {{ $t('widget_site_layout.area.restored_from') }}
                         </p>
                     </div>
                     <button
                         v-if="canRollback && !row.is_live"
                         type="button"
-                        class="rounded-lg border border-amber-300 px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-50"
+                        class="rounded-lg border border-amber-300 px-3 py-1.5 text-sm text-amber-800 dark:text-warning-ink hover:bg-amber-50 dark:hover:bg-warning-soft"
                         :data-test="`rollback-to-version-${row.version}`"
                         @click="openRollback(row)"
                     >

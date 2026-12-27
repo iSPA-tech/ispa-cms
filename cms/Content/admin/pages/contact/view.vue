@@ -29,7 +29,7 @@
             <router-link
                 v-if="rule('contact.update') && contact.id"
                 :to="{ name: 'contact-update', params: { id: contact.id } }"
-                class="text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1.5 inline-flex items-center space-x-1"
+                class="text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1.5 inline-flex items-center space-x-1"
             >
                 <i-icon icon="pencil" class="size-4" />
                 <span>{{ $t('nav.b.update') }}</span>
@@ -55,8 +55,8 @@
 
     <div class="i-box" v-if="rule('contact.viewAny')">
         <i-spin :indicator="loadingSpinner()" :spinning="isLoading">
-            <div class="bg-white rounded-lg">
-                <div class="p-6 border-b border-gray-100">
+            <div class="bg-surface rounded-lg">
+                <div class="p-6 border-b border-gray-100 dark:border-border">
                     <div class="flex items-start space-x-4">
                         <div
                             class="size-14 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl font-semibold shrink-0"
@@ -64,10 +64,10 @@
                             {{ contactInitials }}
                         </div>
                         <div class="flex-1 min-w-0">
-                            <h2 class="text-xl font-semibold text-gray-800 m-0">
+                            <h2 class="text-xl font-semibold text-gray-800 dark:text-ink m-0">
                                 {{ contact.name || $t('text.contact_dashboard.unknown') }}
                             </h2>
-                            <p class="text-sm text-gray-500 m-0 mt-1">
+                            <p class="text-sm text-ink-faint m-0 mt-1">
                                 <span v-if="contact.organization">{{ contact.organization }} · </span>
                                 <span v-if="contact.type">
                                     <i-tag color="blue" class="mr-1">{{ contact.type }}</i-tag>
@@ -91,9 +91,9 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-gray-100 dark:divide-border">
                     <div class="p-6 space-y-4">
-                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide m-0">
+                        <h3 class="text-sm font-semibold text-ink-faint uppercase tracking-wide m-0">
                             {{ $t('text.s.contact') }}
                         </h3>
 
@@ -101,39 +101,39 @@
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="email-outline" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.email') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.email || '—' }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.email') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.email || '—' }}</p>
                                 </div>
                             </div>
 
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="phone" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.mobile') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.mobile || '—' }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.mobile') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.mobile || '—' }}</p>
                                 </div>
                             </div>
 
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="map-marker" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.address') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.address || '—' }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.address') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.address || '—' }}</p>
                                 </div>
                             </div>
 
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="web" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.url') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.url || '—' }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.url') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.url || '—' }}</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="p-6 space-y-4">
-                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide m-0">
+                        <h3 class="text-sm font-semibold text-ink-faint uppercase tracking-wide m-0">
                             {{ $t('text.details') }}
                         </h3>
 
@@ -141,16 +141,16 @@
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="domain" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.organization') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.organization || '—' }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.organization') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.organization || '—' }}</p>
                                 </div>
                             </div>
 
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="cake-variant" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.birthday') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.birthday') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">
                                         {{ contact.birthday ? formatDate(contact.birthday) : '—' }}
                                     </p>
                                 </div>
@@ -159,16 +159,16 @@
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="account" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.gender') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ genderLabel }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.gender') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ genderLabel }}</p>
                                 </div>
                             </div>
 
                             <div class="flex items-center space-x-3">
                                 <i-icon icon="clock-outline" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('text.created_at') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('text.created_at') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">
                                         {{ contact.created_at ? formatDate(contact.created_at) : '—' }}
                                     </p>
                                 </div>
@@ -177,17 +177,17 @@
                             <div v-if="contact.status" class="flex items-center space-x-3">
                                 <i-icon icon="timeline-check-outline" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">{{ $t('validation.attributes.status') }}</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ statusLabel }}</p>
+                                    <p class="text-xs text-ink-faint m-0">{{ $t('validation.attributes.status') }}</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ statusLabel }}</p>
                                 </div>
                             </div>
 
                             <div v-if="contact.showroom_context" class="flex items-center space-x-3">
                                 <i-icon icon="storefront-outline" class="size-5 text-gray-400" />
                                 <div>
-                                    <p class="text-xs text-gray-500 m-0">Showroom</p>
-                                    <p class="text-sm text-gray-800 m-0">{{ contact.showroom_context.name }}</p>
-                                    <p class="text-xs text-gray-500 m-0">
+                                    <p class="text-xs text-ink-faint m-0">Showroom</p>
+                                    <p class="text-sm text-gray-800 dark:text-ink m-0">{{ contact.showroom_context.name }}</p>
+                                    <p class="text-xs text-ink-faint m-0">
                                         {{ contact.showroom_context.address || contact.showroom_context.uid || '—' }}
                                     </p>
                                 </div>
@@ -198,15 +198,15 @@
 
                 <div
                     v-if="contact.subject || contact.message_excerpt"
-                    class="border-t border-gray-100 px-6 py-5 space-y-3"
+                    class="border-t border-gray-100 dark:border-border px-6 py-5 space-y-3"
                 >
-                    <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide m-0">
+                    <h3 class="text-sm font-semibold text-ink-faint uppercase tracking-wide m-0">
                         {{ $t('text.contact.latest_inquiry') }}
                     </h3>
-                    <p v-if="contact.subject" class="text-sm font-medium text-gray-800 m-0">
+                    <p v-if="contact.subject" class="text-sm font-medium text-gray-800 dark:text-ink m-0">
                         {{ contact.subject }}
                     </p>
-                    <p v-if="contact.message_excerpt" class="text-sm leading-6 text-gray-600 m-0">
+                    <p v-if="contact.message_excerpt" class="text-sm leading-6 text-ink-muted m-0">
                         {{ contact.message_excerpt }}
                     </p>
                 </div>

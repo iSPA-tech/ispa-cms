@@ -356,6 +356,26 @@ test('a failing rebuild fails the task with the error code', function () {
         ->and((string) $task->message)->toContain('MODULE_ADMIN_BUILD_FAILED');
 });
 
+test('a second delivery of the rebuild job leaves a live build alone and closes a dead one', function () {
+    $recorder = new BackgroundTaskRecorder();
+    $redelivered = new \Illuminate\Queue\MaxAttemptsExceededException();
+    $live = $recorder->running($recorder->start('core.admin_build', 'Core', null));
+    $job = new RebuildAdminJob($live->uuid);
+
+    $this->travel(10)->minutes();
+    $job->failed($redelivered);
+    expect($live->refresh()->status)->toBe(BackgroundTask::STATUS_RUNNING);
+
+    $this->travel($job->timeout)->seconds();
+    $job->failed($redelivered);
+    expect($live->refresh()->status)->toBe(BackgroundTask::STATUS_FAILED);
+
+    // The build's own worker reports its timeout at once.
+    $timedOut = $recorder->running($recorder->start('core.admin_build', 'Core', null));
+    (new RebuildAdminJob($timedOut->uuid))->failed(new \Illuminate\Queue\TimeoutExceededException());
+    expect($timedOut->refresh()->status)->toBe(BackgroundTask::STATUS_FAILED);
+});
+
 test('the retry endpoint answers 409 while an install is unfinished', function () {
     Queue::fake();
     Sanctum::actingAs(arAdmin('rebuild-webmaster2@test.local', true));

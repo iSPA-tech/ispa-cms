@@ -11,7 +11,7 @@
         <button
             :aria-label="label || $t('text.copy')"
             :title="label || $t('text.copy')"
-            class="ml-1 inline-flex size-4 cursor-pointer items-center justify-center rounded-sm align-text-bottom text-indigo-600 outline-0 hover:text-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            class="ml-1 inline-flex size-4 cursor-pointer items-center justify-center rounded-sm align-text-bottom text-indigo-600 dark:text-info-ink outline-0 hover:text-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             type="button"
             @click="copy"
         >

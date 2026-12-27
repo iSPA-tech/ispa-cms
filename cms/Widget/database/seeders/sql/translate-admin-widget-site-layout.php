@@ -66,15 +66,15 @@ $entry = static function (
 
 return [
     // Six pilot Slots (architecture.md "Pilot hook mapping"; label_key only, MVP fixed set).
-    $entry(999900, 'widget_site_layout', 'widget_site_layout.slot.site_header_before', 'Before Header', 'Trước tiêu đề đầu trang'),
-    $entry(999901, 'widget_site_layout', 'widget_site_layout.slot.site_header_after', 'After Header', 'Sau tiêu đề đầu trang'),
+    $entry(999900, 'widget_site_layout', 'widget_site_layout.slot.site_header_before', 'Before Header', 'Trước đầu trang'),
+    $entry(999901, 'widget_site_layout', 'widget_site_layout.slot.site_header_after', 'After Header', 'Sau đầu trang'),
     $entry(999902, 'widget_site_layout', 'widget_site_layout.slot.page_before_content', 'Before Page Content', 'Trước nội dung trang'),
     $entry(999903, 'widget_site_layout', 'widget_site_layout.slot.page_after_content', 'After Page Content', 'Sau nội dung trang'),
     $entry(999904, 'widget_site_layout', 'widget_site_layout.slot.site_footer_before', 'Before Footer', 'Trước chân trang'),
     $entry(999905, 'widget_site_layout', 'widget_site_layout.slot.site_footer_after', 'After Footer', 'Sau chân trang'),
 
     // Three Template Contexts (architecture.md "Pilot hook mapping"; article.detail is a registered future context, not a pilot hook).
-    $entry(999910, 'widget_site_layout', 'widget_site_layout.template_context.site_shell', 'Site Shell', 'Khung giao diện site'),
+    $entry(999910, 'widget_site_layout', 'widget_site_layout.template_context.site_shell', 'Site Shell', 'Khung giao diện website'),
     $entry(999911, 'widget_site_layout', 'widget_site_layout.template_context.page_static', 'Static Page', 'Trang tĩnh'),
     $entry(999912, 'widget_site_layout', 'widget_site_layout.template_context.article_detail', 'Article Detail (future)', 'Chi tiết bài viết (dự kiến)'),
 
@@ -87,7 +87,7 @@ return [
     $entry(999932, 'widget_site_layout', 'widget_site_layout.action.publish', 'Publish', 'Xuất bản'),
     $entry(999933, 'widget_site_layout', 'widget_site_layout.action.rollback', 'Rollback', 'Khôi phục'),
     $entry(999934, 'widget_site_layout', 'widget_site_layout.action.materialize', 'Materialize', 'Khởi tạo bản kê khai'),
-    $entry(999935, 'widget_site_layout', 'widget_site_layout.action.approve', 'Approve', 'Phê duyệt'),
+    $entry(999935, 'widget_site_layout', 'widget_site_layout.action.approve', 'Approve', 'Duyệt'),
     $entry(999936, 'widget_site_layout', 'widget_site_layout.action.revoke', 'Revoke', 'Thu hồi'),
     $entry(999937, 'widget_site_layout', 'widget_site_layout.action.block', 'Emergency Block', 'Chặn khẩn cấp'),
     $entry(999938, 'widget_site_layout', 'widget_site_layout.action.clear_block', 'Clear Block', 'Bỏ chặn'),
@@ -95,7 +95,7 @@ return [
     $entry(999940, 'widget_site_layout', 'widget_site_layout.action.archive', 'Archive', 'Lưu trữ'),
 
     // Stale/in-use/integrity errors and sync-pending status.
-    $entry(999950, 'widget_site_layout', 'widget_site_layout.error.stale', 'This item changed since you loaded it. Refresh and try again.', 'Mục này đã thay đổi kể từ khi bạn tải. Hãy làm mới và thử lại.'),
+    $entry(999950, 'widget_site_layout', 'widget_site_layout.error.stale', 'This item changed since you loaded it. Refresh and try again.', 'Mục này đã thay đổi kể từ khi bạn tải. Hãy tải lại và thử lại.'),
     $entry(999951, 'widget_site_layout', 'widget_site_layout.error.in_use', 'This item is still in use and cannot be removed.', 'Mục này vẫn đang được sử dụng và không thể xóa.'),
     $entry(999952, 'widget_site_layout', 'widget_site_layout.error.integrity', 'A data integrity problem was detected. Contact an administrator with the correlation ID.', 'Đã phát hiện sự cố toàn vẹn dữ liệu. Hãy liên hệ quản trị viên kèm mã tương quan.'),
     $entry(999953, 'widget_site_layout', 'widget_site_layout.error.sync_pending', 'Saved. Synchronization is still in progress.', 'Đã lưu. Quá trình đồng bộ vẫn đang diễn ra.'),

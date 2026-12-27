@@ -6,8 +6,8 @@
 
 <template>
     <div v-if="layouts.length > 0" class="i-box" data-testid="page-style-box">
-        <h3 class="mb-1 font-medium text-slate-800">{{ $t('text.post.page_style') }}</h3>
-        <p class="mb-2 text-sm text-slate-500">{{ $t('text.post.page_style_desc') }}</p>
+        <h3 class="mb-1 font-medium text-slate-800 dark:text-ink">{{ $t('text.post.page_style') }}</h3>
+        <p class="mb-2 text-sm text-ink-faint">{{ $t('text.post.page_style_desc') }}</p>
         <i-form-item :name="['config', 'page_layout']" no-style>
             <i-select v-model="style" :options="options" class="w-full" />
         </i-form-item>

@@ -41,7 +41,7 @@
                 {{ t('text.update_batch.dismiss') }}
             </i-button>
         </div>
-        <p v-if="error" role="alert" class="m-0 text-sm text-danger">{{ t(`text.update_batch.error.${error}`) }}</p>
+        <p v-if="error" role="alert" class="m-0 text-sm text-danger dark:text-danger-ink">{{ t(`text.update_batch.error.${error}`) }}</p>
 
         <ul class="m-0 list-none space-y-1 p-0">
             <li
@@ -65,11 +65,11 @@
                 >
                     {{ t('text.update_batch.see_history') }}
                 </button>
-                <span v-if="item.kind === 'workflow' && item.state === 'done' && item.activation === 'running'" class="text-xs text-green-700" data-testid="update-batch-workflow-running">
+                <span v-if="item.kind === 'workflow' && item.state === 'done' && item.activation === 'running'" class="text-xs text-green-700 dark:text-success-ink" data-testid="update-batch-workflow-running">
                     · {{ t('text.update_batch.workflow_running') }}
                 </span>
                 <template v-else-if="item.kind === 'workflow' && item.state === 'done' && item.activation === 'switched_off'">
-                    <span class="text-xs font-medium text-amber-700" data-testid="update-batch-workflow-off">· {{ t('text.update_batch.workflow_switched_off') }}</span>
+                    <span class="text-xs font-medium text-amber-700 dark:text-warning-ink" data-testid="update-batch-workflow-off">· {{ t('text.update_batch.workflow_switched_off') }}</span>
                     <router-link v-if="item.setup_url" :to="{ path: item.setup_url, query: { updated: 'switched_off' } }" class="text-xs">
                         {{ t('text.workflow.library.open_setup') }}
                     </router-link>

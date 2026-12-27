@@ -340,7 +340,7 @@ const parseGroup = (item) => {
             const permissions = value
                 .map((name) => `<span class="inline-flex items-center">${name}</span>`)
                 .join(' ')
-            return `<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-xs text-slate-700"><b>${key}:</b> ${permissions}</span>`
+            return `<span class="mr-1 mb-1 inline-flex items-center gap-1 rounded bg-surface-sunken px-2 py-1 text-xs text-slate-700 dark:text-ink-muted"><b>${key}:</b> ${permissions}</span>`
         })
         .join(' ')
 }

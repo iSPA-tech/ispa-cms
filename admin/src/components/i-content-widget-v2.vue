@@ -9,7 +9,7 @@
     <i-form
         :model="innerForm"
         layout="vertical"
-        :class="flagOn ? 'overflow-hidden rounded-lg border border-[#e5e7eb] bg-white' : 'rounded-md border border-gray-400 p-2'"
+        :class="flagOn ? 'overflow-hidden rounded-lg border border-[#e5e7eb] dark:border-border bg-white dark:bg-surface' : 'rounded-md border border-gray-400 p-2'"
     >
         <!-- The widget is blocked on the whole site: it shows nothing on the page until someone unblocks it. -->
         <div
@@ -58,7 +58,7 @@
                 </div>
             </div>
             <details open class="border border-rose-900/35 rounded-sm px-3 pb-3 pt-3 relative">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-rose-600 dark:text-danger-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600">
                     <span class="flex items-center gap-2 font-medium">
                         <span>{{ $t('text.widget.inputs') }}</span>
                         <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-700">
@@ -67,7 +67,7 @@
                     </span>
                     <span
                         v-if="isFormDirty"
-                        class="text-xs text-amber-600"
+                        class="text-xs text-amber-600 dark:text-warning-ink"
                         aria-live="polite"
                     >
                         {{ $t('text.form.unsaved_changes') }}
@@ -80,18 +80,18 @@
                     @update:model-value="onFieldValuesChange"
                 />
             </details>
-            <div class="relative bg-white p-3 pt-4 mt-4 border border-cyan-900/35 border-dashed rounded-sm">
-                <span class="absolute -top-3 left-4 bg-white px-2 text-cyan-600">
+            <div class="relative bg-surface p-3 pt-4 mt-4 border border-cyan-900/35 border-dashed rounded-sm">
+                <span class="absolute -top-3 left-4 bg-surface px-2 text-cyan-600 dark:text-primary-ink">
                     {{ $t('validation.attributes.widget_template_preview') }}
                 </span>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p class="text-sm font-medium text-gray-800">
+                        <p class="text-sm font-medium text-gray-800 dark:text-ink">
                             {{ $t('validation.attributes.widget_template_preview') }}
                         </p>
                         <p
                             class="mt-1 text-xs"
-                            :class="previewStatus === 'error' ? 'text-red-600' : 'text-gray-500'"
+                            :class="previewStatus === 'error' ? 'text-red-600 dark:text-danger-ink' : 'text-ink-faint'"
                             aria-live="polite"
                         >
                             {{ previewStatusLabel }}
@@ -121,7 +121,7 @@
         </template>
         <template v-else>
             <!-- Approved mockup: one header row (grip, block, template, mode, preview, delete) over the live preview. -->
-            <div class="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#e5e7eb] px-4 py-1.5 max-md:gap-x-1 max-md:px-2">
+            <div class="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#e5e7eb] dark:border-border px-4 py-1.5 max-md:gap-x-1 max-md:px-2">
                 <span
                     v-if="removable"
                     class="drag-handle flex size-8 shrink-0 cursor-move items-center justify-center max-md:size-11"
@@ -137,10 +137,10 @@
                     :title="t('text.widget.edit_on_preview.change_block')"
                     @click="pickerShown = !pickerOpen"
                 >
-                    <span class="truncate text-[15px] font-semibold leading-5 text-[#1f2933]">{{ blockTitle }}</span>
-                    <span v-if="templateName" class="truncate text-[13px] leading-4 text-[#5b6470] max-md:text-xs">{{ templateName }}</span>
+                    <span class="truncate text-[15px] font-semibold leading-5 text-[#1f2933] dark:text-ink">{{ blockTitle }}</span>
+                    <span v-if="templateName" class="truncate text-[13px] leading-4 text-[#5b6470] dark:text-ink-muted max-md:text-xs">{{ templateName }}</span>
                 </button>
-                <span v-if="headerCount" class="shrink-0 text-[13px] text-[#0b6f7f] max-md:text-xs" data-test="repeater-header-count">{{ headerCount }}</span>
+                <span v-if="headerCount" class="shrink-0 text-[13px] text-[#0b6f7f] dark:text-primary-ink max-md:text-xs" data-test="repeater-header-count">{{ headerCount }}</span>
                 <div class="flex-1 max-md:hidden" />
                 <i-segmented
                     v-if="editOnPreview && !isBlocked"
@@ -155,7 +155,7 @@
                 />
                 <button
                     type="button"
-                    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#4b5563] hover:bg-[#eef1f4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] disabled:cursor-not-allowed disabled:opacity-50 max-md:ml-auto max-md:size-11"
+                    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#4b5563] dark:text-ink-muted hover:bg-[#eef1f4] dark:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] disabled:cursor-not-allowed disabled:opacity-50 max-md:ml-auto max-md:size-11"
                     :aria-label="t('text.widget.edit_on_preview.preview_sizes')"
                     :title="t('text.widget.edit_on_preview.preview_sizes')"
                     :disabled="isBlocked || innerForm.widget_id < 1 || innerForm.template_id < 1"
@@ -167,7 +167,7 @@
                 <button
                     v-if="removable"
                     type="button"
-                    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#4b5563] hover:bg-[#fdecec] hover:text-[#b42318] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] max-md:size-11"
+                    class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#4b5563] dark:text-ink-muted hover:bg-[#fdecec] dark:hover:bg-danger-soft hover:text-[#b42318] dark:hover:text-danger-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] max-md:size-11"
                     :aria-label="$t('text.editor.contents.delete_block')"
                     :title="$t('text.editor.contents.delete_block')"
                     @click="emits('remove')"
@@ -176,7 +176,7 @@
                 </button>
             </div>
             <!-- Kept mounted while closed (class, not v-show: the admin's utilities are !important). -->
-            <div :class="pickerOpen ? 'grid' : 'hidden'" class="grid-cols-1 gap-x-4 border-b border-[#e5e7eb] bg-[#fafbfc] px-4 pt-3 md:grid-cols-3">
+            <div :class="pickerOpen ? 'grid' : 'hidden'" class="grid-cols-1 gap-x-4 border-b border-[#e5e7eb] dark:border-border bg-[#fafbfc] dark:bg-bg px-4 pt-3 md:grid-cols-3">
                 <select-input-widget
                     v-model="innerForm.widget_id"
                     name="widget_id"
@@ -238,14 +238,14 @@
             :width="1100"
             @cancel="closePreview"
         >
-            <div class="bg-gray-100 p-3 rounded shadow-sm border border-gray-300">
+            <div class="bg-surface-sunken p-3 rounded shadow-sm border border-border-strong">
                 <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
                     <div class="min-w-0">
                         <div class="mb-2 flex items-center justify-between gap-2">
-                            <span class="text-sm font-medium text-gray-700">
+                            <span class="text-sm font-medium text-gray-700 dark:text-ink-muted">
                                 {{ $t('nav.b.preview') }}
                             </span>
-                            <span class="text-xs text-gray-500">{{ frameSize }}</span>
+                            <span class="text-xs text-ink-faint">{{ frameSize }}</span>
                         </div>
                         <div class="w-full max-h-[70vh] overflow-auto">
                             <div
@@ -264,8 +264,8 @@
                             </div>
                         </div>
                     </div>
-                    <aside class="rounded border border-gray-300 bg-white p-3">
-                        <h3 class="text-sm font-medium text-gray-800">
+                    <aside class="rounded border border-border-strong bg-surface p-3">
+                        <h3 class="text-sm font-medium text-gray-800 dark:text-ink">
                             {{ t('text.widget.responsive_test_size') }}
                         </h3>
                         <div
@@ -280,8 +280,8 @@
                                 class="min-h-10 rounded border px-2 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600"
                                 :class="
                                     frameSize === option.value
-                                        ? 'border-cyan-600 bg-cyan-50 text-cyan-800 ring-1 ring-cyan-600'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:border-cyan-400'
+                                        ? 'border-cyan-600 bg-cyan-50 dark:bg-primary-soft text-cyan-800 dark:text-primary-ink ring-1 ring-cyan-600'
+                                        : 'border-border-strong bg-surface text-gray-700 dark:text-ink-muted hover:border-cyan-400'
                                 "
                                 :aria-label="option.label"
                                 :aria-pressed="frameSize === option.value"
@@ -292,14 +292,14 @@
                         </div>
                         <div
                             class="mt-3 text-xs"
-                            :class="previewStatus === 'error' ? 'text-red-600' : 'text-gray-500'"
+                            :class="previewStatus === 'error' ? 'text-red-600 dark:text-danger-ink' : 'text-ink-faint'"
                             aria-live="polite"
                         >
                             {{ previewStatusLabel }}
                         </div>
                         <button
                             type="button"
-                            class="mt-3 w-full border border-cyan-600 text-cyan-700 bg-white text-sm rounded-xs px-3 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            class="mt-3 w-full border border-cyan-600 text-cyan-700 dark:text-primary-ink bg-surface text-sm rounded-xs px-3 py-2 disabled:cursor-not-allowed disabled:opacity-50"
                             :disabled="innerLoading"
                             :aria-label="$t('text.refresh')"
                             @click="refreshPreview"

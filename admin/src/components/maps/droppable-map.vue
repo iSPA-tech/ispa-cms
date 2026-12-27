@@ -70,7 +70,7 @@
         <!--            alt=""-->
         <!--        />-->
         <span
-            class="absolute transition-all top-2 right-2 z-10 text-xl rounded-full bg-white shadow-xs p-0 w-6 h-6 text-center leading-[22px] text-gray-500 hover:text-gray-700 hover:shadow-lg"
+            class="absolute transition-all top-2 right-2 z-10 text-xl rounded-full bg-surface shadow-xs p-0 w-6 h-6 text-center leading-[22px] text-ink-faint hover:text-gray-700 dark:hover:text-ink-muted hover:shadow-lg"
             role="button"
             @click="toggleMap"
         >

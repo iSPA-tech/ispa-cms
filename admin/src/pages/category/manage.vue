@@ -46,7 +46,7 @@
                 <template v-if="column.key === 'priority'">
                     <span>{{ $t('validation.attributes.priority') }}</span>
                     <i-tooltip :title="$t('text.priority.desc')">
-                        <span class="text-blue-600 pl-2">
+                        <span class="text-blue-600 dark:text-info-ink pl-2">
                             <i-icon class="size-4" icon="help-circle-outline" />
                         </span>
                     </i-tooltip>
@@ -66,8 +66,8 @@
                                     <span
                                         :class="`${
                                             row.isDeleted
-                                                ? 'line-through text-gray-500'
-                                                : 'font-medium text-cyan-500 hover:text-cyan-700'
+                                                ? 'line-through text-ink-faint'
+                                                : 'font-medium text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink'
                                         }`"
                                         role="button"
                                         @click="editCate(row.id)"
@@ -87,12 +87,12 @@
                                     </span>
                                     <span
                                         v-if="row.isLocked"
-                                        class="inline-flex items-center text-sm text-gray-500"
+                                        class="inline-flex items-center text-sm text-ink-faint"
                                     >
                                         <i-icon class="size-3" icon="lock" />
                                     </span>
                                 </p>
-                                <p v-if="row.slug" class="text-green-600 text-sm mb-0">
+                                <p v-if="row.slug" class="text-green-600 dark:text-success-ink text-sm mb-0">
                                     {{ row.slug }}
                                 </p>
                             </div>

@@ -9,20 +9,20 @@
 -->
 <template>
     <div class="i-box space-y-4" data-testid="user-data-scope-card">
-        <h2 class="text-sm font-semibold uppercase text-slate-700">{{ t('text.data_scope.action') }}</h2>
+        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">{{ t('text.data_scope.action') }}</h2>
 
         <div v-if="loadingData" class="py-4 text-center text-ink-muted" data-testid="scope-loading">
             {{ t('text.loading') }}
         </div>
 
         <div v-else-if="loadFailed" class="space-y-2 py-4 text-center" data-testid="scope-load-error">
-            <div class="text-red-600">{{ t('text.data_scope.load_failed') }}</div>
+            <div class="text-red-600 dark:text-danger-ink">{{ t('text.data_scope.load_failed') }}</div>
             <i-button size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
         </div>
 
         <template v-else>
             <form class="space-y-4" @submit.prevent="submit">
-                <div v-if="generalError" class="text-sm text-red-600" role="alert" data-testid="scope-general-error">
+                <div v-if="generalError" class="text-sm text-red-600 dark:text-danger-ink" role="alert" data-testid="scope-general-error">
                     {{ generalError }}
                 </div>
 
@@ -40,7 +40,7 @@
                             <li
                                 v-for="row in nodesOf(dim.name)"
                                 :key="row.uid"
-                                class="space-y-1 rounded border border-slate-200 p-2"
+                                class="space-y-1 rounded border border-border p-2"
                                 data-testid="node-row"
                             >
                                 <div class="flex items-start justify-between gap-2">
@@ -69,7 +69,7 @@
                                 <div
                                     v-for="msg in nodeErrors[row.uid] || []"
                                     :key="msg"
-                                    class="text-xs text-red-600"
+                                    class="text-xs text-red-600 dark:text-danger-ink"
                                     data-testid="node-error"
                                 >
                                     {{ msg }}
@@ -107,7 +107,7 @@
                 <div
                     v-for="item in effective"
                     :key="item.permission_key"
-                    class="space-y-1 rounded border border-slate-100 p-2"
+                    class="space-y-1 rounded border border-slate-100 dark:border-border p-2"
                     data-testid="effective-row"
                 >
                     <div class="text-sm font-medium break-words">{{ scopeLabel(item, t, locale) }}</div>

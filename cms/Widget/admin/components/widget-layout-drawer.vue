@@ -47,7 +47,7 @@
             ref="panelRef"
             :aria-label="title"
             aria-modal="true"
-            class="relative z-10 flex h-full w-full flex-col bg-white shadow-xl focus:outline-none"
+            class="relative z-10 flex h-full w-full flex-col bg-surface shadow-xl focus:outline-none"
             :class="wide ? 'md:w-[560px] md:max-w-[90vw]' : 'max-w-sm'"
             data-test="drawer-panel"
             role="dialog"
@@ -55,10 +55,10 @@
             @keydown.esc="close"
         >
             <div class="flex shrink-0 items-center justify-between gap-2 px-4 pb-3 pt-4">
-                <h2 class="m-0 min-w-0 break-words text-base font-semibold text-slate-900">{{ title }}</h2>
+                <h2 class="m-0 min-w-0 break-words text-base font-semibold text-ink">{{ title }}</h2>
                 <button
                     :aria-label="$t('nav.b.close')"
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded text-xl leading-none text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded text-xl leading-none text-ink-faint hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     data-test="drawer-close"
                     type="button"
                     @click="close"
@@ -72,7 +72,7 @@
             </div>
 
             <!-- Actions stay reachable at the bottom whatever the content height. -->
-            <div v-if="$slots.footer" class="shrink-0 border-t border-slate-200 bg-white px-4 py-3" data-test="drawer-footer">
+            <div v-if="$slots.footer" class="shrink-0 border-t border-border bg-surface px-4 py-3" data-test="drawer-footer">
                 <slot name="footer" />
             </div>
         </div>

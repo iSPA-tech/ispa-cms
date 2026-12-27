@@ -58,7 +58,7 @@
                         class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
                     >
                         <span v-if="hasRating(entry)" class="inline-flex items-center gap-1 text-ink-muted" data-testid="store-card-rating">
-                            <i-icon icon="star" class="size-3.5 text-warning" aria-hidden="true" />{{ $t('text.modules.store.community.summary', { average: formatAverage(entry.listing.rating.average), count: entry.listing.rating.count }, entry.listing.rating.count) }}
+                            <i-icon icon="star" class="size-3.5 text-warning dark:text-warning-ink" aria-hidden="true" />{{ $t('text.modules.store.community.summary', { average: formatAverage(entry.listing.rating.average), count: entry.listing.rating.count }, entry.listing.rating.count) }}
                         </span>
                         <span v-if="hasInstalls(entry)" class="text-ink-muted" data-testid="store-card-installs">
                             {{ $t('text.modules.store.installs', { count: entry.listing.installs }, entry.listing.installs) }}
@@ -84,7 +84,7 @@
                                 data-testid="catalog-requirement"
                                 data-met="true"
                             >
-                                <i-icon icon="check-circle" class="size-3 text-success" />
+                                <i-icon icon="check-circle" class="size-3 text-success dark:text-success-ink" />
                                 {{ labelFor(req.name) }}
                             </span>
                             <i-tag v-else color="error" data-testid="catalog-requirement" data-met="false">

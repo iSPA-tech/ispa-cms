@@ -81,7 +81,7 @@ class SendCodeVerifyHandle implements ShouldQueue
                 Mail::to($model->to)->send($mailable);
             } catch (\Throwable $e) {
                 report($e);
-                throw new RuntimeException('Không thể gửi mã xác thực qua email. Vui lòng kiểm tra lại dịch vụ gửi mail hoặc thử lại sau.', previous: $e);
+                throw new RuntimeException('Không thể gửi mã xác thực qua email. Vui lòng kiểm tra lại dịch vụ gửi thư hoặc thử lại sau.', previous: $e);
             }
         });
     }

@@ -24,16 +24,16 @@
     <div class="i-box">
         <i-form
             ref="formRef"
-            class="bg-white p-4"
+            class="bg-white dark:bg-surface p-4"
             :label-col="{ span: 4 }"
             :model="form"
             :rules="formRule"
             @finish="submitForm"
         >
             <div
-                class="border border-dashed border-gray-300 bg-gray-50/80 rounded-md p-4 pb-0 mb-4 relative"
+                class="border border-dashed border-border-strong bg-bg/80 rounded-md p-4 pb-0 mb-4 relative"
             >
-                <label class="absolute -top-3 bg-linear-to-t from-gray-50/80 to-white px-2">
+                <label class="absolute -top-3 bg-linear-to-t from-gray-50/80 to-white px-2 dark:from-bg dark:to-surface">
                     {{ $t('text.email_receive') }}
                 </label>
 
@@ -78,7 +78,7 @@
             <select-input-contact v-model="form.bcc" multiple label="Bcc" name="bcc" />
 
             <i-form-item :label="$t('text.email-content')" name="content">
-                <div class="block w-full relative bg-white">
+                <div class="block w-full relative bg-surface">
                     <tip-tap-editor v-model="form.content" />
                 </div>
             </i-form-item>

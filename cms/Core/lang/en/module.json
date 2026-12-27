@@ -576,7 +576,6 @@
             "real-estate": "Real Estate",
             "real-estate-investors": "Investors",
             "real-estate-projects": "Projects",
-            "real-estate-properties": "Properties",
             "real-estate-utilities": "Utilities",
             "realestate": "Real Estate",
             "report": "Report",
@@ -2274,7 +2273,7 @@
             "post-type-distribution": "Post type distribution",
             "queue": "Queue",
             "recent-updates": "Recent updates",
-            "recents-posts": "Recents Posts",
+            "recents-posts": "Recent posts",
             "rules": "Your rules",
             "upcoming-posts": "Upcoming posts"
         },

@@ -37,11 +37,11 @@ class UserTagService
     {
         $name = mb_substr(trim((string) preg_replace('/\s+/u', ' ', $name)), 0, self::NAME_MAX);
         if ($name === '') {
-            throw ValidationException::withMessages(['name' => 'Tên tag không được để trống.']);
+            throw ValidationException::withMessages(['name' => 'Tên thẻ không được để trống.']);
         }
         $slug = Str::slug($name);
         if ($slug === '') {
-            throw ValidationException::withMessages(['name' => 'Tên tag phải có chữ hoặc số.']);
+            throw ValidationException::withMessages(['name' => 'Tên thẻ phải có chữ hoặc số.']);
         }
         if ($existing = $this->tagQuery()->where('slug', $slug)->first()) {
             return $existing;
@@ -185,7 +185,7 @@ class UserTagService
         }
         $ids = $this->tagQuery()->whereIn('uuid', $uuids)->pluck('id')->all();
         if (count($ids) !== count($uuids)) {
-            throw ValidationException::withMessages(['tags' => 'Tag không còn tồn tại.']);
+            throw ValidationException::withMessages(['tags' => 'Thẻ không còn tồn tại.']);
         }
 
         return array_map('intval', $ids);
@@ -287,7 +287,7 @@ class UserTagService
     {
         $query = $this->filteredUsersQuery($filter);
         if (($count = (clone $query)->count()) > self::FILTER_RUN_CAP) {
-            throw ValidationException::withMessages(['filter' => 'Bộ lọc khớp ' . number_format($count, 0, ',', '.') . ' người, tối đa 5.000; thu hẹp bộ lọc.']);
+            throw ValidationException::withMessages(['filter' => 'Bộ lọc khớp ' . number_format($count, 0, ',', '.') . ' người, tối đa 5.000. Hãy thu hẹp bộ lọc.']);
         }
         $ids = [];
         (clone $query)->chunkById(500, static function ($users) use (&$ids): void {

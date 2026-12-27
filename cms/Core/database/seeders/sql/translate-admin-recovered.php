@@ -36,7 +36,7 @@ return array (
     'text' => 
     array (
       'en' => 'You logged in wrong :n times. Wrong more than 5 times the account will be temporarily locked.',
-      'vi' => 'Bạn đã đăng nhập sai :n lần. Sai 5 lần liên tiếp tài khoản sẽ tạm khóa.',
+      'vi' => 'Bạn đã đăng nhập sai :n lần. Nếu sai 5 lần liên tiếp, tài khoản sẽ bị tạm khóa.',
     ),
     'for_web' => 1,
     'for_adm' => 1,
@@ -158,7 +158,7 @@ return array (
     'text' => 
     array (
       'en' => '<b>:name</b> has been deleted!',
-      'vi' => 'Đã xóa <b>:name</b> thành công!',
+      'vi' => 'Đã xóa <b>:name</b>.',
     ),
     'for_web' => 1,
     'for_adm' => 1,
@@ -281,7 +281,7 @@ return array (
     'text' => 
     array (
       'en' => 'Delete failed.',
-      'vi' => 'Xóa thất bại.',
+      'vi' => 'Không xóa được.',
     ),
     'for_web' => 0,
     'for_adm' => 1,
@@ -301,7 +301,7 @@ return array (
     'text' => 
     array (
       'en' => 'Deleted successfully.',
-      'vi' => 'Đã xóa thành công.',
+      'vi' => 'Đã xóa.',
     ),
     'for_web' => 0,
     'for_adm' => 1,
@@ -421,7 +421,7 @@ return array (
     'text' => 
     array (
       'en' => 'Active',
-      'vi' => 'Hoạt động',
+      'vi' => 'Đang hoạt động',
     ),
     'for_web' => 0,
     'for_adm' => 1,
@@ -701,7 +701,7 @@ return array (
     'text' => 
     array (
       'en' => 'Inactive',
-      'vi' => 'Không hoạt động',
+      'vi' => 'Ngừng hoạt động',
     ),
     'for_web' => 0,
     'for_adm' => 1,
@@ -801,7 +801,7 @@ return array (
     'text' => 
     array (
       'en' => 'No permissions derived yet',
-      'vi' => 'Chưa có quyền nào được suy ra',
+      'vi' => 'Chưa suy ra được quyền nào',
     ),
     'for_web' => 0,
     'for_adm' => 1,

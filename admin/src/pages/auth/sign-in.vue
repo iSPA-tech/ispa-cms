@@ -32,7 +32,7 @@
                         <div class="shrink-0">
                             <svg
                                 aria-hidden="true"
-                                class="h-5 w-5 text-warning"
+                                class="h-5 w-5 text-warning dark:text-warning-ink"
                                 fill="currentColor"
                                 viewBox="0 0 20 20"
                                 xmlns="http://www.w3.org/2000/svg"

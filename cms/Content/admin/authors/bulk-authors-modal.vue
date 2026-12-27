@@ -8,12 +8,12 @@
 <template>
     <i-modal v-model="modalOpen" :title="t('text.authors.bulk_title')" :destroy-on-close="true">
         <div class="space-y-4" data-bulk-authors>
-            <p class="m-0 text-sm text-slate-600">
+            <p class="m-0 text-sm text-ink-muted">
                 {{ t('text.authors.bulk_selected', { count: postUuids.length }) }}
             </p>
 
             <fieldset class="m-0 border-0 p-0">
-                <legend class="mb-1 text-sm font-medium text-blk-950">{{ t('text.authors.bulk_role') }}</legend>
+                <legend class="mb-1 text-sm font-medium text-blk-950 dark:text-ink">{{ t('text.authors.bulk_role') }}</legend>
                 <div class="flex flex-wrap gap-4 text-sm">
                     <label class="inline-flex items-center gap-2">
                         <input v-model="role" type="radio" value="author" data-bulk-role="author" />
@@ -27,12 +27,12 @@
             </fieldset>
 
             <author-picker v-model="chosen" :role="role" />
-            <p v-if="pickError" class="m-0 text-sm text-red-600" role="alert">
+            <p v-if="pickError" class="m-0 text-sm text-red-600 dark:text-danger-ink" role="alert">
                 {{ t('text.authors.bulk_pick_required') }}
             </p>
 
             <fieldset class="m-0 border-0 p-0">
-                <legend class="mb-1 text-sm font-medium text-blk-950">{{ t('text.authors.bulk_mode') }}</legend>
+                <legend class="mb-1 text-sm font-medium text-blk-950 dark:text-ink">{{ t('text.authors.bulk_mode') }}</legend>
                 <div class="space-y-1 text-sm">
                     <label class="flex items-center gap-2">
                         <input v-model="mode" type="radio" value="add" data-bulk-mode="add" />
@@ -43,7 +43,7 @@
                         {{ t('text.authors.mode_replace') }}
                     </label>
                 </div>
-                <p v-if="mode === 'replace'" class="m-0 mt-1 text-xs text-amber-700" data-bulk-replace-warning>
+                <p v-if="mode === 'replace'" class="m-0 mt-1 text-xs text-amber-700 dark:text-warning-ink" data-bulk-replace-warning>
                     {{ t('text.authors.mode_replace_warning') }}
                 </p>
             </fieldset>

@@ -52,7 +52,7 @@
                     <li
                         v-for="group in data.groups"
                         :key="group.uuid"
-                        class="space-y-2 rounded-md border border-solid border-gray-200 p-3"
+                        class="space-y-2 rounded-md border border-solid border-border p-3"
                         :data-testid="`sitemap-group-${group.uuid}`"
                     >
                         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -133,7 +133,7 @@
                     <li
                         v-for="item in overridesOf(action)"
                         :key="item.uuid"
-                        class="flex flex-wrap items-start justify-between gap-2 rounded-md border border-solid border-gray-200 px-3 py-2"
+                        class="flex flex-wrap items-start justify-between gap-2 rounded-md border border-solid border-border px-3 py-2"
                     >
                         <div class="min-w-0">
                             <div class="break-all text-sm">{{ item.url }}</div>

@@ -52,7 +52,7 @@
             <template v-if="item.name in modelValue">
                 <template v-if="['upload', 'image'].includes(item.type)">
                     <div>
-                        <span class="mb-2 block text-sm font-medium text-gray-700">
+                        <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-ink-muted">
                             {{ inputLabel(item) }}
                             <span v-if="!hideTokens && inputToken(item)" class="ml-1 font-mono text-[10px] font-normal text-gray-400">
                                 {{ inputToken(item) }}
@@ -118,7 +118,7 @@
                     </i-form-item>
                 </template>
                 <template v-else-if="item.type === 'repeater'">
-                    <span class="mb-2 block text-sm font-medium text-gray-700">{{ inputLabel(item) }}</span>
+                    <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-ink-muted">{{ inputLabel(item) }}</span>
                     <widget-repeater-field
                         :input="item"
                         :model-value="modelValue[item.name]"
@@ -126,8 +126,8 @@
                     />
                 </template>
                 <template v-else-if="item.type === 'list'">
-                    <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-                        <span class="mb-2 block text-sm font-medium text-gray-700">
+                    <div class="rounded-lg border border-border bg-bg/60 p-3">
+                        <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-ink-muted">
                             {{ inputLabel(item) }}
                             <span v-if="!hideTokens && inputToken(item)" class="ml-1 font-mono text-[10px] font-normal text-gray-400">
                                 {{ inputToken(item) }}
@@ -162,7 +162,7 @@
                             </i-form-item>
                             <p
                                 v-if="!(listInputEntries[item.name] || []).length"
-                                class="py-1 text-xs italic text-gray-500"
+                                class="py-1 text-xs italic text-ink-faint"
                             >
                                 {{ $t('text.widget.list_empty') }}
                             </p>
@@ -190,7 +190,7 @@
             </template>
         </div>
     </div>
-    <p v-else class="py-6 text-center text-sm text-gray-500">
+    <p v-else class="py-6 text-center text-sm text-ink-faint">
         {{ $t('text.no-data') }}
     </p>
 </template>

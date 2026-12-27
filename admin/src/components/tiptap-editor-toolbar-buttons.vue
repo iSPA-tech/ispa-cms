@@ -30,7 +30,7 @@
                 :class="
                     classNames(
                         toolbar.isActive() ? 'bg-cyan-600 text-white' : '',
-                        'hover:bg-gray-200 hover:text-gray-900 text-gray-600 text-center text-base rounded-sm',
+                        'hover:bg-border hover:text-ink text-ink-muted text-center text-base rounded-sm',
                         'w-6 h-6 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center'
                     )
                 "

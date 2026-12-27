@@ -381,7 +381,7 @@ class SettingController extends AdminController
             restartQueue: $envBoundChanged || (isset($data['email']) && is_array($data['email']) && $data['email'] !== [])
         );
 
-        return ires()->message(__('Đã cập nhật thông tin Cài đặt thành công!'));
+        return ires()->message(__('Đã cập nhật cài đặt.'));
     }
 
     /**

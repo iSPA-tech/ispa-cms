@@ -5,6 +5,7 @@ namespace Cms\Core\Tests\Feature\Http\Controllers\V2\Admin;
 use App\Models\User;
 use Mockery;
 use Cms\Core\Jobs\RunAgentScheduleJob;
+use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
@@ -465,6 +466,82 @@ class AgenticScheduleControllerTest extends TestCase
 
         $this->assertSame('paused', $schedule->status);
         $this->assertSame('completed', $schedule->last_outcome);
+    }
+
+    public function test_redelivered_schedule_job_never_starts_a_second_run(): void
+    {
+        Queue::fake([RunWorkflowInstanceJob::class]);
+        [$schedule, $job] = $this->queuedScheduleJob();
+
+        // The worker dies after the first attempt: the schedule stays `running` and the queue hands the job out again.
+        $job->handle(app(AgentScheduleService::class));
+        $first = WorkflowInstance::query()->sole();
+        $first->forceFill(['status' => 'running', 'finished_at' => null])->save();
+        $schedule->forceFill(['status' => 'running'])->save();
+        unserialize(serialize($job))->handle(app(AgentScheduleService::class));
+
+        $this->assertSame($first->id, WorkflowInstance::query()->sole()->id);
+        $this->assertSame('running', $schedule->fresh()->status);
+        $this->assertNull($schedule->fresh()->last_error);
+        Queue::assertPushed(RunWorkflowInstanceJob::class, 1);
+
+        // The next queued run of the same schedule is a run of its own.
+        (new RunAgentScheduleJob($schedule->id, 'active'))->handle(app(AgentScheduleService::class));
+        $this->assertSame(2, WorkflowInstance::query()->count());
+    }
+
+    public function test_a_schedule_job_queued_by_the_previous_version_is_keyed_by_its_queue_id(): void
+    {
+        Queue::fake([RunWorkflowInstanceJob::class]);
+        [, $job] = $this->queuedScheduleJob();
+        (fn () => $this->runKey = null)->call($job);
+        $queueJob = Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $queueJob->shouldReceive('uuid')->andReturn('0b0c0d0e-0000-4000-8000-000000000001');
+        $job->setJob($queueJob);
+
+        $job->handle(app(AgentScheduleService::class));
+        $job->handle(app(AgentScheduleService::class));
+
+        $this->assertSame(1, WorkflowInstance::query()->count());
+    }
+
+    public function test_a_failed_schedule_job_leaves_a_started_run_alone_and_settles_one_that_never_started(): void
+    {
+        Queue::fake([RunWorkflowInstanceJob::class]);
+        [$schedule, $job] = $this->queuedScheduleJob();
+        $job->handle(app(AgentScheduleService::class));
+        $instance = WorkflowInstance::query()->sole();
+
+        $instance->forceFill(['status' => 'running'])->save();
+        $job->failed(new \RuntimeException('late failure'));
+        $this->assertSame('running', $instance->fresh()->status);
+        $this->assertSame('running', $schedule->fresh()->status);
+
+        $instance->forceFill(['status' => 'pending'])->save();
+        $job->failed(new \RuntimeException('queue is down'));
+        $this->assertSame('failed', $instance->fresh()->status);
+        $this->assertSame('active', $schedule->fresh()->status);
+        $this->assertSame('queue is down', $schedule->fresh()->last_error);
+    }
+
+    /**
+     * @return array{0: AgentSchedule, 1: RunAgentScheduleJob}
+     */
+    protected function queuedScheduleJob(): array
+    {
+        [$profile, $definition] = $this->seedGrantedProfileAndTool();
+        $schedule = AgentSchedule::query()->create([
+            'agent_profile_id' => $profile->id,
+            'tool_definition_id' => $definition->id,
+            'name' => 'Redelivered run',
+            'status' => 'running',
+            'module_scope' => 'core',
+            'cadence_minutes' => 15,
+            'tool_input' => ['requested_var' => '__runtime.instance_id'],
+            'next_run_at' => now()->subMinute(),
+        ]);
+
+        return [$schedule, new RunAgentScheduleJob($schedule->id, 'active')];
     }
 
     public function test_runtime_sync_keeps_schedule_running_for_non_terminal_workflow_status(): void

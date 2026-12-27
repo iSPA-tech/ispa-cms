@@ -21,6 +21,10 @@ final class FakeInboxWebhookHandler implements WebhookHandler
     {
         self::$seen[] = $payload;
 
+        if (is_int($payload['again'] ?? null) && count(self::$seen) === 1) {
+            app(WebhookInbox::class)->process($payload['again']);
+        }
+
         if (($payload['fail'] ?? false) === true) {
             throw new RuntimeException('boom for jane@example.com');
         }
@@ -157,4 +161,41 @@ it('re-dispatches the job when a failed receipt is redelivered in queue mode', f
     expect($this->inbox->receive('fake', 'e1', ['a' => 1]))->toBeNull(); // job pending: duplicate
 
     Queue::assertPushed(ProcessWebhookReceiptJob::class, 2);
+});
+
+it('hands a live receipt to one worker only', function (): void {
+    $receipt = $this->inbox->receive('fake', 'e1', []);
+    $receipt->forceFill(['payload' => ['again' => $receipt->id]])->save();
+
+    // The handler starts a second process() for its own receipt, as a second worker would while the first one runs.
+    $this->inbox->process($receipt->id);
+
+    expect(FakeInboxWebhookHandler::$seen)->toHaveCount(1)
+        ->and($receipt->refresh()->status)->toBe('processed')
+        ->and($receipt->attempts)->toBe(1);
+});
+
+it('does not run a processed receipt again unless a replay asks for it', function (): void {
+    $receipt = $this->inbox->receive('fake', 'e1', ['a' => 1]);
+
+    expect($this->inbox->process($receipt->id))->toBeTrue()
+        ->and($this->inbox->process($receipt->id))->toBeFalse()
+        ->and(FakeInboxWebhookHandler::$seen)->toHaveCount(1);
+});
+
+it('takes over a receipt whose worker died, but only after the stale limit', function (): void {
+    $receipt = $this->inbox->receive('fake', 'e1', ['a' => 1]);
+    DB::table('core_webhook_receipts')->where('id', $receipt->id)->update(['status' => 'processing', 'updated_at' => now()->subMinutes(2)]);
+
+    $queueJob = Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+    $queueJob->shouldReceive('release')->once()->with(600);
+    $job = new ProcessWebhookReceiptJob($receipt->id);
+    $job->setJob($queueJob);
+    $job->handle($this->inbox);
+    expect(FakeInboxWebhookHandler::$seen)->toBe([]);
+
+    DB::table('core_webhook_receipts')->where('id', $receipt->id)->update(['updated_at' => now()->subMinutes(11)]);
+    $job->handle($this->inbox);
+    expect(FakeInboxWebhookHandler::$seen)->toHaveCount(1)
+        ->and($receipt->refresh()->status)->toBe('processed');
 });

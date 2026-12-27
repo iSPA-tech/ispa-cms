@@ -34,7 +34,7 @@
         <div v-if="loading" class="text-xs text-ink-muted" data-testid="picker-loading">
             {{ t('text.loading') }}
         </div>
-        <div v-else-if="failed" class="flex items-center gap-2 text-xs text-red-600" data-testid="picker-error">
+        <div v-else-if="failed" class="flex items-center gap-2 text-xs text-red-600 dark:text-danger-ink" data-testid="picker-error">
             <span>{{ t('text.data_scope.load_failed') }}</span>
             <i-button size="xs" variant="link" data-testid="picker-retry" @click="runSearch(query)">
                 {{ t('text.data_scope.retry') }}

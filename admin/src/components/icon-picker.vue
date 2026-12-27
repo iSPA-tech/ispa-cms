@@ -25,11 +25,11 @@
                         :key="name"
                         :title="name"
                         type="button"
-                        class="p-1.5 rounded-sm flex items-center justify-center transition-colors hover:bg-cyan-100 hover:text-cyan-700"
+                        class="p-1.5 rounded-sm flex items-center justify-center transition-colors hover:bg-cyan-100 dark:hover:bg-primary-soft hover:text-cyan-700 dark:hover:text-primary-ink"
                         :class="
                             name === modelValue
-                                ? 'bg-cyan-100 text-cyan-600 ring-1 ring-cyan-400'
-                                : 'text-slate-600'
+                                ? 'bg-cyan-100 dark:bg-primary-soft text-cyan-600 dark:text-primary-ink ring-1 ring-cyan-400'
+                                : 'text-ink-muted'
                         "
                         @click="select(name)"
                     >
@@ -51,7 +51,7 @@
             @update:modelValue="emit('update:modelValue', $event || '')"
         >
             <template #prefix>
-                <i-icon v-if="modelValue" :icon="modelValue" class="size-4 text-slate-500" />
+                <i-icon v-if="modelValue" :icon="modelValue" class="size-4 text-slate-500 dark:text-ink-faint" />
                 <i-icon v-else icon="magnify" class="size-4 text-slate-300" />
             </template>
         </i-input>

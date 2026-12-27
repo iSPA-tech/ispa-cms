@@ -45,7 +45,7 @@
             <i-button size="sm" @click="reload()">{{ t('text.authors.retry') }}</i-button>
         </div>
 
-        <p v-else-if="!rows.length" class="m-0 py-6 text-center text-sm text-slate-500" data-authors-empty>
+        <p v-else-if="!rows.length" class="m-0 py-6 text-center text-sm text-ink-faint" data-authors-empty>
             {{ hasFilter ? t('text.authors.empty_search') : t('text.authors.empty') }}
         </p>
 
@@ -75,13 +75,13 @@
                             <button
                                 v-if="canEdit"
                                 type="button"
-                                class="block max-w-full truncate text-left text-cyan-700 hover:underline"
+                                class="block max-w-full truncate text-left text-cyan-700 dark:text-primary-ink hover:underline"
                                 @click="openDrawer(row)"
                             >
                                 {{ row.name }}
                             </button>
                             <span v-else>{{ row.name }}</span>
-                            <span v-if="row.user" class="block text-xs text-slate-500">
+                            <span v-if="row.user" class="block text-xs text-ink-faint">
                                 {{ t('text.authors.student_badge') }}
                             </span>
                         </div>
@@ -106,7 +106,7 @@
                     >
                         <button
                             type="button"
-                            class="rounded-sm p-1 text-rose-600 hover:bg-rose-50"
+                            class="rounded-sm p-1 text-rose-600 dark:text-danger-ink hover:bg-rose-50 dark:hover:bg-danger-soft"
                             :aria-label="`${t('nav.b.delete')}: ${row.name}`"
                         >
                             <i-icon class="size-4" icon="delete" />

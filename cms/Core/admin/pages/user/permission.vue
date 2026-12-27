@@ -20,7 +20,7 @@
         ]"
     >
         <button
-            class="ml-auto text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1.5 inline-flex items-center space-x-1"
+            class="ml-auto text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1.5 inline-flex items-center space-x-1"
             @click="modalState = true"
         >
             <span><i-icon class="size-4" icon="plus-thick" /></span>
@@ -45,7 +45,7 @@
             <template #bodyCell="{ column: col, record: row }">
                 <template v-if="col.key === 'group'">
                     <span v-if="permissionGroupLabel(row.group) !== row.group" class="block font-medium">{{ permissionGroupLabel(row.group) }}</span>
-                    <code class="text-xs text-gray-500">{{ row.group }}</code>
+                    <code class="text-xs text-ink-faint">{{ row.group }}</code>
                 </template>
                 <template v-else-if="col.key === 'permissions'">
                     <i-badge
@@ -142,7 +142,7 @@
                             :value="rule.key"
                         >
                             [
-                            <span class="font-bold text-gray-900">
+                            <span class="font-bold text-ink">
                                 {{ rule.key }}
                             </span>
                             ] {{ rule.text }}

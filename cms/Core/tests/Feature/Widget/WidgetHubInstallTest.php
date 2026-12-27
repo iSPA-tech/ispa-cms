@@ -188,7 +188,7 @@ it('download installs widget designs inputs and previews', function () {
     Sanctum::actingAs($this->admin);
 
     $response = $this->postJson(WIDGET_HUB_BASE . '/hub/example.hero/download')->assertOk()
-        ->assertJsonPath('message', 'Đã tải widget về site.');
+        ->assertJsonPath('message', 'Đã tải widget về website.');
 
     $widget = Widget::query()->where('widget_key', 'example.hero')->sole();
     $response->assertJsonPath('data.id', $widget->id);
@@ -289,7 +289,7 @@ it('download refuses missing resolver with WIDGET_RESOLVER_MISSING', function ()
 
     $this->postJson(WIDGET_HUB_BASE . '/hub/example.hero/download')->assertStatus(409)
         ->assertJsonPath('error_code', 'WIDGET_RESOLVER_MISSING')
-        ->assertJsonPath('message', 'Widget này cần tính năng mà site chưa có. Hãy cập nhật hệ thống trước.');
+        ->assertJsonPath('message', 'Widget này cần tính năng mà website chưa có. Hãy cập nhật hệ thống trước.');
 
     expect(($this->counts)())->toBe($before);
 });
@@ -303,7 +303,7 @@ it('download refuses a taken key', function () {
 
     $this->postJson(WIDGET_HUB_BASE . '/hub/example.hero/download')->assertStatus(409)
         ->assertJsonPath('error_code', 'WIDGET_KEY_TAKEN')
-        ->assertJsonPath('message', 'Site đã có một widget trùng mã này.');
+        ->assertJsonPath('message', 'Website đã có một widget trùng mã này.');
 
     expect(($this->counts)())->toBe($before)
         ->and($local->fresh()->only(['name', 'origin']))->toBe(['name' => 'Local hero', 'origin' => 'site'])
@@ -523,7 +523,7 @@ it('catalog read failure returns 503 WIDGET_HUB_UNREACHABLE and site list still 
 
     $this->getJson(WIDGET_HUB_BASE . '/hub-catalog')->assertStatus(503)
         ->assertJsonPath('error_code', 'WIDGET_HUB_UNREACHABLE')
-        ->assertJsonPath('message', 'Chưa kết nối được kho widget. Widget trên site vẫn dùng bình thường.');
+        ->assertJsonPath('message', 'Chưa kết nối được iSPA Hub. Widget trên website vẫn dùng bình thường.');
 
     $local = Widget::query()->forceCreate(['widget_key' => 'site.local', 'name' => 'Local', 'origin' => Widget::ORIGIN_SITE]);
     $requests = count($this->hubRequests);

@@ -31,12 +31,12 @@
                     </p>
                 </template>
                 <template v-if="col.key === 'target'">
-                    <span class="font-semibold hover:text-gray-900" role="button">
+                    <span class="font-semibold hover:text-ink" role="button">
                         {{ metaTargetLabel(row.target) }}
                     </span>
                 </template>
                 <template v-if="col.key === 'enumerate'">
-                    <span class="font-semibold hover:text-gray-900" role="button">
+                    <span class="font-semibold hover:text-ink" role="button">
                         {{ metaTypeLabel(row.type) }}
                     </span>
                 </template>

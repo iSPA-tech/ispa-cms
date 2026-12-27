@@ -2,6 +2,6 @@
 
 return [
     'btn' => [
-        'find_out' => 'Tim hiểu ngay!',
+        'find_out' => 'Tìm hiểu ngay!',
     ],
 ];

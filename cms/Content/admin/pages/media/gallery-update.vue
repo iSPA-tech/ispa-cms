@@ -57,7 +57,7 @@
                 @finish-failed="finishFailed"
             >
                 <i-box class="mt-4 mb-6">
-                    <h2 class="font-medium text-lg text-slate-800">
+                    <h2 class="font-medium text-lg text-slate-800 dark:text-ink">
                         {{ $t('text.tab.basic') }}
                     </h2>
 
@@ -77,7 +77,7 @@
                 </i-box>
 
                 <i-box class="mt-4">
-                    <h2 class="font-medium text-lg text-slate-800">
+                    <h2 class="font-medium text-lg text-slate-800 dark:text-ink">
                         {{ $t('text.attributes.title').replace(':name', $t('nav.a.galleries')) }}
                         <span class="text-red-500">*</span>
                     </h2>
@@ -119,7 +119,7 @@
                         </i-form-item>
                     </div>
                     <a
-                        class="text-cyan-600 text-sm"
+                        class="text-cyan-600 dark:text-primary-ink text-sm"
                         role="button"
                         @click="basicState = !basicState"
                     >
@@ -135,7 +135,7 @@
                 </i-box>
 
                 <i-box class="mt-4 mb-6">
-                    <h2 class="font-medium text-lg text-slate-800">
+                    <h2 class="font-medium text-lg text-slate-800 dark:text-ink">
                         {{ $t('text.gallery.content') }}
                         <span class="text-red-500">*</span>
                     </h2>
@@ -165,7 +165,7 @@
                 </i-box>
 
                 <i-box class="mt-4 mb-6">
-                    <h2 class="font-medium text-lg text-slate-800">
+                    <h2 class="font-medium text-lg text-slate-800 dark:text-ink">
                         {{ $t('text.config.title').replace(':name', $t('nav.a.galleries')) }}
                     </h2>
                     <p class="text-sm text-gray-400">

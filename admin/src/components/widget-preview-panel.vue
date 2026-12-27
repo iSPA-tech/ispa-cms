@@ -4,16 +4,16 @@
     type, and the footer with "Xong".
 -->
 <template>
-    <div class="flex flex-col text-sm text-[#1f2933]" :class="touch ? 'gap-2.5 px-4 pb-7 pt-2' : ''">
+    <div class="flex flex-col text-sm text-[#1f2933] dark:text-ink" :class="touch ? 'gap-2.5 px-4 pb-7 pt-2' : ''">
         <div v-if="touch" class="h-1 w-10 self-center rounded-sm bg-[#c5cbd3]" aria-hidden="true" />
         <div class="flex items-center gap-2" :class="touch ? '' : 'py-2.5 pl-4 pr-3'">
             <div class="flex min-w-0 flex-1" :class="touch ? 'flex-col' : 'flex-wrap items-baseline gap-x-2'">
                 <div class="font-semibold" :class="touch ? 'text-base leading-[22px]' : ''">{{ input.label }}</div>
-                <div v-if="subtitle" class="text-xs leading-4 text-[#5b6470]">{{ subtitle }}</div>
+                <div v-if="subtitle" class="text-xs leading-4 text-[#5b6470] dark:text-ink-muted">{{ subtitle }}</div>
             </div>
             <button
                 type="button"
-                class="flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-[#4b5563] hover:bg-[#eef1f4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
+                class="flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-[#4b5563] dark:text-ink-muted hover:bg-[#eef1f4] dark:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
                 :class="touch ? 'size-11 rounded-lg' : 'size-7 rounded-md'"
                 :aria-label="t('nav.b.close')"
                 data-action="close"
@@ -44,7 +44,7 @@
         </div>
         <div v-if="mode === 'image'" :class="touch ? '' : 'h-3.5'" />
         <div v-else class="flex items-center gap-2" :class="touch ? '' : 'px-4 pb-3.5 pt-3'">
-            <div v-if="!touch" class="min-w-0 flex-1 text-xs text-[#5b6470]">
+            <div v-if="!touch" class="min-w-0 flex-1 text-xs text-[#5b6470] dark:text-ink-muted">
                 {{ mode === 'rich' ? hint : '' }}
             </div>
             <i-button size="base"

@@ -145,7 +145,7 @@
                     :key="`${variable.value}-${index}`"
                 >
                     <i-tooltip :title="variable.label">
-                        <code class="bg-gray-100 px-1 rounded-sm">
+                        <code class="bg-surface-sunken px-1 rounded-sm">
                             {{ '\{\{' }}{{ variable.value }}{{ '\}\}' }}
                         </code>
                     </i-tooltip>
@@ -165,7 +165,7 @@
             <div v-if="showPreview">
                 <label>{{ previewLabel }}</label>
                 <SafeHtml
-                    class="mt-2 p-4 rounded-sm bg-gray-50 border shadow-sm overflow-auto"
+                    class="mt-2 p-4 rounded-sm bg-gray-50 text-slate-900 border shadow-sm overflow-auto"
                     :html="renderedPreview"
                 />
             </div>

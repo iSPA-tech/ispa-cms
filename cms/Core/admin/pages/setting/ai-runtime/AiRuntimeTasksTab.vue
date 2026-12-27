@@ -1,12 +1,12 @@
 <template>
     <section class="i-box space-y-3">
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-ink-faint">
             {{ $t('text.ai_runtime.tasks.intro', { month: rt.usageMonth.value }) }}
         </p>
 
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div>
-                <label class="block text-xs text-slate-500" for="task-search">{{ $t('text.ai_runtime.tasks.search') }}</label>
+                <label class="block text-xs text-ink-faint" for="task-search">{{ $t('text.ai_runtime.tasks.search') }}</label>
                 <i-input
                     id="task-search"
                     v-model="search"
@@ -15,24 +15,24 @@
                 />
             </div>
             <div>
-                <label class="block text-xs text-slate-500" for="task-module">{{ $t('text.ai_runtime.tasks.module') }}</label>
+                <label class="block text-xs text-ink-faint" for="task-module">{{ $t('text.ai_runtime.tasks.module') }}</label>
                 <i-select id="task-module" v-model="moduleFilter" :options="moduleOptions" class="w-full" />
             </div>
             <div>
-                <label class="block text-xs text-slate-500" for="task-sort">{{ $t('text.ai_runtime.tasks.sort') }}</label>
+                <label class="block text-xs text-ink-faint" for="task-sort">{{ $t('text.ai_runtime.tasks.sort') }}</label>
                 <i-select id="task-sort" v-model="sortBy" :options="sortOptions" class="w-full" />
             </div>
         </div>
 
         <div
             v-if="!rt.taskRows.value.length"
-            class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+            class="rounded-md border border-border bg-bg px-3 py-2 text-xs text-ink-muted"
         >
             {{ $t('text.ai_runtime.tasks.empty') }}
         </div>
         <div
             v-else-if="!rows.length"
-            class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+            class="rounded-md border border-border bg-bg px-3 py-2 text-xs text-ink-muted"
         >
             {{ $t('text.ai_runtime.tasks.no_match') }}
         </div>
@@ -47,8 +47,8 @@
         >
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'task'">
-                    <div class="font-medium text-slate-800">{{ record.label }}</div>
-                    <div class="text-[11px] text-slate-500">
+                    <div class="font-medium text-slate-800 dark:text-ink">{{ record.label }}</div>
+                    <div class="text-[11px] text-ink-faint">
                         {{ record.task }}<template v-if="record.module"> · {{ record.module }}</template>
                     </div>
                 </template>
@@ -70,8 +70,8 @@
                     </div>
                 </template>
                 <template v-else-if="column.key === 'cost'">
-                    <div class="font-medium text-slate-800">{{ formatUsd(record.cost) }}</div>
-                    <div class="text-[11px] text-slate-500">
+                    <div class="font-medium text-slate-800 dark:text-ink">{{ formatUsd(record.cost) }}</div>
+                    <div class="text-[11px] text-ink-faint">
                         {{ $t('text.ai_runtime.tasks.calls_count', { count: formatInt(record.calls) }) }}<template v-if="record.calls"> · {{ $t('text.ai_runtime.tasks.error_percent', { percent: percent(record.failed, record.calls) }) }}</template>
                     </div>
                 </template>

@@ -49,7 +49,7 @@
                             <i-switch v-model="shareNew" size="small" data-testid="view-share-new" :disabled="saving" />
                             {{ t('text.saved_views.share') }}
                         </label>
-                        <p v-if="formError" class="m-0 text-sm text-red-700" role="alert" data-testid="view-error">{{ formError }}</p>
+                        <p v-if="formError" class="m-0 text-sm text-red-700 dark:text-danger-ink" role="alert" data-testid="view-error">{{ formError }}</p>
                         <div class="flex flex-wrap gap-2">
                             <i-button variant="primary" :loading="saving" :disabled="saving || !nameValid" data-testid="view-submit" @click="submit">
                                 {{ t('nav.b.save') }}
@@ -84,7 +84,7 @@
                 <i-button variant="default" size="sm" data-testid="view-delete">{{ t('nav.b.delete') }}</i-button>
             </i-popconfirm>
         </div>
-        <p v-if="actionError" class="m-0 text-sm text-red-700" role="alert" data-testid="view-action-error">{{ actionError }}</p>
+        <p v-if="actionError" class="m-0 text-sm text-red-700 dark:text-danger-ink" role="alert" data-testid="view-action-error">{{ actionError }}</p>
     </section>
 </template>
 

@@ -2,7 +2,7 @@
     <section class="space-y-2 rounded-md border border-solid border-danger p-3" data-testid="cf-purge">
         <h4 class="m-0 text-sm font-semibold">{{ t('text.custom_fields.purge_title') }}</h4>
         <p class="m-0 text-xs text-ink-muted">{{ t('text.custom_fields.purge_intro') }}</p>
-        <p v-if="usageFailed" class="m-0 text-xs text-danger" data-testid="cf-purge-usage-failed">{{ t('text.custom_fields.purge_usage_failed') }}</p>
+        <p v-if="usageFailed" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-purge-usage-failed">{{ t('text.custom_fields.purge_usage_failed') }}</p>
         <p v-else-if="records === null" class="m-0 text-xs text-ink-muted" data-testid="cf-purge-loading">{{ t('text.custom_fields.form_preview_loading') }}</p>
         <p v-else class="m-0 text-sm" data-testid="cf-purge-count">
             {{ records > 0 ? t('text.custom_fields.purge_count', { count: records }) : t('text.custom_fields.purge_count_none') }}
@@ -15,7 +15,7 @@
             <label for="cf-purge-key" class="block text-sm font-medium">{{ t('text.custom_fields.purge_type_key', { key: field.key }) }}</label>
             <i-input id="cf-purge-key" v-model="typed" :disabled="!backupReady || loading" autocomplete="off" data-testid="cf-purge-input" />
         </div>
-        <p v-if="error" class="m-0 text-xs text-danger" data-testid="cf-purge-error">{{ error }}</p>
+        <p v-if="error" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-purge-error">{{ error }}</p>
         <i-button variant="primary" danger :disabled="!canRun" data-testid="cf-purge-button" @click="run">
             {{ t('text.custom_fields.purge_button') }}
         </i-button>

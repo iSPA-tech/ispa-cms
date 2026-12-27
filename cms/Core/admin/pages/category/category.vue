@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <div class="flex-1 xl:overflow-y-auto bg-white shadow-xl">
+    <div class="flex-1 xl:overflow-y-auto bg-surface shadow-xl">
         <div class="w-full">
             <div class="px-4 sm:px-6 lg:px-8 py-4 mb-12 pt-6">
                 <router-view />

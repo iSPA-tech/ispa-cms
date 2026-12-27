@@ -25,8 +25,8 @@
         <template v-else-if="article">
             <div class="space-y-4">
                 <!-- Source URL -->
-                <div class="text-sm text-gray-500">
-                    <a :href="crawlerFrom" target="_blank" class="text-blue-600 hover:underline">
+                <div class="text-sm text-ink-faint">
+                    <a :href="crawlerFrom" target="_blank" class="text-blue-600 dark:text-info-ink hover:underline">
                         {{ crawlerFrom }}
                     </a>
                 </div>
@@ -34,19 +34,19 @@
                 <!-- Original Title -->
                 <div>
                     <label class="text-xs font-medium text-gray-400 uppercase">{{ $t('text.post.source.original_title') }}</label>
-                    <h2 class="text-lg font-semibold text-gray-900 mt-1">{{ article.name }}</h2>
+                    <h2 class="text-lg font-semibold text-ink mt-1">{{ article.name }}</h2>
                 </div>
 
                 <!-- Original Description -->
                 <div v-if="article.description">
                     <label class="text-xs font-medium text-gray-400 uppercase">{{ $t('text.post.common.description') }}</label>
-                    <p class="text-sm text-gray-700 mt-1">{{ article.description }}</p>
+                    <p class="text-sm text-gray-700 dark:text-ink-muted mt-1">{{ article.description }}</p>
                 </div>
 
                 <!-- Translated Title -->
-                <div v-if="article.translated_name" class="bg-blue-50 rounded p-3">
+                <div v-if="article.translated_name" class="bg-blue-50 dark:bg-info-soft rounded p-3">
                     <label class="text-xs font-medium text-blue-400 uppercase">{{ $t('text.post.source.translated_title') }}</label>
-                    <p class="text-sm text-gray-800 mt-1">{{ article.translated_name }}</p>
+                    <p class="text-sm text-gray-800 dark:text-ink mt-1">{{ article.translated_name }}</p>
                 </div>
 
                 <!-- Content Blocks -->
@@ -59,12 +59,12 @@
                             v-for="(block, idx) in contentBlocks"
                             :key="idx"
                             class="border rounded-sm p-3"
-                            :class="block.type === 'image' ? 'bg-amber-50 border-amber-200' : 'bg-gray-50 border-gray-200'"
+                            :class="block.type === 'image' ? 'bg-amber-50 dark:bg-warning-soft border-amber-200 dark:border-border' : 'bg-bg border-border'"
                         >
                             <div class="flex items-center gap-2 mb-2">
                                 <span
                                     class="text-xs font-mono px-1.5 py-0.5 rounded"
-                                    :class="block.type === 'image' ? 'bg-amber-200 text-amber-800' : 'bg-gray-200 text-gray-600'"
+                                    :class="block.type === 'image' ? 'bg-amber-200 dark:bg-warning-soft text-amber-800 dark:text-warning-ink' : 'bg-border text-ink-muted'"
                                 >
                                     {{ block.type }}
                                 </span>
@@ -74,7 +74,7 @@
                             <!-- Text block: show HTML preview -->
                             <div
                                 v-if="block.type === 'text'"
-                                class="text-sm text-gray-700 prose prose-sm max-w-none"
+                                class="text-sm text-gray-700 dark:text-ink-muted prose dark:prose-invert prose-sm max-w-none"
                                 v-html="block.value"
                             />
 
@@ -83,14 +83,14 @@
                                 <div
                                     v-for="(url, imgIdx) in (Array.isArray(block.value) ? block.value : [block.value])"
                                     :key="imgIdx"
-                                    class="text-xs text-amber-700 font-mono break-all"
+                                    class="text-xs text-amber-700 dark:text-warning-ink font-mono break-all"
                                 >
                                     {{ url }}
                                 </div>
                             </div>
 
                             <!-- Video block -->
-                            <div v-else-if="block.type === 'video'" class="text-sm text-gray-600">
+                            <div v-else-if="block.type === 'video'" class="text-sm text-ink-muted">
                                 {{ block.value }}
                             </div>
                         </div>

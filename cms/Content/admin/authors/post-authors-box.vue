@@ -7,7 +7,7 @@
 
 <template>
     <div class="i-box space-y-4" data-post-authors-box>
-        <p class="m-0 text-xs text-slate-500">{{ t('text.authors.picker_help') }}</p>
+        <p class="m-0 text-xs text-ink-faint">{{ t('text.authors.picker_help') }}</p>
         <author-picker
             :model-value="modelValue || []"
             role="author"

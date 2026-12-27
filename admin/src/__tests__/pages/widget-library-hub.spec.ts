@@ -223,8 +223,8 @@ const refused = (status: number, error_code: string) => ({
     response: { status, data: { status: 'error', error_code, message: 'server text' } },
 })
 
-const UNREACHABLE = 'Chưa kết nối được kho widget. Widget trên site vẫn dùng bình thường.'
-const RESOLVER_MISSING = 'Widget này cần tính năng mà site chưa có. Hãy cập nhật hệ thống trước.'
+const UNREACHABLE = 'Chưa kết nối được iSPA Hub. Widget trên website vẫn dùng bình thường.'
+const RESOLVER_MISSING = 'Widget này cần tính năng mà website chưa có. Hãy cập nhật hệ thống trước.'
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -263,8 +263,8 @@ describe('Thư viện widget: Trên site / Trên hub', () => {
         const wrapper = mountPage()
         await flushPromises()
 
-        expect(wrapper.get('[data-test="library-tab-site"]').text()).toBe('Trên site')
-        expect(wrapper.get('[data-test="library-tab-hub"]').text()).toBe('Trên hub')
+        expect(wrapper.get('[data-test="library-tab-site"]').text()).toBe('Trên website')
+        expect(wrapper.get('[data-test="library-tab-hub"]').text()).toBe('Trên iSPA Hub')
 
         const hub = wrapper.get('[data-test="library-card-10"]')
         expect(hub.get('img').attributes('src')).toBe('/storage/widget-previews/intro/two-columns-v3.png')
@@ -380,7 +380,7 @@ describe('Thư viện widget: Trên site / Trên hub', () => {
         await flushPromises()
 
         const button = () => wrapper.get('[data-test="hub-download-gallery"]')
-        expect(wrapper.get('[data-test="hub-reason-gallery"]').text()).toBe('Site đã có một widget trùng mã này.')
+        expect(wrapper.get('[data-test="hub-reason-gallery"]').text()).toBe('Website đã có một widget trùng mã này.')
         expect(button().attributes('disabled')).toBeDefined()
         await button().trigger('click')
         expect(apiMocks.downloadHubWidget).toHaveBeenCalledTimes(1)
@@ -388,10 +388,10 @@ describe('Thư viện widget: Trên site / Trên hub', () => {
         // Another card's download re-reads the lists; the refusal is still there.
         await wrapper.get('[data-test="hub-download-pricing"]').trigger('click')
         await flushPromises()
-        expect(messageMock.success).toHaveBeenCalledWith('Đã tải widget về site.')
+        expect(messageMock.success).toHaveBeenCalledWith('Đã tải widget về website.')
         expect(apiMocks.listLibraryWidgets).toHaveBeenCalledTimes(2)
         expect(apiMocks.getHubCatalog).toHaveBeenCalledTimes(2)
-        expect(wrapper.get('[data-test="hub-reason-gallery"]').text()).toBe('Site đã có một widget trùng mã này.')
+        expect(wrapper.get('[data-test="hub-reason-gallery"]').text()).toBe('Website đã có một widget trùng mã này.')
         expect(button().attributes('disabled')).toBeDefined()
 
         // "Tải mới" starts over.
@@ -795,7 +795,7 @@ describe('Thư viện widget: Trên site / Trên hub', () => {
         await flushPromises()
 
         const card = wrapper.get('[data-test="library-card-10"]')
-        expect(card.get('[data-test="library-origin-10"]').text()).toBe('Từ kho gốc · bản 2026.11.01')
+        expect(card.get('[data-test="library-origin-10"]').text()).toBe('Từ iSPA Hub · bản 2026.11.01')
         expect(card.get('[data-test="library-update-10"]').text()).toBe('Cập nhật lên bản 2026.11.02')
 
         await card.get('[data-test="library-update-10"]').trigger('click')
@@ -869,7 +869,7 @@ describe('Thư viện widget: Trên site / Trên hub', () => {
             '../../../../cms/Core/admin/widget-library-api'
         )
         expect(copy.t(hubErrorCopy(refused(409, 'WIDGET_AUTHORING_COPY')))).toBe(
-            'Đây là bản soạn widget gốc, nên không tải về hay cập nhật từ kho.'
+            'Đây là bản soạn widget gốc nên không tải về hay cập nhật từ iSPA Hub.'
         )
     })
 

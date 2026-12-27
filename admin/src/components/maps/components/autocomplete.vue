@@ -10,7 +10,7 @@
         ref="mapInput"
         v-model="innerValue"
         :class="[
-            'm-0 relative px-1 py-1 border shadow-xs border-gray-300/80',
+            'm-0 relative px-1 py-1 border shadow-xs border-border-strong/80',
             'focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500 focus:outline-hidden',
             'focus:shadow-outline-blue',
         ]"

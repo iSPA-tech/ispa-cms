@@ -74,7 +74,7 @@
                 @success="handleBulkSuccess"
             >
                 <template #summary>
-                    <span v-if="allByFilter" class="text-xs text-gray-600" data-testid="all-selected">
+                    <span v-if="allByFilter" class="text-xs text-ink-muted" data-testid="all-selected">
                         {{ tt('text.user-tag.all_selected', { total }) }}
                         <button class="tag-link" data-testid="clear-all-filter" type="button" @click="allByFilter = false">
                             {{ tt('text.user-tag.clear_selection') }}
@@ -185,14 +185,14 @@
                                         name: 'user-update',
                                         params: { uuid: row.uuid },
                                     }"
-                                    class="font-medium text-gray-700 hover:text-cyan-600"
+                                    class="font-medium text-gray-700 dark:text-ink-muted hover:text-cyan-600 dark:hover:text-primary-ink"
                                 >
                                     {{ row.name }}
                                 </router-link>
                                 <span
                                     v-else
                                     :class="{ 'line-through': row.isDeleted }"
-                                    class="text-gray-700 font-medium"
+                                    class="text-gray-700 dark:text-ink-muted font-medium"
                                 >
                                     {{ row.name }}
                                 </span>
@@ -219,14 +219,14 @@
                                         </button>
                                     </span>
                                     <i-tooltip v-if="rowTags(row).length > 3" :title="rowTags(row).slice(3).map((tag) => tag.name).join(', ')">
-                                        <span class="text-xs text-gray-500" data-testid="row-tags-more" tabindex="0">+{{ rowTags(row).length - 3 }}</span>
+                                        <span class="text-xs text-ink-faint" data-testid="row-tags-more" tabindex="0">+{{ rowTags(row).length - 3 }}</span>
                                     </i-tooltip>
                                 </span>
                             </p>
                             <span
                                 v-if="row.username"
                                 :class="{ 'line-through': row.isDeleted }"
-                                class="mt-0.5 flex items-center gap-1 text-gray-500 italic"
+                                class="mt-0.5 flex items-center gap-1 text-ink-faint italic"
                             >
                                 <span class="inline-flex items-center gap-1">
                                     <i-icon class="size-4" icon="fingerprint" />
@@ -238,7 +238,7 @@
                     <template v-else-if="col.key === 'email'">
                         <span
                             :class="{ 'line-through': row.isDeleted }"
-                            class="text-gray-700 font-medium"
+                            class="text-gray-700 dark:text-ink-muted font-medium"
                         >
                             {{ row.email }}
                         </span>
@@ -313,7 +313,7 @@
                                         :title="
                                             $t('text.user.resend-verification')
                                         "
-                                        class="inline-flex items-center border-0 bg-transparent p-0 text-cyan-600 disabled:cursor-wait disabled:opacity-50"
+                                        class="inline-flex items-center border-0 bg-transparent p-0 text-cyan-600 dark:text-primary-ink disabled:cursor-wait disabled:opacity-50"
                                         data-testid="resend-email-verification"
                                         type="button"
                                     >
@@ -418,7 +418,7 @@
                             size="small"
                         ></i-switch>
                     </div>
-                    <p class="text-xs text-gray-500 whitespace-normal break-normal">
+                    <p class="text-xs text-ink-faint whitespace-normal break-normal">
                         {{ $t('text.e.auto-pws') }}
                     </p>
                 </i-form-item>
@@ -1241,4 +1241,12 @@ onMounted(() => {
     color: #0e7490;
     text-decoration: underline;
 }
+.dark .tag-chip {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-sunken);
+    color: var(--color-ink-muted);
+}
+.dark .tag-chip-remove { color: var(--color-ink-faint); }
+.dark .tag-chip-remove:hover { color: var(--color-danger-ink); }
+.dark .tag-link { color: var(--color-primary-ink); }
 </style>

@@ -32,11 +32,11 @@
                         <span
                             @click="toggleSlugEdit"
                             role="button"
-                            class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                            class="flex rounded-sm bg-surface hover:bg-blk-100 dark:hover:bg-surface-hover transition-all size-6 p-1"
                         >
                             <i-icon
                                 icon="pencil-outline"
-                                class="size-4 text-slate-600 hover:text-slate-800"
+                                class="size-4 text-slate-600 dark:text-ink-muted hover:text-slate-800 dark:hover:text-ink"
                             />
                         </span>
                     </i-tooltip>

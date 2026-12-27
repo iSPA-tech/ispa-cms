@@ -11,7 +11,7 @@
         <div class="flex w-full min-w-0 items-start gap-1 text-sm font-medium text-ink md:w-56 md:shrink-0 md:pt-1.5">
             <span class="min-w-0 break-words">
                 {{ settingKey ? $t(settingKey) : $t('text.not_applicable') }}
-                <span v-if="required" class="pl-1 text-danger">*</span>
+                <span v-if="required" class="pl-1 text-danger dark:text-danger-ink">*</span>
             </span>
             <button
                 v-if="rule('setting.update')"

@@ -91,7 +91,7 @@ it('theme store/update/destroy on a hub widget returns 409 on a site, same for i
     $this->{$method}($url, $body)
         ->assertStatus(409)
         ->assertJsonPath('error_code', 'WIDGET_HUB_READONLY')
-        ->assertJsonPath('message', 'Mẫu này thuộc kho gốc. Hãy chỉnh sửa để tạo bản riêng cho site.');
+        ->assertJsonPath('message', 'Widget này thuộc kho dùng chung. Hãy sửa để tạo bản riêng cho website.');
 
     // Request middleware picks the locale, so the English line is checked through the translator.
     expect(trans('mgs.widget_hub_readonly', [], 'en'))->toBe('This widget comes from the shared catalog. Edit it to create a site copy.');

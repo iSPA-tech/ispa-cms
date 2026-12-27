@@ -24,15 +24,15 @@
             </i-button>
         </breadcrumbs>
         <header
-            class="relative z-20 flex items-center justify-between border-b border-gray-200 py-4 lg:flex-none"
+            class="relative z-20 flex items-center justify-between border-b border-border py-4 lg:flex-none"
         >
-            <h2 class="text-lg font-semibold text-gray-900">
+            <h2 class="text-lg font-semibold text-ink">
                 <time datetime="2022-01">{{ dayList.month }}</time>
             </h2>
             <div class="flex items-center">
                 <div class="flex items-center rounded-md shadow-xs md:items-stretch">
                     <button
-                        class="flex items-center justify-center rounded-l-md border border-r-0 border-gray-300 bg-white py-2 pl-3 pr-4 text-gray-400 hover:text-gray-500 focus:relative md:w-9 md:px-2 md:hover:bg-gray-50"
+                        class="flex items-center justify-center rounded-l-md border border-r-0 border-border-strong bg-surface py-2 pl-3 pr-4 text-gray-400 hover:text-ink-faint focus:relative md:w-9 md:px-2 md:hover:bg-gray-50 dark:md:hover:bg-surface-hover"
                         type="button"
                         @click="changeMonth(-1)"
                     >
@@ -52,15 +52,15 @@
                         </svg>
                     </button>
                     <button
-                        class="flex items-center justify-hidden border-t border-b border-gray-300 bg-white py-2 px-3.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus:relative md:block"
+                        class="flex items-center justify-hidden border-t border-b border-border-strong bg-surface py-2 px-3.5 text-sm font-medium text-gray-700 dark:text-ink-muted hover:bg-gray-50 dark:hover:bg-surface-hover hover:text-ink focus:relative md:block"
                         type="button"
                         @click="changeMonth(0)"
                     >
                         Today
                     </button>
-                    <span class="relative -mx-px h-5 w-px bg-gray-300 md:hidden"></span>
+                    <span class="relative -mx-px h-5 w-px bg-gray-300 dark:bg-border-strong md:hidden"></span>
                     <button
-                        class="flex items-center justify-center rounded-r-md border border-l-0 border-gray-300 bg-white py-2 pl-4 pr-3 text-gray-400 hover:text-gray-500 focus:relative md:w-9 md:px-2 md:hover:bg-gray-50"
+                        class="flex items-center justify-center rounded-r-md border border-l-0 border-border-strong bg-surface py-2 pl-4 pr-3 text-gray-400 hover:text-ink-faint focus:relative md:w-9 md:px-2 md:hover:bg-gray-50 dark:md:hover:bg-surface-hover"
                         type="button"
                         @click="changeMonth(1)"
                     >
@@ -102,7 +102,7 @@
                         <div
                             aria-labelledby="menu-button"
                             aria-orientation="vertical"
-                            class="hidden focus:outline-hidden absolute right-0 mt-3 w-36 origin-top-right overflow-hidden rounded-md bg-white shadow-lg ring-1 ring-black/5"
+                            class="hidden focus:outline-hidden absolute right-0 mt-3 w-36 origin-top-right overflow-hidden rounded-md bg-surface shadow-lg ring-1 ring-black/5"
                             role="menu"
                             tabindex="-1"
                         >
@@ -110,7 +110,7 @@
                                 <!-- Active: "bg-gray-100 text-gray-900", Not Active: "text-gray-700" -->
                                 <a
                                     id="menu-item-0"
-                                    class="text-gray-700 block px-4 py-2 text-sm"
+                                    class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                     href="#"
                                     role="menuitem"
                                     tabindex="-1"
@@ -118,7 +118,7 @@
                                 >
                                 <a
                                     id="menu-item-1"
-                                    class="text-gray-700 block px-4 py-2 text-sm"
+                                    class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                     href="#"
                                     role="menuitem"
                                     tabindex="-1"
@@ -126,7 +126,7 @@
                                 >
                                 <a
                                     id="menu-item-2"
-                                    class="text-gray-700 block px-4 py-2 text-sm"
+                                    class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                     href="#"
                                     role="menuitem"
                                     tabindex="-1"
@@ -134,7 +134,7 @@
                                 >
                                 <a
                                     id="menu-item-3"
-                                    class="text-gray-700 block px-4 py-2 text-sm"
+                                    class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                     href="#"
                                     role="menuitem"
                                     tabindex="-1"
@@ -149,7 +149,7 @@
                         id="menu-0-button"
                         aria-expanded="false"
                         aria-haspopup="true"
-                        class="-mx-2 flex items-center rounded-full border border-transparent p-2 text-gray-400 hover:text-gray-500"
+                        class="-mx-2 flex items-center rounded-full border border-transparent p-2 text-gray-400 hover:text-ink-faint"
                         type="button"
                     >
                         <span class="sr-only">Open menu</span>
@@ -179,7 +179,7 @@
                     <div
                         aria-labelledby="menu-0-button"
                         aria-orientation="vertical"
-                        class="hidden focus:outline-hidden absolute right-0 mt-3 w-36 origin-top-right divide-y divide-gray-100 overflow-hidden rounded-md bg-white shadow-lg ring-1 ring-black/5"
+                        class="hidden focus:outline-hidden absolute right-0 mt-3 w-36 origin-top-right divide-y divide-gray-100 dark:divide-border overflow-hidden rounded-md bg-surface shadow-lg ring-1 ring-black/5"
                         role="menu"
                         tabindex="-1"
                     >
@@ -187,7 +187,7 @@
                             <!-- Active: "bg-gray-100 text-gray-900", Not Active: "text-gray-700" -->
                             <a
                                 id="menu-0-item-0"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -197,7 +197,7 @@
                         <div class="py-1" role="none">
                             <a
                                 id="menu-0-item-1"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -207,7 +207,7 @@
                         <div class="py-1" role="none">
                             <a
                                 id="menu-0-item-2"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -215,7 +215,7 @@
                             >
                             <a
                                 id="menu-0-item-3"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -223,7 +223,7 @@
                             >
                             <a
                                 id="menu-0-item-4"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -231,7 +231,7 @@
                             >
                             <a
                                 id="menu-0-item-5"
-                                class="text-gray-700 block px-4 py-2 text-sm"
+                                class="text-gray-700 dark:text-ink-muted block px-4 py-2 text-sm"
                                 href="#"
                                 role="menuitem"
                                 tabindex="-1"
@@ -245,17 +245,17 @@
 
         <div class="shadow-xs ring-1 ring-black/5 lg:flex lg:flex-auto lg:flex-col">
             <div
-                class="grid grid-cols-7 gap-px border-b border-gray-300 bg-gray-200 text-center text-xs font-semibold leading-6 text-gray-700 lg:flex-none"
+                class="grid grid-cols-7 gap-px border-b border-border-strong bg-border text-center text-xs font-semibold leading-6 text-gray-700 dark:text-ink-muted lg:flex-none"
             >
-                <div class="bg-white py-2">M<span class="sr-only sm:not-sr-only">on</span></div>
-                <div class="bg-white py-2">T<span class="sr-only sm:not-sr-only">ue</span></div>
-                <div class="bg-white py-2">W<span class="sr-only sm:not-sr-only">ed</span></div>
-                <div class="bg-white py-2">T<span class="sr-only sm:not-sr-only">hu</span></div>
-                <div class="bg-white py-2">F<span class="sr-only sm:not-sr-only">ri</span></div>
-                <div class="bg-white py-2">S<span class="sr-only sm:not-sr-only">at</span></div>
-                <div class="bg-white py-2">S<span class="sr-only sm:not-sr-only">un</span></div>
+                <div class="bg-surface py-2">M<span class="sr-only sm:not-sr-only">on</span></div>
+                <div class="bg-surface py-2">T<span class="sr-only sm:not-sr-only">ue</span></div>
+                <div class="bg-surface py-2">W<span class="sr-only sm:not-sr-only">ed</span></div>
+                <div class="bg-surface py-2">T<span class="sr-only sm:not-sr-only">hu</span></div>
+                <div class="bg-surface py-2">F<span class="sr-only sm:not-sr-only">ri</span></div>
+                <div class="bg-surface py-2">S<span class="sr-only sm:not-sr-only">at</span></div>
+                <div class="bg-surface py-2">S<span class="sr-only sm:not-sr-only">un</span></div>
             </div>
-            <div class="flex bg-gray-200 text-xs leading-6 text-gray-700 lg:flex-auto">
+            <div class="flex bg-border text-xs leading-6 text-gray-700 dark:text-ink-muted lg:flex-auto">
                 <div
                     :class="{
                         'lg:grid-rows-6': dayList.grid === 6,
@@ -269,8 +269,8 @@
                         :key="day.date"
                         :class="[
                             day.current_month
-                                ? 'bg-white text-slate-600'
-                                : 'bg-gray-50 text-gray-400',
+                                ? 'bg-surface text-ink-muted'
+                                : 'bg-bg text-gray-400',
                         ]"
                         class="relative py-2 px-3"
                     >
@@ -288,7 +288,7 @@
                             <li v-for="(evt, ind) in day.events" :key="ind">
                                 <a class="group flex" href="#" @click="editCalendar(evt.id)">
                                     <p
-                                        class="flex-auto truncate font-medium text-gray-900 group-hover:text-indigo-600"
+                                        class="flex-auto truncate font-medium text-ink group-hover:text-indigo-600 dark:group-hover:text-info-ink"
                                     >
                                         <strong v-if="evt.language" class="uppercase">
                                             [{{ evt.language.path }}]
@@ -296,7 +296,7 @@
                                         {{ evt.name }}
                                     </p>
                                     <time
-                                        class="ml-3 hidden flex-none text-gray-500 group-hover:text-indigo-600 xl:block"
+                                        class="ml-3 hidden flex-none text-ink-faint group-hover:text-indigo-600 dark:group-hover:text-info-ink xl:block"
                                         datetime="2022-01-03T10:00"
                                     >
                                         10AM
@@ -321,17 +321,17 @@
                             v-if="day && day.date"
                             :key="day.date"
                             :class="[
-                                day.current_month ? 'bg-white' : 'bg-gray-50 text-gray-400',
+                                day.current_month ? 'bg-surface' : 'bg-bg text-gray-400',
                                 day.now
-                                    ? 'font-semibold text-indigo-600'
+                                    ? 'font-semibold text-indigo-600 dark:text-info-ink'
                                     : day.date === currentSelectedDay.date
                                       ? ''
-                                      : 'text-slate-600',
+                                      : 'text-ink-muted',
                                 day.date === currentSelectedDay.date
                                     ? 'bg-indigo-600 text-white'
                                     : (day.current_month
-                                          ? 'bg-white'
-                                          : 'bg-gray-50 text-gray-400') + ' hover:bg-gray-100',
+                                          ? 'bg-surface'
+                                          : 'bg-bg text-gray-400') + ' hover:bg-surface-hover',
                             ]"
                             class="flex h-14 flex-col py-2 px-3 focus:z-10"
                             type="button"
@@ -371,17 +371,17 @@
         <div class="py-10 px-4 sm:px-6 lg:hidden">
             <ol
                 v-if="currentSelectedDay.events && currentSelectedDay.events.length > 0"
-                class="divide-y divide-gray-100 overflow-hidden rounded-lg bg-white text-sm shadow-xs ring-1 ring-black/5"
+                class="divide-y divide-gray-100 dark:divide-border overflow-hidden rounded-lg bg-surface text-sm shadow-xs ring-1 ring-black/5"
             >
                 <li
                     v-for="(evt, ind) in currentSelectedDay.events"
                     :key="ind"
-                    class="group flex p-4 pr-6 focus-within:bg-gray-50 hover:bg-gray-50"
+                    class="group flex p-4 pr-6 focus-within:bg-gray-50 dark:focus-within:bg-surface-hover hover:bg-gray-50 dark:hover:bg-surface-hover"
                 >
                     <div class="flex-auto">
-                        <p class="font-semibold text-gray-900">{{ evt.name }}</p>
+                        <p class="font-semibold text-ink">{{ evt.name }}</p>
                         <time
-                            class="mt-2 flex items-center text-gray-700"
+                            class="mt-2 flex items-center text-gray-700 dark:text-ink-muted"
                             datetime="2022-01-15T09:00"
                         >
                             <svg
@@ -402,7 +402,7 @@
                         </time>
                     </div>
                     <a
-                        class="ml-6 flex-none self-center rounded-md border border-gray-300 bg-white py-2 px-3 font-semibold text-gray-700 shadow-xs hover:bg-gray-50"
+                        class="ml-6 flex-none self-center rounded-md border border-border-strong bg-surface py-2 px-3 font-semibold text-gray-700 dark:text-ink-muted shadow-xs hover:bg-gray-50 dark:hover:bg-surface-hover"
                         href="#"
                         @click="editCalendar(evt.id)"
                     >

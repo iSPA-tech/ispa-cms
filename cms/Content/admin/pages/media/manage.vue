@@ -23,11 +23,11 @@
 
         <div class="i-box space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-sm font-semibold uppercase text-slate-700">
+                <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                     {{ $t('nav.a.media-manage') }}
                 </h2>
                 <div class="flex items-center gap-2">
-                    <span class="text-xs text-slate-500">
+                    <span class="text-xs text-ink-faint">
                         {{ $t('nav.b.filter') }}
                     </span>
                     <i-select

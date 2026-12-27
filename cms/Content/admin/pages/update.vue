@@ -56,14 +56,14 @@
                 <div
                     :class="
                         clsx(
-                            'top-1 left-1/2 -translate-x-1/2 z-20 w-full max-w-xl bg-blk-50 border-blk-200',
+                            'top-1 left-1/2 -translate-x-1/2 z-20 w-full max-w-xl bg-blk-50 dark:bg-surface border-blk-200 dark:border-border',
                             'shadow-md rounded-full border px-2 py-1',
                             isFormChanged ? 'fixed' : 'hidden'
                         )
                     "
                 >
                     <div :class="clsx('flex items-center space-x-2')">
-                        <div class="flex-1 text-xs text-slate-600">
+                        <div class="flex-1 text-xs text-ink-muted">
                             {{ $t('text.form.un-save-change') }}
                         </div>
 
@@ -94,7 +94,7 @@
 
                             <div class="space-y-2 flex flex-col">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-blk-950 font-medium">
+                                    <span class="text-blk-950 dark:text-ink font-medium">
                                         {{ $t('validation.attributes.content') }}
                                     </span>
                                     <i-button
@@ -143,10 +143,10 @@
                         <seo-box v-model="form" />
 
                         <div class="i-box">
-                            <h3 class="font-medium text-blk-950">
+                            <h3 class="font-medium text-blk-950 dark:text-ink">
                                 {{ $t('text.config.title').replace(':name', $t('nav.a.posts')) }}
                             </h3>
-                            <p class="text-slate-500 text-sm">
+                            <p class="text-ink-faint text-sm">
                                 {{ $t('text.config.desc').replace(':name', $t('nav.a.posts')) }}
                             </p>
 
@@ -158,7 +158,7 @@
 
                     <div class="md:col-span-2 lg:col-span-1 space-y-3">
                         <div class="i-box">
-                            <h3 class="font-medium text-slate-800 mb-2">
+                            <h3 class="font-medium text-slate-800 dark:text-ink mb-2">
                                 {{ $t('validation.attributes.enumerate_id') }}
                             </h3>
 
@@ -171,7 +171,7 @@
                         <div class="i-box">
                             <div class="flex items-center space-x-2">
                                 <div class="flex-1">
-                                    <span class="text-blk-950 font-medium">
+                                    <span class="text-blk-950 dark:text-ink font-medium">
                                         {{ $t('validation.attributes.status') }}
                                     </span>
                                 </div>
@@ -248,7 +248,7 @@
 
                             <div
                                 v-if="form.published_at"
-                                class="text-slate-500 italic text-xs flex space-x-3"
+                                class="text-ink-faint italic text-xs flex space-x-3"
                             >
                                 <div class="flex-1">
                                     {{ $t('text.post.published_at_future') }}:
@@ -267,11 +267,11 @@
                                         <span
                                             @click="form.published_at = null"
                                             role="button"
-                                            class="rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                                            class="rounded-sm bg-surface hover:bg-blk-100 dark:hover:bg-surface-hover transition-all size-6 p-1"
                                         >
                                             <i-icon
                                                 icon="delete"
-                                                class="size-4 text-slate-600 hover:text-slate-800"
+                                                class="size-4 text-slate-600 dark:text-ink-muted hover:text-slate-800 dark:hover:text-ink"
                                             />
                                         </span>
                                     </i-tooltip>
@@ -348,7 +348,7 @@
                             </i-form-item>
                         </div>
                         <div class="i-box">
-                            <h3 class="font-medium text-slate-800 mb-2">
+                            <h3 class="font-medium text-slate-800 dark:text-ink mb-2">
                                 {{ $t('text.form.organization') }}
                             </h3>
                             <div v-if="!['page', ''].includes(form.type)">

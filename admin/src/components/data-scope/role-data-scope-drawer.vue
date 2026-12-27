@@ -24,7 +24,7 @@
         </div>
 
         <div v-else-if="loadFailed" class="space-y-2 py-6 text-center" data-testid="scope-load-error">
-            <div class="text-red-600">{{ t('text.data_scope.load_failed') }}</div>
+            <div class="text-red-600 dark:text-danger-ink">{{ t('text.data_scope.load_failed') }}</div>
             <i-button size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
         </div>
 
@@ -33,7 +33,7 @@
         </div>
 
         <form v-else class="space-y-6" @submit.prevent="submit">
-            <div v-if="generalError" class="text-sm text-red-600" role="alert" data-testid="scope-general-error">
+            <div v-if="generalError" class="text-sm text-red-600 dark:text-danger-ink" role="alert" data-testid="scope-general-error">
                 {{ generalError }}
             </div>
 
@@ -58,7 +58,7 @@
                     <div
                         v-for="msg in grantErrors[index] || []"
                         :key="msg"
-                        class="text-xs text-red-600"
+                        class="text-xs text-red-600 dark:text-danger-ink"
                         data-testid="grant-error"
                     >
                         {{ msg }}
@@ -74,7 +74,7 @@
                     <li
                         v-for="row in nodesOf(dim.name)"
                         :key="row.uid"
-                        class="space-y-1 rounded border border-slate-200 p-2"
+                        class="space-y-1 rounded border border-border p-2"
                         data-testid="node-row"
                     >
                         <div class="flex items-start justify-between gap-2">
@@ -103,7 +103,7 @@
                         <div
                             v-for="msg in nodeErrors[row.uid] || []"
                             :key="msg"
-                            class="text-xs text-red-600"
+                            class="text-xs text-red-600 dark:text-danger-ink"
                             data-testid="node-error"
                         >
                             {{ msg }}

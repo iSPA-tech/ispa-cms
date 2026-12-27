@@ -120,7 +120,6 @@ return [
         'real-estate' => 'Real Estate',
         'real-estate-investors' => 'Investors',
         'real-estate-projects' => 'Projects',
-        'real-estate-properties' => 'Properties',
         'real-estate-utilities' => 'Utilities',
         'realestate' => 'Real Estate',
         'report' => 'Report',

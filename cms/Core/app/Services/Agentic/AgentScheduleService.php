@@ -11,12 +11,11 @@ namespace Cms\Core\Services\Agentic;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Cms\Core\Models\Agents\AgentRun;
+use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentSchedule;
 use Cms\Core\Models\Agents\AgentToolDefinition;
 use Cms\Core\Models\Workflows\WorkflowInstance;
-use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 /**
@@ -24,8 +23,7 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
  *
  * Creates and updates AgentSchedule records with validation of profiles,
  * tool definitions, and capability class constraints. Executes schedules
- * by creating workflow instances and dispatching them through the graph
- * executor. Provides queue-due scanning for cron-driven dispatch.
+ * by creating workflow instances and queueing them. Provides queue-due scanning for cron-driven dispatch.
  *
  * @see AgentScheduleWorkflowProjectService
  * @see AgentScheduleRuntimeSyncService
@@ -36,21 +34,17 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 class AgentScheduleService
 {
     /**
-     * Initialize the schedule service with workflow executor and supporting services.
+     * Initialize the schedule service.
      *
      * @param ConfigRepository                    $config                 Application configuration repository.
-     * @param WorkflowGraphExecutor               $workflowGraphExecutor  Executes workflow instances for schedules.
      * @param AgentScheduleWorkflowProjectService $workflowProjectService Manages wrapper workflow projects for schedules.
-     * @param AgentScheduleRuntimeSyncService     $runtimeSyncService     Synchronizes schedule runtime state after execution.
      *
      * @author  iSPA Team
      * @since   8.0.0 (2026-03-17)
      */
     public function __construct(
         protected ConfigRepository $config,
-        protected WorkflowGraphExecutor $workflowGraphExecutor,
         protected AgentScheduleWorkflowProjectService $workflowProjectService,
-        protected AgentScheduleRuntimeSyncService $runtimeSyncService,
     ) {
     }
 
@@ -189,16 +183,25 @@ class AgentScheduleService
     }
 
     /**
-     * Execute a queued agent schedule by creating and running a workflow instance.
+     * Start the workflow run of a queued agent schedule. The run itself is executed by RunWorkflowInstanceJob.
+     *
+     * One queued run makes one instance: called again with the same $runKey (the queue delivered the job twice), it
+     * finds the first instance, queues it again only while it has not started, and creates nothing.
      *
      * @param AgentSchedule $schedule                    The schedule to execute.
      * @param string        $steadyStateAfterTerminal    Desired schedule status after terminal.
-     * @return array{schedule: AgentSchedule, run: AgentRun|null}
+     * @param string|null   $runKey                      Names this queued run (RunAgentScheduleJob).
+     * @return WorkflowInstance The run of this queued schedule run.
      *
      * @throws \InvalidArgumentException When the schedule is not queued for execution.
      */
-    public function execute(AgentSchedule $schedule, string $steadyStateAfterTerminal = 'active'): array
+    public function execute(AgentSchedule $schedule, string $steadyStateAfterTerminal = 'active', ?string $runKey = null): WorkflowInstance
     {
+        $started = $this->startedInstance($schedule, $runKey);
+        if ($started) {
+            return $this->queueInstance($started);
+        }
+
         $schedule->refresh()->loadMissing(['profile', 'toolDefinition', 'workflowProject']);
 
         if ($schedule->status !== 'running') {
@@ -212,7 +215,7 @@ class AgentScheduleService
 
         $project = $this->workflowProjectService->ensureWrapper($schedule);
 
-        $instance = WorkflowInstance::query()->create([
+        $attributes = [
             'project_id' => $project->id,
             // The wrapper's published version (ensureWrapper() publishes it); the executor refuses a run without one.
             'version_id' => $project->published_version_id,
@@ -240,23 +243,36 @@ class AgentScheduleService
             'started_at' => null,
             'finished_at' => null,
             'delegated_by_user_id' => $schedule->created_by_user_id,
-        ]);
-
-        $this->workflowGraphExecutor->execute($instance->id, true);
-        $instance = $instance->fresh();
-
-        $run = AgentRun::query()
-            ->with(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls'])
-            ->where('workflow_instance_id', $instance->id)
-            ->orderByDesc('id')
-            ->first();
-
-        $syncedSchedule = $this->runtimeSyncService->syncFromWorkflowInstance($instance, $run);
-
-        return [
-            'schedule' => $syncedSchedule ?? $schedule->fresh(['profile', 'toolDefinition', 'lastRun', 'creator', 'workflowProject']),
-            'run' => $run?->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']),
         ];
+
+        // createOrFirst: of two deliveries at the same moment, the unique start_key lets one create the run.
+        return $this->queueInstance($runKey === null
+            ? WorkflowInstance::query()->create($attributes)
+            : WorkflowInstance::query()->createOrFirst(['start_key' => $this->startKey($schedule, $runKey)], $attributes));
+    }
+
+    /**
+     * The workflow run a queued schedule run already started, or null.
+     */
+    public function startedInstance(AgentSchedule $schedule, ?string $runKey): ?WorkflowInstance
+    {
+        return $runKey === null
+            ? null
+            : WorkflowInstance::query()->withTrashed()->where('start_key', $this->startKey($schedule, $runKey))->first();
+    }
+
+    protected function startKey(AgentSchedule $schedule, string $runKey): string
+    {
+        return "agent-schedule:{$schedule->getKey()}:{$runKey}";
+    }
+
+    protected function queueInstance(WorkflowInstance $instance): WorkflowInstance
+    {
+        if ($instance->status === 'pending' && ! $instance->trashed()) {
+            RunWorkflowInstanceJob::dispatch($instance->id);
+        }
+
+        return $instance;
     }
 
     /**

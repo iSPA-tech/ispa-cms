@@ -17,6 +17,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\TimeoutExceededException;
 use Throwable;
 
 /**
@@ -66,11 +68,18 @@ final class RebuildAdminJob implements ShouldQueue
     }
 
     /**
-     * After a worker kill or timeout: close the task if it is still open.
+     * After a worker kill or timeout: close the task if it is still open. A second delivery of the job (the queue hands
+     * it out again after `retry_after`) is reported here too and leaves a build that may still be working alone.
      */
     public function failed(Throwable $e): void
     {
         $task = BackgroundTask::query()->where('uuid', $this->taskUuid)->first();
+        $redelivered = $e instanceof MaxAttemptsExceededException && ! $e instanceof TimeoutExceededException;
+        if ($redelivered && $task?->status === BackgroundTask::STATUS_RUNNING
+            && $task->started_at?->gt(now()->subSeconds($this->timeout)) === true) {
+            return;
+        }
+
         if ($task !== null && in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
             app(BackgroundTaskRecorder::class)->fail($task, AdminRebuilder::ERROR_FAILED . ': the admin rebuild job stopped.');
         }

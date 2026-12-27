@@ -2,18 +2,18 @@
     <div ref="root" class="relative min-w-0" :aria-busy="busy ? 'true' : 'false'">
         <!-- Off-screen (not requested yet): a one-line placeholder, never an empty white frame. -->
         <div v-if="!started" class="p-4">
-            <div class="flex min-h-11 items-center justify-center gap-2.5 rounded-md border border-dashed border-[#c5cbd3] bg-[#f6f8f9] px-3 text-[13px] text-[#5b6470]">
+            <div class="flex min-h-11 items-center justify-center gap-2.5 rounded-md border border-dashed border-[#c5cbd3] dark:border-border-strong bg-[#f6f8f9] dark:bg-bg px-3 text-[13px] text-[#5b6470] dark:text-ink-muted">
                 <span class="size-2 shrink-0 rounded-full bg-[#17a2b8]" aria-hidden="true" />
                 <span><span class="font-medium">{{ placeholderName }}</span> — {{ t('text.widget.edit_on_preview.loading_on_scroll') }}</span>
             </div>
         </div>
         <!-- The first preview could not be loaded: say so and offer another try, never an endless skeleton. -->
         <div v-else-if="failed && !srcdoc" class="p-4" role="alert" data-test="widget-preview-failed">
-            <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-dashed border-[#c5cbd3] bg-[#f6f8f9] px-3 py-2 text-[13px] text-[#5b6470]">
+            <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-dashed border-[#c5cbd3] dark:border-border-strong bg-[#f6f8f9] dark:bg-bg px-3 py-2 text-[13px] text-[#5b6470] dark:text-ink-muted">
                 <span class="min-w-0 flex-1">{{ t('text.widget.edit_on_preview.preview_failed') }}</span>
                 <button
                     type="button"
-                    class="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent px-1 font-medium text-[#0b6f7f] underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] md:min-h-8"
+                    class="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent px-1 font-medium text-[#0b6f7f] dark:text-primary-ink underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f] md:min-h-8"
                     @click="retry"
                 >
                     {{ t('nav.b.retry') }}
@@ -35,8 +35,8 @@
                     @load="onFrameLoad"
                 />
                 <!-- First load: covers the frame until it reports its first height. -->
-                <div v-if="!ready" class="absolute inset-0 overflow-hidden bg-white p-4" role="status" data-test="widget-preview-skeleton">
-                    <div class="mb-3 truncate text-[13px] text-[#5b6470]">
+                <div v-if="!ready" class="absolute inset-0 overflow-hidden bg-surface p-4" role="status" data-test="widget-preview-skeleton">
+                    <div class="mb-3 truncate text-[13px] text-[#5b6470] dark:text-ink-muted">
                         <span class="font-medium">{{ placeholderName }}</span> — {{ t('text.widget.edit_on_preview.loading_preview') }}
                     </div>
                     <i-skeleton :active="!calm" :title="false" :paragraph="{ rows: 3 }" />
@@ -44,7 +44,7 @@
                 <!-- Re-load after an edit: the current preview stays, with a small spinner in the corner. -->
                 <div
                     v-else-if="refreshing"
-                    class="pointer-events-none absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 text-[#0b6f7f] shadow-sm"
+                    class="pointer-events-none absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-surface/90 text-[#0b6f7f] dark:text-primary-ink shadow-sm"
                     role="status"
                     data-test="widget-preview-refreshing"
                 >
@@ -115,13 +115,13 @@
             <i-collapse
                 v-if="srcdoc && offInputs.length"
                 :bordered="false"
-                class="rounded-none! border-0! border-t! border-solid! border-[#e5e7eb]! bg-[#fafbfc]! [&_[data-part=content]]:p-4! [&_[data-part=content-wrap]]:border-t! [&_[data-part=content-wrap]]:border-[#e5e7eb]! [&_[data-part=content-wrap]]:bg-white! [&_[data-part=header]]:min-h-[46px] [&_[data-part=header]]:items-center! [&_[data-part=header]]:px-4! [&_[data-part=header]]:py-2! [&_[data-part=panel]]:border-0! [&_.font-mono]:hidden"
+                class="rounded-none! border-0! border-t! border-solid! border-[#e5e7eb]! dark:border-border! bg-[#fafbfc]! dark:bg-bg! [&_[data-part=content]]:p-4! [&_[data-part=content-wrap]]:border-t! [&_[data-part=content-wrap]]:border-[#e5e7eb]! dark:[&_[data-part=content-wrap]]:border-border! [&_[data-part=content-wrap]]:bg-white! dark:[&_[data-part=content-wrap]]:bg-surface! [&_[data-part=header]]:min-h-[46px] [&_[data-part=header]]:items-center! [&_[data-part=header]]:px-4! [&_[data-part=header]]:py-2! [&_[data-part=panel]]:border-0! [&_.font-mono]:hidden"
             >
                 <i-collapse-panel key="off">
                     <template #header>
-                        <span class="flex flex-wrap items-baseline gap-x-2.5 text-sm text-[#1f2933]">
+                        <span class="flex flex-wrap items-baseline gap-x-2.5 text-sm text-[#1f2933] dark:text-ink">
                             <span class="font-semibold">{{ t('text.widget.edit_on_preview.other_settings') }} ({{ offInputs.length }})</span>
-                            <span class="text-[13px] text-[#5b6470]">{{ offHint }}</span>
+                            <span class="text-[13px] text-[#5b6470] dark:text-ink-muted">{{ offHint }}</span>
                         </span>
                     </template>
                     <widget-input-fields :inputs="offInputs" :model-value="values" @update:model-value="onOffChange" />

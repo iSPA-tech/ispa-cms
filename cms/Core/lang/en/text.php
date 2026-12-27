@@ -1144,7 +1144,7 @@ return [
         'post-type-distribution' => 'Post type distribution',
         'queue' => 'Queue',
         'recent-updates' => 'Recent updates',
-        'recents-posts' => 'Recents Posts',
+        'recents-posts' => 'Recent posts',
         'rules' => 'Your rules',
         'upcoming-posts' => 'Upcoming posts',
     ],

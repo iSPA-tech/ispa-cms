@@ -91,7 +91,7 @@
 
                 <div class="md:col-span-2 lg:col-span-1 space-y-3">
                     <div class="i-box">
-                        <h3 class="font-medium text-blk-950">{{ $t('text.qa.config') }}</h3>
+                        <h3 class="font-medium text-blk-950 dark:text-ink">{{ $t('text.qa.config') }}</h3>
                         <div class="pt-3">
                             <i-form-item :label="$t('validation.attributes.status')" name="status">
                                 <i-radio-group

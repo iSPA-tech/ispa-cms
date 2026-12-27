@@ -12,11 +12,13 @@ use App\Http\Controllers\Controller;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
+use Cms\Core\Models\Workflows\WorkflowPublishReceipt;
 use Cms\Core\Models\Workflows\WorkflowStep;
+use Cms\Core\Services\Workflow\Guard\WorkflowAudit;
 use Cms\Core\Workflows\Presenters\WorkflowInstancePresenter;
 
 /**
- * Read-only endpoints for workflow instance inspection.
+ * Endpoints for workflow instance inspection, and the release of a post whose outcome is unknown.
  *
  * Provides endpoints to view a workflow instance summary and its
  * individual execution steps with result data, logs, and error details.
@@ -94,9 +96,12 @@ class WorkflowInstanceController extends Controller
             ->whereIn('id', $rows->pluck('step_id')->filter()->unique()->values())
             ->get(['id', 'name', 'step_type'])
             ->keyBy('id');
+        // Posts of unknown outcome this person may let through again (see releaseReceipt()).
+        $receiptIds = $instance && $this->canEditProject($instance) ? $rows->map(fn ($step) => $this->receiptId($step))->filter()->unique()->values() : collect();
+        $heldReceipts = $receiptIds->isEmpty() ? [] : WorkflowPublishReceipt::query()->releasable()->whereKey($receiptIds->all())->pluck('id')->all();
 
         $steps = $rows
-            ->map(function ($step) use ($definitions) {
+            ->map(function ($step) use ($definitions, $heldReceipts) {
                 $result = $step->result_data ?? [];
                 $logs = $result['logs'] ?? [];
                 $duration = $result['duration_ms'] ?? null;
@@ -113,6 +118,7 @@ class WorkflowInstanceController extends Controller
                     'result_data' => $result['result'] ?? null,
                     'log_data' => $this->truncateLogs($logs),
                     'error_message' => $step->error_message,
+                    'held_receipt_id' => in_array($this->receiptId($step), $heldReceipts, true) ? $this->receiptId($step) : null,
                 ];
 
                 if (in_array($step->status, ['failed', 'apply_failed', 'approval_stale'], true)) {
@@ -129,6 +135,44 @@ class WorkflowInstanceController extends Controller
         }
 
         return ires()->data($steps);
+    }
+
+    /**
+     * Let a post whose outcome is unknown be sent again: delete its receipt, so the next run with the same receipt key
+     * posts. The person has looked at the page first; nothing is posted here.
+     *
+     * @param  int  $id       Instance ID of a run that stopped at the receipt
+     * @param  int  $receipt  Publish receipt ID
+     * @return mixed  Empty data, or 409 when the receipt is not held (any more)
+     */
+    public function releaseReceipt(int $id, int $receipt)
+    {
+        $instance = WorkflowInstance::query()->with(['project'])->find($id);
+        if (!$instance || !$this->canEditProject($instance)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
+        $ofThisRun = WorkflowInstanceStep::query()->where('instance_id', $id)->get()
+            ->contains(fn ($step) => $this->receiptId($step) === $receipt);
+        $held = $ofThisRun ? WorkflowPublishReceipt::query()->find($receipt) : null;
+        // One conditional delete: a receipt that was posted or released meanwhile stays as it is.
+        if (!$held || WorkflowPublishReceipt::query()->releasable()->whereKey($receipt)->delete() !== 1) {
+            return ires()->error()->code(409)->errorCode('receipt_not_held')->message('This post is not waiting for a decision.');
+        }
+
+        WorkflowAudit::project(WorkflowAudit::PUBLISH_RECEIPT_RELEASED, $instance->project, [
+            'instance_id' => $id, 'receipt_key' => $held->receipt_key,
+        ], 'warning', (int) user()?->getKey());
+
+        return ires()->data([]);
+    }
+
+    /** The publish receipt a step stopped at (`facebook_page_post`), or null. */
+    protected function receiptId(WorkflowInstanceStep $step): ?int
+    {
+        $id = data_get($step->result_data, 'result.payload.receipt_id');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 
     /**

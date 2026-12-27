@@ -81,7 +81,7 @@ watch(
     <div>
         <div v-for="(content, ind) in innerTranslated.contents" :key="ind" class="relative">
             <template v-if="innerValue[ind] && innerValue[ind].type">
-                <div v-if="content.type === 'image'" class="my-4 p-4 bg-blue-50 rounded-sm">
+                <div v-if="content.type === 'image'" class="my-4 p-4 bg-blue-50 dark:bg-info-soft rounded-sm">
                     <div
                         v-for="(img, i) in content.value"
                         :key="i"
@@ -106,7 +106,7 @@ watch(
                                         :placeholder="$t('text.editor.caption_placeholder')"
                                         type="text"
                                     ></i-input>
-                                    <p class="text-xs m-0 text-gray-500">
+                                    <p class="text-xs m-0 text-ink-faint">
                                         {{ $t('text.image.caption-desc') }}
                                     </p>
                                 </i-form-item>
@@ -122,7 +122,7 @@ watch(
                                         :placeholder="$t('text.editor.alt_placeholder')"
                                         type="text"
                                     ></i-input>
-                                    <p class="text-xs m-0 text-gray-500">
+                                    <p class="text-xs m-0 text-ink-faint">
                                         {{ $t('text.image.alt-desc') }}
                                     </p>
                                 </i-form-item>
@@ -133,11 +133,11 @@ watch(
                 <div v-else-if="content.type === 'text'">
                     <tip-tap-editor v-model="innerValue[ind].value" />
                     <div
-                        class="bg-gray-50 p-4 text-xs *:mt-0 *:mb-2 [&_td]:py-1"
+                        class="bg-bg p-4 text-xs *:mt-0 *:mb-2 [&_td]:py-1"
                         v-html="original.contents[ind].value"
                     />
                 </div>
-                <div v-else-if="content.type === 'video'" class="my-4 bg-rose-50 p-4 rounded-sm">
+                <div v-else-if="content.type === 'video'" class="my-4 bg-rose-50 dark:bg-danger-soft p-4 rounded-sm">
                     <i-content-video v-model="innerValue" :index="ind" />
                     <p class="text-xs m-0">{{ original.contents[ind].value ?? '' }}</p>
                 </div>

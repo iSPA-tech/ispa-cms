@@ -111,7 +111,7 @@
                                 @focus="onStaffFocus"
                             />
                             <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.mcp.staff_hint') }}</p>
-                            <p v-if="errors.user" class="m-0 text-xs text-red-600" role="alert" data-testid="mcp-error-user">{{ t(errors.user) }}</p>
+                            <p v-if="errors.user" class="m-0 text-xs text-red-600 dark:text-danger-ink" role="alert" data-testid="mcp-error-user">{{ t(errors.user) }}</p>
                         </div>
                         <div class="space-y-1">
                             <label class="block text-sm font-medium" for="mcp-label">{{ t('text.security_tokens.mcp.label') }}</label>
@@ -125,7 +125,7 @@
                                 :placeholder="t('text.security_tokens.mcp.label_placeholder')"
                                 data-testid="mcp-label"
                             />
-                            <p v-if="errors.label" class="m-0 text-xs text-red-600" role="alert" data-testid="mcp-error-label">{{ t(errors.label) }}</p>
+                            <p v-if="errors.label" class="m-0 text-xs text-red-600 dark:text-danger-ink" role="alert" data-testid="mcp-error-label">{{ t(errors.label) }}</p>
                         </div>
                         <div class="space-y-1">
                             <label class="block text-sm font-medium" for="mcp-expires">{{ t('text.security_tokens.mcp.expires') }}</label>
@@ -243,7 +243,7 @@
                         </dl>
                         <!-- The permissions one by one, by module; a short list is open from the start. -->
                         <details v-if="accessTotals(record).count" :open="accessTotals(record).count <= 3" class="text-sm" :data-testid="`mcp-access-list-${record.uuid}`">
-                            <summary class="cursor-pointer py-1 text-primary">{{ t('text.security_tokens.mcp.access_open') }}</summary>
+                            <summary class="cursor-pointer py-1 text-primary dark:text-primary-ink">{{ t('text.security_tokens.mcp.access_open') }}</summary>
                             <div class="mt-1 flex flex-col gap-3 border-t border-border pt-2">
                                 <div v-for="module in accessGroups(record)" :key="module.key" class="min-w-0">
                                     <div v-if="module.name" class="font-medium break-words">{{ module.name }}</div>
@@ -253,7 +253,7 @@
                                             <i-icon
                                                 :icon="scope.changes ? 'pencil-outline' : 'eye-outline'"
                                                 class="mt-0.5 size-4 shrink-0"
-                                                :class="scope.changes ? 'text-warning' : 'text-ink-muted'"
+                                                :class="scope.changes ? 'text-warning dark:text-warning-ink' : 'text-ink-muted'"
                                                 aria-hidden="true"
                                             />
                                             <span class="min-w-0 break-words">

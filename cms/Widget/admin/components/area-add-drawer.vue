@@ -36,11 +36,11 @@
                     :key="label"
                     :aria-current="step === index + 1 ? 'step' : undefined"
                     class="flex items-center gap-1.5"
-                    :class="step === index + 1 ? 'font-semibold text-cyan-800' : 'text-slate-500'"
+                    :class="step === index + 1 ? 'font-semibold text-cyan-800 dark:text-primary-ink' : 'text-ink-faint'"
                 >
                     <span
                         class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs"
-                        :class="step === index + 1 ? 'bg-cyan-600 text-white' : 'bg-slate-200 text-slate-600'"
+                        :class="step === index + 1 ? 'bg-cyan-600 text-white' : 'bg-border text-ink-muted'"
                     >
                         {{ index + 1 }}
                     </span>
@@ -71,19 +71,19 @@
                 <input
                     v-model="search"
                     :aria-label="$t('widget_site_layout.area.search')"
-                    class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    class="block w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
                     data-test="area-add-search"
                     :placeholder="$t('widget_site_layout.area.search')"
                     type="search"
                 />
 
-                <p v-if="listState === 'loading'" class="m-0 text-sm text-slate-500" data-test="area-add-loading">
+                <p v-if="listState === 'loading'" class="m-0 text-sm text-ink-faint" data-test="area-add-loading">
                     {{ $t('widget_site_layout.editor.loading') }}
                 </p>
                 <div v-else-if="listState === 'failed'" class="flex flex-col items-start gap-2" data-test="area-add-failed">
-                    <p class="m-0 text-sm text-slate-600">{{ $t('widget_site_layout.area.library_failed') }}</p>
+                    <p class="m-0 text-sm text-ink-muted">{{ $t('widget_site_layout.area.library_failed') }}</p>
                     <button
-                        class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                        class="rounded-lg border border-border-strong px-3 py-1.5 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                         data-test="area-add-retry"
                         type="button"
                         @click="loadWidgets"
@@ -91,7 +91,7 @@
                         {{ $t('widget_site_layout.area.retry') }}
                     </button>
                 </div>
-                <p v-else-if="!filteredWidgets.length" class="m-0 text-sm text-slate-500" data-test="area-add-none">
+                <p v-else-if="!filteredWidgets.length" class="m-0 text-sm text-ink-faint" data-test="area-add-none">
                     {{ $t('widget_site_layout.area.no_widgets') }}
                 </p>
 
@@ -103,8 +103,8 @@
                         class="flex flex-col gap-1.5 rounded-lg border p-2 text-left"
                         :class="
                             widget.is_blocked
-                                ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-70'
-                                : 'border-slate-200 hover:border-cyan-400 hover:bg-cyan-50/40'
+                                ? 'cursor-not-allowed border-border bg-bg opacity-70'
+                                : 'border-border hover:border-cyan-400 hover:bg-cyan-50/40 dark:hover:bg-primary-soft'
                         "
                         :data-test="`area-add-widget-${widget.id}`"
                         :disabled="widget.is_blocked || !firstDesignId(widget)"
@@ -117,7 +117,7 @@
                             :version="Number(widget.version ?? 0)"
                             :widget-id="widget.id"
                         />
-                        <span class="break-words text-sm font-medium text-slate-900">{{ widgetLabel(widget) }}</span>
+                        <span class="break-words text-sm font-medium text-ink">{{ widgetLabel(widget) }}</span>
                         <span
                             v-if="widget.is_blocked"
                             class="self-start rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800"
@@ -132,7 +132,7 @@
             <!-- Step 2: content -->
             <!-- v-show needs a wrapper without a display utility (utilities are !important here). -->
             <div v-if="picked" v-show="step === 2" data-test="area-add-step-content">
-                <p class="mb-3 mt-0 break-words text-sm font-semibold text-slate-900">{{ widgetLabel(picked) }}</p>
+                <p class="mb-3 mt-0 break-words text-sm font-semibold text-ink">{{ widgetLabel(picked) }}</p>
                 <widget-placement-inspector
                     :content="content"
                     :designs="picked.template ?? []"
@@ -161,7 +161,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <button
                     v-if="step > 1"
-                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    class="rounded-lg border border-border-strong px-3 py-2 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                     data-test="area-add-back"
                     :disabled="submitting"
                     type="button"
@@ -171,7 +171,7 @@
                 </button>
                 <button
                     v-else
-                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    class="rounded-lg border border-border-strong px-3 py-2 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                     data-test="area-add-cancel"
                     type="button"
                     @click="close"

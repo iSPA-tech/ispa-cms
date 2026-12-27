@@ -46,7 +46,7 @@
                         />
 
                         <div>
-                            <h3 class="font-medium text-blk-950 mb-3 text-lg">
+                            <h3 class="font-medium text-blk-950 dark:text-ink mb-3 text-lg">
                                 {{ $t('text.qa.question_content') }}
                             </h3>
                             <div class="text-sm space-y-2">
@@ -60,7 +60,7 @@
                                 </div>
                                 <div>
                                     <div class="font-semibold">{{ $t('validation.attributes.content') }}:</div>
-                                    <p class="mt-1 whitespace-pre-line text-blk-950">
+                                    <p class="mt-1 whitespace-pre-line text-blk-950 dark:text-ink">
                                         {{ form.question_content || '—' }}
                                     </p>
                                 </div>
@@ -69,7 +69,7 @@
                     </div>
 
                     <div class="i-box">
-                        <h3 class="font-medium text-blk-950">{{ $t('text.qa.answer_content') }}</h3>
+                        <h3 class="font-medium text-blk-950 dark:text-ink">{{ $t('text.qa.answer_content') }}</h3>
 
                         <i-form-item
                             :label="$t('text.qa.responder')"
@@ -109,7 +109,7 @@
                             >
                                 {{ $t('text.qa.send_email') }}
                             </i-checkbox>
-                            <div v-if="isEmailSent" class="text-xs text-green-600 mt-2">
+                            <div v-if="isEmailSent" class="text-xs text-green-600 dark:text-success-ink mt-2">
                                 {{ $t('text.qa.email_sent_at', { time: formattedEmailSentAt }) }}
                             </div>
                         </i-form-item>
@@ -118,7 +118,7 @@
 
                 <div class="md:col-span-2 lg:col-span-1 space-y-3">
                     <div class="i-box">
-                        <h3 class="font-medium text-blk-950">{{ $t('text.qa.config') }}</h3>
+                        <h3 class="font-medium text-blk-950 dark:text-ink">{{ $t('text.qa.config') }}</h3>
                         <div class="pt-3">
                             <i-form-item :label="$t('validation.attributes.status')" name="status">
                                 <i-radio-group

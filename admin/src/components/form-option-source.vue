@@ -1,5 +1,5 @@
 <template>
-    <div class="form-option-source-grid mt-3 border-t border-gray-200 pt-3">
+    <div class="form-option-source-grid mt-3 border-t border-border pt-3">
         <i-form-item class="form-option-source-full" :label="$t('text.form_builder.option_mode')">
             <i-radio-group :modelValue="mode" @change="setMode($event.target.value)">
                 <i-radio value="static">{{ $t('text.form_builder.option_mode_static') }}</i-radio>
@@ -8,16 +8,16 @@
         </i-form-item>
 
         <template v-if="mode === 'system'">
-            <p v-if="sourcesLoading" class="form-option-source-full text-sm text-gray-500" role="status">
+            <p v-if="sourcesLoading" class="form-option-source-full text-sm text-ink-faint" role="status">
                 {{ $t('text.form_builder.option_sources_loading') }}
             </p>
-            <div v-else-if="sourcesError" class="form-option-source-full flex items-center gap-2 text-sm text-red-600" role="alert">
+            <div v-else-if="sourcesError" class="form-option-source-full flex items-center gap-2 text-sm text-red-600 dark:text-danger-ink" role="alert">
                 <span>{{ $t('text.form_builder.option_sources_error') }}</span>
                 <i-button size="xs" @click="retrySources">
                     {{ $t('text.form_builder.retry') }}
                 </i-button>
             </div>
-            <p v-else-if="!sources.length" class="form-option-source-full text-sm text-gray-500" role="status">
+            <p v-else-if="!sources.length" class="form-option-source-full text-sm text-ink-faint" role="status">
                 {{ $t('text.form_builder.option_sources_empty') }}
             </p>
 
@@ -54,7 +54,7 @@
                 </i-select>
             </i-form-item>
 
-            <p v-if="selectedSourceUnavailable" class="form-option-source-full mb-3 text-sm text-amber-700" role="alert">
+            <p v-if="selectedSourceUnavailable" class="form-option-source-full mb-3 text-sm text-amber-700 dark:text-warning-ink" role="alert">
                 {{ $t('text.form_builder.option_source_unavailable_warning') }}
             </p>
 
@@ -108,7 +108,7 @@
                             </i-select-option>
                         </i-select>
                         <div class="mt-1 flex items-center gap-2 text-xs">
-                            <span v-if="referenceError[filter.key]" class="text-red-600" role="alert">
+                            <span v-if="referenceError[filter.key]" class="text-red-600 dark:text-danger-ink" role="alert">
                                 {{ $t('text.form_builder.filter_options_error') }}
                             </span>
                             <i-button
@@ -148,17 +148,17 @@
                 </i-form-item>
             </div>
 
-            <div v-if="selectedSource" class="form-option-source-full rounded border border-gray-200 bg-white p-3">
+            <div v-if="selectedSource" class="form-option-source-full rounded border border-border bg-surface p-3">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-sm font-medium">{{ $t('text.form_builder.option_sample') }}</span>
                     <i-button size="xs" :loading="sampleLoading" @click="loadSample">
                         {{ $t('text.form_builder.option_sample_refresh') }}
                     </i-button>
                 </div>
-                <p v-if="sampleError" class="mt-2 text-sm text-red-600" role="alert">
+                <p v-if="sampleError" class="mt-2 text-sm text-red-600 dark:text-danger-ink" role="alert">
                     {{ $t('text.form_builder.option_sample_error') }}
                 </p>
-                <p v-else-if="sampleLoaded && !sampleLoading && !sampleOptions.length" class="mt-2 text-sm text-gray-500">
+                <p v-else-if="sampleLoaded && !sampleLoading && !sampleOptions.length" class="mt-2 text-sm text-ink-faint">
                     {{ $t('text.form_builder.option_sample_empty') }}
                 </p>
                 <div v-else class="mt-2 flex flex-wrap gap-1">

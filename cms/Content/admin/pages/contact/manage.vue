@@ -80,12 +80,12 @@
                     <span class="inline-flex flex-wrap items-center gap-x-2">
                         <router-link
                             :to="{ name: 'contact-view', params: { id: row.id } }"
-                            class="text-gray-800 hover:text-indigo-600 transition-all font-medium"
+                            class="text-gray-800 dark:text-ink hover:text-indigo-600 dark:hover:text-info-ink transition-all font-medium"
                         >
                             {{ row.name }}
                         </router-link>
                         <span
-                            :class="[row.is_subscribe ? 'text-green-500' : 'text-gray-500']"
+                            :class="[row.is_subscribe ? 'text-green-500' : 'text-ink-faint']"
                             class="inline-flex items-center"
                         >
                             <i-icon class="size-3" icon="check-circle" />
@@ -94,7 +94,7 @@
                 </template>
                 <template v-else-if="col.key === 'information'">
                     <span>{{ row.email || '' }}</span>
-                    <p class="m-0 text-gray-500">{{ row.mobile || '' }}</p>
+                    <p class="m-0 text-ink-faint">{{ row.mobile || '' }}</p>
                     <p v-if="row.subject" class="m-0 text-xs text-gray-400 truncate">
                         {{ row.subject }}
                     </p>
@@ -106,10 +106,10 @@
                 <template v-else-if="col.key === 'source'">
                     <div v-if="row.showroom_context" class="space-y-1">
                         <i-tag color="cyan">{{ $t('text.contact.showroom_inquiry') }}</i-tag>
-                        <p class="m-0 text-sm font-medium text-gray-700">
+                        <p class="m-0 text-sm font-medium text-gray-700 dark:text-ink-muted">
                             {{ row.showroom_context.name }}
                         </p>
-                        <p class="m-0 text-xs text-gray-500">
+                        <p class="m-0 text-xs text-ink-faint">
                             {{ row.showroom_context.address || row.showroom_context.uid || row.source }}
                         </p>
                     </div>
@@ -126,14 +126,14 @@
                         <router-link
                             v-if="rule('contact.viewAny')"
                             :to="{ name: 'contact-view', params: { id: row.id } }"
-                            class="cursor-pointer text-gray-500 hover:text-indigo-500 transition-all"
+                            class="cursor-pointer text-ink-faint hover:text-indigo-500 transition-all"
                         >
                             <i-icon icon="eye" class="size-4" />
                         </router-link>
                         <router-link
                             v-if="rule('contact.update')"
                             :to="{ name: 'contact-update', params: { id: row.id } }"
-                            class="cursor-pointer text-blue-500 hover:text-blue-600 transition-all"
+                            class="cursor-pointer text-blue-500 hover:text-blue-600 dark:hover:text-info-ink transition-all"
                         >
                             <i-icon icon="pencil" class="size-4" />
                         </router-link>
@@ -145,7 +145,7 @@
                             ok-type="danger"
                             @confirm="delContact(row.id)"
                         >
-                            <span class="cursor-pointer text-rose-500 hover:text-rose-600 transition-all">
+                            <span class="cursor-pointer text-rose-500 hover:text-rose-600 dark:hover:text-danger-ink transition-all">
                                 <i-icon class="size-4" icon="delete" />
                             </span>
                         </i-popconfirm>

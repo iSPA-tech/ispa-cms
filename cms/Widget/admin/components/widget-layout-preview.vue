@@ -83,7 +83,7 @@
              announcer, so a keyboard-only preview refresh is never silent. -->
         <p aria-atomic="true" aria-live="polite" class="sr-only" data-test="preview-announcer">{{ announcement }}</p>
 
-        <p v-if="!editorMode" class="m-0 text-xs italic text-slate-500" data-test="preview-mvp-note">
+        <p v-if="!editorMode" class="m-0 text-xs italic text-ink-faint" data-test="preview-mvp-note">
             {{ $t('nav.a.site-layout-preview-mvp-note') }}
         </p>
 
@@ -97,11 +97,11 @@
 
         <div
             v-else-if="showRecovery"
-            class="i-box space-y-2 border-amber-200 bg-amber-50"
+            class="i-box space-y-2 border-amber-200 dark:border-border bg-amber-50 dark:bg-warning-soft"
             data-test="preview-recovery"
             role="alert"
         >
-            <p class="m-0 text-sm text-amber-800">{{ $t('nav.a.site-layout-preview-unavailable') }}</p>
+            <p class="m-0 text-sm text-amber-800 dark:text-warning-ink">{{ $t('nav.a.site-layout-preview-unavailable') }}</p>
             <button
                 class="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-500"
                 data-test="preview-refresh"
@@ -135,7 +135,7 @@
             />
 
             <button
-                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                class="rounded-lg border border-border-strong px-3 py-1.5 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                 data-test="preview-refresh"
                 type="button"
                 @click="mintPreview"

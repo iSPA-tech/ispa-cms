@@ -3,7 +3,7 @@
         <section class="i-box space-y-3">
             <div class="flex flex-wrap items-end gap-2">
                 <div>
-                    <label class="block text-xs text-slate-500" for="usage-month">{{ $t('text.ai_runtime.usage.month') }}</label>
+                    <label class="block text-xs text-ink-faint" for="usage-month">{{ $t('text.ai_runtime.usage.month') }}</label>
                     <i-select
                         id="usage-month"
                         v-model="rt.usageMonth.value"
@@ -14,9 +14,9 @@
                 </div>
                 <i-button size="base" :loading="rt.usageLoading.value" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.reload') }}</i-button>
             </div>
-            <p class="text-[11px] text-slate-500">{{ $t('text.ai_runtime.usage.note') }}</p>
+            <p class="text-[11px] text-ink-faint">{{ $t('text.ai_runtime.usage.note') }}</p>
 
-            <div v-if="rt.usageLoading.value" class="text-xs text-slate-500" role="status">
+            <div v-if="rt.usageLoading.value" class="text-xs text-ink-faint" role="status">
                 {{ $t('text.ai_runtime.usage.loading') }}
             </div>
             <div
@@ -29,29 +29,29 @@
             </div>
             <template v-else-if="usage">
                 <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="text-xs text-slate-500">{{ $t('text.ai_runtime.usage.estimated_cost') }}</div>
-                        <div class="text-xl font-semibold text-slate-800">{{ formatUsd(usage.estimated_spent_usd) }}</div>
+                    <div class="rounded-xl border border-border p-4">
+                        <div class="text-xs text-ink-faint">{{ $t('text.ai_runtime.usage.estimated_cost') }}</div>
+                        <div class="text-xl font-semibold text-slate-800 dark:text-ink">{{ formatUsd(usage.estimated_spent_usd) }}</div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="text-xs text-slate-500">{{ $t('text.ai_runtime.budget.title') }}</div>
-                        <div class="text-xl font-semibold text-slate-800">
+                    <div class="rounded-xl border border-border p-4">
+                        <div class="text-xs text-ink-faint">{{ $t('text.ai_runtime.budget.title') }}</div>
+                        <div class="text-xl font-semibold text-slate-800 dark:text-ink">
                             {{ cap > 0 ? formatUsd(cap) : $t('text.ai_runtime.usage.unlimited') }}
                         </div>
-                        <div v-if="cap > 0 && usage.remaining_usd != null" class="text-xs text-slate-500">
+                        <div v-if="cap > 0 && usage.remaining_usd != null" class="text-xs text-ink-faint">
                             {{ $t('text.ai_runtime.usage.remaining', { amount: formatUsd(usage.remaining_usd) }) }}
                         </div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="text-xs text-slate-500">{{ $t('text.ai_runtime.usage.calls') }}</div>
-                        <div class="text-xl font-semibold text-slate-800">{{ formatInt(usage.request_count) }}</div>
+                    <div class="rounded-xl border border-border p-4">
+                        <div class="text-xs text-ink-faint">{{ $t('text.ai_runtime.usage.calls') }}</div>
+                        <div class="text-xl font-semibold text-slate-800 dark:text-ink">{{ formatInt(usage.request_count) }}</div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <div class="text-xs text-slate-500">{{ $t('text.ai_runtime.usage.error_rate') }}</div>
-                        <div class="text-xl font-semibold text-slate-800">
+                    <div class="rounded-xl border border-border p-4">
+                        <div class="text-xs text-ink-faint">{{ $t('text.ai_runtime.usage.error_rate') }}</div>
+                        <div class="text-xl font-semibold text-slate-800 dark:text-ink">
                             {{ percent(usage.failed_count, usage.request_count) }}%
                         </div>
-                        <div class="text-xs text-slate-500">
+                        <div class="text-xs text-ink-faint">
                             {{
                                 $t('text.ai_runtime.usage.failed_of', {
                                     failed: formatInt(usage.failed_count),
@@ -68,7 +68,7 @@
                         :aria-label="$t('text.ai_runtime.usage.progress_label')"
                         aria-valuemax="100"
                         aria-valuemin="0"
-                        class="h-2 w-full overflow-hidden rounded bg-slate-100"
+                        class="h-2 w-full overflow-hidden rounded bg-surface-sunken"
                         role="progressbar"
                     >
                         <div
@@ -77,13 +77,13 @@
                             class="h-2"
                         />
                     </div>
-                    <div class="mt-0.5 text-xs text-slate-600">
+                    <div class="mt-0.5 text-xs text-ink-muted">
                         {{ $t('text.ai_runtime.usage.spent_percent', { percent: rt.usageSpentPercent.value }) }}
                         <template v-if="rt.usageSpentPercent.value >= 100"> · {{ $t('text.ai_runtime.spend.reached') }}</template>
                     </div>
                 </div>
 
-                <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700">
+                <ul class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700 dark:text-ink-muted">
                     <li>{{ $t('text.ai_runtime.usage.fallback_used') }}: <b>{{ formatInt(usage.fallback_count) }}</b></li>
                     <li>{{ $t('text.ai_runtime.usage.refused') }}: <b>{{ formatInt(usage.refused_count) }}</b></li>
                     <li>{{ $t('text.ai_runtime.col.input_tokens') }}: <b>{{ formatInt(usage.input_tokens) }}</b></li>
@@ -95,7 +95,7 @@
 
         <div
             v-if="usage && !usage.request_count && !usage.refused_count"
-            class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+            class="rounded-md border border-border bg-bg px-3 py-2 text-xs text-ink-muted"
         >
             {{ $t('text.ai_runtime.usage.empty_month') }}
         </div>
@@ -103,9 +103,9 @@
         <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <form class="i-box space-y-3 xl:col-span-1" @submit.prevent="submitBudget">
                 <fieldset class="space-y-3">
-                    <legend class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.budget.title') }}</legend>
+                    <legend class="text-sm font-semibold text-slate-800 dark:text-ink">{{ $t('text.ai_runtime.budget.title') }}</legend>
                     <div>
-                        <label class="text-xs text-slate-500" for="budget-monthly">{{ $t('text.ai_runtime.budget.monthly') }}</label>
+                        <label class="text-xs text-ink-faint" for="budget-monthly">{{ $t('text.ai_runtime.budget.monthly') }}</label>
                         <i-input-number
                             id="budget-monthly"
                             v-model="budgetForm.monthly_usd"
@@ -114,12 +114,12 @@
                             aria-describedby="budget-monthly-help"
                             class="w-full"
                         />
-                        <p id="budget-monthly-help" class="mt-0.5 text-[11px] text-slate-500">
+                        <p id="budget-monthly-help" class="mt-0.5 text-[11px] text-ink-faint">
                             {{ $t('text.ai_runtime.budget.monthly_help') }}
                         </p>
                     </div>
                     <div>
-                        <label class="text-xs text-slate-500" for="budget-warning">{{ $t('text.ai_runtime.budget.warning') }}</label>
+                        <label class="text-xs text-ink-faint" for="budget-warning">{{ $t('text.ai_runtime.budget.warning') }}</label>
                         <i-input-number
                             id="budget-warning"
                             v-model="budgetForm.warning_percent"
@@ -129,22 +129,22 @@
                             aria-describedby="budget-warning-help"
                             class="w-full"
                         />
-                        <p id="budget-warning-help" class="mt-0.5 text-[11px] text-slate-500">
+                        <p id="budget-warning-help" class="mt-0.5 text-[11px] text-ink-faint">
                             {{ $t('text.ai_runtime.budget.warning_help') }}
                         </p>
                     </div>
                 </fieldset>
-                <fieldset class="space-y-3 border-t border-slate-200 pt-3">
-                    <legend class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.spike.title') }}</legend>
+                <fieldset class="space-y-3 border-t border-border pt-3">
+                    <legend class="text-sm font-semibold text-slate-800 dark:text-ink">{{ $t('text.ai_runtime.spike.title') }}</legend>
                     <div class="flex items-center gap-2">
                         <i-switch id="spike-enabled" v-model="budgetForm.spike_enabled" />
-                        <label class="text-xs text-slate-700" for="spike-enabled">
+                        <label class="text-xs text-slate-700 dark:text-ink-muted" for="spike-enabled">
                             {{ $t('text.ai_runtime.spike.enable') }}:
                             <b>{{ $t(budgetForm.spike_enabled ? 'text.ai_runtime.spike.on' : 'text.ai_runtime.spike.off') }}</b>
                         </label>
                     </div>
                     <div>
-                        <label class="text-xs text-slate-500" for="spike-multiplier">
+                        <label class="text-xs text-ink-faint" for="spike-multiplier">
                             {{ $t('text.ai_runtime.spike.multiplier') }}
                         </label>
                         <i-input-number
@@ -158,7 +158,7 @@
                         />
                     </div>
                     <div>
-                        <label class="text-xs text-slate-500" for="spike-min">{{ $t('text.ai_runtime.spike.min') }}</label>
+                        <label class="text-xs text-ink-faint" for="spike-min">{{ $t('text.ai_runtime.spike.min') }}</label>
                         <i-input-number
                             id="spike-min"
                             v-model="budgetForm.spike_min_usd"
@@ -168,7 +168,7 @@
                             class="w-full"
                         />
                     </div>
-                    <p id="spike-help" class="text-[11px] text-slate-500">
+                    <p id="spike-help" class="text-[11px] text-ink-faint">
                         {{ $t('text.ai_runtime.spike.help', { days: baselineDays }) }}
                     </p>
                 </fieldset>
@@ -179,8 +179,8 @@
 
             <div class="space-y-4 xl:col-span-2">
                 <section class="i-box space-y-2">
-                    <h3 class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.top.title') }}</h3>
-                    <div v-if="!topTasks.length" class="text-xs text-slate-500">{{ $t('text.ai_runtime.top.empty') }}</div>
+                    <h3 class="text-sm font-semibold text-slate-800 dark:text-ink">{{ $t('text.ai_runtime.top.title') }}</h3>
+                    <div v-if="!topTasks.length" class="text-xs text-ink-faint">{{ $t('text.ai_runtime.top.empty') }}</div>
                     <i-table
                         v-else
                         :columns="topColumns"
@@ -195,7 +195,7 @@
                                 <button
                                     v-if="record.configurable"
                                     :aria-label="$t('text.ai_runtime.top.open_task', { label: record.label })"
-                                    class="text-left font-medium text-cyan-700 hover:underline"
+                                    class="text-left font-medium text-cyan-700 dark:text-primary-ink hover:underline"
                                     type="button"
                                     @click="rt.openTask(record.task_key)"
                                 >
@@ -214,8 +214,8 @@
                 </section>
 
                 <section class="i-box space-y-2">
-                    <h3 class="text-sm font-semibold text-slate-800">{{ $t('text.ai_runtime.models.title') }}</h3>
-                    <div v-if="!byModel.length" class="text-xs text-slate-500">{{ $t('text.ai_runtime.models.empty') }}</div>
+                    <h3 class="text-sm font-semibold text-slate-800 dark:text-ink">{{ $t('text.ai_runtime.models.title') }}</h3>
+                    <div v-if="!byModel.length" class="text-xs text-ink-faint">{{ $t('text.ai_runtime.models.empty') }}</div>
                     <i-table
                         v-else
                         :columns="modelColumns"

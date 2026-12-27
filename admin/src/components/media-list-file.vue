@@ -12,7 +12,7 @@
             <div
                 v-for="(file, index) in data || []"
                 :key="index"
-                class="relative flex items-start space-x-4 hover:bg-gray-100 p-1"
+                class="relative flex items-start space-x-4 hover:bg-surface-hover p-1"
             >
                 <div class="relative flex-1 flex items-start">
                     <i-tooltip :title="$t('text.click-to-view')">
@@ -42,14 +42,14 @@
                         <i-tooltip :title="$t('text.click-to-add')">
                             <label
                                 :for="`file-${file.id}`"
-                                class="font-medium text-gray-900 cursor-pointer hover:text-gray-600 relative"
+                                class="font-medium text-ink cursor-pointer hover:text-ink-muted relative"
                             >
                                 {{ file?.name || 'N/a' }}
                                 <span class="absolute inset-0 z-50"></span>
                             </label>
                         </i-tooltip>
                         <div class="flex items-center space-x-4">
-                            <p class="text-gray-500 m-0">
+                            <p class="text-ink-faint m-0">
                                 {{ file?.size || '0' }} |
                                 {{ file?.created_at || '' }}
                             </p>

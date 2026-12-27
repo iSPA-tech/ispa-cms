@@ -13,7 +13,7 @@
             <i-skeleton active :paragraph="{ rows: 3 }" />
         </div>
         <div v-else-if="loadError" role="alert" class="flex flex-col items-start gap-2" data-testid="community-error">
-            <p class="m-0 text-sm text-danger">{{ loadError }}</p>
+            <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ loadError }}</p>
             <i-button size="sm" data-testid="community-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
         </div>
         <template v-else>
@@ -34,7 +34,7 @@
                     <p class="m-0 text-xs font-medium text-ink-muted">{{ $t('text.modules.store.community.your_rating') }}</p>
                     <i-rate :modelValue="mine.rating.stars" disabled class="text-sm" />
                     <p v-if="mine.rating.body" class="m-0 whitespace-pre-line break-words text-sm">{{ mine.rating.body }}</p>
-                    <p v-if="mine.rating.hidden" class="m-0 text-xs text-danger" data-testid="community-mine-hidden">{{ $t('text.modules.store.community.mine_hidden') }}</p>
+                    <p v-if="mine.rating.hidden" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="community-mine-hidden">{{ $t('text.modules.store.community.mine_hidden') }}</p>
                 </div>
                 <p v-if="!mine.installed" class="m-0 text-sm text-ink-muted" data-testid="community-not-installed">
                     {{ $t('text.modules.store.community.not_installed') }}

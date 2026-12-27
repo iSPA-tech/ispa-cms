@@ -3,18 +3,18 @@
 namespace App\Http\Controllers\Webhook;
 
 use Throwable;
-use App\Enums\OrderStatusEnum;
-use App\Enums\PaymentStatusEnum;
 use Illuminate\Http\Request;
+use App\Services\Payment\StripeCheckoutWebhookHandler;
 use App\Support\Modules\ModuleStatus;
 use Cms\Core\Facades\CMSLogger;
+use Cms\Core\Models\WebhookReceipt;
 use Cms\Core\Services\CMSSettingRuntime;
+use Cms\Core\Services\Webhooks\WebhookInbox;
 use Cms\Ecommerce\Models\Order;
 use Stripe\Webhook as StripeWebhook;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Support\Responsable;
 use Stripe\Exception\SignatureVerificationException;
-use Cms\Ecommerce\Services\Order\OrderInventorySettlementManager;
 
 /**
  * Stripe webhook entry point (`POST /api/stripe/webhook`), owned by the core app because Stripe calls one fixed URL.
@@ -31,12 +31,16 @@ class StripeWebhookController extends Controller
      * Answers 404 when Ecommerce is not enabled, 500 when no webhook secret is configured, 400 for a bad signature or
      * payload, and 200 `{received: true}` otherwise (also for event types it ignores, so Stripe stops retrying).
      *
+     * Each event goes through the webhook inbox and is handled once. An event that could not be handled answers 500,
+     * and one that another request is handling answers 409: both make Stripe send it again later.
+     *
      * @param Request           $request  raw Stripe request
      * @param CMSSettingRuntime $settings settings runtime that reads the webhook secrets
+     * @param WebhookInbox      $inbox    stores each event once and runs {@see StripeCheckoutWebhookHandler}
      *
      * @return Responsable
      */
-    public function handle(Request $request, CMSSettingRuntime $settings): Responsable
+    public function handle(Request $request, CMSSettingRuntime $settings, WebhookInbox $inbox): Responsable
     {
         if (! ModuleStatus::isEnabled('Ecommerce') || ! class_exists(Order::class)) {
             return ires()->notFound('Not found.');
@@ -67,13 +71,6 @@ class StripeWebhookController extends Controller
             // If your StripeService::constructEvent can accept $secret, use that.
             // Otherwise, use Stripe\Webhook directly (shown here):
             $event = StripeWebhook::constructEvent($payload, $signature, $endpointSecret);
-
-            // Optional: idempotency guard (avoid reprocessing the same event)
-            // if (ProcessedStripeEvent::where('event_id', $event->id)->exists()) {
-            //     return ires()->data(['received' => true]); // already handled
-            // }
-            // ProcessedStripeEvent::create(['event_id' => $event->id]);
-
         } catch (SignatureVerificationException $e) {
             CMSLogger::warning([
                 'message' => 'Stripe webhook invalid signature',
@@ -96,33 +93,50 @@ class StripeWebhookController extends Controller
             $session = $event->data->object;
             $orderId = $session->metadata->order_id ?? null;
 
-            if ($orderId && ($order = Order::query()->find($orderId))) {
-                // Seeded enumerate keys: the status columns have a foreign key to enumerates on MySQL/MariaDB.
-                $order->order_status = OrderStatusEnum::ORDER_PROCESSING->value;
-                $order->payment_status = PaymentStatusEnum::PAYMENT_PAID->value;
-                $order->total_paid = $session->amount_total / 100; // Convert cents to dollars
-                // Update order_payment status
-                $payment = $order->payments()->first();
-                if ($payment) {
-                    $payment->status = PaymentStatusEnum::PAYMENT_PAID->value;
-                    $payment->amount = $order->total_paid;
-
-                    $payment->save();
-                }
-
-                $order->save();
-
-                // --- Inventory settlement ---
-                try {
-                    app(OrderInventorySettlementManager::class)->settlePaidOrder($order);
-                } catch (\Throwable $e) {
-                    CMSLogger::error([
-                        'message' => 'Inventory settlement failed',
-                        'order_id' => $order->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
+            if ($orderId) {
+                return $this->receive($inbox, (string) $event->id, [
+                    'order_id' => (int) $orderId,
+                    'session_id' => (string) $session->id,
+                    'amount_total' => (int) $session->amount_total,
+                ]);
             }
+        }
+
+        return ires()->data(['received' => true]);
+    }
+
+    /**
+     * Put one event into the inbox, handle it, and answer what Stripe has to do next.
+     *
+     * @param array{order_id: int, session_id: string, amount_total: int} $payload only what the handler needs; the
+     *                                                                             event also carries buyer data
+     */
+    private function receive(WebhookInbox $inbox, string $eventId, array $payload): Responsable
+    {
+        $receipt = $inbox->receive(StripeCheckoutWebhookHandler::PROVIDER, $eventId, $payload);
+
+        if ($receipt === null) {
+            $handled = WebhookReceipt::query()
+                ->where('provider', StripeCheckoutWebhookHandler::PROVIDER)
+                ->where('event_id', $eventId)
+                ->value('status') === WebhookReceipt::STATUS_PROCESSED;
+
+            return $handled
+                ? ires()->data(['received' => true])
+                : ires()->error()->code(409)->data(['error' => 'event is being handled']);
+        }
+
+        try {
+            $inbox->dispatch($receipt);
+        } catch (Throwable $e) {
+            CMSLogger::error([
+                'message' => 'Stripe event not handled; Stripe will send it again',
+                'event_id' => $eventId,
+                'order_id' => $payload['order_id'],
+                'error' => $e->getMessage(),
+            ]);
+
+            return ires()->error()->code(500)->data(['error' => 'event not handled']);
         }
 
         return ires()->data(['received' => true]);

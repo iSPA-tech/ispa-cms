@@ -21,11 +21,11 @@
             </span>
         </template>
         <div class="flex flex-col gap-3">
-            <p v-if="fromVersion && toVersion" class="m-0 break-words text-sm font-semibold text-slate-900" data-test="update-versions">
+            <p v-if="fromVersion && toVersion" class="m-0 break-words text-sm font-semibold text-ink" data-test="update-versions">
                 {{ $t('text.widget_library.hub_update_versions', { from: formatVersion(fromVersion), to: formatVersion(toVersion) }) }}
             </p>
 
-            <div class="-mr-2 flex max-h-[max(10rem,min(45vh,calc(100vh_-_27rem)))] flex-col gap-4 overflow-y-auto border-0 border-b border-solid border-slate-100 pb-2 pr-2 sm:max-h-[max(10rem,min(55vh,calc(100vh_-_24rem)))]" data-test="update-body">
+            <div class="-mr-2 flex max-h-[max(10rem,min(45vh,calc(100vh_-_27rem)))] flex-col gap-4 overflow-y-auto border-0 border-b border-solid border-slate-100 dark:border-border pb-2 pr-2 sm:max-h-[max(10rem,min(55vh,calc(100vh_-_24rem)))]" data-test="update-body">
                 <section v-if="shownPair" class="flex flex-col gap-2" data-test="update-previews">
                     <div
                         v-if="pairs.length > 1"
@@ -41,7 +41,7 @@
                             :class="
                                 shownPair.key === pair.key
                                     ? 'border-primary bg-primary text-on-primary'
-                                    : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                                    : 'border-border-strong bg-surface text-slate-700 dark:text-ink-muted hover:border-slate-400'
                             "
                             :data-test="`update-design-${index}`"
                             type="button"
@@ -54,7 +54,7 @@
                     <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                         <figure class="m-0 flex min-w-0 flex-1 flex-col gap-1">
                             <div
-                                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg border border-solid border-slate-200 bg-slate-50 text-slate-400"
+                                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg border border-solid border-border bg-bg text-slate-400"
                             >
                                 <img
                                     v-if="currentSrc"
@@ -71,7 +71,7 @@
                                     <span class="text-xs">{{ $t('text.widget_library.hub_update_no_picture') }}</span>
                                 </span>
                             </div>
-                            <figcaption class="text-center text-xs font-medium text-slate-600">
+                            <figcaption class="text-center text-xs font-medium text-ink-muted">
                                 {{ $t('text.widget_library.hub_update_current') }}
                             </figcaption>
                         </figure>
@@ -83,7 +83,7 @@
 
                         <figure class="m-0 flex min-w-0 flex-1 flex-col gap-1">
                             <div
-                                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg border border-solid border-emerald-300 bg-slate-50 text-slate-400"
+                                class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg border border-solid border-emerald-300 bg-bg text-slate-400"
                             >
                                 <img
                                     v-if="nextSrc"
@@ -103,7 +103,7 @@
                                     <span class="text-xs">{{ $t('text.widget_library.hub_update_no_picture') }}</span>
                                 </span>
                             </div>
-                            <figcaption class="text-center text-xs font-medium text-emerald-800">
+                            <figcaption class="text-center text-xs font-medium text-emerald-800 dark:text-success-ink">
                                 {{ $t('text.widget_library.hub_update_new') }}
                             </figcaption>
                         </figure>
@@ -111,8 +111,8 @@
                 </section>
 
                 <section class="flex flex-col gap-2" data-test="update-notes">
-                    <h3 class="m-0 text-sm font-semibold text-slate-900">{{ $t('text.widget_library.hub_whats_new') }}</h3>
-                    <p v-if="notes.length === 0" class="m-0 text-sm text-slate-500" data-test="update-notes-empty">
+                    <h3 class="m-0 text-sm font-semibold text-ink">{{ $t('text.widget_library.hub_whats_new') }}</h3>
+                    <p v-if="notes.length === 0" class="m-0 text-sm text-ink-faint" data-test="update-notes-empty">
                         {{ $t('text.widget_library.hub_no_notes') }}
                     </p>
                     <div
@@ -122,7 +122,7 @@
                         class="flex flex-col gap-1.5"
                         :data-test="`update-notes-${group.version}`"
                     >
-                        <h4 v-if="notes.length > 1" class="m-0 text-xs font-semibold text-slate-600">
+                        <h4 v-if="notes.length > 1" class="m-0 text-xs font-semibold text-ink-muted">
                             {{ $t('text.widget_library.hub_whats_new_version', { version: formatVersion(group.version) }) }}
                         </h4>
                         <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -139,7 +139,7 @@
                                     <i-icon aria-hidden="true" class="size-3.5" :icon="changeType(item.type).icon" />
                                     {{ $t(changeType(item.type).label) }}
                                 </span>
-                                <span class="min-w-0 flex-1 basis-40 break-words text-sm text-slate-700">{{ item.text }}</span>
+                                <span class="min-w-0 flex-1 basis-40 break-words text-sm text-slate-700 dark:text-ink-muted">{{ item.text }}</span>
                             </li>
                         </ul>
                     </div>
@@ -147,22 +147,22 @@
 
             </div>
 
-            <p v-if="state === 'loading'" class="m-0 text-sm text-slate-500" data-test="update-loading">
+            <p v-if="state === 'loading'" class="m-0 text-sm text-ink-faint" data-test="update-loading">
                 {{ $t('text.widget_library.loading') }}
             </p>
             <i-alert v-else-if="state === 'failed'" data-test="update-failed" :message="$t(errorKey)" show-icon variant="warning" />
             <template v-else>
                 <div v-if="blocked" class="flex flex-col gap-1" data-test="update-blocked" role="alert">
-                    <p class="m-0 text-sm font-medium text-amber-800">{{ $t('text.widget_library.hub_design_in_use') }}</p>
-                    <p class="m-0 break-words text-sm text-slate-600">
+                    <p class="m-0 text-sm font-medium text-amber-800 dark:text-warning-ink">{{ $t('text.widget_library.hub_design_in_use') }}</p>
+                    <p class="m-0 break-words text-sm text-ink-muted">
                         {{ $t('text.widget_library.hub_removed_designs', { names: impact.removed_designs_in_use.join(', ') }) }}
                     </p>
                 </div>
                 <template v-else>
-                    <p class="m-0 text-sm text-slate-700" data-test="update-impact">
+                    <p class="m-0 text-sm text-slate-700 dark:text-ink-muted" data-test="update-impact">
                         {{ $t('text.widget_library.hub_update_impact', { pages: impact.pages, areas: impact.areas }) }}
                     </p>
-                    <p v-if="impact.new_input_labels.length" class="m-0 break-words text-sm text-slate-600">
+                    <p v-if="impact.new_input_labels.length" class="m-0 break-words text-sm text-ink-muted">
                         {{ $t('text.widget_library.hub_new_inputs', { labels: impact.new_input_labels.join(', ') }) }}
                     </p>
                 </template>

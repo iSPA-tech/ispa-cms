@@ -266,6 +266,7 @@ Route::group(['prefix' => 'v2', 'namespace' => 'V2'], static function () {
                 // Numeric run ids (workflow tables have no uuid column; see guidelines/backend-data-contracts.md).
                 Route::get('{id}', '\\Cms\\Core\\Http\\Controllers\\Workflow\\WorkflowInstanceController@show')->whereNumber('id');
                 Route::get('{id}/steps', '\\Cms\\Core\\Http\\Controllers\\Workflow\\WorkflowInstanceController@steps')->whereNumber('id');
+                Route::post('{id}/receipts/{receipt}/release', '\\Cms\\Core\\Http\\Controllers\\Workflow\\WorkflowInstanceController@releaseReceipt')->whereNumber(['id', 'receipt']);
             });
         });
     });

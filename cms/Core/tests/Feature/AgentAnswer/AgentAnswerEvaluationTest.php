@@ -101,7 +101,7 @@ it('keeps the exact envelope, valid anchors and no local persistence for every p
             'request_id' => $requestId, 'status' => 'insufficient_evidence',
             'answer' => $case['language'] === 'en'
                 ? 'The approved corpus does not contain enough evidence to answer this question.'
-                : 'Không đủ dữ liệu đã được phê duyệt để trả lời câu hỏi này.',
+                : 'Không đủ dữ liệu đã được duyệt để trả lời câu hỏi này.',
             'conflict' => false, 'as_of' => '2026-09-06T03:00:00Z', 'citations' => [], 'error' => null,
         ],
         default => [

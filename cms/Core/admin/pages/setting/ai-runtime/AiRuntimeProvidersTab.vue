@@ -1,10 +1,10 @@
 <template>
     <section class="i-box space-y-4">
-        <div class="rounded-lg border border-cyan-200 bg-cyan-50/40 p-3">
-            <label class="text-xs font-medium text-slate-700" for="default-provider">
+        <div class="rounded-lg border border-cyan-200 dark:border-border bg-cyan-50/40 dark:bg-primary-soft p-3">
+            <label class="text-xs font-medium text-slate-700 dark:text-ink-muted" for="default-provider">
                 {{ $t('text.ai_runtime.providers.default_label') }}
             </label>
-            <p id="default-provider-help" class="mb-2 mt-0.5 text-[11px] text-slate-500">
+            <p id="default-provider-help" class="mb-2 mt-0.5 text-[11px] text-ink-faint">
                 {{ $t('text.ai_runtime.providers.default_help') }}
             </p>
             <div class="flex flex-wrap items-center gap-2">
@@ -31,14 +31,14 @@
         >
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'provider'">
-                    <span class="font-medium text-slate-800">{{ record.label }}</span>
+                    <span class="font-medium text-slate-800 dark:text-ink">{{ record.label }}</span>
                     <i-tag v-if="rt.overview.value.default_provider === record.key" class="ml-1" color="cyan">
                         {{ $t('text.ai_runtime.providers.system_default') }}
                     </i-tag>
                     <div v-if="record.docs_url" class="text-[11px]">
                         <a
                             :href="record.docs_url"
-                            class="text-cyan-700 hover:underline"
+                            class="text-cyan-700 dark:text-primary-ink hover:underline"
                             rel="noopener noreferrer"
                             target="_blank"
                         >
@@ -74,9 +74,9 @@
                         </i-button>
                         <span v-if="rt.testResults[record.key]" class="text-xs" role="status">
                             <template v-if="rt.testResults[record.key].ok">
-                                <span class="text-emerald-700">{{ $t('text.ai_runtime.providers.test_ok', { ms: rt.testResults[record.key].latency_ms }) }}</span>
+                                <span class="text-emerald-700 dark:text-success-ink">{{ $t('text.ai_runtime.providers.test_ok', { ms: rt.testResults[record.key].latency_ms }) }}</span>
                             </template>
-                            <span v-else class="text-red-700">
+                            <span v-else class="text-red-700 dark:text-danger-ink">
                                 {{ $t('text.ai_runtime.common.error_with', { error: rt.testResults[record.key].error }) }}
                             </span>
                         </span>

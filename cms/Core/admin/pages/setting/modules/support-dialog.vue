@@ -51,7 +51,7 @@
 
                 <div v-if="loading" data-testid="support-loading"><i-skeleton active :paragraph="{ rows: 4 }" /></div>
                 <div v-else-if="loadError" role="alert" class="flex flex-col items-start gap-2" data-testid="support-error">
-                    <p class="m-0 text-sm text-danger">{{ loadError }}</p>
+                    <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ loadError }}</p>
                     <i-button size="sm" data-testid="support-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
                 </div>
                 <template v-else>

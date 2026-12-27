@@ -17,32 +17,32 @@
         :width="drawerWidth"
         @close="$emit('update:open', false)"
     >
-        <p v-if="loading" class="m-0 text-sm text-slate-500" data-test="usage-loading">
+        <p v-if="loading" class="m-0 text-sm text-ink-faint" data-test="usage-loading">
             {{ $t('text.widget_library.loading') }}
         </p>
         <div v-else-if="failed" class="flex flex-col items-start gap-2" data-test="usage-failed">
-            <p class="m-0 text-sm text-slate-600">{{ $t('text.widget_library.usage_load_failed') }}</p>
+            <p class="m-0 text-sm text-ink-muted">{{ $t('text.widget_library.usage_load_failed') }}</p>
             <i-button native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
         </div>
-        <p v-else-if="pages.length === 0 && areas === 0" class="m-0 text-sm text-slate-500" data-test="usage-none">
+        <p v-else-if="pages.length === 0 && areas === 0" class="m-0 text-sm text-ink-faint" data-test="usage-none">
             {{ $t('text.widget_library.usage_none') }}
         </p>
         <div v-else class="space-y-5">
             <section v-if="pages.length > 0">
-                <h3 class="m-0 mb-2 text-sm font-semibold text-slate-900">
+                <h3 class="m-0 mb-2 text-sm font-semibold text-ink">
                     {{ $t('text.widget_library.usage_pages') }} ({{ pages.length }})
                 </h3>
-                <ul class="m-0 list-none divide-y divide-slate-100 p-0">
+                <ul class="m-0 list-none divide-y divide-slate-100 dark:divide-border p-0">
                     <li
                         v-for="page in pages"
                         :key="`${page.type}-${page.post_id}`"
                         class="flex flex-wrap items-center justify-between gap-2 py-2"
                         data-test="usage-page"
                     >
-                        <span class="min-w-0 flex-1 basis-40 break-words text-sm text-slate-800">{{ page.title }}</span>
+                        <span class="min-w-0 flex-1 basis-40 break-words text-sm text-slate-800 dark:text-ink">{{ page.title }}</span>
                         <a
                             v-if="page.edit_route"
-                            class="inline-flex min-h-9 items-center gap-1 text-sm text-primary hover:underline"
+                            class="inline-flex min-h-9 items-center gap-1 text-sm text-primary dark:text-primary-ink hover:underline"
                             data-test="usage-page-link"
                             :href="adminHref(page.edit_route)"
                             @click.prevent="openPage(page.edit_route)"
@@ -54,16 +54,16 @@
                 </ul>
             </section>
             <section v-if="areas > 0" data-test="usage-areas">
-                <h3 class="m-0 mb-2 text-sm font-semibold text-slate-900">
+                <h3 class="m-0 mb-2 text-sm font-semibold text-ink">
                     {{ $t('text.widget_library.usage_areas') }}
                 </h3>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-sm text-slate-800">
+                    <span class="text-sm text-slate-800 dark:text-ink">
                         {{ $t('text.widget_library.usage_areas_count', { count: areas }) }}
                     </span>
                     <a
                         v-if="showArea"
-                        class="inline-flex min-h-9 items-center gap-1 text-sm text-primary hover:underline"
+                        class="inline-flex min-h-9 items-center gap-1 text-sm text-primary dark:text-primary-ink hover:underline"
                         data-test="usage-areas-link"
                         :href="areasHref"
                         @click.prevent="openAreas"

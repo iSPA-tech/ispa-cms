@@ -40,7 +40,7 @@ class WorkflowRunScheduledCommand extends Command
     /**
      * Whether a run could do anything, checked by the scheduler in its own process so an idle site starts no extra
      * PHP process each minute. Mirrors handle(): a version in cooling-off (promoteDue) always counts; with the
-     * scheduler enabled, a running instance (failStaleRunning), a run waiting for a child (wakeExpiredWaits), a pending approval (expiry and SLA) or an active
+     * scheduler enabled, a running instance (failStaleRunning), a run waiting for a child (wakeExpiredWaits), an overdue run (requeueOverdue), a pending approval (expiry and SLA) or an active
      * published project (runDue, whose cron lives in the graph) counts too. A failed check counts as work.
      */
     public static function hasWork(): bool
@@ -54,6 +54,7 @@ class WorkflowRunScheduledCommand extends Command
             }
 
             return WorkflowInstance::query()->whereIn('status', ['running', 'awaiting_child', 'cancelling'])->exists()
+                || WorkflowProjectRunService::overdue(now())->exists()
                 || AgentApproval::query()->where('status', 'pending')->exists()
                 || WorkflowProject::query()->whereNotNull('published_version_id')->where('is_active', true)->exists();
         } catch (Throwable) {
@@ -85,6 +86,12 @@ class WorkflowRunScheduledCommand extends Command
         $woken = $runService->wakeExpiredWaits();
         if ($woken > 0) {
             $this->line("Woke {$woken} workflow run(s) whose child wait timed out.");
+        }
+
+        // Runs whose queued job was lost.
+        $requeued = $runService->requeueOverdue();
+        if ($requeued > 0) {
+            $this->line("Queued {$requeued} overdue workflow run(s) again.");
         }
 
         // Approvals nobody decided in time (the delayed expiry job never waits on a sync queue).

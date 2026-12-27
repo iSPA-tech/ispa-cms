@@ -115,13 +115,13 @@
                             <span class="is-primary" role="button" @click="editEnum(row)">
                                 {{ row.name }}
                             </span>
-                            <span class="block text-green-600 italic"
+                            <span class="block text-green-600 dark:text-success-ink italic"
                                 >({{ row.enum_key }}) / {{ row.name_alias }}</span
                             >
                         </template>
                         <template v-else-if="col.key === 'type'">
-                            <span class="text-gray-700 font-medium">{{ row.type }}</span>
-                            <span class="block text-green-600 font-medium">{{
+                            <span class="text-gray-700 dark:text-ink-muted font-medium">{{ row.type }}</span>
+                            <span class="block text-green-600 dark:text-success-ink font-medium">{{
                                 row.input_type
                             }}</span>
                         </template>

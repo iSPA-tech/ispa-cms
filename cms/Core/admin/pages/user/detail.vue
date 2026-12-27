@@ -390,10 +390,10 @@ function userStatusColor(status) {
                             <div class="flex items-start gap-3">
                                 <i-avatar v-if="avatarUrl" :src="avatarUrl" size="large" />
                                 <div>
-                                    <h1 class="text-xl font-semibold text-slate-900">
+                                    <h1 class="text-xl font-semibold text-ink">
                                         {{ user.name || user.email || user.username }}
                                     </h1>
-                                    <div class="text-sm text-slate-500 space-y-0.5">
+                                    <div class="text-sm text-ink-faint space-y-0.5">
                                         <p>
                                             <span class="font-medium"
                                                 >{{ $t('validation.attributes.status') }}:</span
@@ -422,7 +422,7 @@ function userStatusColor(status) {
                                 </div>
                             </div>
                             <dl
-                                class="flex flex-col gap-2 text-right text-xs uppercase text-slate-500"
+                                class="flex flex-col gap-2 text-right text-xs uppercase text-ink-faint"
                             >
                                 <div class="flex items-center justify-end gap-2">
                                     <dt>{{ $t('validation.attributes.status') }}</dt>
@@ -450,15 +450,15 @@ function userStatusColor(status) {
                             <div
                                 v-for="card in summaryCards"
                                 :key="card.key"
-                                class="rounded-lg border border-slate-100 bg-white p-4 shadow-sm"
+                                class="rounded-lg border border-slate-100 dark:border-border bg-surface p-4 shadow-sm"
                             >
-                                <p class="text-xs uppercase tracking-wide text-slate-500">
+                                <p class="text-xs uppercase tracking-wide text-ink-faint">
                                     {{ card.label }}
                                 </p>
-                                <p class="mt-1 text-lg font-semibold text-slate-800">
+                                <p class="mt-1 text-lg font-semibold text-slate-800 dark:text-ink">
                                     {{ card.value }}
                                 </p>
-                                <p v-if="card.helper" class="mt-1 text-xs text-slate-500">
+                                <p v-if="card.helper" class="mt-1 text-xs text-ink-faint">
                                     {{ card.helper }}
                                 </p>
                             </div>
@@ -466,19 +466,19 @@ function userStatusColor(status) {
                     </div>
 
                     <div class="i-box space-y-3">
-                        <h2 class="text-sm font-semibold uppercase text-slate-700">
+                        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                             {{ $t('text.user.account_information') }}
                         </h2>
-                        <dl class="divide-y divide-slate-100">
+                        <dl class="divide-y divide-slate-100 dark:divide-border">
                             <div
                                 v-for="item in accountInformation"
                                 :key="item.key"
                                 class="flex items-center justify-between gap-3 py-2"
                             >
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ item.label }}
                                 </dt>
-                                <dd class="text-sm text-slate-700 text-right break-all">
+                                <dd class="text-sm text-slate-700 dark:text-ink-muted text-right break-all">
                                     {{ item.value || '—' }}
                                 </dd>
                             </div>
@@ -493,10 +493,10 @@ function userStatusColor(status) {
 
                     <div class="i-box space-y-3">
                         <div class="flex items-center justify-between">
-                            <h2 class="text-sm font-semibold uppercase text-slate-700">
+                            <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                                 {{ $t('text.user.roles') }}
                             </h2>
-                            <span class="text-xs text-slate-500">
+                            <span class="text-xs text-ink-faint">
                                 {{ t('text.user.total_roles') }}:
                                 {{ formatNumber(roles.length) }}
                             </span>
@@ -505,16 +505,16 @@ function userStatusColor(status) {
                             <div
                                 v-for="role in roles"
                                 :key="role.id"
-                                class="rounded-lg border border-slate-100 p-3"
+                                class="rounded-lg border border-slate-100 dark:border-border p-3"
                             >
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <p class="text-sm font-medium text-slate-800">
+                                        <p class="text-sm font-medium text-slate-800 dark:text-ink">
                                             {{ role.name }}
                                         </p>
                                         <p
                                             v-if="role.custom?.level !== undefined"
-                                            class="text-xs text-slate-500"
+                                            class="text-xs text-ink-faint"
                                         >
                                             {{ $t('text.user.level') }}:
                                             {{ role.custom.level }}
@@ -549,10 +549,10 @@ function userStatusColor(status) {
 
                     <div class="i-box space-y-3">
                         <div class="flex items-center justify-between">
-                            <h2 class="text-sm font-semibold uppercase text-slate-700">
+                            <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                                 {{ $t('text.user.permissions') }}
                             </h2>
-                            <span class="text-xs text-slate-500">
+                            <span class="text-xs text-ink-faint">
                                 {{ formatNumber(permissions.length) }}
                             </span>
                         </div>
@@ -575,7 +575,7 @@ function userStatusColor(status) {
                     </div>
 
                     <div class="i-box space-y-3">
-                        <h2 class="text-sm font-semibold uppercase text-slate-700">
+                        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                             {{ $t('text.user.settings') }}
                         </h2>
                         <i-table
@@ -591,12 +591,12 @@ function userStatusColor(status) {
                         >
                             <template #bodyCell="{ column, record }">
                                 <template v-if="column.key === 'key'">
-                                    <span class="text-xs font-medium uppercase text-slate-500">
+                                    <span class="text-xs font-medium uppercase text-ink-faint">
                                         {{ normalizeKey(record.key) }}
                                     </span>
                                 </template>
                                 <template v-else>
-                                    <span class="text-sm text-slate-700">
+                                    <span class="text-sm text-slate-700 dark:text-ink-muted">
                                         {{
                                             record.value === null ||
                                             record.value === undefined ||
@@ -615,19 +615,19 @@ function userStatusColor(status) {
                     </div>
 
                     <div class="i-box space-y-3">
-                        <h2 class="text-sm font-semibold uppercase text-slate-700">
+                        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                             {{ $t('text.user.meta') }}
                         </h2>
-                        <dl v-if="metaEntries.length" class="divide-y divide-slate-100">
+                        <dl v-if="metaEntries.length" class="divide-y divide-slate-100 dark:divide-border">
                             <div
                                 v-for="meta in metaEntries"
                                 :key="meta.key"
-                                class="py-2 text-sm text-slate-700"
+                                class="py-2 text-sm text-slate-700 dark:text-ink-muted"
                             >
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ meta.label }}
                                 </dt>
-                                <dd class="mt-1 whitespace-pre-wrap text-slate-700">
+                                <dd class="mt-1 whitespace-pre-wrap text-slate-700 dark:text-ink-muted">
                                     {{
                                         meta.value === null ||
                                         meta.value === undefined ||
@@ -646,7 +646,7 @@ function userStatusColor(status) {
 
                     <div class="i-box space-y-3">
                         <div class="flex items-center justify-between">
-                            <h2 class="text-sm font-semibold uppercase text-slate-700">
+                            <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                                 {{ $t('text.user.activity') }}
                             </h2>
                         </div>
@@ -655,26 +655,26 @@ function userStatusColor(status) {
                                 v-for="log in auditLogs"
                                 :key="log.id || log.created_at"
                             >
-                                <div class="text-sm font-medium text-slate-800">
+                                <div class="text-sm font-medium text-slate-800 dark:text-ink">
                                     {{
                                         isDataScopeLog(log)
                                             ? t('text.data_scope.history_event')
                                             : normalizeKey(log.action)
                                     }}
                                 </div>
-                                <div class="text-xs text-slate-500">
+                                <div class="text-xs text-ink-faint">
                                     {{ formatDate(log.created_at) }}
                                     <span v-if="formatRelative(log.created_at)">
                                         ({{ formatRelative(log.created_at) }})
                                     </span>
                                 </div>
-                                <div v-if="log.user" class="text-xs text-slate-500">
+                                <div v-if="log.user" class="text-xs text-ink-faint">
                                     {{ $t('text.user.performed_by') }}:
                                     {{ log.user.name || log.user.email }}
                                 </div>
                                 <ul
                                     v-if="isDataScopeLog(log)"
-                                    class="m-0 mt-1 list-none space-y-0.5 p-0 text-xs text-slate-600"
+                                    class="m-0 mt-1 list-none space-y-0.5 p-0 text-xs text-ink-muted"
                                     data-testid="scope-history"
                                 >
                                     <li
@@ -686,7 +686,7 @@ function userStatusColor(status) {
                                 </ul>
                                 <pre
                                     v-else-if="log.changed"
-                                    class="mt-1 rounded bg-slate-50 p-2 text-[11px] text-slate-600"
+                                    class="mt-1 rounded bg-bg p-2 text-[11px] text-ink-muted"
                                     >{{ JSON.stringify(log.changed, null, 2) }}</pre
                                 >
                             </i-timeline-item>
@@ -700,39 +700,39 @@ function userStatusColor(status) {
 
                 <div class="space-y-4">
                     <div class="i-box space-y-3">
-                        <h2 class="text-sm font-semibold uppercase text-slate-700">
+                        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                             {{ $t('text.user.summary') }}
                         </h2>
-                        <dl class="divide-y divide-slate-100">
+                        <dl class="divide-y divide-slate-100 dark:divide-border">
                             <div class="flex items-center justify-between gap-3 py-2">
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ $t('text.created_at') }}
                                 </dt>
-                                <dd class="text-sm text-slate-700 text-right">
+                                <dd class="text-sm text-slate-700 dark:text-ink-muted text-right">
                                     {{ formatDate(user.created_at) }}
                                 </dd>
                             </div>
                             <div class="flex items-center justify-between gap-3 py-2">
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ $t('text.updated_at') }}
                                 </dt>
-                                <dd class="text-sm text-slate-700 text-right">
+                                <dd class="text-sm text-slate-700 dark:text-ink-muted text-right">
                                     {{ formatDate(user.updated_at) }}
                                 </dd>
                             </div>
                             <div class="flex items-center justify-between gap-3 py-2">
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ $t('text.user.permissions') }}
                                 </dt>
-                                <dd class="text-sm text-slate-700 text-right">
+                                <dd class="text-sm text-slate-700 dark:text-ink-muted text-right">
                                     {{ formatNumber(permissions.length) }}
                                 </dd>
                             </div>
                             <div class="flex items-center justify-between gap-3 py-2">
-                                <dt class="text-xs font-medium uppercase text-slate-500">
+                                <dt class="text-xs font-medium uppercase text-ink-faint">
                                     {{ $t('text.user.settings') }}
                                 </dt>
-                                <dd class="text-sm text-slate-700 text-right">
+                                <dd class="text-sm text-slate-700 dark:text-ink-muted text-right">
                                     {{ formatNumber(settings.length) }}
                                 </dd>
                             </div>
@@ -740,7 +740,7 @@ function userStatusColor(status) {
                     </div>
 
                     <div class="i-box space-y-3">
-                        <h2 class="text-sm font-semibold uppercase text-slate-700">
+                        <h2 class="text-sm font-semibold uppercase text-slate-700 dark:text-ink-muted">
                             {{ $t('text.user.actions') }}
                         </h2>
                         <div class="space-y-2">

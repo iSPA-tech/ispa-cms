@@ -22,7 +22,7 @@ describe('UserTagApplyModal', () => {
 
     it('titles the dialog in Vietnamese with the count (no raw key) and keeps OK disabled until a tag is chosen', async () => {
         const wrapper = mountModal()
-        expect(wrapper.get('[data-testid="title"]').text()).toBe('Gắn tag cho 2 người')
+        expect(wrapper.get('[data-testid="title"]').text()).toBe('Gắn thẻ cho 2 người')
         expect(wrapper.get('[data-testid="apply-ok"]').attributes('disabled')).toBeDefined()
         await wrapper.get('[data-testid="apply-tags"]').setValue('t-1')
         expect(wrapper.get('[data-testid="apply-ok"]').attributes('disabled')).toBeUndefined()
@@ -47,14 +47,14 @@ describe('UserTagApplyModal', () => {
         await flushPromises()
         expect(attachUserTags).toHaveBeenCalledWith({ tag_uuids: ['t-1'], user_uuids: ['u-1', 'u-2'] })
         expect(wrapper.get('[data-testid="apply-tags"]').attributes('data-create')).toBe('true')
-        expect(messages.success).toHaveBeenCalledWith('Đã gắn tag cho 2 người')
+        expect(messages.success).toHaveBeenCalledWith('Đã gắn thẻ cho 2 người')
         expect(wrapper.emitted('update:open')!.at(-1)).toEqual([false])
         expect(wrapper.emitted('done')).toHaveLength(1)
     })
 
     it('sends the filter instead of ids with the total in the confirmation text', async () => {
         const wrapper = mountModal({ count: 137, filter: { q: 'lan', status: 'all', roles: [7] } })
-        expect(wrapper.get('[data-testid="confirm-all"]').text()).toBe('Tag sẽ áp dụng cho cả 137 người khớp bộ lọc, không chỉ các dòng đang hiện. Tiếp tục?')
+        expect(wrapper.get('[data-testid="confirm-all"]').text()).toBe('Thẻ sẽ áp dụng cho cả 137 người khớp bộ lọc, không chỉ các dòng đang hiện. Tiếp tục?')
         await wrapper.get('[data-testid="apply-tags"]').setValue('t-1')
         await wrapper.get('[data-testid="apply-ok"]').trigger('click')
         await flushPromises()
@@ -62,12 +62,12 @@ describe('UserTagApplyModal', () => {
     })
 
     it('shows the server reason and keeps the dialog open on failure', async () => {
-        ;(attachUserTags as any).mockRejectedValue({ response: { data: { errors: { filter: ['Bộ lọc khớp 5.001 người, tối đa 5.000; thu hẹp bộ lọc.'] } } } })
+        ;(attachUserTags as any).mockRejectedValue({ response: { data: { errors: { filter: ['Bộ lọc khớp 5.001 người, tối đa 5.000. Hãy thu hẹp bộ lọc.'] } } } })
         const wrapper = mountModal()
         await wrapper.get('[data-testid="apply-tags"]').setValue('t-1')
         await wrapper.get('[data-testid="apply-ok"]').trigger('click')
         await flushPromises()
-        expect(messages.error).toHaveBeenCalledWith('Bộ lọc khớp 5.001 người, tối đa 5.000; thu hẹp bộ lọc.')
+        expect(messages.error).toHaveBeenCalledWith('Bộ lọc khớp 5.001 người, tối đa 5.000. Hãy thu hẹp bộ lọc.')
         expect(wrapper.emitted('done')).toBeUndefined()
     })
 })
@@ -76,7 +76,7 @@ describe('makeTagText', () => {
     it('falls back to Vietnamese when i18n returns the humanized key (te false or true)', async () => {
         const { makeTagText } = await import('@/components/user-tag-text')
         for (const te of [() => false, () => true]) {
-            expect(makeTagText({ t: () => 'Title Attach', te })('text.user-tag.title_attach', { count: 2 })).toBe('Gắn tag cho 2 người')
+            expect(makeTagText({ t: () => 'Title Attach', te })('text.user-tag.title_attach', { count: 2 })).toBe('Gắn thẻ cho 2 người')
         }
         expect(makeTagText({ t: () => 'Attach for people', te: () => true })('text.user-tag.title_attach', { count: 2 })).toBe('Attach for people')
     })

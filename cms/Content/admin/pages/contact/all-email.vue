@@ -22,8 +22,8 @@
     />
 
     <section class="i-box overflow-hidden p-0!" :aria-label="t('text.contact.email.mailbox')">
-        <div class="bg-white">
-            <div class="flex min-h-14 items-center justify-between border-b border-gray-200 px-3 sm:px-4">
+        <div class="bg-surface">
+            <div class="flex min-h-14 items-center justify-between border-b border-border px-3 sm:px-4">
                 <div class="flex items-center gap-1 sm:gap-2">
                     <i-checkbox
                         :modelValue="isAllSelected"
@@ -80,7 +80,7 @@
                     </i-popconfirm>
                 </div>
 
-                <div class="flex items-center gap-1 text-xs text-gray-500 sm:gap-2 sm:text-sm">
+                <div class="flex items-center gap-1 text-xs text-ink-faint sm:gap-2 sm:text-sm">
                     <span data-test="mail-page-summary">{{ pageSummary }}</span>
                     <i-button size="base"
                         :disabled="!canGoPrevious"
@@ -124,15 +124,15 @@
                 </div>
             </div>
 
-            <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 px-3 sm:px-4" :aria-label="t('text.contact.email.mailbox_filters')">
+            <nav class="flex gap-1 overflow-x-auto border-b border-border px-3 sm:px-4" :aria-label="t('text.contact.email.mailbox_filters')">
                 <button
                     v-for="tab in tabs"
                     :key="tab.key"
                     class="shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-[-2px]"
                     :class="
                         activeTab === tab.key
-                            ? 'border-sky-600 text-sky-700'
-                            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800'
+                            ? 'border-sky-600 text-sky-700 dark:text-info-ink'
+                            : 'border-transparent text-ink-faint hover:border-border-strong hover:text-gray-800 dark:hover:text-ink'
                     "
                     type="button"
                     @click="switchTab(tab.key)"
@@ -141,7 +141,7 @@
                 </button>
             </nav>
 
-            <div class="border-b border-gray-200 px-3 py-3 sm:px-4">
+            <div class="border-b border-border px-3 py-3 sm:px-4">
                 <form
                     class="flex flex-col gap-2 sm:flex-row sm:items-center"
                     data-test="mail-search-form"
@@ -151,7 +151,7 @@
                     <input
                         id="mailbox-search"
                         v-model="searchQuery"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 sm:max-w-xl"
+                        class="w-full rounded-md border border-border-strong px-3 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 sm:max-w-xl"
                         data-test="mail-search"
                         :placeholder="t('text.contact.email.search_placeholder')"
                         type="search"
@@ -166,16 +166,16 @@
             </div>
 
             <i-spin :spinning="isFetching">
-                <div v-if="emails.length" class="divide-y divide-gray-200">
+                <div v-if="emails.length" class="divide-y divide-border">
                     <article
                         v-for="row in emails"
                         :key="row.uuid"
                         :aria-label="`${senderName(row)}: ${row.subject || ''}`"
                         :class="[
-                            isUnread(row) ? 'bg-sky-50/70' : 'bg-white',
-                            selectedUuids.includes(row.uuid) ? 'bg-sky-100/80' : '',
+                            isUnread(row) ? 'bg-sky-50/70 dark:bg-info-soft' : 'bg-surface',
+                            selectedUuids.includes(row.uuid) ? 'bg-sky-100/80 dark:bg-info-soft' : '',
                         ]"
-                        class="group flex cursor-pointer items-center gap-3 px-3 py-3 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 sm:px-4"
+                        class="group flex cursor-pointer items-center gap-3 px-3 py-3 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 sm:px-4"
                         data-test="mail-row"
                         role="button"
                         tabindex="0"
@@ -194,12 +194,12 @@
 
                         <div class="min-w-0 shrink-0 md:w-48">
                             <div
-                                :class="isUnread(row) ? 'font-semibold text-gray-900' : 'text-gray-700'"
+                                :class="isUnread(row) ? 'font-semibold text-ink' : 'text-gray-700 dark:text-ink-muted'"
                                 class="truncate text-sm"
                             >
                                 {{ senderName(row) }}
                             </div>
-                            <div class="truncate text-xs text-gray-500 md:hidden">
+                            <div class="truncate text-xs text-ink-faint md:hidden">
                                 {{ senderEmail(row) }}
                             </div>
                         </div>
@@ -212,21 +212,21 @@
                                     :title="$t('nav.a.contact-unread')"
                                 />
                                 <span
-                                    :class="isUnread(row) ? 'font-semibold text-gray-900' : 'text-gray-800'"
+                                    :class="isUnread(row) ? 'font-semibold text-ink' : 'text-gray-800 dark:text-ink'"
                                     class="truncate text-sm"
                                 >
                                     {{ row.subject || '—' }}
                                 </span>
-                                <span class="hidden truncate text-sm text-gray-500 md:block">
+                                <span class="hidden truncate text-sm text-ink-faint md:block">
                                     — {{ emailExcerpt(row.content) }}
                                 </span>
                             </div>
-                            <p class="mt-0.5 truncate text-xs text-gray-500 md:hidden">
+                            <p class="mt-0.5 truncate text-xs text-ink-faint md:hidden">
                                 {{ emailExcerpt(row.content) }}
                             </p>
                             <div
                                 v-if="attachmentCount(row)"
-                                class="mt-1 inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600"
+                                class="mt-1 inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-ink-muted"
                             >
                                 <i-icon icon="paperclip" class="size-3" />
                                 <span>{{ attachmentCount(row) }}</span>
@@ -234,7 +234,7 @@
                         </div>
 
                         <time
-                            :class="isUnread(row) ? 'font-semibold text-gray-800' : 'text-gray-500'"
+                            :class="isUnread(row) ? 'font-semibold text-gray-800 dark:text-ink' : 'text-ink-faint'"
                             class="shrink-0 text-xs sm:text-sm"
                         >
                             {{ row.created_at }}

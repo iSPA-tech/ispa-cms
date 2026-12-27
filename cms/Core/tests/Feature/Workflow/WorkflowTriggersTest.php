@@ -467,6 +467,75 @@ test('signed webhooks need a fresh timestamp and a signature not seen before; to
     expect(WorkflowInstance::query()->where('project_id', $project->id)->count())->toBe(1);
 });
 
+test('a webhook event with an id starts one run, in both auth modes and for each workflow on its own', function (string $auth) {
+    Queue::fake();
+    $editor = n3User();
+    $call = function (WorkflowProject $project, string $secret, ?string $eventId, int $secondsAgo = 0) use ($auth) {
+        $headers = $auth === 'token'
+            ? ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WORKFLOW_TOKEN' => $secret]
+            : n3Signed('{"n":1}', $secret, time() - $secondsAgo);
+
+        return $this->call('POST', '/api/v2/workflow/webhooks/' . $project->webhook_token, [], [], [], $headers + ($eventId === null ? [] : ['HTTP_X_WORKFLOW_EVENT_ID' => $eventId]), '{"n":1}');
+    };
+    [$project] = n3Project([['trigger_webhook', ['auth' => $auth]]], $editor);
+    $secret = app(\Cms\Core\Services\Workflow\Triggers\WebhookTriggerService::class)->rotate($project)['secret'];
+    $runs = fn (WorkflowProject $of) => WorkflowInstance::query()->where('project_id', $of->id);
+
+    $call($project, $secret, 'evt-1')->assertStatus(202)->assertExactJson(['accepted' => true]);
+    // Sent again (signed anew), while the first run is open and after it ended.
+    $call($project, $secret, 'evt-1', 1)->assertStatus(202)->assertExactJson(['accepted' => true, 'duplicate' => true]);
+    $runs($project)->update(['status' => 'completed', 'finished_at' => now()]);
+    $call($project, $secret, 'evt-1', 2)->assertStatus(202)->assertJsonPath('duplicate', true);
+    expect($runs($project)->count())->toBe(1);
+
+    $call($project, $secret, 'evt-2', 3)->assertStatus(202)->assertExactJson(['accepted' => true]);
+    expect($runs($project)->count())->toBe(2);
+
+    // The id belongs to one workflow; another workflow gets the same event once too.
+    [$other] = n3Project([['trigger_webhook', ['auth' => $auth]]], $editor);
+    $otherSecret = app(\Cms\Core\Services\Workflow\Triggers\WebhookTriggerService::class)->rotate($other)['secret'];
+    $call($other, $otherSecret, 'evt-1')->assertStatus(202)->assertExactJson(['accepted' => true]);
+
+    // Without an id nothing changes: every accepted call is an event of its own.
+    foreach ([4, 5] as $secondsAgo) {
+        $runs($project)->update(['status' => 'completed', 'finished_at' => now()]);
+        $call($project, $secret, null, $secondsAgo)->assertStatus(202)->assertExactJson(['accepted' => true]);
+    }
+    expect($runs($project)->count())->toBe(4);
+})->with(['hmac', 'token']);
+
+test('a signed webhook call that could not start a run may be sent again as it is', function (?string $eventId) {
+    Queue::fake();
+    $editor = n3User();
+    [$project] = n3Project([['trigger_webhook', ['auth' => 'hmac']]], $editor);
+    $secret = app(\Cms\Core\Services\Workflow\Triggers\WebhookTriggerService::class)->rotate($project)['secret'];
+    $url = '/api/v2/workflow/webhooks/' . $project->fresh()->webhook_token;
+    $server = n3Signed('{"n":1}', $secret) + ($eventId === null ? [] : ['HTTP_X_WORKFLOW_EVENT_ID' => $eventId]);
+    $open = app(WorkflowProjectRunService::class)->start($project, $editor);
+
+    $this->call('POST', $url, [], [], [], $server, '{"n":1}')->assertStatus(409);
+    $open->update(['status' => 'completed', 'finished_at' => now()]);
+    $this->call('POST', $url, [], [], [], $server, '{"n":1}')->assertStatus(202)->assertExactJson(['accepted' => true]);
+
+    expect(WorkflowInstance::query()->where('project_id', $project->id)->count())->toBe(2);
+})->with(['with an event id' => ['evt-1'], 'without' => [null]]);
+
+test('a webhook event id sent again in wait mode gets the answer of its first run', function () {
+    $editor = n3User();
+    [$project] = n3Project([
+        ['trigger_webhook', ['auth' => 'token', 'respond' => 'wait', 'storeAs' => 'vars.hook']],
+        ['webhook_respond', ['status' => 201, 'body' => 'vars.hook.body.n * 2']],
+    ], $editor);
+    $secret = app(\Cms\Core\Services\Workflow\Triggers\WebhookTriggerService::class)->rotate($project)['secret'];
+    $url = '/api/v2/workflow/webhooks/' . $project->fresh()->webhook_token;
+    $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WORKFLOW_TOKEN' => $secret, 'HTTP_X_WORKFLOW_EVENT_ID' => 'evt-1'];
+
+    $this->call('POST', $url, [], [], [], $server, '{"n":21}')->assertStatus(201)->assertExactJson([42]);
+    $this->call('POST', $url, [], [], [], $server, '{"n":21}')->assertStatus(201)->assertExactJson([42]);
+
+    expect(WorkflowInstance::query()->where('project_id', $project->id)->count())->toBe(1);
+});
+
 test('a child run records its root and inherits the subject', function () {
     $editor = n3User();
     [$grandchild] = n3Project([['trigger_sub_workflow', []]]);

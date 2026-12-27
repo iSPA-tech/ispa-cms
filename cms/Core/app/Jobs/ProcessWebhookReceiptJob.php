@@ -39,6 +39,9 @@ class ProcessWebhookReceiptJob implements ShouldQueue
 
     /**
      * Process the receipt unless a previous attempt already did.
+     *
+     * A receipt that another worker holds is looked at again after the stale limit: that worker may have died, and
+     * without a second look the event would stay in `processing` for ever.
      */
     public function handle(WebhookInbox $inbox): void
     {
@@ -48,6 +51,8 @@ class ProcessWebhookReceiptJob implements ShouldQueue
             return;
         }
 
-        $inbox->process($this->receiptId);
+        if (! $inbox->process($this->receiptId)) {
+            $this->release(WebhookInbox::STALE_MINUTES * 60);
+        }
     }
 }

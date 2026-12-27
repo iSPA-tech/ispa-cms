@@ -26,32 +26,32 @@
                 <div class="inline-block min-w-full py-2 align-middle">
                     <div class="shadow-xs ring-1 ring-black/5">
                         <table class="min-w-full border-separate" style="border-spacing: 0">
-                            <thead class="bg-gray-50">
+                            <thead class="bg-bg">
                                 <tr>
                                     <th
-                                        class="sticky top-0 z-10 border-b border-gray-300 bg-gray-50/75 py-3 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 backdrop-blur-xs backdrop-filter sm:pl-6 lg:pl-8"
+                                        class="sticky top-0 z-10 border-b border-border-strong bg-bg/75 py-3 pl-4 pr-3 text-left text-sm font-semibold text-ink backdrop-blur-xs backdrop-filter sm:pl-6 lg:pl-8"
                                         scope="col"
                                     >
                                         {{ $t('nav.a.meta_values') }}
                                     </th>
                                     <th
-                                        class="sticky top-0 z-10 border-b border-gray-300 bg-gray-50/75 py-3 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 backdrop-blur-xs backdrop-filter sm:pl-6 lg:pl-8"
+                                        class="sticky top-0 z-10 border-b border-border-strong bg-bg/75 py-3 pl-4 pr-3 text-left text-sm font-semibold text-ink backdrop-blur-xs backdrop-filter sm:pl-6 lg:pl-8"
                                         scope="col"
                                     >
                                         {{ $t('text.label') }}
                                     </th>
                                     <th
-                                        class="sticky top-0 z-10 border-b border-gray-300 bg-gray-50/75 py-3 pr-4 pl-3 backdrop-blur-xs backdrop-filter sm:pr-6 lg:pr-8"
+                                        class="sticky top-0 z-10 border-b border-border-strong bg-bg/75 py-3 pr-4 pl-3 backdrop-blur-xs backdrop-filter sm:pr-6 lg:pr-8"
                                         scope="col"
                                     >
                                         <span class="sr-only">{{ $t('nav.b.edit') }}</span>
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white">
+                            <tbody class="bg-surface">
                                 <tr>
                                     <td
-                                        class="whitespace-nowrap py-3 pl-4 pr-3 text-sm text-gray-500 sm:pl-6 lg:pl-8"
+                                        class="whitespace-nowrap py-3 pl-4 pr-3 text-sm text-ink-faint sm:pl-6 lg:pl-8"
                                         colspan="2"
                                     >
                                         {{ $t('text.no-data') }}

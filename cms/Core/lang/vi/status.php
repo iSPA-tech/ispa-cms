@@ -8,6 +8,6 @@
  * @since 5.0.0
  */
 return [
-    'active' => 'Hoạt động',
+    'active' => 'Đang hoạt động',
     'inactive' => 'Ngừng hoạt động',
 ];

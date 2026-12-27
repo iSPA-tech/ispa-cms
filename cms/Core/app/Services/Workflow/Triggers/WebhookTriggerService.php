@@ -5,6 +5,7 @@ namespace Cms\Core\Services\Workflow\Triggers;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowAlreadyRunning;
+use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectInactive;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,8 +18,13 @@ use Illuminate\Support\Str;
  * start node is `trigger_webhook`, secret (constant-time), per-project rate limit. Auth modes from the node's
  * `auth`: `hmac` (default) = headers `X-Workflow-Timestamp: <unix seconds>` and
  * `X-Workflow-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>">`, refused outside a 5-minute window
- * and refused when the same signature was already accepted (replay); `token` = header `X-Workflow-Token: <secret>`.
+ * and refused when the same signature already started a run (replay); `token` = header `X-Workflow-Token: <secret>`.
  * The secret is never logged or echoed.
+ *
+ * A sender that repeats a call it got no answer to names the event in `X-Workflow-Event-Id` (optional, both modes). The
+ * id is kept with the run it started (`workflow_instances.start_key`, unique per project), so the same event starts
+ * one run whatever became of that run; the repeated call is answered as accepted with `duplicate: true`, or in `wait`
+ * mode with the first run's answer. A call that started no run uses up neither its event id nor its signature.
  *
  * The body, query and a few headers go to the run as untrusted data (`trigger.meta.webhook`, `tainted: true`).
  * `respond` = `immediate` answers 202 at once; `wait` holds the request up to `webhook_wait_seconds` for a
@@ -32,6 +38,7 @@ class WebhookTriggerService
     public const SIGNATURE_HEADER = 'X-Workflow-Signature';
     public const TIMESTAMP_HEADER = 'X-Workflow-Timestamp';
     public const TOKEN_HEADER = 'X-Workflow-Token';
+    public const EVENT_ID_HEADER = 'X-Workflow-Event-Id';
     /** Accepted clock skew for signed calls, seconds (both directions). */
     public const TOLERANCE_SECONDS = 300;
     public const RESPONSE_VAR = '__webhook_response';
@@ -104,19 +111,43 @@ class WebhookTriggerService
             // Unreadable secret (e.g. the app key changed): treated as no secret, never as a match.
             $secret = '';
         }
-        if (! $this->verify($request, $raw, $secret, (string) ($config['auth'] ?? 'hmac'), (int) $project->id)) {
+        if (! $this->verify($request, $raw, $secret, (string) ($config['auth'] ?? 'hmac'))) {
+            return ['status' => 401, 'body' => ['message' => 'Unauthorized.']];
+        }
+
+        $wait = ($config['respond'] ?? 'immediate') === 'wait';
+        $signature = ($config['auth'] ?? 'hmac') === 'token' ? null : $this->signature($request);
+        $eventId = trim((string) $request->header(self::EVENT_ID_HEADER, ''));
+        $startKey = match (true) {
+            $eventId !== '' => 'webhook:' . $project->id . ':' . hash('sha256', $eventId),
+            $signature !== null => 'webhook:' . $project->id . ':sig:' . $signature,
+            default => null,
+        };
+
+        $known = $eventId !== '' ? $this->startedRun($startKey) : null;
+        // Nonce: the first call with this signature wins; the key outlives the window on both sides.
+        $nonce = $known === null && $signature !== null ? 'workflow-webhook-sig:' . $project->id . ':' . $signature : null;
+        if ($nonce !== null && ! TriggerIndex::cache()->add($nonce, 1, self::TOLERANCE_SECONDS * 2 + 60)) {
             return ['status' => 401, 'body' => ['message' => 'Unauthorized.']];
         }
 
         $limiterKey = 'workflow-webhook:' . $project->id;
         if (! RateLimiter::attempt($limiterKey, max(1, (int) WorkflowTriggers::setting('webhook_per_minute', 60)), static fn () => true, 60)) {
+            $this->forgetSignature($nonce);
+
             return ['status' => 429, 'body' => ['message' => 'Too many requests.']];
+        }
+
+        if ($known !== null) {
+            return $this->duplicate($known, $wait);
         }
 
         $body = $raw;
         if ($raw !== '' && str_contains(strtolower((string) $request->header('Content-Type')), 'json')) {
             $decoded = json_decode($raw, true, 32);
             if (json_last_error() !== JSON_ERROR_NONE) {
+                $this->forgetSignature($nonce);
+
                 return ['status' => 400, 'body' => ['message' => 'Invalid JSON body.']];
             }
             $body = $decoded;
@@ -138,29 +169,33 @@ class WebhookTriggerService
                     'method' => $request->method(),
                     'tainted' => true,
                 ],
-            ], []);
-        } catch (WorkflowTriggerRefused $e) {
-            return ['status' => 409, 'body' => ['message' => 'Not started.', 'reason' => $e->reason]];
-        } catch (WorkflowAlreadyRunning $e) {
-            return ['status' => 409, 'body' => ['message' => 'Not started.', 'reason' => $e::CODE]];
-        } catch (\Cms\Core\Services\Workflow\Exceptions\WorkflowProjectInactive $e) {
-            // Turned off, globally paused, breaker tripped, not published or failing its integrity check.
-            return ['status' => 409, 'body' => ['message' => 'Not started.', 'reason' => $e::CODE]];
-        } catch (\Throwable) {
-            return ['status' => 409, 'body' => ['message' => 'Not started.', 'reason' => 'start_failed']];
+            ], [], null, $startKey);
+        } catch (\Throwable $e) {
+            // The run exists after all: a call with the same key won the race, or only queueing the new run failed
+            // (the scheduler queues it again).
+            $known = $startKey !== null ? $this->startedRun($startKey) : null;
+            if ($known !== null) {
+                return $this->duplicate($known, $wait);
+            }
+            $this->forgetSignature($nonce);
+
+            return ['status' => 409, 'body' => ['message' => 'Not started.', 'reason' => match (true) {
+                $e instanceof WorkflowTriggerRefused => $e->reason,
+                // Inactive: turned off, globally paused, breaker tripped, not published or failing its integrity check.
+                $e instanceof WorkflowAlreadyRunning, $e instanceof WorkflowProjectInactive => $e::CODE,
+                default => 'start_failed',
+            }]];
         }
 
-        if (($config['respond'] ?? 'immediate') !== 'wait') {
+        if (! $wait) {
             return ['status' => 202, 'body' => ['accepted' => true]];
         }
 
         return $this->waitForResponse($instance);
     }
 
-    /**
-     * `hmac` mode also records the accepted signature until the window ends, so the same call cannot be replayed.
-     */
-    public function verify(Request $request, string $raw, string $secret, string $mode, int $projectId = 0): bool
+    /** Whether the call proves the secret. Whether its signature was used before is asked by handle(). */
+    public function verify(Request $request, string $raw, string $secret, string $mode): bool
     {
         if ($secret === '') {
             return false;
@@ -175,14 +210,36 @@ class WebhookTriggerService
             return false;
         }
 
-        $given = (string) $request->header(self::SIGNATURE_HEADER, '');
-        $given = strtolower(str_starts_with($given, 'sha256=') ? substr($given, 7) : $given);
-        if (! hash_equals(hash_hmac('sha256', $timestamp . '.' . $raw, $secret), $given)) {
-            return false;
-        }
+        return hash_equals(hash_hmac('sha256', $timestamp . '.' . $raw, $secret), $this->signature($request));
+    }
 
-        // Nonce: the first call with this signature wins; the key outlives the window on both sides.
-        return TriggerIndex::cache()->add('workflow-webhook-sig:' . $projectId . ':' . $given, 1, self::TOLERANCE_SECONDS * 2 + 60);
+    private function signature(Request $request): string
+    {
+        $given = (string) $request->header(self::SIGNATURE_HEADER, '');
+
+        return strtolower(str_starts_with($given, 'sha256=') ? substr($given, 7) : $given);
+    }
+
+    /** Nothing was started: the sender may send the same signed call again. */
+    private function forgetSignature(?string $nonce): void
+    {
+        if ($nonce !== null) {
+            TriggerIndex::cache()->forget($nonce);
+        }
+    }
+
+    /** The run a start key already started, a deleted one included. */
+    private function startedRun(string $startKey): ?WorkflowInstance
+    {
+        return WorkflowInstance::query()->withTrashed()->where('start_key', $startKey)->first();
+    }
+
+    /**
+     * @return array{status: int, body: mixed, content_type?: string}
+     */
+    private function duplicate(WorkflowInstance $run, bool $wait): array
+    {
+        return $wait ? $this->waitForResponse($run) : ['status' => 202, 'body' => ['accepted' => true, 'duplicate' => true]];
     }
 
     /**

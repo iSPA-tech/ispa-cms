@@ -6,12 +6,12 @@
 -->
 
 <template>
-    <div class="p-4 border rounded-lg bg-gray-50">
+    <div class="p-4 border rounded-lg bg-bg">
         <div class="flex items-center space-x-2 mb-2">
-            <i-icon v-if="icon" class="size-5 text-gray-600" :icon="icon" />
-            <div class="text-sm font-medium text-gray-900">{{ label }}</div>
+            <i-icon v-if="icon" class="size-5 text-gray-600 dark:text-ink-muted" :icon="icon" />
+            <div class="text-sm font-medium text-ink">{{ label }}</div>
         </div>
-        <div class="text-xs text-gray-600 break-all mb-1">
+        <div class="text-xs text-ink-muted break-all mb-1">
             {{ path || t('text.not_applicable') }}
         </div>
         <div class="text-xs font-medium" :class="sizeClass">
@@ -35,8 +35,8 @@ const props = defineProps({
 
 const sizeClass = computed(() => {
     if (!props.size || props.size.includes('Error')) {
-        return 'text-red-600'
+        return 'text-red-600 dark:text-danger-ink'
     }
-    return 'text-blue-600'
+    return 'text-blue-600 dark:text-info-ink'
 })
 </script>

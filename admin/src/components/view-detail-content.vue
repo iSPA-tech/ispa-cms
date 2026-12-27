@@ -56,7 +56,7 @@
 
         <div class="relative">
             <div>
-                <h2 class="text-sm font-bold text-gray-900">
+                <h2 class="text-sm font-bold text-ink">
                     {{ $t('validation.attributes.description') }}
                 </h2>
                 <div class="my-3">
@@ -64,7 +64,7 @@
                 </div>
             </div>
             <div v-if="currentContent.video_url">
-                <h2 class="text-sm font-bold text-gray-900">
+                <h2 class="text-sm font-bold text-ink">
                     {{ $t('validation.attributes.video_url') }}
                 </h2>
                 <div class="my-3">
@@ -74,7 +74,7 @@
 
             <ul
                 v-if="currentContent.audios && currentContent.audios.length > 0"
-                class="border border-gray-200 rounded-md divide-y divide-gray-200 mb-3 mt-1.5"
+                class="border border-border rounded-md divide-y divide-border mb-3 mt-1.5"
                 role="list"
             >
                 <li
@@ -104,7 +104,7 @@
             </ul>
 
             <div class="border rounded-sm shadow-xs p-4 space-y-2 relative mt-8">
-                <span class="absolute bg-white px-3 left-4 -top-4 text-gray-900 font-bold">
+                <span class="absolute bg-surface px-3 left-4 -top-4 text-ink font-bold">
                     {{ $t('nav.a.contents') }}
                 </span>
                 <div class="max-h-[300px] overflow-auto">
@@ -116,10 +116,10 @@
                         >
                             <img :src="ct.value[0].url" alt="" class="max-w-[200px] flex-1" />
                             <div class="flex-1 pl-4">
-                                <h4 v-if="ct.options.caption" class="text-lg text-gray-900">
+                                <h4 v-if="ct.options.caption" class="text-lg text-ink">
                                     {{ ct.options.caption }}
                                 </h4>
-                                <p v-if="ct.options.alt" class="text-sm text-gray-500">
+                                <p v-if="ct.options.alt" class="text-sm text-ink-faint">
                                     {{ ct.options.alt }}
                                 </p>
                             </div>
@@ -138,7 +138,7 @@
                         ].includes(currentContent.status)) &&
                     currentContent.language_id > 1
                 "
-                class="absolute z-10 inset-0 bg-white/90 flex items-center justify-center text-2xl font-bold text-gray-900"
+                class="absolute z-10 inset-0 bg-surface/90 flex items-center justify-center text-2xl font-bold text-ink"
             >
                 {{ $t('text.content-pending-translation') }}
             </span>
@@ -150,8 +150,8 @@
                     :class="[
                         currentContent.status !== getContentStatus('PUBLISHED') ||
                         currentContent.is_confirmed === false
-                            ? 'text-gray-500/80 border-gray-500/30 cursor-not-allowed bg-gray-100/80'
-                            : 'text-gray-600 border-green-700/30 bg-green-50/70',
+                            ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                            : 'text-ink-muted border-green-700/30 bg-green-50/70 dark:bg-success-soft',
                     ]"
                     class="p-3 rounded-sm border border-dashed space-y-2"
                 >
@@ -181,8 +181,8 @@
                     :class="[
                         currentContent.status !== getContentStatus('PUBLISHED') ||
                         currentContent.is_confirmed === false
-                            ? 'text-gray-500/80 border-gray-500/30 cursor-not-allowed bg-gray-100/80'
-                            : 'text-gray-600 border-rose-700/30 bg-rose-50/70',
+                            ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                            : 'text-ink-muted border-rose-700/30 bg-rose-50/70 dark:bg-danger-soft',
                     ]"
                     class="p-3 rounded-sm border border-dashed space-y-2"
                 >
@@ -215,8 +215,8 @@
                     ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
                         currentContent.status
                     ) || currentContent.is_confirmed === false
-                        ? 'text-gray-500/80 border-gray-500/30 cursor-not-allowed bg-gray-100/80'
-                        : 'text-gray-600 border-indigo-700/30 bg-indigo-50/70',
+                        ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                        : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
                 ]"
                 class="p-3 rounded-sm border border-dashed space-y-2"
             >
@@ -251,8 +251,8 @@
                     currentContent.is_confirmed === false ||
                     !currentContent.audios ||
                     currentContent.audios.length === 0
-                        ? 'text-gray-500/80 border-gray-500/30 cursor-not-allowed bg-gray-100/80'
-                        : 'text-gray-600 border-indigo-700/30 bg-indigo-50/70',
+                        ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                        : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
                 ]"
                 class="p-3 rounded-sm border border-dashed space-y-2"
             >
@@ -294,7 +294,7 @@
             #footer
         >
             <div class="flex items-center gap-x-2">
-                <div class="flex-1 text-right text-rose-800 font-semibold">
+                <div class="flex-1 text-right text-rose-800 dark:text-danger-ink font-semibold">
                     {{ $t('text.content-review') }}
                 </div>
                 <div>

@@ -33,12 +33,12 @@ class WidgetHubException extends RuntimeException
 
     public static function resolverMissing(): self
     {
-        return new self(self::RESOLVER_MISSING, 409, 'Widget này cần tính năng mà site chưa có. Hãy cập nhật hệ thống trước.');
+        return new self(self::RESOLVER_MISSING, 409, 'Widget này cần tính năng mà website chưa có. Hãy cập nhật hệ thống trước.');
     }
 
     public static function keyTaken(?Throwable $previous = null): self
     {
-        return new self(self::KEY_TAKEN, 409, 'Site đã có một widget trùng mã này.', $previous);
+        return new self(self::KEY_TAKEN, 409, 'Website đã có một widget trùng mã này.', $previous);
     }
 
     public static function designInUse(): self
@@ -58,7 +58,7 @@ class WidgetHubException extends RuntimeException
 
     public static function siteCopy(): self
     {
-        return new self(self::SITE_COPY, 409, 'Bản riêng của site không nhận cập nhật từ kho.');
+        return new self(self::SITE_COPY, 409, 'Bản riêng của website không nhận cập nhật từ iSPA Hub.');
     }
 
     /** The local authoring copy publishes hub widgets; it never downloads or updates them from the hub. */

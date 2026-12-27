@@ -7,9 +7,9 @@
 
 <template>
     <div
-        class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-blk-200/60 bg-blk-50/60 px-3 py-2"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-blk-200/60 dark:border-border bg-blk-50/60 dark:bg-surface-sunken px-3 py-2"
     >
-        <span v-if="showSelectedLabel" class="text-xs text-gray-600">
+        <span v-if="showSelectedLabel" class="text-xs text-ink-muted">
             {{ selectedLabel }}
         </span>
         <slot :disabled="isDisabled" name="summary" />
@@ -76,7 +76,7 @@
 
     <i-modal v-model="changeModalOpen" :title="changeModalTitle">
         <div class="space-y-3">
-            <p v-if="showSelectedLabel" class="text-xs text-gray-600">
+            <p v-if="showSelectedLabel" class="text-xs text-ink-muted">
                 {{ selectedLabel }}
             </p>
             <i-form class="space-y-3" layout="vertical">

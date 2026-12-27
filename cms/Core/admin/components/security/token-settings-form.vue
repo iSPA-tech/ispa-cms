@@ -22,7 +22,7 @@
             <template v-if="section === 'lifetime'">
                 <p class="m-0 text-sm text-ink-muted">{{ t('text.security_tokens.settings.lifetime_intro') }}</p>
 
-                <div v-for="audience in audiences" :key="audience" class="space-y-2 border-t border-gray-200 pt-3 first:border-t-0 first:pt-0" :data-testid="`lifetime-row-${audience}`">
+                <div v-for="audience in audiences" :key="audience" class="space-y-2 border-t border-border pt-3 first:border-t-0 first:pt-0" :data-testid="`lifetime-row-${audience}`">
                     <div class="font-medium text-sm">{{ t(`text.security_tokens.audience.${audience}`) }}</div>
                     <div class="flex flex-wrap items-end gap-3">
                         <label class="block text-sm">
@@ -75,7 +75,7 @@
                     />
                 </div>
 
-                <div class="space-y-2 border-t border-gray-200 pt-3">
+                <div class="space-y-2 border-t border-border pt-3">
                     <label class="block text-sm font-medium" for="token-cap">{{ t('text.security_tokens.settings.cap') }}</label>
                     <input
                         id="token-cap"
@@ -89,7 +89,7 @@
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.security_tokens.settings.cap_hint') }}</p>
                 </div>
 
-                <fieldset class="space-y-2 border-t border-gray-200 pt-3">
+                <fieldset class="space-y-2 border-t border-border pt-3">
                     <legend class="text-sm font-medium">{{ t('text.security_tokens.settings.mode') }}</legend>
                     <label v-for="m in options.modes" :key="m" class="flex items-start gap-2 text-sm">
                         <input v-model="draft.mode" type="radio" name="token-mode" :value="m" class="mt-1" :data-testid="`mode-${m}`" />
@@ -100,7 +100,7 @@
                     </label>
                 </fieldset>
 
-                <div class="space-y-2 border-t border-gray-200 pt-3" data-testid="notify-section">
+                <div class="space-y-2 border-t border-border pt-3" data-testid="notify-section">
                     <div class="text-sm font-medium">{{ t('text.security_tokens.settings.notify_title') }}</div>
                     <label class="flex items-start gap-2 text-sm">
                         <input v-model="draft.notify_new_device" type="checkbox" class="mt-1" data-testid="notify-new-device" />

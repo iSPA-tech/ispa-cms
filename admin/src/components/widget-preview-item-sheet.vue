@@ -19,7 +19,7 @@
         root-class-name="[&_button]:min-h-12 [&_button]:min-w-11 [&_.font-mono]:hidden"
         @close="emit('close')"
     >
-        <div class="flex flex-col gap-3 px-4 pb-7 pt-2 text-sm text-[#1f2933]" data-test="preview-item-sheet" @keydown.esc.stop="emit('close')">
+        <div class="flex flex-col gap-3 px-4 pb-7 pt-2 text-sm text-[#1f2933] dark:text-ink" data-test="preview-item-sheet" @keydown.esc.stop="emit('close')">
             <div class="h-1 w-10 self-center rounded-sm bg-[#c5cbd3]" aria-hidden="true" />
             <div class="text-base font-semibold leading-[22px]">{{ sheetItem.title }}</div>
             <widget-input-fields :inputs="sheetItem.fields" :model-value="sheetItem.item" @update:model-value="(item) => emit('item-change', item)" />
@@ -34,14 +34,14 @@
         </div>
     </i-drawer>
     <div role="status" class="empty:hidden">
-        <div v-if="undo" class="border-t border-[#e5e7eb] px-4 py-2">
+        <div v-if="undo" class="border-t border-[#e5e7eb] dark:border-border px-4 py-2">
             <button type="button" data-test="preview-undo" class="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#1f2933] px-3 text-left text-sm text-white hover:bg-[#374151] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]" @click="emit('undo')">
                 {{ t('text.widget.repeater.undo', { item: undo.label }) }}
             </button>
         </div>
     </div>
-    <div v-if="phone && phoneAdds.length" class="flex flex-col gap-2 border-t border-[#e5e7eb] px-4 py-3">
-        <button v-for="r in phoneAdds" :key="r.name" type="button" data-test="preview-item-add" class="min-h-12 w-full cursor-pointer rounded-lg border border-dashed border-[#17a2b8] bg-white text-[15px] font-semibold text-[#0b6f7f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]" @click="emit('item', { type: 'item-add', repeater: r.name })">
+    <div v-if="phone && phoneAdds.length" class="flex flex-col gap-2 border-t border-[#e5e7eb] dark:border-border px-4 py-3">
+        <button v-for="r in phoneAdds" :key="r.name" type="button" data-test="preview-item-add" class="min-h-12 w-full cursor-pointer rounded-lg border border-dashed border-[#17a2b8] bg-surface text-[15px] font-semibold text-[#0b6f7f] dark:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]" @click="emit('item', { type: 'item-add', repeater: r.name })">
             {{ t('text.widget.repeater.add', { item: r.itemLabel }) }}
         </button>
     </div>
@@ -78,7 +78,7 @@ const sheetItem = computed(() => {
     return { ...props.sheet, index, count: items.length, item: items[index], fields, max: rep.definition.max, title: `${rep.definition.itemLabel} ${index + 1}` }
 })
 const sheetButton =
-    'cursor-pointer rounded-lg border border-solid border-[#d0d5db] bg-white text-[15px] font-medium text-[#1f2933] disabled:cursor-not-allowed disabled:bg-[#f3f4f6] disabled:text-[#6b7280] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]'
+    'cursor-pointer rounded-lg border border-solid border-[#d0d5db] bg-surface text-[15px] font-medium text-[#1f2933] disabled:cursor-not-allowed disabled:bg-[#f3f4f6] disabled:text-[#6b7280] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]'
 const sheetButtons = computed(() => {
     const s = sheetItem.value
     return [

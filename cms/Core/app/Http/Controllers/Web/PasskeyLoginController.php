@@ -45,7 +45,7 @@ final class PasskeyLoginController
     private function alreadyAuthenticated(): JsonResponse
     {
         return $this->noStore([
-            'message' => 'Phiên đăng nhập hiện tại không thể dùng luồng passkey này.',
+            'message' => 'Phiên đăng nhập hiện tại không thể dùng passkey theo cách này.',
         ], 409);
     }
 

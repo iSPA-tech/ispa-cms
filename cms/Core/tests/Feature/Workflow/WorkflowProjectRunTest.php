@@ -160,7 +160,7 @@ test('run and schedule need the update permission, the run list needs view', fun
 test('unknown project answers 404', function () {
     $this->actingAs(workflowEditor(), 'sanctum');
 
-    $this->postJson('/api/v2/admin/workflow/projects/999999/run')->assertStatus(404);
+    $this->postJson('/api/v2/admin/workflow/projects/' . \Illuminate\Support\Str::uuid() . '/run')->assertStatus(404);
 });
 
 test('schedule saves a valid cron for the caller, refuses an invalid one and null turns it off', function () {

@@ -19,7 +19,11 @@ use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -66,6 +70,9 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
      * @var int
      */
     public int $timeout = 900;
+
+    /** How long before its due time a waiting run may still be resumed. */
+    private const EARLY_SECONDS = 30;
 
     /** @var bool */
     public bool $isDiscovery = false;
@@ -135,6 +142,13 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
                 return;
             }
 
+            // A second copy of an earlier job must not cut a delay short: the delayed job of the run comes when it is
+            // due. The margin allows for clocks that differ; a sync queue has no delays, so there the run goes on.
+            if ($instance->status === 'waiting' && ! $this->job instanceof SyncJob
+                && $instance->resume_at?->gt(now()->addSeconds(self::EARLY_SECONDS)) === true) {
+                return;
+            }
+
             $executor->execute($this->instanceId, true);
         } catch (\Throwable $e) {
             Log::error('RunWorkflowInstanceJob failed', [
@@ -150,23 +164,33 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
      * Handle a job failure.
      *
      * Marks the workflow instance as failed, creates a failed WorkflowInstanceStep record,
-     * and syncs the agent schedule runtime state.
+     * and syncs the agent schedule runtime state. A second delivery of the job (the queue hands a job out again after
+     * `retry_after`, long before a long run ends) is refused by `$tries` and reported here too: it leaves the run to
+     * the execution that still owns it.
      *
      * @param \Throwable $e The exception that caused the failure
      * @return void
      */
     public function failed(\Throwable $e): void
     {
-        $instance = WorkflowInstance::query()->find($this->instanceId);
-        if (! $instance || in_array($instance->status, ['completed', 'cancelled', 'failed'], true)) {
+        $instance = DB::transaction(function () use ($e): ?WorkflowInstance {
+            $instance = WorkflowInstance::query()->lockForUpdate()->find($this->instanceId);
+            if (! $instance || in_array($instance->status, ['completed', 'cancelled', 'failed'], true)
+                || $this->anotherExecutionOwns($instance, $e)) {
+                return null;
+            }
+
+            $instance->fill([
+                'status' => 'failed',
+                'resume_step_id' => null,
+                'finished_at' => now(),
+            ])->save();
+
+            return $instance;
+        });
+        if (! $instance) {
             return;
         }
-
-        $instance->fill([
-            'status' => 'failed',
-            'resume_step_id' => null,
-            'finished_at' => now(),
-        ])->save();
 
         WorkflowInstanceStep::query()->create([
             'instance_id' => $instance->id,
@@ -178,5 +202,20 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
         ]);
 
         app(AgentScheduleRuntimeSyncService::class)->syncFromWorkflowInstance($instance->fresh());
+    }
+
+    /**
+     * Whether this failure is only a second delivery of the job while the run is alive: executing within the job's
+     * timeout, or not `running` at all (it waits for a job, a person or a child of its own). A timeout is reported by
+     * the worker that executes the run, so it is never a second delivery.
+     */
+    private function anotherExecutionOwns(WorkflowInstance $instance, \Throwable $e): bool
+    {
+        if (! $e instanceof MaxAttemptsExceededException || $e instanceof TimeoutExceededException) {
+            return false;
+        }
+
+        // The claim touches updated_at, so an execution older than the timeout was killed.
+        return $instance->status !== 'running' || $instance->updated_at?->gt(now()->subSeconds($this->timeout)) === true;
     }
 }

@@ -22,13 +22,13 @@
         >
             <template #item="{ item: element, index }">
                 <div
-                    class="rounded-lg border border-[#17a2b8]/40 bg-white"
+                    class="rounded-lg border border-[#17a2b8]/40 bg-surface"
                     data-test="repeater-row"
                 >
                     <div class="flex items-center gap-1 px-2 py-1.5">
                         <button
                             type="button"
-                            class="min-w-0 flex-1 truncate rounded px-1 py-1 text-left text-sm font-medium text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#17a2b8]"
+                            class="min-w-0 flex-1 truncate rounded px-1 py-1 text-left text-sm font-medium text-gray-800 dark:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#17a2b8]"
                             :aria-expanded="isOpen(element._id)"
                             data-test="repeater-toggle"
                             @click="toggle(element._id)"
@@ -68,14 +68,14 @@
                         </button>
                         <button
                             type="button"
-                            class="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
+                            class="rounded px-2 py-1 text-xs text-red-600 dark:text-danger-ink hover:bg-red-50 dark:hover:bg-danger-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
                             data-test="repeater-remove"
                             @click="remove(element._id)"
                         >
                             {{ t('text.widget.repeater.remove') }}
                         </button>
                     </div>
-                    <div v-show="isOpen(element._id)" class="border-t border-gray-100 p-3">
+                    <div v-show="isOpen(element._id)" class="border-t border-gray-100 dark:border-border p-3">
                         <widget-input-fields
                             :inputs="definition.fields"
                             :model-value="element"
@@ -106,14 +106,14 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
             <button
                 type="button"
-                class="rounded-lg border border-dashed border-[#17a2b8] px-3 py-1.5 text-sm font-medium text-[#0b6f7f] hover:bg-[#17a2b8]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#17a2b8] disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent"
+                class="rounded-lg border border-dashed border-[#17a2b8] px-3 py-1.5 text-sm font-medium text-[#0b6f7f] dark:text-primary-ink hover:bg-[#17a2b8]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#17a2b8] disabled:cursor-not-allowed disabled:border-border-strong disabled:text-gray-400 disabled:hover:bg-transparent"
                 :disabled="items.length >= definition.max"
                 data-test="repeater-add"
                 @click="add"
             >
                 {{ t('text.widget.repeater.add', { item: definition.itemLabel }) }}
             </button>
-            <span class="text-xs text-gray-500" data-test="repeater-count">
+            <span class="text-xs text-ink-faint" data-test="repeater-count">
                 {{
                     t('text.widget.repeater.count', {
                         count: items.length,

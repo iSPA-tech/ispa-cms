@@ -36,7 +36,7 @@
             v-show="!isFrameExpand"
             class="border border-rose-900/35 rounded-sm px-3 pb-3 pt-4 relative"
         >
-            <span class="absolute -top-3 left-4 bg-white px-2 shadow-xs text-rose-600">
+            <span class="absolute -top-3 left-4 bg-surface px-2 shadow-xs text-rose-600 dark:text-danger-ink">
                 {{ $t('text.widget.inputs') }}
             </span>
             <div
@@ -166,8 +166,8 @@
                 </div>
             </div>
         </div>
-        <div class="relative bg-white p-4 mt-4 border border-cyan-900/35 border-dashed rounded-sm">
-            <span class="absolute -top-3 left-4 bg-white px-2 text-cyan-600">
+        <div class="relative bg-surface p-4 mt-4 border border-cyan-900/35 border-dashed rounded-sm">
+            <span class="absolute -top-3 left-4 bg-surface px-2 text-cyan-600 dark:text-primary-ink">
                 {{ $t('validation.attributes.widget_template_preview') }}
             </span>
             <span
@@ -178,9 +178,9 @@
                 {{ isFrameExpand ? $t('nav.b.update') : $t('nav.b.preview') }}
             </span>
             <i-spin :spinning="innerLoading">
-                <div class="bg-gray-100 p-4 rounded shadow-sm border border-gray-300">
+                <div class="bg-surface-sunken p-4 rounded shadow-sm border border-border-strong">
                     <div class="flex justify-between items-center mb-2">
-                        <span class="text-sm text-gray-700">
+                        <span class="text-sm text-gray-700 dark:text-ink-muted">
                             {{ t('text.widget.responsive_test_size') }}
                         </span>
                         <i-select v-model="frameSize" :options="previewSizeOptions" />

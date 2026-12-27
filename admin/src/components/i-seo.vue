@@ -47,7 +47,7 @@
                 </i-form-item>
             </div>
 
-            <p class="text-xs text-gray-500 m-0">{{ $t('text.e.seo-' + field) }}</p>
+            <p class="text-xs text-ink-faint m-0">{{ $t('text.e.seo-' + field) }}</p>
         </div>
     </div>
 </template>

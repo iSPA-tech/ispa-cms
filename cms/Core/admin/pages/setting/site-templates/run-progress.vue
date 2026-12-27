@@ -81,8 +81,8 @@ const stateOf = (index) => {
 const markClass = (index) => {
     const state = stateOf(index)
     if (state === 'done') return 'border-success bg-success-soft text-success-ink'
-    if (state === 'current') return 'border-primary text-primary'
-    if (state === 'failed') return 'border-danger text-danger'
+    if (state === 'current') return 'border-primary text-primary dark:text-primary-ink'
+    if (state === 'failed') return 'border-danger text-danger dark:text-danger-ink'
     return 'border-border text-ink-faint'
 }
 

@@ -14,14 +14,14 @@ return [
         ],
     ],
     'a' => [
-        'cate-post' => 'Danh mục Bài viết',
+        'cate-post' => 'Danh mục bài viết',
         'comments' => 'Bình luận',
-        'crawled' => 'Bài đã Crawl',
+        'crawled' => 'Bài đã thu thập',
         'pages' => 'Trang tĩnh',
         'podcast' => 'Podcast',
-        'post-crawl' => 'Cào bài viết',
+        'post-crawl' => 'Thu thập bài viết',
     ],
     'b' => [
-        'un-published' => 'Tắt Công Khai',
+        'un-published' => 'Ngừng xuất bản',
     ],
 ];

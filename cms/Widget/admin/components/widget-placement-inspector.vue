@@ -27,19 +27,19 @@
             data-test="inspector-blocked-note"
             role="status"
         >
-            <span class="mr-1.5 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold">
+            <span class="mr-1.5 rounded-full bg-rose-100 dark:bg-danger-soft px-2 py-0.5 text-xs font-semibold">
                 {{ $t('widget_site_layout.area.blocked') }}
             </span>
             {{ $t('widget_site_layout.area.blocked_hint') }}
         </p>
 
         <div v-if="designs.length > 1">
-            <label class="mb-1 block text-sm font-medium text-slate-700" for="placement-design-select">
+            <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-ink-muted" for="placement-design-select">
                 {{ $t('widget_site_layout.area.design') }}
             </label>
             <select
                 id="placement-design-select"
-                class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                class="block w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
                 data-test="placement-design-select"
                 :value="themeId"
                 @change="$emit('update:themeId', Number($event.target.value))"
@@ -55,7 +55,7 @@
             </i-form>
             <p
                 v-else
-                class="m-0 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500"
+                class="m-0 rounded-lg border border-dashed border-border-strong px-3 py-2 text-sm text-ink-faint"
                 data-test="instance-fields-empty-hint"
             >
                 {{ $t('widget_site_layout.area.no_fields') }}
@@ -63,7 +63,7 @@
         </div>
 
         <fieldset v-if="showScope" class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" data-test="placement-scope-editor">
-            <legend class="mb-1 p-0 text-sm font-medium text-slate-700">
+            <legend class="mb-1 p-0 text-sm font-medium text-slate-700 dark:text-ink-muted">
                 {{ $t('widget_site_layout.area.step_scope') }}
             </legend>
             <label
@@ -72,8 +72,8 @@
                 class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
                 :class="
                     scopeDraft.scope_type === scopeType
-                        ? 'border-cyan-400 bg-cyan-50 text-slate-900'
-                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'border-cyan-400 bg-cyan-50 dark:bg-primary-soft text-ink'
+                        : 'border-border text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover'
                 "
             >
                 <input
@@ -87,17 +87,17 @@
                 />
                 <span class="min-w-0">
                     <span class="block font-medium">{{ $t(`widget_site_layout.scope.${scopeType}`) }}</span>
-                    <span class="block text-xs text-slate-500">{{ $t(`widget_site_layout.area.scope_${scopeType}_hint`) }}</span>
+                    <span class="block text-xs text-ink-faint">{{ $t(`widget_site_layout.area.scope_${scopeType}_hint`) }}</span>
                 </span>
             </label>
 
             <div v-if="scopeDraft.scope_type === 'template'">
-                <label class="mb-1 block text-sm font-medium text-slate-700" for="placement-page-type-select">
+                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-ink-muted" for="placement-page-type-select">
                     {{ $t('widget_site_layout.area.page_type') }}
                 </label>
                 <select
                     id="placement-page-type-select"
-                    class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    class="block w-full rounded-lg border border-border-strong px-3 py-2 text-sm"
                     data-test="placement-page-type-select"
                     :value="scopeDraft.scope_key ?? ''"
                     @change="onPageTypeChange($event.target.value)"
@@ -110,7 +110,7 @@
             </div>
 
             <div v-if="scopeDraft.scope_type === 'target'">
-                <p class="m-0 mb-1 text-sm font-medium text-slate-700">{{ $t('widget_site_layout.area.page') }}</p>
+                <p class="m-0 mb-1 text-sm font-medium text-slate-700 dark:text-ink-muted">{{ $t('widget_site_layout.area.page') }}</p>
                 <widget-target-picker
                     :contexts="targetContexts"
                     :model-value="targetModelValue"

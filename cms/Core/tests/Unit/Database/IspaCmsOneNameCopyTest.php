@@ -58,7 +58,7 @@ test('the approved iSPA CMS wording is on the existing keys and the new keys', f
         'text.agentic.module.core' => ['Platform', 'Nền tảng'],
         'text.modules.support.env.core_version' => ['iSPA CMS version', 'Phiên bản iSPA CMS'],
         'text.modules.error.core_protected' => ['This module ships with iSPA CMS and cannot be uninstalled.', 'Module này đi kèm iSPA CMS nên không thể gỡ.'],
-        'text.modules.error.table_not_owned' => ['These tables belong to another module or to iSPA CMS itself and cannot be dropped: {tables}. The module is not removed.', 'Các bảng này thuộc module khác hoặc chính iSPA CMS nên không thể xoá: {tables}. Module chưa được gỡ.'],
+        'text.modules.error.table_not_owned' => ['These tables belong to another module or to iSPA CMS itself and cannot be dropped: {tables}. The module is not removed.', 'Các bảng này thuộc module khác hoặc chính iSPA CMS nên không thể xóa: {tables}. Module chưa được gỡ.'],
         'text.acc.profile-overview-desc' => ['Review the main identity and access details of this account.', 'Xem lại thông tin danh tính và quyền truy cập chính của tài khoản này.'],
         'text.modules.core_update.newer' => ['New version {version}', 'Có bản mới {version}'],
         'text.modules.core_update.managed' => ['iSPA keeps this website up to date.', 'Website này do iSPA cập nhật.'],

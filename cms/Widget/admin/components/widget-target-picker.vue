@@ -31,7 +31,7 @@
             v-if="targetContexts.length > 1"
             v-model="selectedType"
             :aria-label="$t('nav.a.site-layout-target-type')"
-            class="mb-1.5 block w-full rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-700"
+            class="mb-1.5 block w-full rounded-lg border border-border-strong px-2 py-1 text-sm text-slate-700 dark:text-ink-muted"
             data-test="target-picker-type"
         >
             <option v-for="context in targetContexts" :key="context.target_type" :value="context.target_type">
@@ -46,7 +46,7 @@
             aria-controls="widget-target-picker-listbox"
             :disabled="disabled"
             :placeholder="$t('widget_site_layout.area.page_search')"
-            class="block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="block w-full rounded-lg border border-border-strong px-3 py-1.5 text-sm text-ink focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             data-test="target-picker-input"
             role="combobox"
             type="text"
@@ -58,7 +58,7 @@
         <ul
             v-if="isOpen"
             id="widget-target-picker-listbox"
-            class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            class="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-border bg-surface py-1 shadow-lg"
             data-test="target-picker-listbox"
             role="listbox"
         >
@@ -73,7 +73,7 @@
                 :aria-selected="index === highlightedIndex ? 'true' : 'false'"
                 :class="[
                     'cursor-pointer px-3 py-1.5 text-sm',
-                    index === highlightedIndex ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700',
+                    index === highlightedIndex ? 'bg-indigo-50 dark:bg-info-soft text-indigo-700 dark:text-info-ink' : 'text-slate-700 dark:text-ink-muted',
                 ]"
                 :data-test="`target-option-${index}`"
                 role="option"

@@ -7,21 +7,21 @@
         destroy-on-close
         @cancel="closePreview"
     >
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+        <div class="overflow-hidden rounded-lg border border-border bg-surface-sunken">
             <div
-                class="flex flex-col gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 border-b border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
                 <div>
-                    <p class="m-0 text-sm font-semibold text-slate-800">
+                    <p class="m-0 text-sm font-semibold text-slate-800 dark:text-ink">
                         {{ t('text.form.unsaved_changes') }}
                     </p>
-                    <p class="m-0 mt-1 text-xs text-slate-500">
+                    <p class="m-0 mt-1 text-xs text-ink-faint">
                         {{ t('nav.b.preview') }} · {{ activeViewport.label }}
                     </p>
                 </div>
 
                 <div
-                    class="inline-flex w-fit rounded-md border border-slate-200 bg-slate-50 p-1"
+                    class="inline-flex w-fit rounded-md border border-border bg-bg p-1"
                     role="group"
                     :aria-label="t('text.widget.responsive_test_size')"
                 >
@@ -33,7 +33,7 @@
                         :class="
                             viewport === option.key
                                 ? 'bg-slate-900 text-white shadow-sm'
-                                : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                                : 'text-ink-muted hover:bg-surface hover:text-ink'
                         "
                         :aria-label="option.label"
                         :aria-pressed="viewport === option.key"
@@ -47,7 +47,7 @@
 
             <div class="max-h-[72vh] overflow-auto p-3 sm:p-6">
                 <div
-                    class="mx-auto overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl transition-[width] duration-200"
+                    class="mx-auto overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-xl transition-[width] duration-200"
                     :style="previewFrameStyle"
                     data-test="post-preview-frame"
                 >

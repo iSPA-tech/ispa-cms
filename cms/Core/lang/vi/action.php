@@ -18,7 +18,7 @@ return [
         'audio' => 'Đăng âm thanh',
         'document' => 'Đăng tài liệu',
         'gallery' => 'Up ảnh Gallery',
-        'image' => 'Đăng hình ảnh',
+        'image' => 'Tải ảnh lên',
         'Item' => 'Up ảnh Vật phẩm',
         'Post' => 'Up ảnh Post',
     ],

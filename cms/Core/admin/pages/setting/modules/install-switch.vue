@@ -11,7 +11,7 @@
             <i-skeleton active :title="false" :paragraph="{ rows: 1 }" />
         </div>
         <div v-else-if="!state.loaded" role="alert" class="flex flex-wrap items-center gap-2" data-testid="install-switch-load-error">
-            <p class="m-0 text-sm text-danger">{{ state.error }}</p>
+            <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ state.error }}</p>
             <i-button size="sm" data-testid="install-switch-retry" @click="load">
                 {{ $t('text.modules.install.retry') }}
             </i-button>
@@ -68,7 +68,7 @@
                     />
                 </div>
             </div>
-            <p v-if="state.error" role="alert" class="m-0 break-words text-sm text-danger" data-testid="install-switch-error">
+            <p v-if="state.error" role="alert" class="m-0 break-words text-sm text-danger dark:text-danger-ink" data-testid="install-switch-error">
                 {{ state.error }}
             </p>
         </template>

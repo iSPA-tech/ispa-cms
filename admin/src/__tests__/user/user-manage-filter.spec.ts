@@ -189,7 +189,7 @@ describe('UserManage filters', () => {
         const { wrapper } = await renderManage()
         const chip = wrapper.findAll('[data-testid="row-tag"]')[0]
         expect(chip.find('span').exists()).toBe(true) // i-icon stub
-        expect(chip.get('[data-testid="row-tag-remove"]').attributes('aria-label')).toBe('Gỡ tag T1')
+        expect(chip.get('[data-testid="row-tag-remove"]').attributes('aria-label')).toBe('Gỡ thẻ T1')
         expect(wrapper.findAll('[data-testid="row-tag"]')).toHaveLength(3)
         expect(wrapper.get('[data-testid="row-tags-more"]').element.parentElement!.getAttribute('data-tip')).toBe('T4, T5')
         expect(wrapper.text()).not.toMatch(/text\.user-tag/)
@@ -201,7 +201,7 @@ describe('UserManage filters', () => {
         expect(wrapper.findAll('[data-testid="row-tag"]')[1].text()).toContain('T3') // optimistic: T2 is gone already
         expect(detachUserTags).toHaveBeenCalledWith({ tag_uuids: ['t2'], user_uuids: ['u-1'] })
         await flushPromises()
-        expect(messages.success).toHaveBeenCalledWith('Đã gỡ tag T2')
+        expect(messages.success).toHaveBeenCalledWith('Đã gỡ thẻ T2')
     })
 
     it('after a tag write the chips follow the refetched data, so a tag removed then re-added shows again', async () => {
@@ -239,7 +239,7 @@ describe('UserManage filters', () => {
         pickedKeys.ref.value = ['u-2']
         await nextTick()
         expect(wrapper.get('[data-testid="tag-detach"]').attributes('disabled')).toBeDefined()
-        expect(wrapper.get('[data-testid="tag-detach"]').element.closest('[data-tip]')!.getAttribute('data-tip')).toBe('Những người đã chọn chưa có tag nào')
+        expect(wrapper.get('[data-testid="tag-detach"]').element.closest('[data-tip]')!.getAttribute('data-tip')).toBe('Những người đã chọn chưa có thẻ nào')
     })
 
     it('Bỏ tag lists the union of selected-row tags and filter tags, with no popconfirm or modal', async () => {
@@ -272,7 +272,7 @@ describe('UserManage filters', () => {
         const host = document.createElement('div')
         const { render } = await import('vue')
         render(arg.content, host)
-        expect(host.textContent).toContain('Đã gỡ tag T2 khỏi 2 người')
+        expect(host.textContent).toContain('Đã gỡ thẻ T2 khỏi 2 người')
         expect(host.textContent).toContain('Hoàn tác')
         ;(host.querySelector('[data-testid="detach-undo"]') as HTMLElement).click()
         await flushPromises()

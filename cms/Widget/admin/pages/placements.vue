@@ -46,7 +46,7 @@
 
         <p
             v-if="noAreas"
-            class="m-0 rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600"
+            class="m-0 rounded-xl border border-border bg-surface px-6 py-10 text-center text-sm text-ink-muted"
             data-test="no-areas-state"
         >
             {{ $t('widget_site_layout.area.empty') }}
@@ -71,7 +71,7 @@
             >
                 <span class="min-w-0">{{ $t('widget_site_layout.area.hand_off_pick_area') }}</span>
                 <button
-                    class="rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm text-cyan-800 hover:bg-cyan-100"
+                    class="rounded-lg border border-cyan-300 bg-surface px-3 py-1.5 text-sm text-cyan-800 dark:text-primary-ink hover:bg-cyan-100 dark:hover:bg-primary-soft"
                     data-test="hand-off-cancel"
                     type="button"
                     @click="pendingPreset = null"
@@ -82,7 +82,7 @@
 
             <p
                 v-if="!canEdit"
-                class="m-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700"
+                class="m-0 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-slate-700 dark:text-ink-muted"
                 data-test="read-only-notice"
                 role="status"
             >
@@ -90,8 +90,8 @@
             </p>
 
             <!-- Command bar. The app header is in normal flow, so top-0 sticks only after it scrolled away. -->
-            <div class="sticky top-0 z-20 bg-slate-100/95 py-2 backdrop-blur" data-test="editor-sticky-bar">
-                <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <div class="sticky top-0 z-20 bg-slate-100/95 dark:bg-bg/95 py-2 backdrop-blur" data-test="editor-sticky-bar">
+                <div class="rounded-xl border border-border bg-surface px-4 py-2.5 shadow-sm">
                     <widget-layout-save-bar
                         flat
                         :layout="layout"
@@ -155,7 +155,7 @@
                     />
                     <p
                         v-else
-                        class="m-0 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-sm text-slate-600"
+                        class="m-0 rounded-xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center text-sm text-ink-muted"
                         data-test="no-preview-notice"
                     >
                         {{ $t('widget_site_layout.area.no_preview') }}
@@ -228,7 +228,7 @@
                         {{ $t('widget_site_layout.area.save') }}
                     </button>
                     <button
-                        class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        class="rounded-lg border border-border-strong px-3 py-2 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover disabled:opacity-50"
                         data-test="area-edit-duplicate"
                         :aria-disabled="selectedSlotUnavailable ? 'true' : undefined"
                         :disabled="editBusy || selectedSlotUnavailable"
@@ -238,7 +238,7 @@
                         {{ $t('widget_site_layout.area.duplicate') }}
                     </button>
                     <button
-                        class="ml-auto rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        class="ml-auto rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-700 dark:text-danger-ink hover:bg-rose-50 dark:hover:bg-danger-soft disabled:opacity-50"
                         data-test="area-edit-remove"
                         :disabled="editBusy"
                         type="button"

@@ -14,11 +14,11 @@
                 <div class="absolute top-0 right-0 z-20">
                     <label
                         :class="[
-                            'cursor-pointer rounded-bl-xl bg-white rounded-tr-lg relative text-center',
+                            'cursor-pointer rounded-bl-xl bg-surface rounded-tr-lg relative text-center',
                             'h-8 w-8 border-l border-b border-gray-400 flex items-center justify-center',
                             isSelectDisabled(file.id)
-                                ? 'hover:bg-white cursor-not-allowed'
-                                : 'hover:bg-gray-100',
+                                ? 'hover:bg-surface cursor-not-allowed'
+                                : 'hover:bg-surface-hover',
                         ]"
                     >
                         <i-checkbox
@@ -40,7 +40,7 @@
                         selectedIds.includes(file.id)
                             ? 'ring-2 ring-indigo-500 ring-offset-2'
                             : 'focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-gray-100',
-                        'aspect-square group block w-full overflow-hidden rounded-lg bg-gray-100 relative',
+                        'aspect-square group block w-full overflow-hidden rounded-lg bg-surface-sunken relative',
                     ]"
                 >
                     <i-image
@@ -62,11 +62,11 @@
                     </div>
                 </div>
                 <p
-                    class="pointer-events-none mt-2 block truncate text-sm font-medium text-gray-900"
+                    class="pointer-events-none mt-2 block truncate text-sm font-medium text-ink"
                 >
                     {{ file?.name || 'N/a' }}
                 </p>
-                <p class="pointer-events-none block text-sm text-gray-500">
+                <p class="pointer-events-none block text-sm text-ink-faint">
                     {{ file?.size || '0' }}
                 </p>
             </template>

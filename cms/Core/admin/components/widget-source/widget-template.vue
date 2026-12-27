@@ -35,7 +35,7 @@
                 <template #bodyCell="{ column: col, record: row, index }">
                     <template v-if="col.key === 'name'">
                         <span
-                            class="text-gray-700 font-medium"
+                            class="text-gray-700 dark:text-ink-muted font-medium"
                             :class="{ 'line-through text-gray-400': row._deleted }"
                         >
                             {{ localizedName(row.name_translations, row.name, locale) || $t('text.not_applicable') }}
@@ -46,8 +46,8 @@
                     </template>
                     <template v-else-if="col.key === 'query'">
                         <template v-for="(item, ind) in Object.keys(row.query || {})" :key="ind">
-                            <span class="text-gray-700 font-medium">{{ item }}: </span>
-                            <span class="text-gray-700 font-medium">{{ row.query[item] }}</span>
+                            <span class="text-gray-700 dark:text-ink-muted font-medium">{{ item }}: </span>
+                            <span class="text-gray-700 dark:text-ink-muted font-medium">{{ row.query[item] }}</span>
                         </template>
                     </template>
                     <template v-else-if="col.key === 'project_name'">

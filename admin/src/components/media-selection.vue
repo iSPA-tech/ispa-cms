@@ -34,11 +34,11 @@
                         v-for="(file, ind) in innerValue"
                         :key="ind"
                         :class="['image', 'avatar'].includes(type) ? 'w-20 h-20' : 'w-full p-3'"
-                        class="relative border rounded-sm bg-gray-100 inline-flex justify-start shadow-xs m-0"
+                        class="relative border rounded-sm bg-surface-sunken inline-flex justify-start shadow-xs m-0"
                     >
                         <template v-if="file">
                             <span
-                                class="transition-all absolute bg-white rounded-full -top-1.5 -right-1.5 text-red-400 w-6 h-6 text-center text-sm border hover:shadow-xs hover:text-red-600"
+                                class="transition-all absolute bg-surface rounded-full -top-1.5 -right-1.5 text-red-400 w-6 h-6 text-center text-sm border hover:shadow-xs hover:text-red-600 dark:hover:text-danger-ink"
                                 role="button"
                                 @click="removeMedia(ind)"
                             >
@@ -62,7 +62,7 @@
                                 />
                                 <p
                                     v-if="!['image', 'audio', 'avatar'].includes(type)"
-                                    class="text-left m-0 text-gray-500 text-sm"
+                                    class="text-left m-0 text-ink-faint text-sm"
                                 >
                                     {{ file.size }}
                                 </p>
@@ -70,7 +70,7 @@
                         </template>
                     </figure>
                     <label
-                        class="rounded-sm transition-all w-20 h-20 items-center p-3 shadow-xs text-cyan-600 bg-slate-50 hover:bg-cyan-100 hover:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 border border-indigo-100"
+                        class="rounded-sm transition-all w-20 h-20 items-center p-3 shadow-xs text-cyan-600 dark:text-primary-ink bg-bg hover:bg-cyan-100 dark:hover:bg-primary-soft hover:text-ink-faint focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 border border-indigo-100"
                         role="button"
                         @click="openMediaCenter"
                     >

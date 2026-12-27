@@ -13,6 +13,8 @@ use App\Models\Contact;
 use App\Enums\UserStatusEnum;
 use App\Events\PusherContactCreate;
 use App\Events\SendConfirmToContactor;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Cms\Core\Constants\CoreTableConstant;
@@ -21,6 +23,9 @@ use App\Repositories\Interfaces\ContactInterface;
 
 class ContactSubmissionService
 {
+    /** How long the same message from the same sender counts as one submission. */
+    private const REPEAT_WINDOW_SECONDS = 600;
+
     public function __construct(
         protected ContactInterface $contacts,
         protected EmailInterface $emails,
@@ -35,6 +40,9 @@ class ContactSubmissionService
      * Optional `$data['is_subscribe']` (bool): newsletter opt-in for a newly created contact only. Without it every
      * saved contact is marked subscribed, as before.
      *
+     * The same form, sender and content within ten minutes is one submission: the second call gets the stored contact
+     * and message with `duplicate => true`, and nothing is stored or sent again.
+     *
      * @throws Throwable
      */
     public function submit(array $data, string $context = 'contact'): array
@@ -43,6 +51,54 @@ class ContactSubmissionService
             return ['blocked' => true];
         }
 
+        $key = $this->submissionKey($data, $context);
+        $lock = Cache::lock($key . ':lock', 30);
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            // Store it without the lock: a repeated message is better than a lost one.
+        }
+
+        try {
+            return $this->repeatedSubmission($key) ?? $this->store($data, $context, $key);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Cache key of a submission. It is a keyed hash, so the cache holds no personal data. The page address is left out:
+     * the same message sent from two pages of the site is still the same message.
+     */
+    private function submissionKey(array $data, string $context): string
+    {
+        unset($data['page_url']);
+        ksort($data);
+
+        return 'contact-submission:' . hash_hmac('sha256', serialize([$context, $data]), (string) config('app.key'));
+    }
+
+    /**
+     * The contact and message stored for this submission, or null when there is none (any more).
+     */
+    private function repeatedSubmission(string $key): ?array
+    {
+        $stored = Cache::get($key);
+        if (! is_array($stored)) {
+            return null;
+        }
+
+        $contact = $this->contacts->model()->newQuery()->find($stored['contact_id']);
+        $email = $this->emails->model()->newQuery()->find($stored['email_id']);
+
+        return $contact && $email ? ['contact' => $contact, 'email' => $email, 'duplicate' => true] : null;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function store(array $data, string $context, string $key): array
+    {
         DB::beginTransaction();
 
         try {
@@ -120,6 +176,8 @@ class ContactSubmissionService
 
             throw $exception;
         }
+
+        Cache::put($key, ['contact_id' => $contact->id, 'email_id' => $inbox->id], self::REPEAT_WINDOW_SECONDS);
 
         // Mirror into the Webmail inbox (no-op when the module is absent/disabled; never throws).
         \App\Support\ContactIntakeBridge::record([

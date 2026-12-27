@@ -247,7 +247,7 @@ async function submit() {
         </div>
         <div v-for="f in visibleFields" :key="f.field" class="space-y-1" :data-field="f.field">
             <label class="block text-sm font-medium">
-                {{ fieldLabel(f) }}<span v-if="isFieldRequired(f, values)" class="text-danger"> *</span>
+                {{ fieldLabel(f) }}<span v-if="isFieldRequired(f, values)" class="text-danger dark:text-danger-ink"> *</span>
             </label>
             <component
                 :is="resolveWidget(f.widget || f.type, { mode: 'input' })"

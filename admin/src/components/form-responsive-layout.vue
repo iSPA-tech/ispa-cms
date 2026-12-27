@@ -4,7 +4,7 @@
             <div class="font-medium">
                 {{ $t(item ? 'text.form_builder.responsive_item_span' : 'text.form_builder.responsive_columns') }}
             </div>
-            <p class="mb-0 mt-1 text-xs text-gray-500">
+            <p class="mb-0 mt-1 text-xs text-ink-faint">
                 {{ $t(item ? 'text.form_builder.responsive_item_span_help' : 'text.form_builder.responsive_columns_help') }}
             </p>
         </div>

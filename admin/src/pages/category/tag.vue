@@ -30,8 +30,8 @@
                                             <span
                                                 :class="`${
                                                     row.isDeleted
-                                                        ? 'line-through text-gray-500'
-                                                        : 'font-medium text-cyan-500 hover:text-cyan-700'
+                                                        ? 'line-through text-ink-faint'
+                                                        : 'font-medium text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink'
                                                 }`"
                                                 :role="rule('tag.update') ? 'button' : undefined"
                                                 @click="rule('tag.update') && editCate(row.uuid)"
@@ -39,7 +39,7 @@
                                                 {{ row.name }}
                                             </span>
                                         </p>
-                                        <p v-if="row.slug" class="text-green-600 text-sm mb-0">
+                                        <p v-if="row.slug" class="text-green-600 dark:text-success-ink text-sm mb-0">
                                             {{ row.slug }}
                                         </p>
                                     </div>
@@ -49,7 +49,7 @@
                                 <div class="inline-flex items-center justify-end">
                                     <span
                                         v-if="rule('tag.update')"
-                                        class="font-medium text-cyan-500 hover:text-cyan-700"
+                                        class="font-medium text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink"
                                         role="button"
                                         @click="editCate(row.uuid)"
                                     >

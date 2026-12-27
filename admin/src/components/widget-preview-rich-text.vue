@@ -5,11 +5,11 @@
 -->
 <template>
     <div
-        class="overflow-hidden border border-[#17a2b8] bg-white shadow-[0_0_0_2px_rgba(23,162,184,.18)]"
+        class="overflow-hidden border border-[#17a2b8] bg-surface shadow-[0_0_0_2px_rgba(23,162,184,.18)]"
         :class="touch ? 'rounded-lg' : 'rounded-md'"
     >
         <div
-            class="flex items-center border-b border-[#e5e7eb] bg-[#f8fafb]"
+            class="flex items-center border-b border-[#e5e7eb] dark:border-border bg-[#f8fafb] dark:bg-bg"
             :class="touch ? 'gap-1 px-1 py-0.5' : 'gap-0.5 px-1.5 py-1'"
             role="toolbar"
             :aria-label="label"
@@ -41,13 +41,13 @@
                 </svg>
             </button>
         </div>
-        <form v-if="linkOpen" class="flex flex-wrap items-center gap-2 border-b border-[#e5e7eb] bg-white px-2 py-1.5" @submit.prevent="applyLink">
+        <form v-if="linkOpen" class="flex flex-wrap items-center gap-2 border-b border-[#e5e7eb] dark:border-border bg-surface px-2 py-1.5" @submit.prevent="applyLink">
             <input
                 ref="linkInput"
                 v-model.trim="href"
                 type="url"
                 inputmode="url"
-                class="min-w-0 flex-1 rounded-md border border-[#d0d5db] px-2.5 text-[#1f2933] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
+                class="min-w-0 flex-1 rounded-md border border-[#d0d5db] dark:border-border-strong px-2.5 text-[#1f2933] dark:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
                 :class="touch ? 'h-11 text-base' : 'h-8 text-sm'"
                 :aria-label="t('text.menu-url')"
                 :placeholder="t('text.menu-url')"
@@ -56,7 +56,7 @@
             <button type="submit" :class="[textButtonClass, 'border-[#0f7f91] bg-[#0f7f91] font-semibold text-white']">
                 {{ t('nav.b.confirm') }}
             </button>
-            <button v-if="isOn('link')" type="button" :class="[textButtonClass, 'border-[#d0d5db] bg-white text-[#1f2933]']" @click="removeLink">
+            <button v-if="isOn('link')" type="button" :class="[textButtonClass, 'border-[#d0d5db] dark:border-border-strong bg-surface text-[#1f2933] dark:text-ink']" @click="removeLink">
                 {{ t('text.form.delete-link') }}
             </button>
         </form>

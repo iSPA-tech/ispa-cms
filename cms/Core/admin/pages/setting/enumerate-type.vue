@@ -54,7 +54,7 @@
                             <span class="is-primary" role="button" @click="editType(row)">
                                 {{ row.name }}
                             </span>
-                            <span class="pl-3 text-green-600 italic">{{ row.key_name }}</span>
+                            <span class="pl-3 text-green-600 dark:text-success-ink italic">{{ row.key_name }}</span>
                         </template>
                         <template v-else>
                             <span v-if="row.id > 0" class="float-right flex items-center space-x-3">

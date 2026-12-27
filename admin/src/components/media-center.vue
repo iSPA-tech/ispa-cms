@@ -92,7 +92,7 @@
                 class="!leading-none media-center-folders"
             >
                 <i-collapse-panel key="folder-tree" :header="$t('web.file.folder')">
-                    <div class="max-h-52 overflow-y-auto rounded-md border border-gray-200 bg-white p-3">
+                    <div class="max-h-52 overflow-y-auto rounded-md border border-border bg-surface p-3">
                         <i-tree
                             v-if="folderList?.data?.length > 0"
                             :tree-data="folderList?.data || []"
@@ -102,13 +102,13 @@
                         />
                         <button
                             v-else
-                            class="relative block h-24 w-full rounded-lg border-2 border-dashed border-gray-300 text-center hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                            class="relative block h-24 w-full rounded-lg border-2 border-dashed border-border-strong text-center hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                             type="button"
                             @click="currentTab = 'upload'"
                         >
                             <i-icon icon="folder-multiple" class="size-6" />
 
-                            <span class="mt-2 block text-sm font-semibold text-gray-900">
+                            <span class="mt-2 block text-sm font-semibold text-ink">
                                 {{ $t('web.document.empty-message') }}
                             </span>
                         </button>
@@ -159,13 +159,13 @@
                             </template>
                             <button
                                 v-else
-                                class="relative block w-full rounded-lg border-2 border-dashed border-gray-300 p-12 text-center hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                class="relative block w-full rounded-lg border-2 border-dashed border-border-strong p-12 text-center hover:border-gray-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                                 type="button"
                                 @click="currentTab = 'upload'"
                             >
                                 <i-icon icon="folder-multiple" class="size-6" />
 
-                                <span class="mt-2 block text-sm font-semibold text-gray-900">
+                                <span class="mt-2 block text-sm font-semibold text-ink">
                                     {{ $t('text.folder.no-file') }}
                                 </span>
                             </button>
@@ -189,14 +189,14 @@
                                 @reject="uploadOnReject"
                             >
                                 <p
-                                    class="ant-upload-drag-icon text-3xl text-gray-500 transition-all group-hover:text-gray-600"
+                                    class="ant-upload-drag-icon text-3xl text-ink-faint transition-all group-hover:text-ink-muted"
                                 >
                                     <i-icon class="size-4" icon="cloud-upload" />
                                 </p>
-                                <p class="ant-upload-text text-gray-700!">
+                                <p class="ant-upload-text text-gray-700! dark:text-ink-muted!">
                                     {{ $t('text.select') }}
                                 </p>
-                                <p class="ant-upload-hint text-center inline-flex text-gray-500!">
+                                <p class="ant-upload-hint text-center inline-flex text-ink-faint!">
                                     <span v-if="['image', 'avatar'].includes(type)" class="max-w-lg">
                                         {{ $t('text.upload-image-description') }}
                                     </span>
@@ -255,13 +255,13 @@
                         {{ currentFile.custom?.downloaded || 0 }}
                     </p>
                 </template>
-                <p class="text-slate-500">
+                <p class="text-ink-faint">
                     <span><i-icon icon="archive" class="size-4" /></span>
                     {{ currentFile.size || 0 }}
                 </p>
             </div>
             <div>
-                <h2 class="text-sm font-medium text-gray-500 m-0">
+                <h2 class="text-sm font-medium text-ink-faint m-0">
                     {{ $t('text.file-name') }}
                 </h2>
                 <div class="mb-3 mt-1 line-clamp-2">
@@ -269,7 +269,7 @@
                 </div>
             </div>
             <div v-if="['image', 'avatar'].includes(currentFile.type) && currentFile.dimension">
-                <h2 class="text-sm font-medium text-gray-500 m-0">
+                <h2 class="text-sm font-medium text-ink-faint m-0">
                     {{ $t('text.file-size') }}
                 </h2>
                 <div class="mb-3 mt-1 line-clamp-2">
@@ -277,7 +277,7 @@
                 </div>
             </div>
             <div>
-                <h2 class="text-sm font-medium text-gray-500 m-0">
+                <h2 class="text-sm font-medium text-ink-faint m-0">
                     <span v-if="currentFile?.uploader" class="font-bold text-indigo-500 pr-1">{{
                         currentFile.uploader.name
                     }}</span>
@@ -288,14 +288,14 @@
                 </div>
             </div>
             <div v-if="currentFile.url">
-                <h2 class="text-sm font-medium text-gray-500 m-0">
+                <h2 class="text-sm font-medium text-ink-faint m-0">
                     {{ $t('text.menu-url') }}
                 </h2>
                 <div class="mb-3 mt-1 line-clamp-2">
                     <a
                         :href="getFileUrl(currentFile)"
                         :title="currentFile.name"
-                        class="line-clamp-2 text-green-800 hover:text-green-500"
+                        class="line-clamp-2 text-green-800 dark:text-success-ink hover:text-green-500"
                         target="_blank"
                     >
                         {{ currentFile.url || 'N/a' }}

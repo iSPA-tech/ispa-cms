@@ -20,7 +20,7 @@
         :aria-label="alt"
         :style="{ width: `${size}px`, height: `${size}px` }"
         :class="failed ? 'text-red-500' : 'animate-pulse'"
-        class="flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-xs"
+        class="flex items-center justify-center rounded-lg border border-border bg-bg text-xs"
         data-part="qr-placeholder"
         role="img"
     >

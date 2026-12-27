@@ -6,11 +6,11 @@
 -->
 
 <template>
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="rounded-2xl border border-border bg-surface p-6 shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 class="text-lg font-semibold text-slate-900">{{ t('text.acc.activity-history') }}</h2>
-                <p class="mt-1 text-sm text-slate-500">
+                <h2 class="text-lg font-semibold text-ink">{{ t('text.acc.activity-history') }}</h2>
+                <p class="mt-1 text-sm text-ink-faint">
                     {{ t('text.acc.activity-history-desc') }}
                 </p>
             </div>
@@ -41,10 +41,10 @@
                         <span
                             class="inline-flex rounded-full px-2 py-1 text-xs font-semibold"
                             :class="{
-                                'bg-slate-100 text-slate-600': row.options?.method === 'GET',
-                                'bg-rose-100 text-rose-700': row.options?.method === 'DELETE',
-                                'bg-cyan-100 text-cyan-700': row.options?.method === 'PUT',
-                                'bg-emerald-100 text-emerald-700': row.options?.method === 'POST',
+                                'bg-surface-sunken text-ink-muted': row.options?.method === 'GET',
+                                'bg-rose-100 dark:bg-danger-soft text-rose-700 dark:text-danger-ink': row.options?.method === 'DELETE',
+                                'bg-cyan-100 dark:bg-primary-soft text-cyan-700 dark:text-primary-ink': row.options?.method === 'PUT',
+                                'bg-emerald-100 dark:bg-success-soft text-emerald-700 dark:text-success-ink': row.options?.method === 'POST',
                             }"
                         >
                             {{ row.options?.method || t('text.acc.not-applicable') }}
@@ -58,7 +58,7 @@
                             <p class="m-0 text-xs text-slate-400">
                                 {{ formatTargetType(row.targetType) }}
                             </p>
-                            <span class="text-sm text-slate-700">
+                            <span class="text-sm text-slate-700 dark:text-ink-muted">
                                 {{ row.target?.name || t('text.acc.no-linked-target') }}
                             </span>
                         </div>

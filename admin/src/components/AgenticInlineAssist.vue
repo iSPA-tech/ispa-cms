@@ -23,24 +23,24 @@
         <!-- Running state -->
         <div v-else-if="state === 'running'" class="agentic-inline-assist__running">
             <i-spin size="small" />
-            <span class="ml-2 text-xs text-slate-500">{{ t('text.agentic.inline.running') }}</span>
+            <span class="ml-2 text-xs text-ink-faint">{{ t('text.agentic.inline.running') }}</span>
         </div>
 
         <!-- Result state -->
         <div v-else-if="state === 'result'" class="agentic-inline-assist__result">
-            <div class="rounded-lg border border-blue-200 bg-blue-50/50 p-3">
-                <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-700">
+            <div class="rounded-lg border border-blue-200 dark:border-border bg-blue-50/50 dark:bg-info-soft p-3">
+                <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-info-ink">
                     <span>💡</span>
                     {{ t('text.agentic.inline.suggestion_from_ai') }}
                 </div>
 
                 <!-- Result content preview -->
-                <div v-if="resultData" class="mb-3 max-h-40 overflow-y-auto rounded border border-blue-100 bg-white p-2 text-sm">
+                <div v-if="resultData" class="mb-3 max-h-40 overflow-y-auto rounded border border-blue-100 bg-surface p-2 text-sm">
                     <template v-if="typeof resultData === 'string'">{{ resultData }}</template>
                     <template v-else-if="resultData.proposed_change">
                         <div v-for="(value, key) in resultData.proposed_change" :key="key" class="mb-1">
-                            <span class="font-medium text-slate-600">{{ key }}:</span>
-                            <span class="ml-1 text-slate-800">{{ typeof value === 'string' ? value : JSON.stringify(value) }}</span>
+                            <span class="font-medium text-ink-muted">{{ key }}:</span>
+                            <span class="ml-1 text-slate-800 dark:text-ink">{{ typeof value === 'string' ? value : JSON.stringify(value) }}</span>
                         </div>
                     </template>
                     <template v-else>

@@ -38,7 +38,7 @@
                         >
                             <span class="min-w-0 basis-full break-words sm:basis-auto sm:flex-1">
                                 <span class="font-medium">{{ item.name }}</span>
-                                <span v-if="item.parent" class="text-gray-500"> · {{ item.parent.name }}</span>
+                                <span v-if="item.parent" class="text-ink-faint"> · {{ item.parent.name }}</span>
                             </span>
                             <i-tag class="m-0">{{ levelLabel(item.type) }}</i-tag>
                             <province-actions :node="item" @deleted="removeMatch" />
@@ -66,7 +66,7 @@
                         <template #title="node">
                             <span class="flex flex-wrap items-center gap-x-3 gap-y-1 py-0.5">
                                 <span class="min-w-0 basis-full break-words sm:basis-auto sm:flex-1">{{ node.name }}</span>
-                                <span v-if="node.children_count > 0" class="text-xs text-gray-500">
+                                <span v-if="node.children_count > 0" class="text-xs text-ink-faint">
                                     {{ $t('text.province-children', { count: node.children_count }) }}
                                 </span>
                                 <i-tag class="m-0">{{ levelLabel(node.type) }}</i-tag>
@@ -196,7 +196,7 @@ const ProvinceActions = {
                         RouterLink,
                         {
                             to: { name: 'province-update', params: { id: props.node.uuid } },
-                            class: 'inline-flex size-8 items-center justify-center rounded text-brand-700 hover:bg-gray-100 dark:hover:bg-gray-800',
+                            class: 'inline-flex size-8 items-center justify-center rounded text-brand-700 dark:text-primary-ink hover:bg-gray-100 dark:hover:bg-gray-800',
                             title: t('nav.b.edit'),
                             'aria-label': `${t('nav.b.edit')} ${props.node.name}`,
                             onClick: (e) => e.stopPropagation(),
@@ -216,7 +216,7 @@ const ProvinceActions = {
                                 {
                                     type: 'button',
                                     disabled: busy.value,
-                                    class: 'inline-flex size-8 items-center justify-center rounded text-rose-600 hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800',
+                                    class: 'inline-flex size-8 items-center justify-center rounded text-rose-600 dark:text-danger-ink hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800',
                                     title: t('nav.b.delete'),
                                     'aria-label': `${t('nav.b.delete')} ${props.node.name}`,
                                     onClick: (e) => e.stopPropagation(),

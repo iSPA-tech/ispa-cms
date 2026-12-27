@@ -70,6 +70,6 @@ final class CorePasskeyCopyContractTest extends TestCase
         $this->assertSame('The passkey credential is invalid.', __('core::text.core.web.passkey.invalid_credential'));
 
         app()->setLocale('vi');
-        $this->assertSame('Credential passkey không hợp lệ.', __('core::text.core.web.passkey.invalid_credential'));
+        $this->assertSame('Thông tin xác thực passkey không hợp lệ.', __('core::text.core.web.passkey.invalid_credential'));
     }
 }

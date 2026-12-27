@@ -251,16 +251,16 @@ const onSaveArticle = (values) => {
 
             <i-form-item :label="$t('validation.attributes.title')" name="title">
                 <i-input v-model="form.title" />
-                <p class="bg-gray-50 p-2 text-xs m-0">{{ form.original.title }}</p>
+                <p class="bg-bg p-2 text-xs m-0">{{ form.original.title }}</p>
             </i-form-item>
             <i-form-item :label="$t('validation.attributes.description')" name="description">
                 <i-textarea
                     v-model="form.description"
                     :default-value="form.translated.description"
                 />
-                <p class="bg-gray-50 p-2 text-xs m-0">{{ form.original.description }}</p>
+                <p class="bg-bg p-2 text-xs m-0">{{ form.original.description }}</p>
             </i-form-item>
-            <div class="prose max-w-none!">
+            <div class="prose dark:prose-invert max-w-none!">
                 <IContentsView
                     v-model:value="form.content"
                     :original="form.original"

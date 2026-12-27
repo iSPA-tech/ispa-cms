@@ -173,7 +173,7 @@ class StarterPackExporter
             'key' => $key,
             'version' => $previous['version'] ?? '1.0.0',
             'name' => $previous['name'] ?? ['vi' => $key, 'en' => $key],
-            'description' => $previous['description'] ?? ['vi' => 'Xuất từ một site tham chiếu.', 'en' => 'Exported from a reference site.'],
+            'description' => $previous['description'] ?? ['vi' => 'Xuất từ một website tham chiếu.', 'en' => 'Exported from a reference site.'],
             'modules' => array_fill_keys($modules, '*'),
             'config' => $configFile,
             'roles' => $rolesFile,

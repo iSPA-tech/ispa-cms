@@ -24,7 +24,7 @@
     >
         <div class="space-y-4">
             <div v-if="designs.length > 1">
-                <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-add-design">
+                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-ink-muted" for="widget-add-design">
                     {{ $t('text.widget_library.add_design') }}
                 </label>
                 <i-select
@@ -36,9 +36,9 @@
                 />
             </div>
 
-            <section class="rounded-lg border border-slate-200 p-3" data-test="add-to-page">
-                <h3 class="m-0 text-sm font-semibold text-slate-900">{{ $t('text.widget_library.add_page') }}</h3>
-                <p class="m-0 mb-2 text-xs text-slate-500">{{ $t('text.widget_library.add_page_hint') }}</p>
+            <section class="rounded-lg border border-border p-3" data-test="add-to-page">
+                <h3 class="m-0 text-sm font-semibold text-ink">{{ $t('text.widget_library.add_page') }}</h3>
+                <p class="m-0 mb-2 text-xs text-ink-faint">{{ $t('text.widget_library.add_page_hint') }}</p>
                 <div class="flex flex-wrap gap-2">
                     <i-select
                         v-model="pageUuid"
@@ -68,26 +68,26 @@
 
             <p
                 v-if="showArea && areaState === 'none'"
-                class="m-0 rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-600"
+                class="m-0 rounded-lg border border-dashed border-border-strong p-3 text-xs text-ink-muted"
                 data-test="add-to-area-none"
             >
                 {{ $t('text.widget_library.add_area_none') }}
             </p>
             <button
                 v-else-if="showArea && areaState !== 'loading'"
-                class="flex w-full items-center gap-3 rounded-lg border border-slate-200 p-3 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                class="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 data-test="add-to-area"
                 type="button"
                 @click="goToArea"
             >
                 <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-semibold text-slate-900">
+                    <span class="block text-sm font-semibold text-ink">
                         {{ $t('text.widget_library.add_area') }}
                     </span>
-                    <span class="block text-xs text-slate-500">{{ $t('text.widget_library.add_area_hint') }}</span>
+                    <span class="block text-xs text-ink-faint">{{ $t('text.widget_library.add_area_hint') }}</span>
                     <span
                         v-if="areaState === 'other-design'"
-                        class="mt-1 block text-xs text-amber-800"
+                        class="mt-1 block text-xs text-amber-800 dark:text-warning-ink"
                         data-test="add-to-area-other-design"
                     >
                         {{ $t('text.widget_library.add_area_other_design') }}

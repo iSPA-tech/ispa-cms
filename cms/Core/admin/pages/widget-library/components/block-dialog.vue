@@ -21,15 +21,15 @@
             </span>
         </template>
         <div class="flex flex-col gap-3">
-            <p class="m-0 break-words text-sm font-semibold text-slate-900">{{ widgetLabel(widget) }}</p>
-            <p class="m-0 text-sm text-slate-600">
+            <p class="m-0 break-words text-sm font-semibold text-ink">{{ widgetLabel(widget) }}</p>
+            <p class="m-0 text-sm text-ink-muted">
                 {{ $t(blocked ? 'text.widget_library.unblock_hint' : 'text.widget_library.block_hint') }}
             </p>
-            <p v-if="blocked && widget?.blocked_reason" class="m-0 break-words text-sm text-slate-600">
+            <p v-if="blocked && widget?.blocked_reason" class="m-0 break-words text-sm text-ink-muted">
                 {{ $t('text.widget_library.block_reason') }}: {{ widget.blocked_reason }}
             </p>
             <div v-if="!blocked">
-                <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-block-reason">
+                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-ink-muted" for="widget-block-reason">
                     {{ $t('text.widget_library.block_reason') }}
                 </label>
                 <i-textarea
@@ -39,7 +39,7 @@
                     :maxlength="500"
                     :rows="3"
                 />
-                <p v-if="missingReason" class="m-0 mt-1 text-xs text-red-600" role="alert">
+                <p v-if="missingReason" class="m-0 mt-1 text-xs text-red-600 dark:text-danger-ink" role="alert">
                     {{ $t('text.widget_library.block_reason_required') }}
                 </p>
             </div>

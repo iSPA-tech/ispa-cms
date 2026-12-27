@@ -59,7 +59,7 @@
                             v-if="rule('language.update') && !isDeleted(row)"
                             :title="$t('nav.b.update')"
                             :to="{ name: 'language-update', params: { id: row.id } }"
-                            class="text-cyan-500 hover:text-cyan-600"
+                            class="text-cyan-500 hover:text-cyan-600 dark:hover:text-primary-ink"
                         >
                             {{ row.name }}
                         </router-link>

@@ -22,7 +22,7 @@
     >
         <router-link
             :to="{ name: 'email-compose' }"
-            class="ml-auto text-gray-800 rounded-sm text-xs bg-blk-200/60 hover:bg-blk-300/80 transition-all px-2 py-1.5 inline-flex items-center space-x-1"
+            class="ml-auto text-gray-800 dark:text-ink rounded-sm text-xs bg-blk-200/60 dark:bg-border hover:bg-blk-300/80 dark:hover:bg-border-strong transition-all px-2 py-1.5 inline-flex items-center space-x-1"
         >
             <i-icon icon="email-edit-outline" class="size-4" />
             <span>{{ $t('nav.a.email-send') }}</span>
@@ -30,8 +30,8 @@
     </breadcrumbs>
 
     <div class="i-box">
-        <div class="bg-white">
-            <div class="border-b border-gray-200">
+        <div class="bg-surface">
+            <div class="border-b border-border">
                 <div class="flex items-center px-4 py-2 space-x-4">
                     <button
                         v-for="tab in tabs"
@@ -39,8 +39,8 @@
                         class="px-3 py-2 text-sm font-medium transition-all rounded-t-md border-b-2"
                         :class="[
                             activeTab === tab.key
-                                ? 'border-indigo-500 text-indigo-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
+                                ? 'border-indigo-500 text-indigo-600 dark:text-info-ink'
+                                : 'border-transparent text-ink-faint hover:text-gray-700 dark:hover:text-ink-muted hover:border-border-strong',
                         ]"
                         @click="switchTab(tab.key)"
                     >
@@ -90,7 +90,7 @@
                         <div class="whitespace-nowrap font-medium">
                             {{ row?.contact?.name || row.from_name || '—' }}
                         </div>
-                        <p class="text-xs text-gray-500 m-0">
+                        <p class="text-xs text-ink-faint m-0">
                             {{ row.from_email || row?.contact?.email || '' }}
                         </p>
                     </template>
@@ -107,7 +107,7 @@
                                 >
                                     {{ row.subject }}
                                 </span>
-                                <p class="line-clamp-1 m-0 text-gray-500">
+                                <p class="line-clamp-1 m-0 text-ink-faint">
                                     {{ row.content }}
                                 </p>
                             </div>

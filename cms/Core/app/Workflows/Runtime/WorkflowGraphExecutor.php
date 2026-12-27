@@ -238,8 +238,15 @@ class WorkflowGraphExecutor
                     return;
                 }
 
-                // A cancel written by another process since the claim (a parent's cancel cascade, a stop): stop here.
-                if (in_array(WorkflowInstance::query()->whereKey($instance->getKey())->value('status'), ['cancelling', 'cancelled'], true)) {
+                // This execution owns the run only while the stored status is the `running` it claimed. A cancel written by
+                // another process (a parent's cancel cascade, a stop) is acknowledged; a run ended meanwhile (failed as
+                // stale, deleted) just stops here.
+                $storedStatus = WorkflowInstance::query()->whereKey($instance->getKey())->value('status');
+                if ($storedStatus !== 'running' && !in_array($storedStatus, ['cancelling', 'cancelled'], true)) {
+                    Log::warning('Workflow execution stopped: the run is no longer running', ['id' => $instance->id, 'status' => $storedStatus]);
+                    return;
+                }
+                if ($storedStatus !== 'running') {
                     $this->runControlService->acknowledgeRequestedStopForInstance(
                         $instance,
                         'Cancel acknowledged before next workflow step.'
@@ -1177,6 +1184,9 @@ class WorkflowGraphExecutor
     {
         $instance->status = 'waiting';
         $instance->finished_at = null;
+        if (Schema::hasColumn($instance->getTable(), 'resume_at')) {
+            $instance->resume_at = now()->addSeconds(max(0, $delaySeconds));
+        }
         if (!$this->saveClaimed($instance)) {
             return;
         }

@@ -275,7 +275,7 @@ describe('Khu vực chung editor', () => {
         // Widgets still placed: listed, warned, and its add action really disabled.
         expect(wrapper.find('[data-test="structure-slot-sidebar.primary"]').exists()).toBe(true)
         expect(wrapper.find('[data-test="structure-theme-hidden-sidebar.primary"]').text()).toBe(
-            'Giao diện hiện tại không hiển thị vùng này'
+            'Giao diện hiện tại không hiển thị khu vực này'
         )
         const add = wrapper.find('[data-test="structure-add-sidebar.primary"]')
         expect(add.attributes('disabled')).toBeDefined()
@@ -468,7 +468,7 @@ describe('Khu vực chung editor', () => {
         const wrapper = mount(AreaPublishDialog, { props: { open: true, layout }, global: globalOptions })
         await flushPromises()
 
-        expect(wrapper.find('#area-publish-title').text()).toBe('Xuất bản thay đổi lên site?')
+        expect(wrapper.find('#area-publish-title').text()).toBe('Xuất bản thay đổi lên website?')
         const rows = wrapper.findAll('[data-test="publish-change"]').map((row) => row.text())
         expect(rows[0]).toContain('Thêm “Banner” vào Đầu trang')
         expect(rows[0]).toContain('Toàn website')
@@ -783,7 +783,7 @@ describe('Khu vực chung editor', () => {
         await flushPromises()
 
         expect(wrapper.get('[data-test="area-add-notice"]').text()).toBe(
-            'Widget này chưa có kiểu hiển thị nào dùng được cho khu vực chung trên site này. Bạn hãy chọn widget khác bên dưới.'
+            'Widget này chưa có kiểu hiển thị nào dùng được cho khu vực chung trên website này. Bạn hãy chọn widget khác bên dưới.'
         )
         expect(wrapper.find('[data-test="area-add-step-content"]').exists()).toBe(false)
         // The other widgets are still on offer; choosing one clears the notice.
@@ -814,7 +814,7 @@ describe('Khu vực chung editor', () => {
         await flushPromises()
 
         expect(wrapper.get('[data-test="area-add-notice"]').text()).toBe(
-            'Kiểu hiển thị bạn chọn chưa dùng được cho khu vực chung trên site này. Đang dùng kiểu “Mặc định”; bạn có thể đổi kiểu khác ở bên dưới.'
+            'Kiểu hiển thị bạn chọn chưa dùng được cho khu vực chung trên website này. Đang dùng kiểu “Mặc định”; bạn có thể đổi kiểu khác ở bên dưới.'
         )
         const designs = wrapper.get('[data-test="placement-design-select"]')
         expect(designs.text()).toMatch(/Mặc định.*Rộng/s)

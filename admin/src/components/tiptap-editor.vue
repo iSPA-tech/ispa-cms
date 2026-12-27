@@ -9,9 +9,9 @@
     <div class="flex flex-col w-full items-stretch">
         <div
             v-if="original && original.hasOwnProperty('is_translated')"
-            class="border border-dashed p-3 rounded-sm bg-gray-50 flex items-center mb-2"
+            class="border border-dashed p-3 rounded-sm bg-bg flex items-center mb-2"
         >
-            <div class="text-rose-600 text-sm flex-1">
+            <div class="text-rose-600 dark:text-danger-ink text-sm flex-1">
                 <span v-if="original.is_translated === false">
                     {{ t('text.editor.translation_pending') }}
                 </span>
@@ -20,7 +20,7 @@
         </div>
         <div
             v-if="editorObject && !hideToolbar"
-            class="border border-gray-400 border-b-0 px-2 py-1 v-toolbar rounded-t-lg bg-gray-50"
+            class="border border-gray-400 border-b-0 px-2 py-1 v-toolbar rounded-t-lg bg-bg"
         >
             <tip-tap-editor-toolbar :editor="editorObject" :compact="compact" />
         </div>

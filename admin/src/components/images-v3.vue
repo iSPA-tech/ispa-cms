@@ -12,7 +12,7 @@
                 <div class="mb-4 shrink-0 sm:mb-0 sm:mr-4">
                     <i-image
                         :src="i.thumbnail_lg"
-                        class="h-32 w-full sm:w-32 border border-gray-300 bg-white text-gray-300"
+                        class="h-32 w-full sm:w-32 border border-gray-300 dark:border-border-strong bg-white dark:bg-surface text-gray-300"
                     ></i-image>
                 </div>
                 <div>
@@ -22,7 +22,7 @@
                     </p>
                     <div class="flex mt-3">
                         <template v-if="innerList.length > 1">
-                            <span v-if="i.main" class="text-yellow-600 pr-2 text-xs leading-8"
+                            <span v-if="i.main" class="text-yellow-600 dark:text-warning-ink pr-2 text-xs leading-8"
                                 ><i-icon class="size-3" icon="star" />
                                 {{ $t('text.image.default') }}</span
                             >
@@ -63,14 +63,14 @@
     </div>
 
     <div v-if="target === 'Post' && rule('post.attach.document')" class="pt-4">
-        <h3 class="text-gray-700 text-medium text-lg">{{ $t('text.media.attach_document') }}</h3>
+        <h3 class="text-gray-700 dark:text-ink-muted text-medium text-lg">{{ $t('text.media.attach_document') }}</h3>
 
         <div v-for="(i, ind) in attachList" :key="ind" class="sm:flex">
             <template v-if="i && i.id">
                 <div class="mb-4 shrink-0 sm:mb-0 sm:mr-4">
                     <i-image
                         :src="i.thumbnail_lg"
-                        class="h-32 w-full sm:w-32 border border-gray-300 bg-white text-gray-300"
+                        class="h-32 w-full sm:w-32 border border-gray-300 dark:border-border-strong bg-white dark:bg-surface text-gray-300"
                     />
                 </div>
                 <div>
@@ -80,7 +80,7 @@
                     </p>
                     <div class="flex mt-3">
                         <template v-if="attachList.length > 1">
-                            <span v-if="i.main" class="text-yellow-600 pr-2 text-xs leading-8"
+                            <span v-if="i.main" class="text-yellow-600 dark:text-warning-ink pr-2 text-xs leading-8"
                                 ><i-icon class="size-3" icon="star" />
                                 {{ $t('text.image.default') }}</span
                             >

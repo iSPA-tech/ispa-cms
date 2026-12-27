@@ -33,7 +33,7 @@
                 <span v-if="!isExpanded(dim) && presentHidden(dim) > 0">
                     <button
                         type="button"
-                        class="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs text-cyan-700 hover:underline focus-visible:underline"
+                        class="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs text-cyan-700 dark:text-primary-ink hover:underline focus-visible:underline"
                         aria-expanded="false"
                         data-testid="scope-more"
                         @click="expand(dim)"

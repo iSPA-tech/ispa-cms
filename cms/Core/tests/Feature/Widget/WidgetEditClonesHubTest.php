@@ -178,7 +178,7 @@ it('deleting a hub widget on a site returns 409 WIDGET_HUB_READONLY', function (
     $this->deleteJson(EDIT_CLONE_BASE . '/' . $this->hub->id)
         ->assertStatus(409)
         ->assertJsonPath('error_code', 'WIDGET_HUB_READONLY')
-        ->assertJsonPath('message', 'Mẫu này thuộc kho gốc. Hãy chỉnh sửa để tạo bản riêng cho site.');
+        ->assertJsonPath('message', 'Widget này thuộc kho dùng chung. Hãy sửa để tạo bản riêng cho website.');
 
     expect(Widget::query()->find($this->hub->id))->not->toBeNull()
         ->and(WidgetTheme::query()->where('widget_id', $this->hub->id)->count())->toBe(1);

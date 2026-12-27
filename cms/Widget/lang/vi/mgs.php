@@ -9,10 +9,10 @@
  */
 return [
     'confirm' => [
-        'widget_definition_switch' => 'Đổi định nghĩa sẽ đặt lại giá trị của thực thể này. Tiếp tục?',
-        'widget_instance_in_use' => 'Thực thể widget này đang được sử dụng. Tiếp tục?',
+        'widget_definition_switch' => 'Đổi định nghĩa sẽ đặt lại các giá trị của widget này. Tiếp tục?',
+        'widget_instance_in_use' => 'Widget này đang được sử dụng. Tiếp tục?',
     ],
     'error' => [
-        'widget_runtime_control_topology_unavailable' => 'Điều khiển khẩn cấp không khả dụng trong môi trường này.',
+        'widget_runtime_control_topology_unavailable' => 'Môi trường này không dùng được điều khiển khẩn cấp.',
     ],
 ];

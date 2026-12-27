@@ -41,8 +41,8 @@
                 class="flex max-w-full items-center gap-1.5 sm:max-w-[260px] rounded-lg border px-2.5 py-1.5 text-sm transition-colors"
                 :class="
                     modelValue?.targetId
-                        ? 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:border-indigo-300'
-                        : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                        ? 'border-indigo-200 dark:border-border bg-indigo-50 dark:bg-info-soft text-indigo-800 dark:text-info-ink hover:border-indigo-300'
+                        : 'border-border-strong text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover'
                 "
                 data-test="context-page-chip"
                 type="button"
@@ -58,11 +58,11 @@
             <template v-if="pagePickerOpen">
                 <div class="fixed inset-0 z-20" data-test="context-page-popover-backdrop" @click="pagePickerOpen = false"></div>
                 <div
-                    class="absolute left-0 z-30 mt-1 w-80 max-w-[calc(100vw-3rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-lg"
+                    class="absolute left-0 z-30 mt-1 w-80 max-w-[calc(100vw-3rem)] rounded-xl border border-border bg-surface p-3 shadow-lg"
                     data-test="context-page-popover"
                     @keydown.esc="pagePickerOpen = false"
                 >
-                    <p class="m-0 mb-1.5 text-xs font-medium uppercase text-slate-500">
+                    <p class="m-0 mb-1.5 text-xs font-medium uppercase text-ink-faint">
                         {{ $t('widget_site_layout.editor.preview_page') }}
                     </p>
                     <widget-target-picker
@@ -73,7 +73,7 @@
                     <!-- Back to the default view (the home page): only offered while a page is picked. -->
                     <button
                         v-if="homeLabel && modelValue?.targetId"
-                        class="mt-2 flex w-full items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                        class="mt-2 flex w-full items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-left text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                         data-test="context-page-home"
                         type="button"
                         @click="clearTarget"
@@ -89,7 +89,7 @@
         <select
             v-model="locale"
             :aria-label="$t('nav.a.site-layout-locale')"
-            class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="rounded-lg border border-border-strong px-2 py-1.5 text-sm text-slate-700 dark:text-ink-muted focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             data-test="context-locale"
             @change="emitChange"
         >
@@ -97,7 +97,7 @@
         </select>
 
         <!-- Viewport -->
-        <div :aria-label="$t('nav.a.site-layout-viewport')" class="inline-flex rounded-lg border border-slate-300 p-0.5" role="group">
+        <div :aria-label="$t('nav.a.site-layout-viewport')" class="inline-flex rounded-lg border border-border-strong p-0.5" role="group">
             <button
                 :aria-pressed="viewport === 'desktop' ? 'true' : 'false'"
                 :class="viewportButtonClass(viewport === 'desktop')"
@@ -125,7 +125,7 @@
             <button
                 :aria-expanded="detailsOpen ? 'true' : 'false'"
                 :aria-label="$t('widget_site_layout.editor.context_details')"
-                class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                class="rounded-lg p-1.5 text-slate-400 hover:bg-surface-hover hover:text-ink-muted"
                 data-test="context-details-toggle"
                 type="button"
                 @click="detailsOpen = !detailsOpen"
@@ -136,18 +136,18 @@
             <template v-if="detailsOpen">
                 <div class="fixed inset-0 z-20" @click="detailsOpen = false"></div>
                 <div
-                    class="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-lg"
+                    class="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-border bg-surface p-3 text-xs shadow-lg"
                     data-test="context-details"
                     @keydown.esc="detailsOpen = false"
                 >
-                    <p class="m-0 font-medium uppercase text-slate-500">{{ $t('widget_site_layout.editor.context_details') }}</p>
-                    <p class="m-0 mt-1.5 text-slate-600" data-test="context-template-context">
+                    <p class="m-0 font-medium uppercase text-ink-faint">{{ $t('widget_site_layout.editor.context_details') }}</p>
+                    <p class="m-0 mt-1.5 text-ink-muted" data-test="context-template-context">
                         {{ $t('nav.a.site-layout-template-context') }}:
-                        <span class="font-medium text-slate-800">{{ templateContextLabel ?? '—' }}</span>
+                        <span class="font-medium text-slate-800 dark:text-ink">{{ templateContextLabel ?? '—' }}</span>
                     </p>
                     <p
                         class="m-0 mt-1"
-                        :class="projectApplicable ? 'text-indigo-700' : 'text-slate-500'"
+                        :class="projectApplicable ? 'text-indigo-700 dark:text-info-ink' : 'text-ink-faint'"
                         data-test="context-project-badge"
                     >
                         {{
@@ -286,6 +286,6 @@ function selectViewport(next) {
 
 const viewportButtonClass = (active) => [
     'rounded-md px-2 py-1',
-    active ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50',
+    active ? 'bg-indigo-600 text-white' : 'text-ink-faint hover:bg-slate-50 dark:hover:bg-surface-hover',
 ]
 </script>

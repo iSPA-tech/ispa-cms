@@ -40,7 +40,7 @@ describe('canonical menu admin i18n', () => {
                 mocks: { $t: (...args: any[]) => (useI18n().t as any)(...args) },
             },
         })
-        expect(wrapper.text()).toContain('Hiển thị tất cả danh mục con?')
+        expect(wrapper.text()).toContain('Hiển thị tất cả cấp danh mục con?')
         expect(wrapper.text()).toContain('Mở trong tab mới')
         expect(wrapper.text()).not.toContain('Menu Expand All Child')
         useI18n().locale.value = 'en'

@@ -21,48 +21,48 @@
         <div
             aria-labelledby="area-publish-title"
             aria-modal="true"
-            class="relative z-10 flex max-h-full w-full max-w-lg flex-col rounded-xl border border-slate-200 bg-white shadow-xl"
+            class="relative z-10 flex max-h-full w-full max-w-lg flex-col rounded-xl border border-border bg-surface shadow-xl"
             data-test="publish-confirm-panel"
             role="alertdialog"
             @keydown.esc="close"
         >
-            <h2 id="area-publish-title" class="m-0 px-4 pt-4 text-base font-semibold text-slate-900">
+            <h2 id="area-publish-title" class="m-0 px-4 pt-4 text-base font-semibold text-ink">
                 {{ $t('widget_site_layout.area.publish_title') }}
             </h2>
 
             <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
-                <p v-if="status === 'loading' && !rows.length" class="m-0 text-sm text-slate-500" data-test="publish-changes-loading">
+                <p v-if="status === 'loading' && !rows.length" class="m-0 text-sm text-ink-faint" data-test="publish-changes-loading">
                     {{ $t('widget_site_layout.editor.loading') }}
                 </p>
-                <p v-else-if="status === 'failed'" class="m-0 text-sm text-amber-800" data-test="publish-changes-failed">
+                <p v-else-if="status === 'failed'" class="m-0 text-sm text-amber-800 dark:text-warning-ink" data-test="publish-changes-failed">
                     {{ $t('widget_site_layout.area.publish_changes_failed') }}
                 </p>
-                <p v-else-if="!rows.length" class="m-0 text-sm text-slate-600" data-test="publish-changes-none">
+                <p v-else-if="!rows.length" class="m-0 text-sm text-ink-muted" data-test="publish-changes-none">
                     {{ $t('widget_site_layout.area.publish_none') }}
                 </p>
                 <ul v-else class="m-0 list-none space-y-2 p-0" data-test="publish-changes">
                     <li
                         v-for="(row, index) in rows"
                         :key="index"
-                        class="flex items-start gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                        class="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm"
                         :data-kind="row.kind"
                         data-test="publish-change"
                     >
                         <span aria-hidden="true" class="mt-0.5 font-semibold" :class="kindClass(row.kind)">{{ kindMark(row.kind) }}</span>
                         <span class="min-w-0">
-                            <span class="block break-words text-slate-900">{{ row.text }}</span>
-                            <span class="block text-xs text-slate-500">{{ row.scope }}</span>
+                            <span class="block break-words text-ink">{{ row.text }}</span>
+                            <span class="block text-xs text-ink-faint">{{ row.scope }}</span>
                         </span>
                     </li>
                 </ul>
 
                 <div
                     v-if="isStaleDraftError"
-                    class="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3"
+                    class="space-y-2 rounded-lg border border-rose-200 dark:border-border bg-rose-50 dark:bg-danger-soft p-3"
                     data-test="publish-stale-error"
                     role="alert"
                 >
-                    <p class="m-0 text-sm text-rose-800">{{ $t('widget_site_layout.area.stale_reloaded_publish') }}</p>
+                    <p class="m-0 text-sm text-rose-800 dark:text-danger-ink">{{ $t('widget_site_layout.area.stale_reloaded_publish') }}</p>
                     <button
                         class="rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-medium text-white"
                         data-test="publish-stale-refresh"
@@ -74,9 +74,9 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">
+            <div class="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
                 <button
-                    class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    class="rounded-lg border border-border-strong px-3 py-2 text-sm text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover"
                     data-test="publish-cancel"
                     type="button"
                     @click="close"
@@ -131,7 +131,7 @@ const isStaleDraftError = computed(
 )
 
 const kindMark = (kind) => ({ added: '+', removed: '−', changed: '~' })[kind] ?? '~'
-const kindClass = (kind) => ({ added: 'text-emerald-700', removed: 'text-rose-700', changed: 'text-amber-700' })[kind] ?? 'text-slate-500'
+const kindClass = (kind) => ({ added: 'text-emerald-700 dark:text-success-ink', removed: 'text-rose-700 dark:text-danger-ink', changed: 'text-amber-700 dark:text-warning-ink' })[kind] ?? 'text-ink-faint'
 
 watch(
     () => props.open,

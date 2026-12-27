@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.09 - 2026-12-27
+- Text, light boxes and dividers of the layout editor and the widget screens are readable in dark mode.
+- The Vietnamese texts are plainer and use the same words as the rest of the admin.
+
+
 ## 2026.12.08 - 2026-12-25
 - Nothing changes in how you use widgets. This version adds a check that the preview of a website template still shows its pages after the template was updated.
 

@@ -71,7 +71,7 @@ class AgentScheduleRuntimeSyncService
      * Synchronize schedule state from a workflow instance execution.
      *
      * @param WorkflowInstance $instance The workflow instance to sync from.
-     * @param AgentRun|null    $run      Optional associated agent run.
+     * @param AgentRun|null    $run      Optional associated agent run (default: the instance's newest one).
      * @return AgentSchedule|null The updated schedule, or null if not applicable.
      */
     public function syncFromWorkflowInstance(WorkflowInstance $instance, ?AgentRun $run = null): ?AgentSchedule
@@ -79,6 +79,10 @@ class AgentScheduleRuntimeSyncService
         $schedule = $this->resolveSchedule($instance, $run);
         if (! $schedule) {
             return null;
+        }
+
+        if ($run === null && Schema::hasTable('agent_runs')) {
+            $run = AgentRun::query()->where('workflow_instance_id', $instance->getKey())->latest('id')->first();
         }
 
         $terminal = $this->isWorkflowTerminal($instance);

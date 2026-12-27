@@ -17,7 +17,7 @@
         <i-table :columns="columns" :data-source="dataRef || []" :pagination="false" row-key="id" size="small">
             <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
-                    <button type="button" class="text-left font-medium hover:text-cyan-600" :disabled="!rule('field.update') || editLoading" @click="editForm(record.id)">{{ record.name }}</button>
+                    <button type="button" class="text-left font-medium hover:text-cyan-600 dark:hover:text-primary-ink" :disabled="!rule('field.update') || editLoading" @click="editForm(record.id)">{{ record.name }}</button>
                 </template>
                 <template v-else-if="column.key === 'items'">
                     <i-tag v-for="item in record.items" :key="item.id" :color="item.custom?.required ? 'red' : undefined" class="mb-0.5 me-2">{{ item.name }}</i-tag>
@@ -25,9 +25,9 @@
                 </template>
                 <template v-else-if="column.key === 'action'">
                     <div class="flex justify-end gap-2">
-                        <button v-if="rule('field.update')" type="button" :aria-label="t('nav.b.edit')" :disabled="editLoading" class="text-blue-600" @click="editForm(record.id)"><i-icon icon="pencil" class="size-4" /></button>
+                        <button v-if="rule('field.update')" type="button" :aria-label="t('nav.b.edit')" :disabled="editLoading" class="text-blue-600 dark:text-info-ink" @click="editForm(record.id)"><i-icon icon="pencil" class="size-4" /></button>
                         <i-popconfirm v-if="rule('field.delete')" :title="t('text.del-confirm')" :ok-text="t('nav.b.delete')" :cancel-text="t('nav.b.cancel')" ok-type="danger" @confirm="delForm(record.id)">
-                            <button type="button" :aria-label="t('nav.b.delete')" class="text-rose-600"><i-icon icon="delete" class="size-4" /></button>
+                            <button type="button" :aria-label="t('nav.b.delete')" class="text-rose-600 dark:text-danger-ink"><i-icon icon="delete" class="size-4" /></button>
                         </i-popconfirm>
                     </div>
                 </template>
@@ -58,7 +58,7 @@
                     </details>
                 </div>
 
-                <details class="fw-layout-settings mb-4 rounded border border-slate-200 p-3">
+                <details class="fw-layout-settings mb-4 rounded border border-border p-3">
                     <summary class="cursor-pointer font-medium">{{ t('text.form_builder.responsive_form_layout') }}</summary>
                     <form-responsive-layout class="mt-3" :form="form" />
                 </details>
@@ -91,7 +91,7 @@
                                         <i-icon icon="drag-vertical" class="fw-drag size-4" aria-hidden="true" />
                                         <button type="button" :aria-current="selectedKey === row.key ? 'true' : undefined" :disabled="btnState" @click="selectField(row.key)">
                                             <i-icon :icon="itemIcon(row.item.type)" class="size-4 shrink-0" aria-hidden="true" />
-                                            <span><strong>{{ itemTitle(row.item, row.index) }} <span v-if="row.item.custom?.required" class="text-red-600">*</span></strong><small>{{ friendlyTypeLabel(row.item.type) }}</small></span>
+                                            <span><strong>{{ itemTitle(row.item, row.index) }} <span v-if="row.item.custom?.required" class="text-red-600 dark:text-danger-ink">*</span></strong><small>{{ friendlyTypeLabel(row.item.type) }}</small></span>
                                             <span v-if="!row.item.status" class="fw-badge">{{ t('text.form_builder.hide') }}</span>
                                             <span v-if="issueCount(row.key)" class="fw-badge fw-invalid">{{ issueCount(row.key) }} {{ t('text.form_builder.workspace_errors_badge') }}</span>
                                         </button>

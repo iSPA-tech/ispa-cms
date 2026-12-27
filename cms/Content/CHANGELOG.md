@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.26 - 2026-12-27
+- Text, light boxes and dividers of the admin screens are readable in dark mode.
+- The Vietnamese texts are plainer and use the same words as the rest of the admin.
+
+
 ## 2026.12.25 - 2026-12-27
 - AI agents (MCP): with permission, an agent can read posts and categories and write or edit drafts. It can never publish.
 - Lists of public articles for other modules load faster.

@@ -8,7 +8,7 @@
 <template>
     <div v-if="config" class="flex items-center text-xs space-x-2">
         <i-tooltip v-if="config.showApi" placement="top" :title="$t('text.custom.showApi')">
-            <span class="text-cyan-700">APIs</span>
+            <span class="text-cyan-700 dark:text-primary-ink">APIs</span>
         </i-tooltip>
         <i-tooltip v-if="config.featured" placement="top" :title="$t('text.custom.featured')">
             <span class="text-yellow-500"><i-icon class="size-3" icon="star" /></span>

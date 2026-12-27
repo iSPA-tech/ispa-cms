@@ -51,7 +51,7 @@ const formItemName = () => (Array.isArray(props.name) ? props.name : [props.name
     <div class="i-box">
         <div class="flex items-center space-x-2">
             <div class="flex-1">
-                <h3 class="font-medium text-blk-950">
+                <h3 class="font-medium text-blk-950 dark:text-ink">
                     {{ $t('text.form.excerpt_title') }}
                 </h3>
             </div>
@@ -59,19 +59,19 @@ const formItemName = () => (Array.isArray(props.name) ? props.name : [props.name
             <div>
                 <i-tooltip v-if="!excerptState" :title="$t('nav.b.add_excerpt')">
                     <span
-                        class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                        class="flex rounded-sm bg-surface hover:bg-blk-100 dark:hover:bg-surface-hover transition-all size-6 p-1"
                         role="button"
                         @click="excerptState = !excerptState"
                     >
                         <i-icon
-                            class="size-4 text-slate-600 hover:text-slate-800"
+                            class="size-4 text-slate-600 dark:text-ink-muted hover:text-slate-800 dark:hover:text-ink"
                             icon="pencil-outline"
                         />
                     </span>
                 </i-tooltip>
             </div>
         </div>
-        <p class="text-slate-500 text-sm">
+        <p class="text-ink-faint text-sm">
             {{ $t('text.form.excerpt_description') }}
         </p>
         <div v-if="excerptState">

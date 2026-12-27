@@ -14,7 +14,7 @@
                 <input
                     v-model="keywords"
                     type="search"
-                    class="w-full rounded-md border border-[#d0d5db] bg-white pl-8 pr-2.5 text-[#1f2933] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
+                    class="w-full rounded-md border border-[#d0d5db] dark:border-border-strong bg-surface pl-8 pr-2.5 text-[#1f2933] dark:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6f7f]"
                     :class="touch ? 'h-11 text-base' : 'h-[34px] text-sm'"
                     :aria-label="t('text.widget.edit_on_preview.image_search')"
                     :placeholder="t('text.widget.edit_on_preview.image_search')"
@@ -34,7 +34,7 @@
             >
                 <button
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#17a2b8] bg-white px-3 text-[#0b6f7f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f] disabled:cursor-default disabled:opacity-60"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#17a2b8] bg-surface px-3 text-[#0b6f7f] dark:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f] disabled:cursor-default disabled:opacity-60"
                     :class="touch ? 'h-11 text-base' : 'h-[34px] text-sm'"
                     :disabled="uploading"
                 >
@@ -46,7 +46,7 @@
             </i-upload>
         </div>
         <div class="max-h-[212px] overflow-y-auto p-0.5" :aria-busy="isFetching">
-            <p v-if="!rows.length" class="m-0 py-6 text-center text-sm text-[#5b6470]" role="status">
+            <p v-if="!rows.length" class="m-0 py-6 text-center text-sm text-[#5b6470] dark:text-ink-muted" role="status">
                 {{ isFetching ? `${t('text.refresh')}...` : t('text.widget.edit_on_preview.image_empty') }}
             </p>
             <div v-else class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
@@ -60,7 +60,7 @@
                     @click="toggle(row)"
                 >
                     <span
-                        class="relative flex h-[76px] items-center justify-center overflow-hidden rounded-md bg-[#e9ecef] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[#0b6f7f]"
+                        class="relative flex h-[76px] items-center justify-center overflow-hidden rounded-md bg-[#e9ecef] dark:bg-surface-sunken group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[#0b6f7f]"
                         :class="isPicked(row) ? 'shadow-[0_0_0_2px_#17a2b8]' : 'group-hover:shadow-[0_0_0_1px_#8b929b]'"
                     >
                         <img :src="thumb(row)" alt="" class="size-full object-cover" loading="lazy" @error="(event) => useOriginal(event, row)" />
@@ -70,24 +70,24 @@
                             </svg>
                         </span>
                     </span>
-                    <span class="truncate text-[11px] leading-4 text-[#4b5563]">{{ row.name }}</span>
+                    <span class="truncate text-[11px] leading-4 text-[#4b5563] dark:text-ink-muted">{{ row.name }}</span>
                 </button>
             </div>
             <button
                 v-if="rows.length < total"
                 type="button"
-                class="mt-2 w-full cursor-pointer rounded-md border border-[#d0d5db] bg-white text-[#0b6f7f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]"
+                class="mt-2 w-full cursor-pointer rounded-md border border-[#d0d5db] dark:border-border-strong bg-surface text-[#0b6f7f] dark:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]"
                 :class="touch ? 'h-11 text-base' : 'h-8 text-sm'"
                 @click="params.pageSize += PAGE"
             >
                 {{ t('text.widget.edit_on_preview.image_more') }}
             </button>
         </div>
-        <div class="-mx-4 mt-3 flex flex-wrap items-center gap-2 border-t border-[#e5e7eb] px-4 pt-3.5">
-            <div class="min-w-0 flex-1 truncate text-xs text-[#5b6470]" aria-live="polite">{{ pickedLabel }}</div>
+        <div class="-mx-4 mt-3 flex flex-wrap items-center gap-2 border-t border-[#e5e7eb] dark:border-border px-4 pt-3.5">
+            <div class="min-w-0 flex-1 truncate text-xs text-[#5b6470] dark:text-ink-muted" aria-live="polite">{{ pickedLabel }}</div>
             <button
                 type="button"
-                class="cursor-pointer rounded-md border border-[#d0d5db] bg-white px-3.5 text-[#1f2933] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]"
+                class="cursor-pointer rounded-md border border-[#d0d5db] dark:border-border-strong bg-surface px-3.5 text-[#1f2933] dark:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b6f7f]"
                 :class="touch ? 'h-11 text-base' : 'h-8 text-sm'"
                 @click="emit('close')"
             >

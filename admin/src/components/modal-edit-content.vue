@@ -117,7 +117,7 @@
                         <div v-if="rule('content.confirm')" class="is_confirmed">
                             <i-form-item v-if="rule('content.confirm')" class="mt-3!" name="is_confirmed">
                                 <template #label>
-                                    <span class="font-semibold text-rose-800">{{ $t('validation.attributes.is_confirmed', { a: $t('nav.a.contents') }) }}</span>
+                                    <span class="font-semibold text-rose-800 dark:text-danger-ink">{{ $t('validation.attributes.is_confirmed', { a: $t('nav.a.contents') }) }}</span>
                                 </template>
                                 <i-switch
                                     v-model="form.is_confirmed"

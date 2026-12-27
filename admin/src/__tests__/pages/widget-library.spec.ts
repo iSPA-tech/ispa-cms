@@ -258,7 +258,7 @@ describe('Thư viện widget', () => {
         const hub = wrapper.get('[data-test="library-card-10"]')
         expect(hub.text()).toContain('Giới thiệu')
         // A hub widget names its installed version in the origin chip; a site copy shows none.
-        expect(hub.get('[data-test="library-origin-10"]').text()).toBe('Từ kho gốc · bản 3')
+        expect(hub.get('[data-test="library-origin-10"]').text()).toBe('Từ iSPA Hub · bản 3')
         expect(hub.text()).toContain('Dùng ở 3 trang, 1 khu vực')
         expect(hub.find('[data-test="library-blocked-10"]').exists()).toBe(false)
         expect(hub.find('[data-test="library-unexported-10"]').exists()).toBe(false)
@@ -267,8 +267,8 @@ describe('Thư viện widget', () => {
         expect(site.get('[data-test="library-origin-11"]').text()).toBe('Bản riêng')
         expect(site.get('[data-test="library-blocked-11"]').text()).toContain('Đang tạm ẩn')
         expect(site.text()).toContain('Lỗi hiển thị')
-        expect(site.get('[data-test="library-block-11"]').text()).toBe('Hiện lại trên site')
-        expect(hub.get('[data-test="library-block-10"]').text()).toBe('Tạm ẩn trên site')
+        expect(site.get('[data-test="library-block-11"]').text()).toBe('Hiện lại trên website')
+        expect(hub.get('[data-test="library-block-10"]').text()).toBe('Tạm ẩn trên website')
 
         // Nothing internal on screen: no ids or keys.
         expect(wrapper.text()).not.toMatch(/intro|contact-site|widget_id|theme_id/)
@@ -281,7 +281,7 @@ describe('Thư viện widget', () => {
         const wrapper = mountPage(WidgetLibrary)
         await flushPromises()
 
-        expect(wrapper.get('[data-test="library-unexported-10"]').text()).toBe('Có thay đổi chưa export')
+        expect(wrapper.get('[data-test="library-unexported-10"]').text()).toBe('Có thay đổi chưa xuất ra')
         expect(wrapper.find('[data-test="library-unexported-11"]').exists()).toBe(false)
     })
 
@@ -302,14 +302,14 @@ describe('Thư viện widget', () => {
         await flushPromises()
 
         await wrapper.get('[data-test="library-block-10"]').trigger('click')
-        expect(wrapper.text()).toContain('Tạm ẩn widget này trên toàn site?')
+        expect(wrapper.text()).toContain('Tạm ẩn widget này trên toàn website?')
         expect(wrapper.text()).toContain('Lý do')
 
         const dialog = wrapper.getComponent({ name: 'WidgetLibraryBlockDialog' })
         ;(dialog.vm as unknown as { reason: string }).reason = 'Sai nội dung'
         await wrapper.get('[data-test="block-confirm"]').trigger('click')
         await flushPromises()
-        expect(messageMock.error).toHaveBeenCalledWith('Bạn không có quyền tạm ẩn widget trên site.')
+        expect(messageMock.error).toHaveBeenCalledWith('Bạn không có quyền tạm ẩn widget trên website.')
 
         await wrapper.get('[data-test="block-confirm"]').trigger('click')
         await flushPromises()
@@ -331,7 +331,7 @@ describe('Thư viện widget', () => {
             'Xem trước',
             'Sửa thiết kế',
             '—',
-            'Tạm ẩn trên site',
+            'Tạm ẩn trên website',
         ])
         // Only hiding is marked as dangerous; showing a hidden widget again is not.
         expect(card.get('[data-test="library-block-10"]').attributes('data-danger')).toBe('yes')
@@ -370,13 +370,13 @@ describe('Thư viện widget', () => {
         await flushPromises()
 
         await wrapper.get('[data-test="library-block-11"]').trigger('click')
-        expect(wrapper.text()).toContain('Hiện lại widget này trên site?')
+        expect(wrapper.text()).toContain('Hiện lại widget này trên website?')
         expect(apiMocks.unblockWidget).not.toHaveBeenCalled()
 
         await wrapper.get('[data-test="block-confirm"]').trigger('click')
         await flushPromises()
         expect(apiMocks.unblockWidget).toHaveBeenCalledWith(11)
-        expect(messageMock.success).toHaveBeenCalledWith('Widget đã hiện lại trên site.')
+        expect(messageMock.success).toHaveBeenCalledWith('Widget đã hiện lại trên website.')
         expect(wrapper.find('[data-test="library-blocked-11"]').exists()).toBe(false)
     })
 
@@ -416,7 +416,7 @@ describe('Thư viện widget', () => {
         expect(off.find('[data-test="add-to-page"]').exists()).toBe(true)
         expect(off.find('[data-test="add-to-area"]').exists()).toBe(false)
         // Nor does the subtitle promise shared areas.
-        expect(off.text()).toContain('Mọi widget dùng được trên site: xem trước, thêm vào trang, sửa thiết kế.')
+        expect(off.text()).toContain('Mọi widget dùng được trên website: xem trước, thêm vào trang, sửa thiết kế.')
         expect(off.text()).not.toContain('khu vực chung')
         expect(apiMocks.listPlaceableDesigns).not.toHaveBeenCalled()
         off.unmount()
@@ -460,7 +460,7 @@ describe('Thư viện widget', () => {
         await flushPromises()
         expect(wrapper.find('[data-test="add-to-area"]').exists()).toBe(false)
         expect(wrapper.get('[data-test="add-to-area-none"]').text()).toBe(
-            'Widget này chưa có kiểu hiển thị nào dùng được cho khu vực chung trên site này. Bạn vẫn thêm được vào trang.'
+            'Widget này chưa có kiểu hiển thị nào dùng được cho khu vực chung trên website này. Bạn vẫn thêm được vào trang.'
         )
         expect(wrapper.find('[data-test="add-to-page"]').exists()).toBe(true)
 
@@ -469,7 +469,7 @@ describe('Thư viện widget', () => {
         await flushPromises()
         expect(wrapper.find('[data-test="add-to-area-none"]').exists()).toBe(false)
         expect(wrapper.get('[data-test="add-to-area-other-design"]').text()).toContain(
-            'Kiểu hiển thị đang chọn chưa dùng được cho khu vực chung trên site này.'
+            'Kiểu hiển thị đang chọn chưa dùng được cho khu vực chung trên website này.'
         )
         await wrapper.get('[data-test="add-to-area"]').trigger('click')
         expect(pushMock).toHaveBeenCalledWith({ name: 'site-layout-placements', query: { add_widget: 10, theme: 100 } })
@@ -532,7 +532,7 @@ describe('Thư viện widget', () => {
         await unusable.get('[data-test="library-edit-12"]').trigger('click')
         expect(pushMock).toHaveBeenCalledWith({ name: 'widget-library-sources', query: { edit: 12 } })
         expect(wrapper.get('[data-test="library-no-design-12"]').text()).toBe(
-            'Widget này chưa có kiểu hiển thị dùng được cho site này.'
+            'Widget này chưa có kiểu hiển thị dùng được cho website này.'
         )
         expect(wrapper.find('[data-test="library-no-design-10"]').exists()).toBe(false)
 
@@ -606,14 +606,14 @@ describe('Thư viện widget', () => {
         await flushPromises()
 
         const notice = wrapper.get('[data-test="hub-edit-notice"]').text()
-        expect(notice).toContain('Mẫu từ kho gốc — khi lưu, hệ thống tạo bản riêng cho site này.')
+        expect(notice).toContain('Mẫu này lấy từ iSPA Hub. Khi lưu, hệ thống tạo bản riêng cho website này.')
         expect(notice).toContain('Lưu sẽ tạo bản riêng và đổi 2 trang, 1 khu vực sang bản này.')
         expect(libsMocks.updateWidget).not.toHaveBeenCalled()
 
         await wrapper.get('form').trigger('submit')
         await flushPromises()
         expect(libsMocks.updateWidget).toHaveBeenCalledTimes(1)
-        expect(messageMock.success).toHaveBeenCalledWith('Đã tạo bản riêng. Trang đã cập nhật; khu vực chung cần Xuất bản.')
+        expect(messageMock.success).toHaveBeenCalledWith('Đã tạo bản riêng. Các trang đã được cập nhật, còn khu vực chung cần Xuất bản.')
     })
 
     it('does not flash the hub notice before it is known whether hub widgets are edited in place here', async () => {

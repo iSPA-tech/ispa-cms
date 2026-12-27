@@ -61,7 +61,7 @@
 
                 <template #bodyCell="{ column: col, record: row, index }">
                     <template v-if="col.key === 'name'">
-                        <span class="text-gray-700 font-medium">{{ widgetLabel(row) }}</span>
+                        <span class="text-gray-700 dark:text-ink-muted font-medium">{{ widgetLabel(row) }}</span>
                         <span v-if="row.has_js" class="text-white bg-green-700 px-1 ml-2">Js</span>
                     </template>
                     <template v-else-if="col.key === 'template'">
@@ -196,7 +196,7 @@
                             kind="description"
                         />
                     </div>
-                    <p class="mb-4 mt-0 break-words text-xs text-slate-600" data-test="names-hint">
+                    <p class="mb-4 mt-0 break-words text-xs text-ink-muted" data-test="names-hint">
                         {{ $t('text.widget_library.names_hint') }}
                     </p>
                     <i-form-item name="js" :label="$t('text.widget.javascript')">
@@ -206,14 +206,14 @@
                             :rows="5"
                         />
                     </i-form-item>
-                    <div class="border bg-gray-50 p-4 rounded-sm space-y-4 relative">
-                        <span class="absolute z-10 -top-3 left-4 bg-white px-2 shadow-xs">
+                    <div class="border bg-bg p-4 rounded-sm space-y-4 relative">
+                        <span class="absolute z-10 -top-3 left-4 bg-surface px-2 shadow-xs">
                             {{ $t('text.widget.template_count', { count: form.template.length }) }}
                         </span>
                         <widget-template v-model="form.template" @change="updateTemplate" />
                     </div>
                     <div class="border-t mt-6 pt-4 relative">
-                        <span class="absolute z-10 -top-3 left-4 bg-white px-2">{{ $t('text.widget.input') }}</span>
+                        <span class="absolute z-10 -top-3 left-4 bg-surface px-2">{{ $t('text.widget.input') }}</span>
                         <widget-input v-model="form.inputs" @change="updateInputs" />
                     </div>
                 </div>

@@ -135,7 +135,7 @@ test('filteredUsersQuery filters by keyword, role ids and tags (all or any) and 
     expect($names(['tags' => [$triet->uuid, $k24->uuid]]))->toBe(['Nguyễn Lan']); // match defaults to all
     expect($names(['tags' => [$triet->uuid, $k24->uuid], 'match' => 'any']))->toBe(['Nguyễn Lan', 'Trần Minh']);
     expect($names(['uuids' => [$minh->uuid]]))->toBe(['Trần Minh']);
-    expect(fn () => $svc->filteredUsersQuery(['tags' => [(string) Str::uuid()]]))->toThrow(ValidationException::class, 'Tag không còn tồn tại');
+    expect(fn () => $svc->filteredUsersQuery(['tags' => [(string) Str::uuid()]]))->toThrow(ValidationException::class, 'Thẻ không còn tồn tại');
     expect(fn () => $svc->filteredUsersQuery(['roles' => [999999]]))->toThrow(ValidationException::class, 'Nhóm không còn tồn tại');
 });
 

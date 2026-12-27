@@ -10,7 +10,7 @@
         <div
             v-if="!workspace"
             data-field-summary
-            class="flex items-center p-2 border leading-6 text-sm bg-white cursor-pointer"
+            class="flex items-center p-2 border leading-6 text-sm bg-surface cursor-pointer"
             @click="value.isShow = !value.isShow"
         >
             <span>
@@ -36,7 +36,7 @@
             </span>
             <span
                 v-if="!value.isShow"
-                class="cursor-pointer text-green-500 hover:text-green-700 flex-1 flex items-center space-x-1"
+                class="cursor-pointer text-green-500 hover:text-green-700 dark:hover:text-success-ink flex-1 flex items-center space-x-1"
                 role="button"
             >
                 <span class="flex-1"></span>
@@ -60,7 +60,7 @@
         <transition name="accordion">
             <div
                 v-if="workspace || value.isShow"
-                :class="workspace ? 'p-3 bg-white items-form' : 'px-4 pt-2 border-b border-dashed bg-gray-100 items-form'"
+                :class="workspace ? 'p-3 bg-surface items-form' : 'px-4 pt-2 border-b border-dashed bg-surface-sunken items-form'"
             >
                 <div :class="workspace ? 'flex flex-col' : ''">
                     <component
@@ -249,7 +249,7 @@
 
                     <form-responsive-layout
                         v-if="workspace"
-                        class="fw-field-span-full rounded border border-gray-200 p-3"
+                        class="fw-field-span-full rounded border border-gray-200 dark:border-border p-3"
                         :form="form"
                         :item="form[name][index]"
                     />
@@ -455,7 +455,7 @@
                     <!--					</el-popconfirm>-->
 
                     <span
-                        class="text-gray-500 hover:text-gray-800 cursor-pointer flex items-center flex-1"
+                        class="text-ink-faint hover:text-gray-800 dark:hover:text-ink cursor-pointer flex items-center flex-1"
                         role="button"
                         @click="value.isShow = !value.isShow"
                     >

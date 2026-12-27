@@ -75,6 +75,9 @@ export const getWorkflowRunSteps = async (runId) => {
     return Array.isArray(steps) ? steps : []
 }
 
+/** Let a post of unknown outcome be sent again by the next run (`step.held_receipt_id`). */
+export const releaseHeldPost = (runId, receiptId) => ajax.post(`workflow/instances/${runId}/receipts/${receiptId}/release`, {}, quiet)
+
 /** The server's error code of a failed request (`workflow_already_running`, `project_inactive`, ...), or ''. */
 export const workflowErrorCode = (error) => {
     if (error?.response?.status === 403) return 'forbidden'

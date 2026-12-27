@@ -29,11 +29,11 @@
                 </i-form-item>
 
                 <div class="mb-2">
-                    <div class="mb-1 text-xs text-gray-500">
+                    <div class="mb-1 text-xs text-ink-faint">
                         {{ t('text.editor.math.preview') }}
                     </div>
                     <div
-                        class="min-h-12 overflow-x-auto rounded-sm border border-dashed border-gray-300 bg-gray-50 p-2"
+                        class="min-h-12 overflow-x-auto rounded-sm border border-dashed border-border-strong bg-bg p-2"
                     >
                         <!-- Temml output with trust disabled: MathML only, no links or scripts. -->
                         <!-- eslint-disable-next-line vue/no-v-html -->
@@ -42,7 +42,7 @@
                             {{ t('text.editor.math.empty') }}
                         </span>
                     </div>
-                    <div v-if="rendered.error" class="mt-1 text-xs text-red-600" role="alert">
+                    <div v-if="rendered.error" class="mt-1 text-xs text-red-600 dark:text-danger-ink" role="alert">
                         {{ t('text.editor.math.invalid') }}:
                         {{ renderError }}
                     </div>
@@ -80,7 +80,7 @@
             :class="
                 classNames(
                     isCurrentMathBlock() ? 'bg-cyan-600 text-white' : '',
-                    'hover:bg-gray-200 hover:text-gray-900 text-gray-600 text-center text-base rounded-sm',
+                    'hover:bg-border hover:text-ink text-ink-muted text-center text-base rounded-sm',
                     'w-6 h-6 inline-flex items-center justify-center'
                 )
             "

@@ -22,7 +22,7 @@
 <template>
     <div :class="flat ? 'space-y-4' : 'i-box space-y-4'" data-test="structure-tree">
         <div v-for="region in regions" :key="region.key" class="space-y-2" :data-test="`structure-region-${region.key}`">
-            <p class="m-0 text-xs font-medium uppercase text-slate-500">
+            <p class="m-0 text-xs font-medium uppercase text-ink-faint">
                 {{ $t(`widget_site_layout.region.${region.key}`) }}
             </p>
 
@@ -30,7 +30,7 @@
                 v-for="slot in region.slots"
                 :key="slot.key"
                 :aria-label="slotLabel(slot)"
-                class="rounded-lg border border-slate-200 bg-white p-2.5"
+                class="rounded-lg border border-border bg-surface p-2.5"
                 :class="{ 'opacity-60': isUnavailable(slot) }"
                 :data-test="`structure-slot-${slot.key}`"
             >
@@ -41,9 +41,9 @@
                         type="button"
                         @click="$emit('focus-area', slot.key)"
                     >
-                        <span class="min-w-0 break-words text-sm font-semibold text-slate-900">{{ slotLabel(slot) }}</span>
+                        <span class="min-w-0 break-words text-sm font-semibold text-ink">{{ slotLabel(slot) }}</span>
                         <span
-                            class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+                            class="shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 text-xs font-medium text-ink-muted"
                             :data-test="`structure-count-${slot.key}`"
                         >
                             {{ placementsForSlot(slot.key).length }}
@@ -53,7 +53,7 @@
                         v-if="canEdit"
                         :aria-disabled="isUnavailable(slot) ? 'true' : undefined"
                         :aria-label="`${$t('widget_site_layout.area.add')}: ${slotLabel(slot)}`"
-                        class="shrink-0 rounded-lg border border-cyan-600 px-2.5 py-1 text-sm font-medium text-cyan-700 hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                        class="shrink-0 rounded-lg border border-cyan-600 px-2.5 py-1 text-sm font-medium text-cyan-700 dark:text-primary-ink hover:bg-cyan-50 dark:hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                         :data-test="`structure-add-${slot.key}`"
                         :disabled="isUnavailable(slot)"
                         type="button"
@@ -72,7 +72,7 @@
                 </p>
                 <p
                     v-else-if="visibleAreas && !visibleAreas.includes(slot.key)"
-                    class="m-0 mt-1.5 rounded bg-slate-50 px-2 py-1.5 text-xs text-slate-600"
+                    class="m-0 mt-1.5 rounded bg-bg px-2 py-1.5 text-xs text-ink-muted"
                     :data-test="`structure-not-on-preview-${slot.key}`"
                 >
                     {{ $t('widget_site_layout.area.not_on_preview') }}
@@ -88,8 +88,8 @@
                             class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 rounded-lg px-2 py-1.5 text-left text-sm"
                             :class="
                                 keyOf(placement) === selectedKey
-                                    ? 'bg-cyan-50 font-medium text-cyan-900 ring-1 ring-cyan-300'
-                                    : 'text-slate-700 hover:bg-slate-50'
+                                    ? 'bg-cyan-50 dark:bg-primary-soft font-medium text-cyan-900 dark:text-primary-ink ring-1 ring-cyan-300'
+                                    : 'text-slate-700 dark:text-ink-muted hover:bg-slate-50 dark:hover:bg-surface-hover'
                             "
                             :data-test="`structure-placement-${keyOf(placement)}`"
                             type="button"
@@ -130,7 +130,7 @@
                         <span v-if="canEdit && siblingCount(placement) > 1" class="flex shrink-0 flex-col justify-center">
                             <button
                                 :aria-label="`${$t('widget_site_layout.area.move_up')}: ${labelFor(placement)}`"
-                                class="rounded px-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                                class="rounded px-1 text-ink-faint hover:bg-surface-hover disabled:opacity-30"
                                 :data-test="`structure-move-up-${keyOf(placement)}`"
                                 :disabled="siblingIndex(placement) === 0"
                                 type="button"
@@ -140,7 +140,7 @@
                             </button>
                             <button
                                 :aria-label="`${$t('widget_site_layout.area.move_down')}: ${labelFor(placement)}`"
-                                class="rounded px-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                                class="rounded px-1 text-ink-faint hover:bg-surface-hover disabled:opacity-30"
                                 :data-test="`structure-move-down-${keyOf(placement)}`"
                                 :disabled="siblingIndex(placement) === siblingCount(placement) - 1"
                                 type="button"
@@ -151,7 +151,7 @@
                         </span>
                     </li>
                 </ul>
-                <p v-else class="m-0 mt-1.5 text-xs text-slate-500">
+                <p v-else class="m-0 mt-1.5 text-xs text-ink-faint">
                     {{ $t('widget_site_layout.area.empty_area') }}
                 </p>
             </section>
@@ -243,7 +243,7 @@ const siblingIndex = (placement) => siblingsOf(placement).findIndex((item) => ke
 function scopeChipClass(placement) {
     if (placement.scope_type === 'target') return 'bg-sky-100 text-sky-800'
     if (placement.scope_type === 'template') return 'bg-violet-100 text-violet-800'
-    return 'bg-slate-100 text-slate-600'
+    return 'bg-surface-sunken text-ink-muted'
 }
 
 // A theme zone the site does not show is listed only while widgets are still placed in it.

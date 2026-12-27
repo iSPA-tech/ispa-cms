@@ -198,7 +198,7 @@ describe('menu page integration using the existing API contract', () => {
         await (page.vm as any).save()
         await flushPromises()
         expect(vi.mocked(updateMenu).mock.calls[0][1].items[1].id).toBe(0)
-        expect(page.findComponent(MenuEditor).props('saveError')).toContain('chưa xóa xong')
+        expect(page.findComponent(MenuEditor).props('saveError')).toContain('chưa xóa được')
         expect(page.findComponent(MenuEditor).props('deletedIds')).toEqual([2])
         vi.mocked(getMenu).mockResolvedValue(
             record([{ ...structuredClone(root), items: [] }, inserted])

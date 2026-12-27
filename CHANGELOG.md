@@ -2,6 +2,28 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.21
+
+- **Ships Core module 2026.12.26, Content 2026.12.26 and Widget 2026.12.09.**
+- **The same thing no longer happens twice**: when a request, a queued job or a webhook arrives a second time, the work is
+  not done a second time.
+  - **Stripe payments**: a payment event that Stripe sends again no longer turns a refunded or shipped order back into a
+    paid one. When the stock could not be deducted, the site asks Stripe to send the event again, so nothing is lost.
+  - **Workflows that post to Facebook**: when Facebook gave no clear answer, the post may already be on the page, so the
+    workflow stops and does not post again by itself. Look at the page, then press "Allow posting again" in the steps of
+    the run if the post is not there.
+  - **Scheduled AI tasks**: a task that the queue hands out twice runs once, so it is paid for once.
+  - **Lost workflow runs**: a run whose place in the queue was lost is queued again by the site. Before, it stayed open
+    and blocked every new run of its workflow. A run that is still working is no longer marked as failed.
+  - **Webhooks that start a workflow**: a sender may name its event in the header `X-Workflow-Event-Id`. The same event
+    sent again starts no second run. Senders without this header work as before.
+  - **Contact forms**: the same form with the same content sent again within 10 minutes counts as one message and gets
+    one answer.
+- **Dark mode**: text, light boxes and dividers of the admin are readable in dark mode.
+- **Vietnamese wording**: the Vietnamese texts of the admin, the settings and the public pages are plainer, and one action
+  has one word everywhere. A text that you changed yourself under the same key gets the new wording.
+- **Before you update**: this version adds three columns to the workflow tables. The update adds them by itself.
+
 ## 2026.12.20
 
 - **Ships Core module 2026.12.25, Content 2026.12.25 and Widget 2026.12.08.**

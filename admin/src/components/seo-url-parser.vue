@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <div class="text-xs text-gray-600 flex flex-wrap items-center gap-1">
+    <div class="text-xs text-ink-muted flex flex-wrap items-center gap-1">
         <span>{{ baseUrl }}</span>
         <template v-for="(path, index) in innerUrl" :key="index">
             <span v-if="index < innerUrl.length">

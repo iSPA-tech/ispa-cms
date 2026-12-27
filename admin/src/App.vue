@@ -47,19 +47,19 @@
                                             />
                                             <span
                                                 v-else
-                                                class="inline-flex size-10 items-center justify-center rounded-full border border-gray-300 bg-slate-100 text-slate-500"
+                                                class="inline-flex size-10 items-center justify-center rounded-full border border-border-strong bg-surface-sunken text-ink-faint"
                                             >
                                                 <i-icon icon="account" />
                                             </span>
                                             <div class="flex flex-col">
-                                                <span class="leading-6 text-gray-900 font-semibold">
+                                                <span class="leading-6 text-ink font-semibold">
                                                     {{ accountData.name }}
                                                 </span>
                                                 <span
-                                                    class="text-xs text-gray-500 inline-flex space-x-2"
+                                                    class="text-xs text-ink-faint inline-flex space-x-2"
                                                 >
                                                     <i-icon
-                                                        class="size-4 text-gray-700"
+                                                        class="size-4 text-gray-700 dark:text-ink-muted"
                                                         icon="fingerprint"
                                                     />
                                                     {{ accountData.username }}

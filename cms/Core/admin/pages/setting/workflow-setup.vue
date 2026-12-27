@@ -80,7 +80,7 @@
         <template v-if="stage === 'ready'">
             <!-- Turned on (or waiting for the second person): nothing more to do here. -->
             <section v-if="outcome" class="i-box space-y-3" role="status" data-testid="setup-outcome" :data-outcome="outcome">
-                <h2 class="m-0 text-base font-semibold" :class="outcome === 'enabled' ? 'text-green-700' : 'text-amber-700'">
+                <h2 class="m-0 text-base font-semibold" :class="outcome === 'enabled' ? 'text-green-700 dark:text-success-ink' : 'text-amber-700 dark:text-warning-ink'">
                     {{ t(`text.workflow.setup.outcome_${outcome}_title`, { name: workflow.name }) }}
                 </h2>
                 <p class="m-0 text-sm">{{ t(`text.workflow.setup.outcome_${outcome}_hint`) }}</p>
@@ -172,7 +172,7 @@
                             <!-- The sample's suggestion, shown as the people it names today: one click puts them in. -->
                             <div
                                 v-if="canUpdate && noticeSuggestion[question.key]?.people?.length && !answers[question.key].users?.length && !answers[question.key].permission"
-                                class="space-y-1 rounded-md border border-solid border-green-200 bg-green-50 px-3 py-2"
+                                class="space-y-1 rounded-md border border-solid border-green-200 dark:border-border bg-green-50 dark:bg-success-soft px-3 py-2"
                                 data-testid="setup-notice-suggestion"
                             >
                                 <p class="m-0 text-sm">
@@ -296,7 +296,7 @@
                         </p>
                     </template>
 
-                    <p v-if="problems[question.key]" class="m-0 break-words text-sm text-red-600" role="alert" data-testid="setup-question-problem">
+                    <p v-if="problems[question.key]" class="m-0 break-words text-sm text-red-600 dark:text-danger-ink" role="alert" data-testid="setup-question-problem">
                         {{ t('text.workflow.setup.answer_refused') }}
                     </p>
                     <i-button size="base" v-if="canUpdate" variant="primary" ghost :disabled="!answered(question)" data-testid="setup-question-next" @click="next(question)">
@@ -327,12 +327,12 @@
                     <i-spin />
                     <p class="m-0 text-sm">{{ t('text.workflow.setup.run_running') }}</p>
                 </div>
-                <p v-else-if="run.state === 'failed'" class="m-0 text-sm text-red-600" role="alert">{{ t('text.workflow.setup.run_failed') }}</p>
+                <p v-else-if="run.state === 'failed'" class="m-0 text-sm text-red-600 dark:text-danger-ink" role="alert">{{ t('text.workflow.setup.run_failed') }}</p>
                 <p v-else-if="run.state === 'none'" class="m-0 text-sm">{{ t('text.workflow.setup.run_none') }}</p>
-                <p v-else-if="run.state === 'incomplete'" class="m-0 text-sm text-amber-700" role="status">{{ t('text.workflow.setup.run_incomplete') }}</p>
+                <p v-else-if="run.state === 'incomplete'" class="m-0 text-sm text-amber-700 dark:text-warning-ink" role="status">{{ t('text.workflow.setup.run_incomplete') }}</p>
                 <template v-else>
                     <p class="m-0 text-sm text-ink-muted">{{ t('text.workflow.package.dry_run_safe') }}</p>
-                    <p class="m-0 text-sm font-medium" :class="run.state === 'completed' ? 'text-green-700' : 'text-amber-700'" data-testid="setup-run-state">
+                    <p class="m-0 text-sm font-medium" :class="run.state === 'completed' ? 'text-green-700 dark:text-success-ink' : 'text-amber-700 dark:text-warning-ink'" data-testid="setup-run-state">
                         {{ run.state === 'stopped' ? t('text.workflow.setup.run_stopped') : t(`text.workflow.package.dry_run_${run.state}`, { count: run.rows.length }) }}
                     </p>
                     <details class="text-sm" :open="run.rows.length <= 8">

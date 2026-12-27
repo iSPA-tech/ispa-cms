@@ -44,7 +44,7 @@
 
             <template v-if="tab === 'hub'">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="m-0 min-w-0 flex-1 basis-56 text-sm text-slate-600">{{ $t('text.widget_library.hub_intro') }}</p>
+                    <p class="m-0 min-w-0 flex-1 basis-56 text-sm text-ink-muted">{{ $t('text.widget_library.hub_intro') }}</p>
                     <i-button
                         class="min-h-9"
                         data-test="hub-refresh"
@@ -56,12 +56,12 @@
                         {{ $t('text.widget_library.hub_refresh') }}
                     </i-button>
                 </div>
-                <p v-if="hubState === 'loading'" class="m-0 text-sm text-slate-500" data-test="hub-loading">
+                <p v-if="hubState === 'loading'" class="m-0 text-sm text-ink-faint" data-test="hub-loading">
                     {{ $t('text.widget_library.loading') }}
                 </p>
                 <p
                     v-else-if="hubState === 'failed'"
-                    class="m-0 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600"
+                    class="m-0 rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-ink-muted"
                     data-test="hub-unreachable"
                     role="status"
                 >
@@ -69,7 +69,7 @@
                 </p>
                 <p
                     v-else-if="hubAvailable.length === 0"
-                    class="m-0 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500"
+                    class="m-0 rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-ink-faint"
                     data-test="hub-empty"
                 >
                     {{ $t('text.widget_library.hub_empty') }}
@@ -126,7 +126,7 @@
                             :class="
                                 filter === option.value
                                     ? 'border-primary bg-primary text-on-primary'
-                                    : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'
+                                    : 'border-border-strong bg-surface text-slate-700 dark:text-ink-muted hover:border-slate-400'
                             "
                             :data-test="`library-filter-${option.value}`"
                             type="button"
@@ -137,25 +137,25 @@
                     </div>
                 </div>
 
-                <p v-if="loading" class="m-0 text-sm text-slate-500" data-test="library-loading">
+                <p v-if="loading" class="m-0 text-sm text-ink-faint" data-test="library-loading">
                     {{ $t('text.widget_library.loading') }}
                 </p>
                 <div
                     v-else-if="failed"
-                    class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 p-6 text-center"
+                    class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong p-6 text-center"
                     data-test="library-failed"
                 >
-                    <p class="m-0 text-sm text-slate-600">{{ $t('text.widget_library.load_failed') }}</p>
+                    <p class="m-0 text-sm text-ink-muted">{{ $t('text.widget_library.load_failed') }}</p>
                     <i-button native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
                 </div>
                 <p
                     v-else-if="widgets.length === 0"
-                    class="m-0 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500"
+                    class="m-0 rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-ink-faint"
                     data-test="library-empty"
                 >
                     {{ $t('text.widget_library.empty') }}
                 </p>
-                <p v-else-if="shown.length === 0" class="m-0 text-sm text-slate-500" data-test="library-no-match">
+                <p v-else-if="shown.length === 0" class="m-0 text-sm text-ink-faint" data-test="library-no-match">
                     {{ $t('text.widget_library.no_match') }}
                 </p>
                 <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-test="library-grid">
@@ -187,7 +187,7 @@
             width="min(1100px, calc(100vw - 32px))"
         >
             <div v-if="previewDesigns.length > 1" class="mb-3">
-                <label class="mb-1 block text-sm font-medium text-slate-700" for="widget-preview-design">
+                <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-ink-muted" for="widget-preview-design">
                     {{ $t('text.widget_library.add_design') }}
                 </label>
                 <i-select
@@ -197,12 +197,12 @@
                     :options="previewDesigns.map((design) => ({ value: design.id, label: designLabel(design) }))"
                 />
             </div>
-            <p v-if="previewState === 'loading'" class="m-0 text-sm text-slate-500">
+            <p v-if="previewState === 'loading'" class="m-0 text-sm text-ink-faint">
                 {{ $t('text.widget_library.loading') }}
             </p>
             <p
                 v-else-if="previewState === 'empty'"
-                class="m-0 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500"
+                class="m-0 rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-ink-faint"
                 data-test="preview-empty"
             >
                 {{ $t('text.widget_library.preview_empty') }}

@@ -53,7 +53,7 @@
 					<template #bodyCell="{ column: col, record: row }">
 						<template v-if="col.key === 'name'">
 							<span>{{ row.name }}</span>
-							<span v-if="row.is_required" class="text-rose-600 font-bold pl-1">*</span>
+							<span v-if="row.is_required" class="text-rose-600 dark:text-danger-ink font-bold pl-1">*</span>
 						</template>
 						<template v-if="col.key === 'label'">{{ row.translated_label }}</template>
 						<template v-if="col.key === 'type'">{{ row.type || '' }}</template>
@@ -64,18 +64,18 @@
 								<i-tooltip :title="$t('validation.attributes.is_enabled')">
                                 <span
 	                                v-if="row.is_enabled"
-	                                :class="[row.is_enabled ? 'text-green-600' : 'text-gray-500']"
+	                                :class="[row.is_enabled ? 'text-green-600 dark:text-success-ink' : 'text-ink-faint']"
                                 >
                                     <i-icon class="size-4" icon="eye"/>
                                 </span>
 								</i-tooltip>
 								<i-tooltip :title="$t('validation.attributes.is_filter')">
-                                <span v-if="row.is_filter" class="text-orange-600">
+                                <span v-if="row.is_filter" class="text-orange-600 dark:text-warning-ink">
                                     <i-icon icon="filter" class="size-4"/>
                                 </span>
 								</i-tooltip>
 								<i-tooltip :title="$t('text.multiple')">
-                                <span v-if="row.is_multiple" class="text-cyan-600">
+                                <span v-if="row.is_multiple" class="text-cyan-600 dark:text-primary-ink">
                                     <i-icon icon="content-copy" class="size-4"/>
                                 </span>
 								</i-tooltip>

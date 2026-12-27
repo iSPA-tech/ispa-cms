@@ -25,7 +25,7 @@
             <template #bodyCell="{ column, record }"
                 ><template v-if="column.key === 'name'"
                     ><strong>{{ record.name }}</strong>
-                    <div class="text-xs text-slate-500">
+                    <div class="text-xs text-ink-faint">
                         {{ record.items?.length || 0 }}
                         {{ t('text.menu_editor.top-level-items') }}
                     </div></template

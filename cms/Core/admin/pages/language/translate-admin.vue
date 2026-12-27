@@ -42,7 +42,7 @@
                 <p>
                     <i-tooltip :title="$t('text.copy')" placement="right">
                         <span
-                            class="font-semibold hover:text-gray-900"
+                            class="font-semibold hover:text-ink"
                             role="button"
                             @click="
                                 iCopy(row.name
@@ -72,7 +72,7 @@
                     <span
                         v-for="(mod, idx) in row.modules"
                         :key="idx"
-                        class="text-xs px-1 py-0.5 bg-gray-100 rounded w-max"
+                        class="text-xs px-1 py-0.5 bg-surface-sunken rounded w-max"
                     >
                         {{ moduleList.find((m) => m.key === mod)?.name || mod }}
                     </span>

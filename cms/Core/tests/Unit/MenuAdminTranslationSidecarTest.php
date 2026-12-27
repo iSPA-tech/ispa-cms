@@ -8,7 +8,7 @@ it('provides complete canonical English and Vietnamese admin menu translations',
     expect(require base_path('cms/Core/database/seeders/sql/translate-admin-menu-editor.php'))->toBe($rows);
     expect($byName)->toHaveCount(count($rows));
     expect($byName->get('text.menu-expand-all-child')['text'])->toBe([
-        'en' => 'Show all child category levels?', 'vi' => 'Hiển thị tất cả danh mục con?',
+        'en' => 'Show all child category levels?', 'vi' => 'Hiển thị tất cả cấp danh mục con?',
     ])->and($byName->get('text.menu-expand-child-level')['text'])->toBe([
         'en' => 'Number of child category levels', 'vi' => 'Số cấp danh mục con hiển thị',
     ]);

@@ -14,12 +14,12 @@
 <template>
     <article
         ref="cardRef"
-        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
+        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface"
         :data-test="`hub-card-${entry.widget_key}`"
     >
         <div
             aria-hidden="true"
-            class="relative flex w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-slate-50 text-slate-300"
+            class="relative flex w-full items-center justify-center overflow-hidden border-b border-slate-100 dark:border-border bg-bg text-slate-300"
             :class="pictureExpected ? 'aspect-[16/10]' : 'h-24'"
         >
             <img
@@ -35,19 +35,19 @@
 
         <div class="flex flex-1 flex-col gap-2 p-3">
             <div class="min-w-0">
-                <h3 class="m-0 break-words text-sm font-semibold text-slate-900">{{ widgetLabel(entry) }}</h3>
-                <p v-if="entry.publisher" class="m-0 break-words text-xs text-slate-500">
+                <h3 class="m-0 break-words text-sm font-semibold text-ink">{{ widgetLabel(entry) }}</h3>
+                <p v-if="entry.publisher" class="m-0 break-words text-xs text-ink-faint">
                     {{ $t('text.widget_library.hub_publisher', { publisher: entry.publisher }) }}
                 </p>
             </div>
 
-            <p v-if="widgetDescription(entry)" class="m-0 line-clamp-3 break-words text-xs text-slate-600">
+            <p v-if="widgetDescription(entry)" class="m-0 line-clamp-3 break-words text-xs text-ink-muted">
                 {{ widgetDescription(entry) }}
             </p>
 
             <p
                 v-if="reason"
-                class="m-0 break-words text-xs text-amber-800"
+                class="m-0 break-words text-xs text-amber-800 dark:text-warning-ink"
                 :data-test="`hub-reason-${entry.widget_key}`"
                 role="status"
             >{{ $t(reason) }}</p>

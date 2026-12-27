@@ -51,7 +51,7 @@
                             {{ post.type }}
                         </i-tag>
                     </div>
-                    <div class="text-xs text-slate-500 space-x-2">
+                    <div class="text-xs text-ink-faint space-x-2">
                         <span v-if="post.slug">{{ post.slug }}</span>
                         <span v-if="categoryName">• {{ categoryName }}</span>
                     </div>
@@ -61,7 +61,7 @@
             <!-- Summary pills -->
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div v-for="card in summaryCards" :key="card.key" class="i-box p-4 space-y-2">
-                    <p class="text-xs uppercase text-slate-500">{{ card.label }}</p>
+                    <p class="text-xs uppercase text-ink-faint">{{ card.label }}</p>
                     <div class="flex flex-wrap items-center gap-2">
                         <AppStatPill
                             :icon="card.icon"
@@ -79,12 +79,12 @@
                 <div class="lg:col-span-2 min-w-0 space-y-4">
                     <!-- Post Content Card -->
                     <div class="i-box p-4 space-y-3">
-                        <h2 class="text-sm font-semibold text-slate-700 uppercase">
+                        <h2 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">
                             {{ $t('validation.attributes.content') }}
                         </h2>
 
-                        <div v-if="post.description" class="text-sm text-slate-600">
-                            <p class="text-xs uppercase text-slate-500 mb-1">
+                        <div v-if="post.description" class="text-sm text-ink-muted">
+                            <p class="text-xs uppercase text-ink-faint mb-1">
                                 {{ $t('validation.attributes.description') }}
                             </p>
                             <p>{{ post.description }}</p>
@@ -92,7 +92,7 @@
 
                         <SafeHtml
                             v-if="post.convert_content"
-                            class="prose prose-sm max-w-none text-slate-700 border-t pt-3"
+                            class="prose dark:prose-invert prose-sm max-w-none text-slate-700 dark:text-ink-muted border-t pt-3"
                             :html="post.convert_content"
                         />
                         <i-empty v-else :title="$t('text.post.no_content')" />
@@ -103,7 +103,7 @@
                 <div class="space-y-4">
                     <!-- Thumbnail -->
                     <div v-if="postCoverUrl" class="i-box p-4 space-y-3">
-                        <h2 class="text-sm font-semibold text-slate-700 uppercase">
+                        <h2 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">
                             {{ $t('text.post.thumbnail') }}
                         </h2>
                         <img
@@ -117,7 +117,7 @@
 
                     <!-- Metadata Card -->
                     <div class="i-box p-4 space-y-3">
-                        <h2 class="text-sm font-semibold text-slate-700 uppercase">
+                        <h2 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">
                             {{ $t('text.information') }}
                         </h2>
                         <div class="space-y-2 text-sm">
@@ -127,8 +127,8 @@
                                 :data-test="`post-metadata-${item.key}`"
                                 class="space-y-0.5"
                             >
-                                <p class="text-xs uppercase text-slate-500">{{ item.label }}</p>
-                                <p class="text-slate-700 font-medium break-words">
+                                <p class="text-xs uppercase text-ink-faint">{{ item.label }}</p>
+                                <p class="text-slate-700 dark:text-ink-muted font-medium break-words">
                                     {{ item.value ?? '—' }}
                                 </p>
                             </div>
@@ -137,30 +137,30 @@
 
                     <!-- SEO Card -->
                     <div v-if="post.seo" class="i-box p-4 space-y-3">
-                        <h2 class="text-sm font-semibold text-slate-700 uppercase">SEO</h2>
+                        <h2 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">SEO</h2>
                         <div class="space-y-2 text-sm">
                             <div v-if="post.seo.title" class="space-y-0.5">
-                                <p class="text-xs uppercase text-slate-500">{{ $t('validation.attributes.title') }}</p>
-                                <p class="text-slate-700 font-medium">{{ post.seo.title }}</p>
+                                <p class="text-xs uppercase text-ink-faint">{{ $t('validation.attributes.title') }}</p>
+                                <p class="text-slate-700 dark:text-ink-muted font-medium">{{ post.seo.title }}</p>
                             </div>
                             <div v-if="post.seo.description" class="space-y-0.5">
-                                <p class="text-xs uppercase text-slate-500">
+                                <p class="text-xs uppercase text-ink-faint">
                                     {{ $t('validation.attributes.description') }}
                                 </p>
-                                <p class="text-slate-700">{{ post.seo.description }}</p>
+                                <p class="text-slate-700 dark:text-ink-muted">{{ post.seo.description }}</p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Views Card -->
                     <div class="i-box p-4 space-y-3">
-                        <h2 class="text-sm font-semibold text-slate-700 uppercase">
+                        <h2 class="text-sm font-semibold text-slate-700 dark:text-ink-muted uppercase">
                             {{ $t('validation.attributes.views') }}
                         </h2>
-                        <div class="text-2xl font-bold text-slate-800">
+                        <div class="text-2xl font-bold text-slate-800 dark:text-ink">
                             {{ formatNumber(post.total_view || 0) }}
                         </div>
-                        <p class="text-xs text-slate-500">
+                        <p class="text-xs text-ink-faint">
                             {{ $t('text.post.total_views_note') }}
                         </p>
                     </div>

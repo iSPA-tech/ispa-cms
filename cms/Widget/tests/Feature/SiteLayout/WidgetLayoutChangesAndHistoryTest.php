@@ -397,7 +397,7 @@ final class WidgetLayoutChangesAndHistoryTest extends TestCase
         $this->saveDraft([$byScope['global'], $byScope['target']]);
         $this->addPlacement(['title' => 'New'], ['scope_type' => 'global']);
 
-        $common = ['slot_key' => self::SLOT, 'slot_label' => 'Trước tiêu đề đầu trang', 'widget_name' => 'Area Widget'];
+        $common = ['slot_key' => self::SLOT, 'slot_label' => 'Trước đầu trang', 'widget_name' => 'Area Widget'];
         $this->assertSame([
             ['kind' => 'added'] + $common + ['scope_type' => 'global', 'scope_label' => 'Toàn website'],
             ['kind' => 'changed'] + $common + ['scope_type' => 'target', 'scope_label' => 'Riêng trang này · Giới thiệu'],

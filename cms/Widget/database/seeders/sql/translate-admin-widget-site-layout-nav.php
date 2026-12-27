@@ -98,7 +98,7 @@ return [
     $entry(999643, 'nav', 'nav.a.site-layout-save-clean', 'All changes saved', 'Đã lưu mọi thay đổi'),
     $entry(999644, 'nav', 'nav.a.site-layout-save-dirty', 'Unsaved changes', 'Có thay đổi chưa lưu'),
     $entry(999645, 'nav', 'nav.a.site-layout-save-conflict', 'Changed by someone else', 'Có người khác vừa thay đổi'),
-    $entry(999646, 'nav', 'nav.a.site-layout-save-conflict-explain', 'Someone else has just changed the shared areas. Load the latest version; an arrangement change of yours that was not saved yet will need to be made again.', 'Khu vực chung vừa được người khác thay đổi. Hãy tải lại bản mới nhất; thay đổi sắp xếp bạn vừa làm mà chưa kịp lưu sẽ cần làm lại.'),
+    $entry(999646, 'nav', 'nav.a.site-layout-save-conflict-explain', 'Someone else has just changed the shared areas. Load the latest version; an arrangement change of yours that was not saved yet will need to be made again.', 'Khu vực chung vừa được người khác thay đổi. Hãy tải lại bản mới nhất. Thay đổi sắp xếp bạn vừa làm mà chưa kịp lưu sẽ cần làm lại.'),
 
     // -- Save conflict resolution -------------------------------------------
     $entry(999650, 'nav', 'nav.a.site-layout-conflict-local', 'Your version', 'Phiên bản của bạn'),
@@ -115,11 +115,11 @@ return [
     $entry(999663, 'nav', 'nav.a.site-layout-preview-select-target', 'Select a target to preview.', 'Chọn đối tượng để xem trước.'),
     $entry(999664, 'nav', 'nav.a.site-layout-preview-stale', 'A change is being saved; the preview updates in a moment.', 'Đang lưu thay đổi, bản xem trước sẽ cập nhật ngay.'),
     $entry(999665, 'nav', 'nav.a.site-layout-preview-unavailable', 'The preview could not be shown.', 'Chưa hiển thị được bản xem trước.'),
-    $entry(999666, 'nav', 'nav.a.site-layout-preview-mvp-note', 'Preview reflects the current draft.', 'Bản xem trước phản ánh bản nháp hiện tại.'),
+    $entry(999666, 'nav', 'nav.a.site-layout-preview-mvp-note', 'Preview reflects the current draft.', 'Bản xem trước hiển thị bản nháp hiện tại.'),
 
     // -- Release / publish --------------------------------------------------
     $entry(999670, 'nav', 'nav.a.site-layout-publish', 'Publish', 'Xuất bản'),
-    $entry(999671, 'nav', 'nav.a.site-layout-publish-current', 'Currently published', 'Đang xuất bản'),
+    $entry(999671, 'nav', 'nav.a.site-layout-publish-current', 'Currently published', 'Bản đang xuất bản'),
     $entry(999672, 'nav', 'nav.a.site-layout-publish-confirm-summary', 'Publish this draft?', 'Xuất bản bản nháp này?'),
     $entry(999673, 'nav', 'nav.a.site-layout-publish-stale', 'The draft changed since you loaded it. Reload before publishing.', 'Bản nháp đã thay đổi kể từ khi bạn tải. Hãy tải lại trước khi xuất bản.'),
     $entry(999674, 'nav', 'nav.a.site-layout-publish-unsaved-note', 'Save your changes before publishing.', 'Lưu thay đổi trước khi xuất bản.'),
@@ -133,7 +133,7 @@ return [
     $entry(999683, 'nav', 'nav.a.site-layout-rollback-to-version', 'Restore', 'Khôi phục'),
     $entry(999684, 'nav', 'nav.a.site-layout-rollback-of', 'Rollback of', 'Khôi phục từ'),
     $entry(999685, 'nav', 'nav.a.site-layout-rollback-confirm-summary', 'Restore the version published', 'Khôi phục bản xuất bản lúc'),
-    $entry(999686, 'nav', 'nav.a.site-layout-rollback-stale', 'The release list changed since you loaded it. Reload and try again.', 'Danh sách phát hành đã thay đổi kể từ khi bạn tải. Hãy tải lại và thử lại.'),
+    $entry(999686, 'nav', 'nav.a.site-layout-rollback-stale', 'The release list changed since you loaded it. Reload and try again.', 'Danh sách các lần xuất bản đã thay đổi kể từ khi bạn tải. Hãy tải lại và thử lại.'),
     $entry(999687, 'nav', 'nav.a.site-layout-rollback-denied', 'You do not have permission to roll back.', 'Bạn không có quyền khôi phục.'),
 
     // -- Emergency controls -------------------------------------------------
@@ -148,7 +148,7 @@ return [
     $entry(999700, 'text', 'text.widget.health_healthy', 'Healthy', 'Bình thường'),
     $entry(999701, 'text', 'text.widget.health_attention', 'Needs attention', 'Cần chú ý'),
     $entry(999705, 'text', 'text.widget.health_registry_drift', 'Registry drift', 'Lệch registry'),
-    $entry(999706, 'text', 'text.widget.health_provider_usage', 'Provider usage', 'Sử dụng provider'),
+    $entry(999706, 'text', 'text.widget.health_provider_usage', 'Provider usage', 'Sử dụng nhà cung cấp'),
     $entry(999707, 'text', 'text.widget.health_materialization', 'Materialization', 'Khởi tạo bản kê khai'),
     $entry(999708, 'text', 'text.widget.health_blob_manifest_integrity', 'Blob / manifest integrity', 'Toàn vẹn blob và bản kê khai'),
     $entry(999709, 'text', 'text.widget.health_emergency_block', 'Emergency block', 'Chặn khẩn cấp'),
@@ -157,7 +157,7 @@ return [
     $entry(999704, 'text', 'text.widget.usage_impact', 'Usage impact', 'Mức độ ảnh hưởng'),
 
     // -- Confirm / error messages (mgs group) -------------------------------
-    $entry(999710, 'mgs', 'mgs.confirm.widget_definition_switch', 'Switching the definition resets this instance\'s values. Continue?', 'Đổi định nghĩa sẽ đặt lại giá trị của thực thể này. Tiếp tục?'),
-    $entry(999711, 'mgs', 'mgs.confirm.widget_instance_in_use', 'This widget instance is currently in use. Continue?', 'Thực thể widget này đang được sử dụng. Tiếp tục?'),
-    $entry(999712, 'mgs', 'mgs.error.widget_runtime_control_topology_unavailable', 'Emergency controls are unavailable in this environment.', 'Điều khiển khẩn cấp không khả dụng trong môi trường này.'),
+    $entry(999710, 'mgs', 'mgs.confirm.widget_definition_switch', 'Switching the definition resets this instance\'s values. Continue?', 'Đổi định nghĩa sẽ đặt lại các giá trị của widget này. Tiếp tục?'),
+    $entry(999711, 'mgs', 'mgs.confirm.widget_instance_in_use', 'This widget instance is currently in use. Continue?', 'Widget này đang được sử dụng. Tiếp tục?'),
+    $entry(999712, 'mgs', 'mgs.error.widget_runtime_control_topology_unavailable', 'Emergency controls are unavailable in this environment.', 'Môi trường này không dùng được điều khiển khẩn cấp.'),
 ];

@@ -119,6 +119,87 @@ it('posts to a facebook page once per receipt key', function (): void {
     Http::assertSentCount(1);
 });
 
+/** @return array<string, mixed> The config of a text post that names its receipt key. */
+function msgFacebookPost(): array
+{
+    return ['credential' => '$bind:page', 'kind' => 'text', 'message' => 'Hello', 'receipt_key' => 'story-7'];
+}
+
+it('does not post again when it cannot know whether facebook took the first post', function (Closure $answer): void {
+    msgCredential('page', 'facebook_page', ['page_id' => '4242', 'access_token' => 'PAGE-TOKEN-XYZ']);
+    $calls = 0;
+    Http::fake(function () use (&$calls, $answer) {
+        $calls++;
+
+        return $calls === 1 ? $answer() : Http::response(['id' => '4242_2']);
+    });
+    $step = msgStep('facebook_page_post', msgFacebookPost());
+
+    $first = (new FacebookPagePostRunner())->run($step, msgContext());
+    $second = (new FacebookPagePostRunner())->run($step, msgContext());
+
+    $receipt = WorkflowPublishReceipt::query()->where('receipt_key', 'story-7')->first();
+    expect($calls)->toBe(1)
+        ->and($first->status)->toBe('failed')
+        ->and($second->status)->toBe('failed')
+        ->and($second->error['message'])->toContain('may already be on the page')
+        ->and($second->resultData)->toMatchArray(['posted' => false, 'receipt_id' => $receipt?->id])
+        ->and($receipt?->state)->toBe('uncertain');
+})->with([
+    'timeout' => [fn () => throw new ConnectionException('cURL error 28')],
+    'server error' => [fn () => Http::response('Bad gateway', 502)],
+    'temporary graph error' => [fn () => Http::response(['error' => ['message' => 'Try later', 'code' => 2, 'is_transient' => true]], 400)],
+]);
+
+it('lets a corrected run post after facebook clearly refused the first one', function (): void {
+    msgCredential('page', 'facebook_page', ['page_id' => '4242', 'access_token' => 'PAGE-TOKEN-XYZ']);
+    Http::fakeSequence()->push(['error' => ['message' => 'Invalid parameter', 'code' => 100]], 400)->push(['id' => '4242_3']);
+    $step = msgStep('facebook_page_post', msgFacebookPost());
+
+    $refused = (new FacebookPagePostRunner())->run($step, msgContext());
+    expect($refused->status)->toBe('failed')
+        ->and($refused->error['message'])->toContain('Invalid parameter')
+        ->and(WorkflowPublishReceipt::query()->count())->toBe(0);
+
+    $corrected = (new FacebookPagePostRunner())->run($step, msgContext());
+    expect($corrected->status)->toBe('success')
+        ->and($corrected->resultData)->toMatchArray(['post_id' => '4242_3', 'reused' => false])
+        ->and(WorkflowPublishReceipt::query()->sole()->state)->toBe('posted');
+});
+
+it('holds the receipt while the post is on its way and stops a second run meanwhile', function (): void {
+    msgCredential('page', 'facebook_page', ['page_id' => '4242', 'access_token' => 'PAGE-TOKEN-XYZ']);
+    $step = msgStep('facebook_page_post', msgFacebookPost());
+    $calls = 0;
+    $second = null;
+    Http::fake(function () use (&$calls, &$second, $step) {
+        $calls++;
+        if ($calls === 1) {
+            // The same key arrives again before Facebook has answered.
+            $second = (new FacebookPagePostRunner())->run($step, msgContext());
+        }
+
+        return Http::response(['id' => '4242_4']);
+    });
+
+    $first = (new FacebookPagePostRunner())->run($step, msgContext());
+
+    expect($calls)->toBe(1)
+        ->and($first->status)->toBe('success')
+        ->and($second?->status)->toBe('failed')
+        ->and($second?->error['message'])->toContain('another run is posting');
+});
+
+it('treats a receipt written before the state existed as posted', function (): void {
+    msgCredential('page', 'facebook_page', ['page_id' => '4242', 'access_token' => 'PAGE-TOKEN-XYZ']);
+    WorkflowPublishReceipt::query()->create(['receipt_key' => 'story-7', 'integration' => 'facebook_page', 'external_id' => '4242_0']);
+
+    $result = (new FacebookPagePostRunner())->run(msgStep('facebook_page_post', msgFacebookPost()), msgContext());
+
+    expect($result->status)->toBe('success')->and($result->resultData)->toMatchArray(['post_id' => '4242_0', 'reused' => true]);
+    Http::assertNothingSent();
+});
+
 it('sends a branded mail through the site mailer', function (): void {
     Mail::fake();
 

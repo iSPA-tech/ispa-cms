@@ -43,7 +43,7 @@
                 <i-skeleton active :paragraph="{ rows: 2 }" />
             </div>
             <div v-else-if="status.error" role="alert" class="space-y-2" data-testid="backup-status-error">
-                <p class="m-0 text-sm text-danger">{{ status.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ status.error }}</p>
                 <i-button size="sm" data-testid="backup-status-retry" @click="loadStatus">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <template v-else-if="status.data">
@@ -92,7 +92,7 @@
                 <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="destinations.error" role="alert" class="space-y-2" data-testid="backup-destinations-error">
-                <p class="m-0 text-sm text-danger">{{ destinations.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ destinations.error }}</p>
                 <i-button size="sm" data-testid="backup-destinations-retry" @click="loadDestinations">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <p v-else-if="!destinations.data.length" class="m-0 text-sm text-ink-muted" data-testid="backup-destinations-empty">
@@ -138,7 +138,7 @@
                                 <template v-if="lastFailed(item)">
                                     <i-tag color="error">{{ $t('text.backup.status.failed') }}</i-tag>
                                     <div class="text-xs">{{ formatDate(item.last_failure_at) }}</div>
-                                    <div v-if="item.last_error_code" class="text-xs text-danger">{{ errorLabel(item.last_error_code) }}</div>
+                                    <div v-if="item.last_error_code" class="text-xs text-danger dark:text-danger-ink">{{ errorLabel(item.last_error_code) }}</div>
                                 </template>
                                 <template v-else-if="item.last_success_at">
                                     <i-tag color="success">{{ $t('text.backup.status.succeeded') }}</i-tag>
@@ -148,7 +148,7 @@
                                 <div v-if="testState[item.uuid]" class="mt-1 text-xs" data-testid="backup-test-result" role="status">
                                     <span v-if="testState[item.uuid].pending">{{ $t('text.backup.test.running') }}</span>
                                     <template v-else-if="testState[item.uuid].result">
-                                        <span :class="testState[item.uuid].result.ok ? 'text-success' : 'text-danger'">
+                                        <span :class="testState[item.uuid].result.ok ? 'text-success dark:text-success-ink' : 'text-danger dark:text-danger-ink'">
                                             {{ testState[item.uuid].result.ok ? $t('text.backup.test.ok') : $t('text.backup.test.failed') }}
                                         </span>
                                         <span v-if="testState[item.uuid].result.error_code">: {{ errorLabel(testState[item.uuid].result.error_code) }}</span>
@@ -156,7 +156,7 @@
                                             {{ testState[item.uuid].result.lock_active ? $t('text.backup.test.lock_active') : $t('text.backup.test.lock_inactive') }}
                                         </div>
                                     </template>
-                                    <span v-else class="text-danger">{{ testState[item.uuid].error }}</span>
+                                    <span v-else class="text-danger dark:text-danger-ink">{{ testState[item.uuid].error }}</span>
                                 </div>
                             </td>
                             <td class="py-2">
@@ -204,7 +204,7 @@
                 <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="history.error" role="alert" class="space-y-2" data-testid="backup-history-error">
-                <p class="m-0 text-sm text-danger">{{ history.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ history.error }}</p>
                 <i-button size="sm" data-testid="backup-history-retry" @click="loadHistory">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <p v-else-if="!historyRows.length" class="m-0 text-sm text-ink-muted" data-testid="backup-history-empty">
@@ -229,7 +229,7 @@
                                 <td class="py-2 pr-3">{{ $t('text.backup.reason.' + row.reason) }}</td>
                                 <td class="py-2 pr-3">
                                     <i-tag :color="statusColor(row.status)">{{ $t('text.backup.status.' + row.status) }}</i-tag>
-                                    <div v-if="row.error_code" class="text-xs text-danger">{{ errorLabel(row.error_code) }}</div>
+                                    <div v-if="row.error_code" class="text-xs text-danger dark:text-danger-ink">{{ errorLabel(row.error_code) }}</div>
                                 </td>
                                 <td class="py-2 pr-3">
                                     {{ row.tables_expected ? $t('text.backup.tables_dumped', { done: row.tables_dumped ?? 0, total: row.tables_expected }) : '-' }}
@@ -240,7 +240,7 @@
                                         <li v-for="(copy, index) in row.copies" :key="index" class="text-xs">
                                             {{ copy.destination ? copy.destination.name : '-' }}
                                             <i-tag :color="copyColor(copy.status)">{{ $t('text.backup.copy.' + copy.status) }}</i-tag>
-                                            <span v-if="copy.error_code" class="text-danger">{{ errorLabel(copy.error_code) }}</span>
+                                            <span v-if="copy.error_code" class="text-danger dark:text-danger-ink">{{ errorLabel(copy.error_code) }}</span>
                                         </li>
                                         <li v-if="!row.copies || !row.copies.length" class="text-xs text-ink-muted">-</li>
                                     </ul>
@@ -278,7 +278,7 @@
 
                 <label class="block space-y-1" :data-invalid="hasError('name') ? 'true' : null">
                     <span class="text-sm font-medium">
-                        {{ $t('text.backup.field.name') }}<span class="text-danger" aria-hidden="true" data-testid="backup-required"> *</span>
+                        {{ $t('text.backup.field.name') }}<span class="text-danger dark:text-danger-ink" aria-hidden="true" data-testid="backup-required"> *</span>
                     </span>
                     <i-input
                         v-model="form.name"
@@ -286,7 +286,7 @@
                         :status="hasError('name') ? 'error' : undefined"
                         data-testid="backup-field-name"
                     />
-                    <p v-if="hasError('name')" class="m-0 text-xs text-danger" data-testid="backup-error-name">{{ fieldErrors.name }}</p>
+                    <p v-if="hasError('name')" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="backup-error-name">{{ fieldErrors.name }}</p>
                 </label>
 
                 <label class="block space-y-1">
@@ -331,7 +331,7 @@
                             <span class="text-sm font-medium">
                                 {{ $t('text.backup.field.' + entry.key) }}<span
                                     v-if="entry.def.required"
-                                    class="text-danger"
+                                    class="text-danger dark:text-danger-ink"
                                     aria-hidden="true"
                                     data-testid="backup-required"
                                 > *</span>
@@ -354,7 +354,7 @@
                             <p v-if="entry.key === 'root' && form.driver === 'local'" class="m-0 text-xs text-ink-muted">
                                 {{ $t('text.backup.form.root_help') }}
                             </p>
-                            <p v-if="hasError(entry.path)" class="m-0 text-xs text-danger" :data-testid="'backup-error-' + entry.key">
+                            <p v-if="hasError(entry.path)" class="m-0 text-xs text-danger dark:text-danger-ink" :data-testid="'backup-error-' + entry.key">
                                 {{ fieldErrors[entry.path] }}
                             </p>
                         </label>
@@ -363,7 +363,7 @@
                                 <span class="text-sm font-medium">
                                     {{ $t('text.backup.field.' + entry.key) }}<span
                                         v-if="credentialRequired"
-                                        class="text-danger"
+                                        class="text-danger dark:text-danger-ink"
                                         aria-hidden="true"
                                         data-testid="backup-required"
                                     > *</span>
@@ -378,7 +378,7 @@
                             <p v-if="drawer.credentialsSet[entry.key]" class="m-0 text-xs text-ink-muted" data-testid="backup-secret-saved">
                                 {{ $t('text.backup.secret_saved') }}
                             </p>
-                            <p v-if="hasError(entry.path)" class="m-0 text-xs text-danger" :data-testid="'backup-error-' + entry.key">
+                            <p v-if="hasError(entry.path)" class="m-0 text-xs text-danger dark:text-danger-ink" :data-testid="'backup-error-' + entry.key">
                                 {{ fieldErrors[entry.path] }}
                             </p>
                         </div>
@@ -388,7 +388,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <label class="block space-y-1" :data-invalid="hasError('retention_days') ? 'true' : null">
                         <span class="text-sm font-medium">
-                            {{ $t('text.backup.field.retention_days') }}<span class="text-danger" aria-hidden="true" data-testid="backup-required"> *</span>
+                            {{ $t('text.backup.field.retention_days') }}<span class="text-danger dark:text-danger-ink" aria-hidden="true" data-testid="backup-required"> *</span>
                         </span>
                         <i-input-number
                             v-model="form.retention_days"
@@ -397,7 +397,7 @@
                             class="w-full"
                             :status="hasError('retention_days') ? 'error' : undefined"
                         />
-                        <p v-if="hasError('retention_days')" class="m-0 text-xs text-danger" data-testid="backup-error-retention_days">
+                        <p v-if="hasError('retention_days')" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="backup-error-retention_days">
                             {{ fieldErrors.retention_days }}
                         </p>
                     </label>

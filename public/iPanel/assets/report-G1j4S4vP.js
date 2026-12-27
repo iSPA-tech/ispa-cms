@@ -1,1 +1,0 @@
-import{A as e,X as t,t as n,x as r}from"./vue.runtime.esm-bundler-s8ehlYOI.js";import{C as i}from"./index-D5epOKRi.js";n();var a={__name:`report`,setup(n){return e({name:`Report`}),(e,n)=>{let a=i;return t(),r(a,{type:e.Place},null,8,[`type`])}}};export{a as default};

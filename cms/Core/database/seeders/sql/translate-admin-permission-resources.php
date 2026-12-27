@@ -10,7 +10,7 @@
 return (static function (): array {
 $labels = [
     'text.permission.resource.contact' => ['Contacts', 'Liên hệ'],
-    'text.permission.resource.email' => ['Inbox', 'Hộp thư'],
+    'text.permission.resource.email' => ['Inbox', 'Hộp thư đến'],
     'text.permission.resource.email_template' => ['E-mail templates', 'Mẫu email'],
     'text.permission.resource.email_log' => ['E-mail log', 'Nhật ký email'],
     'text.permission.resource.user' => ['Users', 'Người dùng'],
@@ -41,7 +41,7 @@ $labels = [
     'text.permission.resource.webmail' => ['Webmail', 'Webmail'],
     'text.permission.resource.scheduler' => ['Scheduled tasks', 'Tác vụ định kỳ'],
     'text.permission.resource.workflow_project' => ['Workflows', 'Quy trình'],
-    'text.permission.resource.workflow_instance' => ['Workflow runs', 'Lượt chạy quy trình'],
+    'text.permission.resource.workflow_instance' => ['Workflow runs', 'Lần chạy quy trình'],
     'text.permission.resource.workflow_credential' => ['Workflow credentials', 'Tài khoản kết nối của quy trình'],
     'text.permission.resource.agentic' => ['AI assistant', 'Trợ lý AI'],
     'text.permission.resource.agent_approval' => ['AI approvals', 'Duyệt việc AI đề xuất'],

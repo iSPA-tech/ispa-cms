@@ -46,19 +46,19 @@
 -->
 <template>
     <div v-if="open" class="i-box space-y-3" data-test="rollback-dialog" role="alertdialog">
-        <h3 class="m-0 text-sm font-semibold text-slate-900">{{ $t('nav.a.site-layout-rollback-title') }}</h3>
-        <p class="m-0 text-xs text-slate-600" data-test="rollback-scope-note">
+        <h3 class="m-0 text-sm font-semibold text-ink">{{ $t('nav.a.site-layout-rollback-title') }}</h3>
+        <p class="m-0 text-xs text-ink-muted" data-test="rollback-scope-note">
             {{ $t('nav.a.site-layout-rollback-scope-note') }}
         </p>
 
         <template v-if="canRollback">
             <div>
-                <label class="mb-1 block text-xs font-medium uppercase text-slate-500">
+                <label class="mb-1 block text-xs font-medium uppercase text-ink-faint">
                     {{ $t('nav.a.site-layout-rollback-source-label') }}
                 </label>
                 <select
                     v-model="selectedVersion"
-                    class="block w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                    class="block w-full rounded-lg border border-border-strong px-2 py-1 text-sm"
                     data-test="rollback-source-select"
                 >
                     <option v-for="row in releases" :key="row.version" :value="row.version">
@@ -67,17 +67,17 @@
                 </select>
             </div>
 
-            <p v-if="selectedRelease" class="m-0 text-xs text-slate-600" data-test="rollback-confirm-summary">
+            <p v-if="selectedRelease" class="m-0 text-xs text-ink-muted" data-test="rollback-confirm-summary">
                 {{ $t('nav.a.site-layout-rollback-confirm-summary') }}: {{ releaseLabel(selectedRelease) }}
             </p>
 
             <div
                 v-if="isStaleDraftError"
-                class="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3"
+                class="space-y-2 rounded-lg border border-rose-200 dark:border-border bg-rose-50 dark:bg-danger-soft p-3"
                 data-test="rollback-stale-error"
                 role="alert"
             >
-                <p class="m-0 text-sm text-rose-800">{{ $t('nav.a.site-layout-rollback-stale') }}</p>
+                <p class="m-0 text-sm text-rose-800 dark:text-danger-ink">{{ $t('nav.a.site-layout-rollback-stale') }}</p>
                 <button
                     type="button"
                     class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white"
@@ -100,7 +100,7 @@
                 </button>
                 <button
                     type="button"
-                    class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+                    class="rounded-lg border border-border-strong px-3 py-1.5 text-sm text-slate-700 dark:text-ink-muted"
                     data-test="rollback-cancel"
                     @click="cancel"
                 >
@@ -108,7 +108,7 @@
                 </button>
             </div>
         </template>
-        <p v-else class="m-0 text-xs text-rose-700" data-test="rollback-permission-denied">
+        <p v-else class="m-0 text-xs text-rose-700 dark:text-danger-ink" data-test="rollback-permission-denied">
             {{ $t('nav.a.site-layout-rollback-denied') }}
         </p>
     </div>

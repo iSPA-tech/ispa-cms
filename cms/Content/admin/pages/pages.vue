@@ -95,7 +95,7 @@
                                     <p class="m-0 inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span
                                             v-if="row.id > 0 && !row.isDeleted"
-                                            class="text-cyan-500 hover:text-cyan-700 cursor-pointer"
+                                            class="text-cyan-500 hover:text-cyan-700 dark:hover:text-primary-ink cursor-pointer"
                                             role="button"
                                             @click="goToEditPage(row)"
                                         >
@@ -104,7 +104,7 @@
                                         <span
                                             v-else
                                             :class="{
-                                                'line-through text-gray-500': row.isDeleted,
+                                                'line-through text-ink-faint': row.isDeleted,
                                             }"
                                         >
                                             {{ row.name }}
@@ -123,7 +123,7 @@
                                         </span>
                                         <span
                                             v-if="row.isLocked"
-                                            class="inline-flex items-center text-sm text-slate-700"
+                                            class="inline-flex items-center text-sm text-slate-700 dark:text-ink-muted"
                                         >
                                             <i-icon class="size-3" icon="lock" />
                                         </span>

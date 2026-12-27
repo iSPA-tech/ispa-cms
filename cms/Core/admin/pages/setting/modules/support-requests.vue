@@ -19,7 +19,7 @@
                 <i-skeleton active :paragraph="{ rows: 4 }" />
             </div>
             <div v-else-if="thread.error" role="alert" class="space-y-2" data-testid="support-thread-error">
-                <p class="m-0 text-sm text-danger">{{ thread.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ thread.error }}</p>
                 <i-button size="sm" data-testid="support-thread-retry" @click="openThread(openUuid)">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
@@ -83,7 +83,7 @@
                 <i-skeleton active :paragraph="{ rows: 3 }" />
             </div>
             <div v-else-if="requests.error" role="alert" class="space-y-2" data-testid="support-requests-error">
-                <p class="m-0 text-sm text-danger">{{ requests.error }}</p>
+                <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ requests.error }}</p>
                 <i-button size="sm" data-testid="support-requests-retry" @click="loadList">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>

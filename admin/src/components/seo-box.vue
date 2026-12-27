@@ -9,18 +9,18 @@
     <div class="i-box">
         <div class="flex items-center space-x-2">
             <div class="flex-1">
-                <h3 class="font-medium text-blk-950">{{ $t('text.e.desc-seo') }}</h3>
+                <h3 class="font-medium text-blk-950 dark:text-ink">{{ $t('text.e.desc-seo') }}</h3>
             </div>
 
             <div>
                 <i-tooltip v-if="!seoState" :title="$t('nav.b.add_seo')">
                     <span
-                        class="flex rounded-sm bg-white hover:bg-blk-100 transition-all size-6 p-1"
+                        class="flex rounded-sm bg-surface hover:bg-blk-100 dark:hover:bg-surface-hover transition-all size-6 p-1"
                         role="button"
                         @click="seoState = !seoState"
                     >
                         <i-icon
-                            class="size-4 text-slate-600 hover:text-slate-800"
+                            class="size-4 text-slate-600 dark:text-ink-muted hover:text-slate-800 dark:hover:text-ink"
                             icon="pencil-outline"
                         />
                     </span>
@@ -29,18 +29,18 @@
         </div>
         <!--        SEO layout preview in search engine -->
         <div v-if="innerForm.slugs && innerForm.slugs.slug && innerForm.slugs.slug.length > 0">
-            <div class="p-3 border bg-gray-50 rounded-lg shadow-sm">
-                <h3 class="text-gray-700">{{ webTitle }}</h3>
+            <div class="p-3 border bg-bg rounded-lg shadow-sm">
+                <h3 class="text-gray-700 dark:text-ink-muted">{{ webTitle }}</h3>
                 <seo-url-parser :url="genUrl(innerForm.slugs.slug)" />
                 <h3 class="text-lg text-blue-500">
                     {{ innerForm.seos[0].title || innerForm.name }}
                 </h3>
-                <p class="text-sm text-gray-600">
+                <p class="text-sm text-ink-muted">
                     {{ innerForm.seos[0].description || innerForm.description }}
                 </p>
             </div>
         </div>
-        <p v-else class="text-slate-500 text-sm">
+        <p v-else class="text-ink-faint text-sm">
             {{ $t('text.form.seo_description').replace(':name', $t('nav.a.posts')) }}
         </p>
 

@@ -16,12 +16,12 @@
     >
         <div class="space-y-6">
             <!-- Download Template Section -->
-            <div class="border rounded-lg p-4 bg-slate-50">
-                <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-                    <i-icon class="size-4 text-blue-600" icon="download" />
+            <div class="border rounded-lg p-4 bg-bg">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-ink-muted mb-3 flex items-center gap-2">
+                    <i-icon class="size-4 text-blue-600 dark:text-info-ink" icon="download" />
                     {{ t('text.import.download_template') }}
                 </h3>
-                <p class="text-xs text-slate-600 mb-3">
+                <p class="text-xs text-ink-muted mb-3">
                     {{ t('text.import.choose_format') }}
                 </p>
                 <div class="flex flex-wrap gap-2">
@@ -30,7 +30,7 @@
                         :key="format"
                         :download="`${entity}_template.${format}`"
                         :href="getTemplateUrl(format)"
-                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md bg-white border border-slate-300 hover:bg-slate-100 transition-colors"
+                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md bg-surface border border-border-strong hover:bg-surface-hover transition-colors"
                         target="_blank"
                     >
                         <i-icon :icon="getFormatIcon(format)" class="size-4" />
@@ -40,23 +40,23 @@
             </div>
 
             <!-- Import Notes Section -->
-            <div v-if="metadata" class="border rounded-lg p-4 bg-blue-50">
-                <h3 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                    <i-icon class="size-4 text-blue-600" icon="information" />
+            <div v-if="metadata" class="border rounded-lg p-4 bg-blue-50 dark:bg-info-soft">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-ink-muted mb-2 flex items-center gap-2">
+                    <i-icon class="size-4 text-blue-600 dark:text-info-ink" icon="information" />
                     {{ t('text.import.notes_title') }}
                 </h3>
-                <p class="text-xs text-slate-600 mb-3">
+                <p class="text-xs text-ink-muted mb-3">
                     {{ t('text.import.notes_hint') }}
                 </p>
-                <div v-if="metadataLoading" class="text-xs text-slate-500">
+                <div v-if="metadataLoading" class="text-xs text-ink-faint">
                     {{ t('text.import.loading_metadata') }}
                 </div>
-                <div v-else-if="metadataError" class="text-xs text-red-600">
+                <div v-else-if="metadataError" class="text-xs text-red-600 dark:text-danger-ink">
                     {{ metadataError }}
                 </div>
                 <div v-else class="max-h-64 overflow-y-auto">
                     <table class="w-full text-xs">
-                        <thead class="bg-slate-100 sticky top-0">
+                        <thead class="bg-surface-sunken sticky top-0">
                             <tr>
                                 <th class="text-left p-2 font-semibold">
                                     {{ t('text.import.col_column') }}
@@ -74,12 +74,12 @@
                             <tr
                                 v-for="header in metadata.headers"
                                 :key="header"
-                                class="border-b border-slate-200 hover:bg-white"
+                                class="border-b border-border hover:bg-surface"
                             >
-                                <td class="p-2 font-mono text-slate-800">{{ header }}</td>
-                                <td class="p-2 text-slate-700">{{ metadata.labels?.[header] || '—' }}</td>
-                                <td class="p-2 text-slate-600">{{ metadata.notes[header] || '—' }}</td>
-                                <td class="p-2 text-slate-500">
+                                <td class="p-2 font-mono text-slate-800 dark:text-ink">{{ header }}</td>
+                                <td class="p-2 text-slate-700 dark:text-ink-muted">{{ metadata.labels?.[header] || '—' }}</td>
+                                <td class="p-2 text-ink-muted">{{ metadata.notes[header] || '—' }}</td>
+                                <td class="p-2 text-ink-faint">
                                     {{ getMappingHint(header) }}
                                 </td>
                             </tr>
@@ -90,8 +90,8 @@
 
             <!-- Upload Section -->
             <div class="border rounded-lg p-4">
-                <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-                    <i-icon class="size-4 text-green-600" icon="upload" />
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-ink-muted mb-3 flex items-center gap-2">
+                    <i-icon class="size-4 text-green-600 dark:text-success-ink" icon="upload" />
                     {{ t('text.import.upload_file') }}
                 </h3>
                 <i-upload
@@ -106,21 +106,21 @@
                         {{ t('text.import.select_file') }}
                     </i-button>
                 </i-upload>
-                <p v-if="uploadError" class="text-xs text-red-600 mt-2">{{ uploadError }}</p>
+                <p v-if="uploadError" class="text-xs text-red-600 dark:text-danger-ink mt-2">{{ uploadError }}</p>
             </div>
 
             <!-- Error Alert -->
-            <div v-if="importError" class="border border-red-300 rounded-lg p-4 bg-red-50">
+            <div v-if="importError" class="border border-red-300 dark:border-border rounded-lg p-4 bg-red-50 dark:bg-danger-soft">
                 <div class="flex items-start gap-3">
-                    <i-icon class="size-5 text-red-600 mt-0.5 shrink-0" icon="alert-circle" />
+                    <i-icon class="size-5 text-red-600 dark:text-danger-ink mt-0.5 shrink-0" icon="alert-circle" />
                     <div class="flex-1">
-                        <h4 class="text-sm font-semibold text-red-800 mb-1">
+                        <h4 class="text-sm font-semibold text-red-800 dark:text-danger-ink mb-1">
                             {{ t('text.import.error_title') }}
                         </h4>
-                        <p class="text-xs text-red-700 whitespace-pre-wrap">{{ importError }}</p>
+                        <p class="text-xs text-red-700 dark:text-danger-ink whitespace-pre-wrap">{{ importError }}</p>
                     </div>
                     <i-button size="xs" variant="text" @click="importError = null">
-                        <i-icon class="size-4 text-red-600" icon="close" />
+                        <i-icon class="size-4 text-red-600 dark:text-danger-ink" icon="close" />
                     </i-button>
                 </div>
             </div>
@@ -150,16 +150,16 @@
                     <i-icon class="size-4 mr-1" icon="database-import" />
                     {{ t('text.import.commit') }}
                 </i-button>
-                <span v-if="!hasPreview && requirePreview" class="text-xs text-amber-600">
+                <span v-if="!hasPreview && requirePreview" class="text-xs text-amber-600 dark:text-warning-ink">
                     {{ t('text.import.run_dry_run_first') }}
                 </span>
             </div>
 
             <!-- Results Section -->
-            <div v-if="importResult" class="border rounded-lg p-4 bg-slate-50">
+            <div v-if="importResult" class="border rounded-lg p-4 bg-bg">
                 <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                        <i-icon class="size-4 text-purple-600" icon="chart-box" />
+                    <h3 class="text-sm font-semibold text-slate-700 dark:text-ink-muted flex items-center gap-2">
+                        <i-icon class="size-4 text-purple-600 dark:text-info-ink" icon="chart-box" />
                         {{ t('text.import.results_title') }}
                         <i-tag v-if="importResult.dry_run" class="ml-2" color="orange">
                             <i-icon class="size-3 mr-1" icon="eye-outline" />
@@ -178,57 +178,57 @@
 
                 <!-- File & Timing Info -->
                 <div class="grid grid-cols-2 gap-3 mb-4">
-                    <div class="bg-white rounded-md p-3 border">
+                    <div class="bg-surface rounded-md p-3 border">
                         <div class="flex items-center gap-2 mb-2">
-                            <i-icon class="size-4 text-blue-600" icon="file-document" />
-                            <span class="text-xs font-semibold text-slate-700">
+                            <i-icon class="size-4 text-blue-600 dark:text-info-ink" icon="file-document" />
+                            <span class="text-xs font-semibold text-slate-700 dark:text-ink-muted">
                                 {{ t('text.import.file_info') }}
                             </span>
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.file_name') }}</span>
-                                <span class="font-medium text-slate-800">{{
+                                <span class="text-ink-muted">{{ t('text.import.file_name') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink">{{
                                     importResult.fileName || t('text.import.not_available')
                                 }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.file_size') }}</span>
-                                <span class="font-medium text-slate-800">{{
+                                <span class="text-ink-muted">{{ t('text.import.file_size') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink">{{
                                     formatFileSize(importResult.fileSize)
                                 }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.file_type') }}</span>
-                                <span class="font-medium text-slate-800 uppercase">{{
+                                <span class="text-ink-muted">{{ t('text.import.file_type') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink uppercase">{{
                                     importResult.fileExtension || t('text.import.not_available')
                                 }}</span>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-md p-3 border">
+                    <div class="bg-surface rounded-md p-3 border">
                         <div class="flex items-center gap-2 mb-2">
-                            <i-icon class="size-4 text-purple-600" icon="clock-outline" />
-                            <span class="text-xs font-semibold text-slate-700">
+                            <i-icon class="size-4 text-purple-600 dark:text-info-ink" icon="clock-outline" />
+                            <span class="text-xs font-semibold text-slate-700 dark:text-ink-muted">
                                 {{ t('text.import.processing_time') }}
                             </span>
                         </div>
                         <div class="space-y-1">
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.duration') }}</span>
-                                <span class="font-medium text-slate-800">{{
+                                <span class="text-ink-muted">{{ t('text.import.duration') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink">{{
                                     formatDuration(importResult.duration_ms)
                                 }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.started') }}</span>
-                                <span class="font-medium text-slate-800">{{
+                                <span class="text-ink-muted">{{ t('text.import.started') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink">{{
                                     formatTime(importResult.start_time)
                                 }}</span>
                             </div>
                             <div class="flex justify-between text-xs">
-                                <span class="text-slate-600">{{ t('text.import.completed') }}</span>
-                                <span class="font-medium text-slate-800">{{
+                                <span class="text-ink-muted">{{ t('text.import.completed') }}</span>
+                                <span class="font-medium text-slate-800 dark:text-ink">{{
                                     formatTime(importResult.end_time)
                                 }}</span>
                             </div>
@@ -239,44 +239,44 @@
                 <!-- Summary Counters -->
                 <div class="grid grid-cols-5 gap-3 mb-4">
                     <div
-                        class="bg-white rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
+                        class="bg-surface rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
                     >
-                        <div class="text-xs text-slate-600 mb-1">{{ t('text.import.stat_total') }}</div>
-                        <div class="text-2xl font-bold text-slate-800">{{ summary.total }}</div>
+                        <div class="text-xs text-ink-muted mb-1">{{ t('text.import.stat_total') }}</div>
+                        <div class="text-2xl font-bold text-slate-800 dark:text-ink">{{ summary.total }}</div>
                     </div>
                     <div
-                        class="bg-white rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
+                        class="bg-surface rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
                     >
-                        <div class="text-xs text-green-600 mb-1">{{ t('text.import.stat_created') }}</div>
-                        <div class="text-2xl font-bold text-green-700">{{ summary.created }}</div>
-                        <div v-if="summary.total > 0" class="text-xs text-green-600 mt-1">
+                        <div class="text-xs text-green-600 dark:text-success-ink mb-1">{{ t('text.import.stat_created') }}</div>
+                        <div class="text-2xl font-bold text-green-700 dark:text-success-ink">{{ summary.created }}</div>
+                        <div v-if="summary.total > 0" class="text-xs text-green-600 dark:text-success-ink mt-1">
                             {{ Math.round((summary.created / summary.total) * 100) }}%
                         </div>
                     </div>
                     <div
-                        class="bg-white rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
+                        class="bg-surface rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
                     >
-                        <div class="text-xs text-blue-600 mb-1">{{ t('text.import.stat_updated') }}</div>
-                        <div class="text-2xl font-bold text-blue-700">{{ summary.updated }}</div>
-                        <div v-if="summary.total > 0" class="text-xs text-blue-600 mt-1">
+                        <div class="text-xs text-blue-600 dark:text-info-ink mb-1">{{ t('text.import.stat_updated') }}</div>
+                        <div class="text-2xl font-bold text-blue-700 dark:text-info-ink">{{ summary.updated }}</div>
+                        <div v-if="summary.total > 0" class="text-xs text-blue-600 dark:text-info-ink mt-1">
                             {{ Math.round((summary.updated / summary.total) * 100) }}%
                         </div>
                     </div>
                     <div
-                        class="bg-white rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
+                        class="bg-surface rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
                     >
-                        <div class="text-xs text-amber-600 mb-1">{{ t('text.import.stat_skipped') }}</div>
-                        <div class="text-2xl font-bold text-amber-700">{{ summary.skipped }}</div>
-                        <div v-if="summary.total > 0" class="text-xs text-amber-600 mt-1">
+                        <div class="text-xs text-amber-600 dark:text-warning-ink mb-1">{{ t('text.import.stat_skipped') }}</div>
+                        <div class="text-2xl font-bold text-amber-700 dark:text-warning-ink">{{ summary.skipped }}</div>
+                        <div v-if="summary.total > 0" class="text-xs text-amber-600 dark:text-warning-ink mt-1">
                             {{ Math.round((summary.skipped / summary.total) * 100) }}%
                         </div>
                     </div>
                     <div
-                        class="bg-white rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
+                        class="bg-surface rounded-md p-3 text-center border hover:shadow-sm transition-shadow"
                     >
-                        <div class="text-xs text-red-600 mb-1">{{ t('text.import.stat_failed') }}</div>
-                        <div class="text-2xl font-bold text-red-700">{{ summary.failed }}</div>
-                        <div v-if="summary.total > 0" class="text-xs text-red-600 mt-1">
+                        <div class="text-xs text-red-600 dark:text-danger-ink mb-1">{{ t('text.import.stat_failed') }}</div>
+                        <div class="text-2xl font-bold text-red-700 dark:text-danger-ink">{{ summary.failed }}</div>
+                        <div v-if="summary.total > 0" class="text-xs text-red-600 dark:text-danger-ink mt-1">
                             {{ Math.round((summary.failed / summary.total) * 100) }}%
                         </div>
                     </div>
@@ -285,11 +285,11 @@
                 <!-- Success/Warning Message -->
                 <div
                     v-if="summary.total === 0"
-                    class="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4"
+                    class="bg-blue-50 dark:bg-info-soft border border-blue-200 dark:border-border rounded-md p-3 mb-4"
                 >
                     <div class="flex items-start gap-2">
-                        <i-icon class="size-4 text-blue-600 mt-0.5" icon="information" />
-                        <div class="text-xs text-blue-800">
+                        <i-icon class="size-4 text-blue-600 dark:text-info-ink mt-0.5" icon="information" />
+                        <div class="text-xs text-blue-800 dark:text-info-ink">
                             <strong>{{ t('text.import.no_rows_title') }}</strong>
                             {{ t('text.import.no_rows_body') }}
                         </div>
@@ -297,11 +297,11 @@
                 </div>
                 <div
                     v-else-if="summary.failed === 0 && !importResult.dry_run"
-                    class="bg-green-50 border border-green-200 rounded-md p-3 mb-4"
+                    class="bg-green-50 dark:bg-success-soft border border-green-200 dark:border-border rounded-md p-3 mb-4"
                 >
                     <div class="flex items-start gap-2">
-                        <i-icon class="size-4 text-green-600 mt-0.5" icon="check-circle" />
-                        <div class="text-xs text-green-800">
+                        <i-icon class="size-4 text-green-600 dark:text-success-ink mt-0.5" icon="check-circle" />
+                        <div class="text-xs text-green-800 dark:text-success-ink">
                             <strong>{{ t('text.import.success_title') }}</strong>
                             {{ t('text.import.success_body', { count: summary.total }) }}
                         </div>
@@ -309,11 +309,11 @@
                 </div>
                 <div
                     v-else-if="summary.failed > 0"
-                    class="bg-red-50 border border-red-200 rounded-md p-3 mb-4"
+                    class="bg-red-50 dark:bg-danger-soft border border-red-200 dark:border-border rounded-md p-3 mb-4"
                 >
                     <div class="flex items-start gap-2">
-                        <i-icon class="size-4 text-red-600 mt-0.5" icon="alert-circle" />
-                        <div class="text-xs text-red-800">
+                        <i-icon class="size-4 text-red-600 dark:text-danger-ink mt-0.5" icon="alert-circle" />
+                        <div class="text-xs text-red-800 dark:text-danger-ink">
                             <strong>
                                 {{ t('text.import.failed_title', { count: summary.failed }) }}
                             </strong>
@@ -378,21 +378,21 @@
                             <template v-else-if="column.key === 'errors'">
                                 <span
                                     v-if="hasRowErrors(record)"
-                                    class="text-red-600 font-semibold"
+                                    class="text-red-600 dark:text-danger-ink font-semibold"
                                 >
                                     {{ getErrorCount(record) }}
                                 </span>
-                                <span v-else class="text-green-600">✓</span>
+                                <span v-else class="text-green-600 dark:text-success-ink">✓</span>
                             </template>
                             <template v-else-if="column.key === 'message'">
                                 <div class="text-xs">
                                     <span
                                         v-if="hasRowErrors(record)"
-                                        class="text-red-600"
+                                        class="text-red-600 dark:text-danger-ink"
                                     >
                                         {{ getFirstError(record) }}
                                     </span>
-                                    <span v-else-if="record.message" class="text-slate-600">
+                                    <span v-else-if="record.message" class="text-ink-muted">
                                         {{ record.message }}
                                     </span>
                                     <span v-else class="text-slate-400">—</span>
@@ -419,9 +419,9 @@
                         <template #expandedRowRender="{ record }">
                             <div
                                 v-if="hasRowErrors(record)"
-                                class="pl-4 py-2 bg-red-50"
+                                class="pl-4 py-2 bg-red-50 dark:bg-danger-soft"
                             >
-                                <p class="text-xs font-semibold text-red-700 mb-2">
+                                <p class="text-xs font-semibold text-red-700 dark:text-danger-ink mb-2">
                                     {{ t('text.import.all_errors') }}
                                 </p>
                                 <div class="space-y-2">
@@ -430,12 +430,12 @@
                                         :key="field"
                                         class="space-y-1"
                                     >
-                                        <p class="text-xs font-medium text-red-800">{{ field }}:</p>
+                                        <p class="text-xs font-medium text-red-800 dark:text-danger-ink">{{ field }}:</p>
                                         <ul class="list-disc list-inside pl-2 space-y-0.5">
                                             <li
                                                 v-for="(error, idx) in messages"
                                                 :key="idx"
-                                                class="text-xs text-red-600"
+                                                class="text-xs text-red-600 dark:text-danger-ink"
                                             >
                                                 {{ error }}
                                             </li>

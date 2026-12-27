@@ -16,7 +16,7 @@
             <i-skeleton active :paragraph="{ rows: 4 }" />
         </div>
         <div v-else-if="state.error" role="alert" class="space-y-2" data-testid="report-level-error">
-            <p class="m-0 text-sm text-danger">{{ state.error }}</p>
+            <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ state.error }}</p>
             <i-button size="sm" data-testid="report-level-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
         </div>
         <template v-else-if="state.loaded">
@@ -85,7 +85,7 @@
         >
             <div class="flex flex-col gap-3">
                 <div v-if="preview.error" role="alert" class="space-y-2" data-testid="report-level-preview-error">
-                    <p class="m-0 text-sm text-danger">{{ preview.error }}</p>
+                    <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ preview.error }}</p>
                     <i-button size="sm" data-testid="report-level-preview-retry" @click="openPreview">{{ $t('text.modules.install.retry') }}</i-button>
                 </div>
                 <p v-else-if="preview.json === null" class="m-0 text-sm text-ink-muted" data-testid="report-level-preview-none">

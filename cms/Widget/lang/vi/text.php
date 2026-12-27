@@ -14,11 +14,11 @@ return [
         'health_emergency_block' => 'Mẫu đang bị chặn khẩn cấp',
         'health_healthy' => 'Bình thường',
         'health_materialization' => 'Mẫu cần đồng bộ lại',
-        'health_provider_usage' => 'Nguồn dữ liệu widget có vấn đề',
+        'health_provider_usage' => 'Sử dụng nhà cung cấp',
         'health_registry_drift' => 'Cấu hình khu vực bị lệch',
         'instance_eligible' => 'Đủ điều kiện',
         'instance_not_eligible' => 'Không đủ điều kiện',
-        'list_empty' => 'Chưa có mục nào — bấm "Thêm Nội dung" bên dưới.',
+        'list_empty' => 'Chưa có mục nào. Hãy bấm "Thêm Nội dung" bên dưới.',
         'usage_impact' => 'Mức độ ảnh hưởng',
     ],
 ];

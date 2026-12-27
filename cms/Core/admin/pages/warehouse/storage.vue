@@ -46,18 +46,18 @@
                             {{ row.mapped_name || row.name }}
                         </span>
                     </i-tooltip>
-                    <span v-else class="text-gray-700 font-medium">{{
+                    <span v-else class="text-gray-700 dark:text-ink-muted font-medium">{{
                         row.mapped_name || row.name
                     }}</span>
-                    <span v-if="row.code" class="block text-green-600 italic">{{ row.code }}</span>
+                    <span v-if="row.code" class="block text-green-600 dark:text-success-ink italic">{{ row.code }}</span>
                 </template>
                 <template v-else-if="col.key === 'type'">
-                    <span class="text-gray-700 font-medium">
+                    <span class="text-gray-700 dark:text-ink-muted font-medium">
                         {{ row.storage_type ? row.storage_type.name : '-' }}
                     </span>
                 </template>
                 <template v-else-if="col.key === 'status'">
-                    <span class="text-gray-700 font-medium">
+                    <span class="text-gray-700 dark:text-ink-muted font-medium">
                         {{ row.status ?? '-' }}
                     </span>
                 </template>

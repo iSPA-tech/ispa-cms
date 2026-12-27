@@ -26,7 +26,7 @@
                     <button
                         v-if="count > 0"
                         type="button"
-                        class="text-xs text-cyan-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                        class="text-xs text-cyan-700 dark:text-primary-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
                         data-testid="notification-mark-all"
                         @click="markAll"
                     >
@@ -34,19 +34,19 @@
                     </button>
                 </div>
                 <div class="max-h-96 overflow-y-auto">
-                    <p v-if="loading" class="m-0 px-3 py-4 text-sm text-gray-500" data-testid="notification-loading">…</p>
+                    <p v-if="loading" class="m-0 px-3 py-4 text-sm text-ink-faint" data-testid="notification-loading">…</p>
                     <div v-else-if="failed" class="px-3 py-4 text-sm" data-testid="notification-error">
-                        <p class="m-0 text-gray-700">{{ t('text.notifications.load_failed') }}</p>
+                        <p class="m-0 text-gray-700 dark:text-ink-muted">{{ t('text.notifications.load_failed') }}</p>
                         <button
                             type="button"
-                            class="mt-2 text-cyan-700 hover:underline"
+                            class="mt-2 text-cyan-700 dark:text-primary-ink hover:underline"
                             data-testid="notification-retry"
                             @click="load"
                         >
                             {{ t('text.profile.retry') }}
                         </button>
                     </div>
-                    <p v-else-if="rows.length === 0" class="m-0 px-3 py-4 text-sm text-gray-500" data-testid="notification-empty">
+                    <p v-else-if="rows.length === 0" class="m-0 px-3 py-4 text-sm text-ink-faint" data-testid="notification-empty">
                         {{ t('text.notifications.empty') }}
                     </p>
                     <ul v-else class="m-0 list-none p-0">
@@ -57,20 +57,20 @@
                                 :class="[
                                     'block w-full px-3 py-2 text-left text-sm',
                                     row.target ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800' : 'cursor-default',
-                                    row.read_at ? 'text-gray-500' : 'font-semibold text-gray-900 dark:text-gray-100',
+                                    row.read_at ? 'text-ink-faint' : 'font-semibold text-gray-900 dark:text-gray-100',
                                 ]"
                                 data-testid="notification-row"
                                 @click="row.target ? openRow(row) : null"
                             >
                                 <span class="block">{{ row.label }}</span>
                                 <span v-if="row.detail" class="line-clamp-2 block text-xs font-normal text-gray-600 dark:text-gray-300" data-testid="notification-detail">{{ row.detail }}</span>
-                                <span class="block text-xs font-normal text-gray-500">{{ row.time }}</span>
+                                <span class="block text-xs font-normal text-ink-faint">{{ row.time }}</span>
                             </component>
                         </li>
                     </ul>
                 </div>
                 <div v-if="canViewAll" class="border-t border-gray-200 px-3 py-2 text-right dark:border-slate-700">
-                    <router-link :to="{ name: 'notifications' }" class="text-xs text-cyan-700 hover:underline" @click="open = false">
+                    <router-link :to="{ name: 'notifications' }" class="text-xs text-cyan-700 dark:text-primary-ink hover:underline" @click="open = false">
                         {{ t('text.notifications.view_all') }}
                     </router-link>
                 </div>

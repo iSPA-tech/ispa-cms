@@ -29,12 +29,12 @@ $labels = [
     ['text', 'text.widget.preview_generated', 'Preview generated.', 'Đã tạo bản xem trước.'],
     ['text', 'text.widget.request_aborted', 'Request aborted.', 'Đã hủy yêu cầu.'],
     ['text', 'text.widget.source_load_failed', 'Cannot load widget source.', 'Không tải được nguồn widget.'],
-    ['text', 'text.widget.template_count', 'Template ({count})', 'Template ({count})'],
+    ['text', 'text.widget.template_count', 'Template ({count})', 'Mẫu ({count})'],
     ['text', 'text.widget.template_form', 'Template form', 'Biểu mẫu template'],
     ['text', 'text.widget.template_sources', 'Widget template sources', 'Nguồn mẫu widget'],
     ['text', 'text.widget.theme_default', 'Default', 'Mặc định'],
     ['text', 'text.widget.theme_not_found', 'Theme not found on widget.', 'Không tìm thấy mẫu trên widget này.'],
-    ['text', 'text.widget.update_failed', 'Widget update failed.', 'Cập nhật widget thất bại.'],
+    ['text', 'text.widget.update_failed', 'Widget update failed.', 'Chưa cập nhật được widget.'],
     ['text', 'text.widget.version_label', 'Widget v{version}', 'Widget v{version}'],
 ];
 

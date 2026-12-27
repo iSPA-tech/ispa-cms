@@ -32,7 +32,7 @@
                 :disabled="loading"
                 show-count
             />
-            <p v-if="formError" class="m-0 text-sm text-red-700" role="alert" data-testid="note-error">{{ formError }}</p>
+            <p v-if="formError" class="m-0 text-sm text-red-700 dark:text-danger-ink" role="alert" data-testid="note-error">{{ formError }}</p>
 
             <div v-if="pickerOpen" class="rounded-md border border-line p-2" data-testid="mention-picker">
                 <i-input
@@ -122,7 +122,7 @@
                         :disabled="editLoading"
                         show-count
                     />
-                    <p v-if="editError" class="m-0 mt-1 text-sm text-red-700" role="alert">{{ editError }}</p>
+                    <p v-if="editError" class="m-0 mt-1 text-sm text-red-700 dark:text-danger-ink" role="alert">{{ editError }}</p>
                     <div class="mt-2 flex flex-wrap gap-2">
                         <i-button variant="primary" :loading="editLoading" :disabled="editLoading" data-testid="note-edit-save" @click="saveEdit(row)">
                             {{ t('nav.b.save') }}

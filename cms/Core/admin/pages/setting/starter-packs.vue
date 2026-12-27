@@ -73,7 +73,7 @@
                         >
                         <span
                             v-if="step.explain"
-                            class="block text-danger"
+                            class="block text-danger dark:text-danger-ink"
                             >{{ step.explain }}</span
                         >
                         <span

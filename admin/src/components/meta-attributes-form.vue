@@ -32,7 +32,7 @@
             </div>
 
             <div v-for="group in visibleGroups(meta)" :key="group.id" class="mt-1 mb-3">
-                <h5 class="uppercase text-xs tracking-widest text-gray-500 mb-2">
+                <h5 class="uppercase text-xs tracking-widest text-ink-faint mb-2">
                     {{ group.name }}
                 </h5>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">

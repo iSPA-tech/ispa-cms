@@ -26,7 +26,7 @@ final class AgentAnswerController extends Controller
     public const TOOL = 'content.answer_posts';
 
     private const INSUFFICIENT = [
-        'vi' => 'Không đủ dữ liệu đã được phê duyệt để trả lời câu hỏi này.',
+        'vi' => 'Không đủ dữ liệu đã được duyệt để trả lời câu hỏi này.',
         'en' => 'The approved corpus does not contain enough evidence to answer this question.',
     ];
 

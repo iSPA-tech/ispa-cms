@@ -7,7 +7,7 @@
 
 <template>
     <section class="space-y-2" :data-author-picker="role">
-        <h4 :id="headingId" class="m-0 text-sm font-medium text-blk-950">{{ title }}</h4>
+        <h4 :id="headingId" class="m-0 text-sm font-medium text-blk-950 dark:text-ink">{{ title }}</h4>
 
         <ol v-if="items.length" class="m-0 list-none space-y-1 p-0" :aria-labelledby="headingId">
             <li
@@ -26,14 +26,14 @@
                     />
                     <div class="min-w-0 flex-1">
                         <span class="block text-sm break-words" data-author-name>{{ item.name }}</span>
-                        <span v-if="item.is_student" class="block text-xs text-slate-500">
+                        <span v-if="item.is_student" class="block text-xs text-ink-faint">
                             {{ t('text.authors.student_badge') }}
                         </span>
                     </div>
                 </div>
                 <button
                     type="button"
-                    class="ml-auto rounded-sm p-1 text-slate-600 hover:bg-blk-100 focus-visible:outline-2 disabled:opacity-30"
+                    class="ml-auto rounded-sm p-1 text-ink-muted hover:bg-blk-100 dark:hover:bg-surface-hover focus-visible:outline-2 disabled:opacity-30"
                     :disabled="index === 0"
                     :aria-label="`${t('text.authors.move_up')}: ${item.name}`"
                     data-author-up
@@ -43,7 +43,7 @@
                 </button>
                 <button
                     type="button"
-                    class="rounded-sm p-1 text-slate-600 hover:bg-blk-100 focus-visible:outline-2 disabled:opacity-30"
+                    class="rounded-sm p-1 text-ink-muted hover:bg-blk-100 dark:hover:bg-surface-hover focus-visible:outline-2 disabled:opacity-30"
                     :disabled="index === items.length - 1"
                     :aria-label="`${t('text.authors.move_down')}: ${item.name}`"
                     data-author-down
@@ -53,7 +53,7 @@
                 </button>
                 <button
                     type="button"
-                    class="rounded-sm p-1 text-rose-600 hover:bg-rose-50 focus-visible:outline-2"
+                    class="rounded-sm p-1 text-rose-600 dark:text-danger-ink hover:bg-rose-50 dark:hover:bg-danger-soft focus-visible:outline-2"
                     :aria-label="`${t('text.authors.remove')}: ${item.name}`"
                     data-author-remove
                     @click="remove(index)"
@@ -62,7 +62,7 @@
                 </button>
             </li>
         </ol>
-        <p v-else class="m-0 text-sm text-slate-500" data-author-empty>{{ emptyText }}</p>
+        <p v-else class="m-0 text-sm text-ink-faint" data-author-empty>{{ emptyText }}</p>
 
         <p class="sr-only" role="status" aria-live="polite" data-author-live>{{ liveMessage }}</p>
 
@@ -81,7 +81,7 @@
             @search="search"
             @change="pick"
         />
-        <p v-if="searchError" class="m-0 text-sm text-red-600" role="alert" data-author-search-error>
+        <p v-if="searchError" class="m-0 text-sm text-red-600 dark:text-danger-ink" role="alert" data-author-search-error>
             {{ t('text.authors.picker_load_failed') }}
             <button type="button" class="underline" @click="search(lastQuery)">
                 {{ t('text.authors.retry') }}
@@ -91,7 +91,7 @@
         <button
             v-if="canCreate"
             type="button"
-            class="text-sm text-cyan-700 hover:underline focus-visible:outline-2"
+            class="text-sm text-cyan-700 dark:text-primary-ink hover:underline focus-visible:outline-2"
             data-author-add-new
             @click="drawerOpen = true"
         >

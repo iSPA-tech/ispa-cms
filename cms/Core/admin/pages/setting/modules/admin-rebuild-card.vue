@@ -25,7 +25,7 @@
                 >
                     {{ $t('text.modules.admin_rebuild.action') }}
                 </i-button>
-                <p v-if="error" class="m-0 mt-2 text-sm text-danger" data-testid="admin-rebuild-error">{{ error }}</p>
+                <p v-if="error" class="m-0 mt-2 text-sm text-danger dark:text-danger-ink" data-testid="admin-rebuild-error">{{ error }}</p>
             </template>
         </i-alert>
     </div>

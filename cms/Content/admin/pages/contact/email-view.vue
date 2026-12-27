@@ -28,7 +28,7 @@
 
     <i-spin :indicator="loadingSpinner()" :spinning="isLoading">
         <section class="i-box overflow-hidden p-0!" aria-labelledby="message-heading">
-            <div class="flex min-h-14 items-center justify-between border-b border-gray-200 bg-white px-3 sm:px-4">
+            <div class="flex min-h-14 items-center justify-between border-b border-border bg-surface px-3 sm:px-4">
                 <div class="flex items-center gap-1 sm:gap-2">
                     <i-button size="base" :aria-label="$t('text.contact.email.back_to_list')" variant="text" @click="goBack">
                         <i-icon icon="arrow-left" />
@@ -49,11 +49,11 @@
                 </i-popconfirm>
             </div>
 
-            <div class="grid bg-white lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div class="grid bg-surface lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <article class="min-w-0">
-                    <header class="border-b border-gray-100 px-4 py-5 sm:px-8">
+                    <header class="border-b border-gray-100 dark:border-border px-4 py-5 sm:px-8">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h1 id="message-heading" class="min-w-0 text-xl font-normal text-gray-900 sm:text-2xl">
+                            <h1 id="message-heading" class="min-w-0 text-xl font-normal text-ink sm:text-2xl">
                                 {{ dataRef?.subject || '—' }}
                             </h1>
                             <i-tag class="m-0" color="blue">{{ mailboxLabel(dataRef?.type) }}</i-tag>
@@ -68,10 +68,10 @@
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <span class="font-semibold text-gray-900">{{ senderName }}</span>
-                                    <span class="truncate text-sm text-gray-500">{{ dataRef?.from_email || '—' }}</span>
+                                    <span class="font-semibold text-ink">{{ senderName }}</span>
+                                    <span class="truncate text-sm text-ink-faint">{{ dataRef?.from_email || '—' }}</span>
                                 </div>
-                                <p class="m-0 mt-0.5 text-xs text-gray-500">{{ dataRef?.created_at || '' }}</p>
+                                <p class="m-0 mt-0.5 text-xs text-ink-faint">{{ dataRef?.created_at || '' }}</p>
                             </div>
                             <i-button size="base"
                                 :aria-expanded="asideState"
@@ -88,12 +88,12 @@
 
                     <div class="px-4 py-6 sm:px-8 sm:py-8">
                         <SafeHtml
-                            class="mail-content mx-auto max-w-none overflow-x-auto text-sm leading-6 text-gray-800"
+                            class="mail-content mx-auto max-w-none overflow-x-auto text-sm leading-6 text-gray-800 dark:text-ink"
                             :html="dataRef?.content"
                         />
                     </div>
 
-                    <div class="border-t border-gray-100 px-4 py-5 sm:px-8">
+                    <div class="border-t border-gray-100 dark:border-border px-4 py-5 sm:px-8">
                         <div v-if="dataRef?.type === 'inbox' && !formState" class="flex items-center gap-2">
                             <i-button size="base" class="rounded-full px-5" data-test="reply-toggle" @click="openForm">
                                 <i-icon icon="reply" />
@@ -103,14 +103,14 @@
 
                         <div
                             v-else-if="formState"
-                            class="rounded-xl border border-gray-300 bg-white shadow-sm"
+                            class="rounded-xl border border-border-strong bg-surface shadow-sm"
                             data-test="reply-composer"
                         >
-                            <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-3 text-sm">
-                                <i-icon icon="reply" class="text-gray-500" />
+                            <div class="flex items-center gap-2 border-b border-gray-100 dark:border-border px-4 py-3 text-sm">
+                                <i-icon icon="reply" class="text-gray-500 dark:text-ink-faint" />
                                 <div class="min-w-0">
-                                    <span class="font-medium text-gray-800">{{ $t('nav.b.reply') }}</span>
-                                    <span class="text-gray-500"> · {{ mailForm.name }} &lt;{{ mailForm.email }}&gt;</span>
+                                    <span class="font-medium text-gray-800 dark:text-ink">{{ $t('nav.b.reply') }}</span>
+                                    <span class="text-ink-faint"> · {{ mailForm.name }} &lt;{{ mailForm.email }}&gt;</span>
                                 </div>
                             </div>
                             <i-form
@@ -121,7 +121,7 @@
                                 @finish-failed="finishFailed"
                             >
                                 <i-form-item class="mb-3" name="content">
-                                    <div class="block w-full bg-white">
+                                    <div class="block w-full bg-surface">
                                         <tip-tap-editor v-model="mailForm.content" />
                                     </div>
                                 </i-form-item>
@@ -148,11 +148,11 @@
 
                 <aside
                     v-if="asideState"
-                    class="border-t border-gray-200 bg-slate-50 px-5 py-6 lg:border-t-0 lg:border-l"
+                    class="border-t border-border bg-bg px-5 py-6 lg:border-t-0 lg:border-l"
                     data-test="contact-panel"
                 >
                     <div class="mb-5 flex items-center justify-between">
-                        <h2 class="m-0 text-sm font-semibold text-gray-800">{{ $t('nav.a.contacts') }}</h2>
+                        <h2 class="m-0 text-sm font-semibold text-gray-800 dark:text-ink">{{ $t('nav.a.contacts') }}</h2>
                         <i-button size="base" :aria-label="$t('nav.b.close')" variant="text" @click="asideToggle">
                             <i-icon icon="close" />
                         </i-button>
@@ -160,28 +160,28 @@
 
                     <dl class="space-y-5 text-sm">
                         <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-ink-faint">
                                 {{ $t('text.contact-name') }}
                             </dt>
-                            <dd class="m-0 mt-1 break-words text-gray-800">{{ dataRef?.contact?.name || '—' }}</dd>
+                            <dd class="m-0 mt-1 break-words text-gray-800 dark:text-ink">{{ dataRef?.contact?.name || '—' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-ink-faint">
                                 {{ $t('text.contact-email') }}
                             </dt>
-                            <dd class="m-0 mt-1 break-all text-gray-800">{{ dataRef?.contact?.email || '—' }}</dd>
+                            <dd class="m-0 mt-1 break-all text-gray-800 dark:text-ink">{{ dataRef?.contact?.email || '—' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-ink-faint">
                                 {{ $t('text.contact-phone') }}
                             </dt>
-                            <dd class="m-0 mt-1 break-words text-gray-800">{{ dataRef?.contact?.mobile || '—' }}</dd>
+                            <dd class="m-0 mt-1 break-words text-gray-800 dark:text-ink">{{ dataRef?.contact?.mobile || '—' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-ink-faint">
                                 {{ $t('text.contact-address') }}
                             </dt>
-                            <dd class="m-0 mt-1 break-words text-gray-800">{{ dataRef?.contact?.address || '—' }}</dd>
+                            <dd class="m-0 mt-1 break-words text-gray-800 dark:text-ink">{{ dataRef?.contact?.address || '—' }}</dd>
                         </div>
                     </dl>
                 </aside>

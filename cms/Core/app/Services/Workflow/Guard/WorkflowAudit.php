@@ -40,6 +40,8 @@ final class WorkflowAudit
     public const BREAKER_PAUSED = 'workflow.breaker_paused';
     public const BREAKER_RESUMED = 'workflow.breaker_resumed';
     public const RECORD_WRITTEN = 'workflow.record_written';
+    // A person let a post of unknown outcome be sent again (facebook_page_post receipt).
+    public const PUBLISH_RECEIPT_RELEASED = 'workflow.publish_receipt_released';
     // Change control (B3): sensitive versions waiting, approved, rejected, cancelled, promoted after cooling-off.
     public const VERSION_PENDING = 'workflow.version_pending';
     public const VERSION_APPROVED = 'workflow.version_approved';

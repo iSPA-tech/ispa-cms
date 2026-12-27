@@ -488,7 +488,7 @@ class WidgetController extends AdminController
             $widget = $installer->download($widgetKey, (int) user()?->id);
 
             return ires()->data(['id' => (int) $widget->id] + ($installer->lastSync()?->toArray() ?? []))
-                ->message('Đã tải widget về site.');
+                ->message('Đã tải widget về website.');
         });
     }
 

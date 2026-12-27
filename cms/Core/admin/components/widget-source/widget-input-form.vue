@@ -8,7 +8,7 @@
 <template>
     <transition name="accordion">
         <i-form v-show="open" :model="form" layout="vertical" @finish="submitForm">
-            <div class="p-4 bg-white/80 mt-4 shadow-sm border rounded-sm">
+            <div class="p-4 bg-surface/80 mt-4 shadow-sm border rounded-sm">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <i-form-item
                         name="name"
@@ -91,7 +91,7 @@
                                 </i-button>
                             </div>
                             <p
-                                class="text-xs text-gray-500 break-normal mt-1"
+                                class="text-xs text-ink-faint break-normal mt-1"
                                 v-html="$t('text.e.options')"
                             />
                         </div>

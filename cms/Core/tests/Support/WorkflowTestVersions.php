@@ -84,7 +84,7 @@ final class WorkflowTestVersions
 
         foreach ([
             'workflow_projects' => ['published_version_id' => 'id', 'paused_reason' => 'string', 'paused_at' => 'timestamp', 'policy_exemptions' => 'json', 'draft_editor_ids' => 'json', 'published_version_seal' => 'seal'],
-            'workflow_instances' => ['version_id' => 'id'],
+            'workflow_instances' => ['version_id' => 'id', 'start_key' => 'unique', 'resume_at' => 'timestamp'],
             'workflow_versions' => ['editor_ids' => 'json'],
         ] as $tableName => $columns) {
             if (!Schema::hasTable($tableName)) {
@@ -98,6 +98,7 @@ final class WorkflowTestVersions
                     match ($type) {
                         'id' => $table->unsignedBigInteger($column)->nullable(),
                         'string' => $table->string($column, 40)->nullable(),
+                        'unique' => $table->string($column, 191)->nullable()->unique(),
                         'timestamp' => $table->timestamp($column)->nullable(),
                         'seal' => $table->char($column, 64)->nullable(),
                         default => $table->json($column)->nullable(),

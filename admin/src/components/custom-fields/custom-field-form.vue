@@ -52,8 +52,8 @@
                         <span class="block text-xs text-ink-muted">{{ t(`text.custom_fields.type_${kind}_example`) }}</span>
                     </button>
                 </div>
-                <p v-if="errors.type" class="m-0 text-xs text-danger" data-testid="cf-err-type">{{ t('text.custom_fields.form_err_type') }}</p>
-                <p v-if="errors.typeLocked" class="m-0 text-xs text-danger" data-testid="cf-err-type-locked">{{ t('text.custom_fields.form_type_locked') }}</p>
+                <p v-if="errors.type" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-type">{{ t('text.custom_fields.form_err_type') }}</p>
+                <p v-if="errors.typeLocked" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-type-locked">{{ t('text.custom_fields.form_type_locked') }}</p>
             </section>
 
             <!-- Step 2: details -->
@@ -69,9 +69,9 @@
                         {{ t('text.custom_fields.form_key_note', { key: field.key }) }}
                     </p>
                 </div>
-                <p v-if="errors.labels" class="m-0 text-xs text-danger" data-testid="cf-err-labels">{{ t('text.custom_fields.form_err_labels') }}</p>
-                <p v-if="errors.key" class="m-0 text-xs text-danger" data-testid="cf-err-key">{{ t('text.custom_fields.form_err_key') }}</p>
-                <p v-if="errors.duplicate" class="m-0 text-xs text-danger" data-testid="cf-err-duplicate">{{ t('text.custom_fields.form_err_duplicate') }}</p>
+                <p v-if="errors.labels" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-labels">{{ t('text.custom_fields.form_err_labels') }}</p>
+                <p v-if="errors.key" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-key">{{ t('text.custom_fields.form_err_key') }}</p>
+                <p v-if="errors.duplicate" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-duplicate">{{ t('text.custom_fields.form_err_duplicate') }}</p>
 
                 <div class="space-y-1">
                     <label for="cf-help-vi" class="block text-sm font-medium">{{ t('text.custom_fields.form_help_vi') }}</label>
@@ -81,7 +81,7 @@
                     <label for="cf-help-en" class="block text-sm font-medium">{{ t('text.custom_fields.form_help_en') }}</label>
                     <i-input id="cf-help-en" v-model="form.helpEn" :maxlength="200" data-testid="cf-help-en" />
                 </div>
-                <p v-if="errors.help" class="m-0 text-xs text-danger" data-testid="cf-err-help">{{ t('text.custom_fields.form_err_help') }}</p>
+                <p v-if="errors.help" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-help">{{ t('text.custom_fields.form_err_help') }}</p>
 
                 <div class="flex items-center gap-2">
                     <i-switch v-model="form.isRequired" data-testid="cf-required" aria-labelledby="cf-required-label" />
@@ -112,7 +112,7 @@
                             <p class="m-0 text-xs text-ink-muted">{{ t('text.custom_fields.form_pattern_hint') }}</p>
                         </div>
                     </details>
-                    <p v-if="errors.pattern" class="m-0 text-xs text-danger" data-testid="cf-err-pattern">{{ t('text.custom_fields.form_err_pattern') }}</p>
+                    <p v-if="errors.pattern" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-pattern">{{ t('text.custom_fields.form_err_pattern') }}</p>
                 </div>
                 <div v-if="form.type === 'integer'" class="grid gap-3 sm:grid-cols-2" data-testid="cf-controls-integer">
                     <div class="space-y-1">
@@ -138,7 +138,7 @@
                     <label for="cf-multi-max" class="block text-sm font-medium">{{ t('text.custom_fields.form_multi_max') }}</label>
                     <i-input-number id="cf-multi-max" v-model="form.max" :min="1" :max="50" :precision="0" class="w-full sm:max-w-xs" data-testid="cf-multi-max" />
                 </div>
-                <p v-if="errors.limits" class="m-0 text-xs text-danger" data-testid="cf-err-limits">{{ t('text.custom_fields.form_err_limits') }}</p>
+                <p v-if="errors.limits" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-limits">{{ t('text.custom_fields.form_err_limits') }}</p>
 
                 <!-- Choices -->
                 <div v-if="isChoice" class="space-y-2" data-testid="cf-controls-options">
@@ -180,8 +180,8 @@
                     <i-button size="sm" variant="default" data-testid="cf-option-add" @click="addOption">
                         {{ t('text.custom_fields.form_option_add') }}
                     </i-button>
-                    <p v-if="errors.options" class="m-0 text-xs text-danger" data-testid="cf-err-options">{{ t('text.custom_fields.form_err_options') }}</p>
-                    <p v-if="errors.optionInUse" class="m-0 text-xs text-danger" data-testid="cf-err-option-in-use">{{ t('text.custom_fields.form_err_option_in_use') }}</p>
+                    <p v-if="errors.options" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-options">{{ t('text.custom_fields.form_err_options') }}</p>
+                    <p v-if="errors.optionInUse" class="m-0 text-xs text-danger dark:text-danger-ink" data-testid="cf-err-option-in-use">{{ t('text.custom_fields.form_err_option_in_use') }}</p>
                 </div>
             </section>
 
@@ -209,7 +209,7 @@
                 <p v-else-if="!preview" class="m-0 text-xs text-ink-muted" data-testid="cf-preview-wait">{{ t('text.custom_fields.form_preview_wait') }}</p>
                 <div v-else class="space-y-1" data-testid="cf-preview-field">
                     <label class="block text-sm font-medium">
-                        {{ previewLabel }}<span v-if="preview.rules?.required" class="text-danger" aria-hidden="true"> *</span>
+                        {{ previewLabel }}<span v-if="preview.rules?.required" class="text-danger dark:text-danger-ink" aria-hidden="true"> *</span>
                     </label>
                     <i-switch v-if="preview.type === 'boolean'" disabled data-testid="cf-preview-input" />
                     <i-textarea v-else-if="preview.type === 'textarea'" disabled :rows="3" data-testid="cf-preview-input" />

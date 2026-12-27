@@ -8,7 +8,7 @@
 <template>
     <div ref="rootEl" class="block bg-surface">
         <label v-if="!noLabel">
-            <span v-if="required" class="text-red-600">*</span>
+            <span v-if="required" class="text-red-600 dark:text-danger-ink">*</span>
             {{ $t('validation.attributes.content') }}
         </label>
         <div class="space-y-4">
@@ -45,7 +45,7 @@
             </div>
             <div
                 v-if="config.translation_last_try"
-                class="border border-dashed border-rose-600/70 rounded-sm p-4 mb-3 bg-rose-50"
+                class="border border-dashed border-rose-600/70 rounded-sm p-4 mb-3 bg-rose-50 dark:bg-danger-soft"
             >
                 <div>
                     {{
@@ -76,7 +76,7 @@
                             'relative ',
                             `ct-${ct.type}`,
                             ct.type === 'widget' ? 'border-rose-400' : 'border-gray-400',
-                            'bg-white',
+                            'bg-surface',
                             addedBlockId === ct.id && initialNotice
                                 ? 'rounded-lg ring-2 ring-cyan-600 ring-offset-2 focus:outline-hidden'
                                 : '',
@@ -103,12 +103,12 @@
                                 (form.length > 1 || contentBlockExtensionFor(ct.type)) &&
                                 !(widgetHeaderControls && ct.type === 'widget')
                             "
-                            class="absolute z-10 right-0 translate-x-1/2 rounded-sm shadow-sm -top-2 bg-white px-1 py-1 border space-y-1.5 border-gray-400 flex flex-col items-center"
+                            class="absolute z-10 right-0 translate-x-1/2 rounded-sm shadow-sm -top-2 bg-surface px-1 py-1 border space-y-1.5 border-gray-400 flex flex-col items-center"
                         >
                             <button
                                 type="button"
                                 :aria-label="$t('text.editor.contents.delete_block')"
-                                class="text-red-600 cursor-pointer hover:text-red-700"
+                                class="text-red-600 dark:text-danger-ink cursor-pointer hover:text-red-700 dark:hover:text-danger-ink"
                                 @click="confirmDelete(ind, ct)"
                             >
                                 <i-icon class="size-4" icon="delete" />
@@ -150,7 +150,7 @@
                                                     v-for="(img, idx) in form[ind].value"
                                                     v-if="form[ind].value.length > 0"
                                                     :key="idx"
-                                                    class="relative border w-16 h-16 rounded-sm bg-gray-100 text-center shadow-xs"
+                                                    class="relative border w-16 h-16 rounded-sm bg-surface-sunken text-center shadow-xs"
                                                 >
                                                     <div
                                                         v-if="img"
@@ -173,14 +173,14 @@
                                                 </div>
                                                 <label
                                                     v-else
-                                                    class="rounded-sm text-center text-xl w-16 h-16 py-4 px-3 text-indigo-500/50 bg-slate-50 border-2 border-dashed border-indigo-200"
+                                                    class="rounded-sm text-center text-xl w-16 h-16 py-4 px-3 text-indigo-500/50 bg-bg border-2 border-dashed border-indigo-200"
                                                     role="button"
                                                 >
                                                     <i-icon class="size-4" icon="images" />
                                                 </label>
 
                                                 <label
-                                                    class="inline-flex rounded-sm transition-all w-16 h-16 items-center p-3 shadow-xs text-cyan-600 bg-slate-50 hover:bg-cyan-100 hover:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 border border-indigo-100"
+                                                    class="inline-flex rounded-sm transition-all w-16 h-16 items-center p-3 shadow-xs text-cyan-600 dark:text-primary-ink bg-bg hover:bg-cyan-100 dark:hover:bg-primary-soft hover:text-ink-faint focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 border border-indigo-100"
                                                     role="button"
                                                     @click="mediaShowState[ind] = true"
                                                 >
@@ -218,7 +218,7 @@
                                                                     {{ $t('text.image.caption') }}
                                                                 </span>
                                                                 <i-icon
-                                                                    class="size-4 text-gray-500"
+                                                                    class="size-4 text-gray-500 dark:text-ink-faint"
                                                                     icon="information"
                                                                 />
                                                             </div>
@@ -231,7 +231,7 @@
                                                             type="text"
                                                             @input="() => updateModel()"
                                                         />
-                                                        <p class="text-xs m-0 text-gray-500">
+                                                        <p class="text-xs m-0 text-ink-faint">
                                                             {{ $t('text.image.caption-desc') }}
                                                         </p>
                                                     </i-form-item>
@@ -253,7 +253,7 @@
                                                             type="text"
                                                             @input="() => updateModel()"
                                                         />
-                                                        <p class="text-xs m-0 text-gray-500">
+                                                        <p class="text-xs m-0 text-ink-faint">
                                                             {{ $t('text.image.alt-desc') }}
                                                         </p>
                                                     </i-form-item>

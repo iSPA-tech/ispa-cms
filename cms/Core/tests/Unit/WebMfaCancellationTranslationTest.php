@@ -145,11 +145,11 @@ it('authorizes shared authenticator help copy for Core admin and website surface
         ],
         'authenticator-help-start' => [
             'en' => 'Select Set up authenticator and verify your identity with your current password.',
-            'vi' => 'Chọn Thiết lập xác thực và xác minh danh tính bằng mật khẩu hiện tại.',
+            'vi' => 'Chọn Thiết lập ứng dụng xác thực và xác minh danh tính bằng mật khẩu hiện tại.',
         ],
         'authenticator-help-scan' => [
             'en' => 'Add an account in the app and scan the QR code; enter the manual key if scanning is unavailable.',
-            'vi' => 'Trong ứng dụng, thêm tài khoản rồi quét mã QR; nếu không quét được, nhập khóa thủ công.',
+            'vi' => 'Trong ứng dụng, thêm tài khoản rồi quét mã QR. Nếu không quét được, hãy nhập khóa thủ công.',
         ],
         'authenticator-help-confirm' => [
             'en' => 'Enter the current 6-digit code from the app to confirm setup.',

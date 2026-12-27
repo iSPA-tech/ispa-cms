@@ -20,7 +20,7 @@
     "text": {
         "dashboard": {
             "queue": "Queue",
-            "recents-posts": "Recents Posts"
+            "recents-posts": "Recent posts"
         },
         "post": {
             "bulk_category_failed": "Unable to update selected items.",

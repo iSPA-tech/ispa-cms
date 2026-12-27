@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.26 - 2026-12-27
+- A workflow that posts to Facebook does not post again by itself when Facebook gave no clear answer, because the post may already be on the page. The steps of the run show this, and "Allow posting again" lets the workflow post once more after you have looked at the page.
+- A scheduled AI task that the queue hands out twice runs once.
+- A workflow run whose place in the queue was lost is queued again by the site, instead of blocking every new run of its workflow. A run that is still working is no longer marked as failed.
+- A webhook that starts a workflow may name its event in the header `X-Workflow-Event-Id`; the same event sent again starts no second run. A call that started no run may be sent again as it is.
+- Each webhook of a payment or service provider is handled by one worker only, and an event of a worker that stopped is taken over after ten minutes.
+- Text, light boxes and dividers of the admin are readable in dark mode.
+- The Vietnamese texts of the admin, the settings and the public pages are plainer, and one action has one word everywhere. The general confirm button says "Xác nhận".
+
+
 ## 2026.12.25 - 2026-12-27
 - AI agents (MCP): an app such as Claude Code, Codex or Cursor can work with the site. A Webmaster turns it on under Settings > Security > Sessions and tokens, picks a staff account and ticks what the agent may do. The agent never gets more than that account may do. It is off until someone turns it on.
 - Before an agent changes something that visitors or customers see, it must show the change and get an approval; the approval fits only the change that was shown.
