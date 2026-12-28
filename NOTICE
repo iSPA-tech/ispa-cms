@@ -503,7 +503,9 @@ Source: composer.lock (runtime packages), the pnpm-lock.yaml of the site and of 
 - @intlify/message-compiler 11.4.23 - MIT
 - @intlify/shared 11.4.23 - MIT
 - @isaacs/nonrecursive-glob-match 1.1.0 - BlueOak-1.0.0
-- @ispa-tech/element-vue 2026.12.18 - MIT
+- @ispa-tech/element-core 2026.12.19 - MIT
+- @ispa-tech/element-tokens 2026.12.19 - MIT
+- @ispa-tech/element-vue 2026.12.19 - MIT
 - @jamescoyle/vue-icon 0.1.2 - MIT
 - @lezer/common 1.5.2 - MIT
 - @lezer/highlight 1.2.3 - MIT

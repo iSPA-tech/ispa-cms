@@ -17,6 +17,7 @@ use InvalidArgumentException;
 use RecursiveIteratorIterator;
 use RecursiveDirectoryIterator;
 use Illuminate\Support\Facades\DB;
+use Nwidart\Modules\Facades\Module;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
@@ -300,16 +301,10 @@ class ModelSchemaRegistry
         return Cache::remember(
             'workflow:model-schema:list',
             $this->ttl(),
-            static function () {
-                $roots = [
-                    app_path(),
-                    base_path('cms'),
-                    base_path('projects'),
-                ];
-
+            function () {
                 $models = [];
 
-                foreach ($roots as $root) {
+                foreach ($this->modelRoots() as $root) {
                     if (!is_dir($root)) {
                         continue;
                     }
@@ -329,14 +324,20 @@ class ModelSchemaRegistry
 
                         if (
                             !preg_match('/^namespace\s+([^;]+);/m', $contents, $nsMatch)
-                            || !preg_match('/^class\s+([A-Za-z_][A-Za-z0-9_]*)/m', $contents, $classMatch)
+                            || !preg_match('/^(?:final\s+|readonly\s+)*class\s+([A-Za-z_][A-Za-z0-9_]*)/m', $contents, $classMatch)
                         ) {
                             continue;
                         }
 
                         $fqcn = $nsMatch[1] . '\\' . $classMatch[1];
 
-                        if (!class_exists($fqcn) || !is_subclass_of($fqcn, Model::class)) {
+                        try {
+                            if (!class_exists($fqcn) || !is_subclass_of($fqcn, Model::class)) {
+                                continue;
+                            }
+                        } catch (Throwable) {
+                            // The class extends or uses one of a module that is not installed here (the place aliases of
+                            // Core do, without GeoPlaces). Nothing can use it on this site, so it is not in the list.
                             continue;
                         }
 
@@ -358,5 +359,25 @@ class ModelSchemaRegistry
                 return array_values($models);
             }
         );
+    }
+
+    /**
+     * Folders searched for models: the application, the modules and projects of the release, and every enabled module
+     * that runs from somewhere else (one installed from the hub runs from the runtime modules folder).
+     *
+     * @return array<int, string>
+     */
+    protected function modelRoots(): array
+    {
+        $released = base_path('cms');
+        $roots = [app_path(), $released, base_path('projects')];
+
+        foreach (Module::allEnabled() as $module) {
+            if (!str_starts_with($module->getPath(), $released . DIRECTORY_SEPARATOR)) {
+                $roots[] = $module->getPath();
+            }
+        }
+
+        return $roots;
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.27 - 2026-12-28
+- Required fields of the admin accept a number or a list again. Since iSPA CMS 2026.12.19 such a field was reported as wrong although it was filled in, so some forms, for example the product form, could not be saved. The admin uses iSPA Element 2026.12.19.
+- The list of data models in the workflow editor opens on every site. It answered a server error on sites without the GeoPlaces module, and it now also shows the models of modules installed from the hub.
+- Modules can hand their accepted work to a new recovery check: when a job or a worker is lost, the site finds the work and continues it. The check runs every minute and starts nothing when there is nothing to do. `cms:recover --dry-run` lists what waits.
+
 ## 2026.12.26 - 2026-12-27
 - A workflow that posts to Facebook does not post again by itself when Facebook gave no clear answer, because the post may already be on the page. The steps of the run show this, and "Allow posting again" lets the workflow post once more after you have looked at the page.
 - A scheduled AI task that the queue hands out twice runs once.

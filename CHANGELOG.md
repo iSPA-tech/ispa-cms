@@ -2,6 +2,21 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.22
+
+- **Ships Core module 2026.12.27.** Content 2026.12.26 and Widget 2026.12.09 are unchanged.
+- **Forms with a required number or list can be saved again**: in 2026.12.19, 2026.12.20 and 2026.12.21 the admin
+  reported such a field as wrong although it was filled in, for example the category of a product. The form could not be
+  saved. The admin now uses iSPA Element 2026.12.19.
+- **Workflow editor**: the list of data models opens on every site. It answered a server error on sites without one of the
+  optional modules, and it now also shows the models of modules installed from the hub.
+- **Lost work is found again**: a module can hand its accepted work to a new recovery check. When a job or a worker is
+  lost, the site finds the work and continues it. The check runs every minute with the scheduler and starts nothing when
+  there is nothing to do. `php artisan cms:recover --dry-run` lists what waits.
+- **Shop modules**: Product 2026.12.04, Inventory 2026.12.05 and Ecommerce 2026.12.05 on the hub keep stock and orders
+  right when two people or two orders act at the same moment. Update iSPA CMS first, then Product and Inventory, then
+  Ecommerce, and stop the queue workers during the update.
+
 ## 2026.12.21
 
 - **Ships Core module 2026.12.26, Content 2026.12.26 and Widget 2026.12.09.**

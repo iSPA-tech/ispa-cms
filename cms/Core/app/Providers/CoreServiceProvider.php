@@ -211,6 +211,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(\Cms\Core\Services\Sitemap\SitemapSources::class);
         $this->app->singleton(\Cms\Core\Services\Sitemap\SitemapChangeTracker::class);
         $this->app->tag([\Cms\Core\Services\Sitemap\ManualSitemapSource::class], \Cms\Core\Services\Sitemap\SitemapSources::TAG);
+        // Recovery of lost work: modules tag their entries; `cms:recover` runs them.
+        $this->app->singleton(\Cms\Core\Services\Recovery\RecoveryRegistry::class);
         $this->app->singleton(AgenticPreflightChecker::class);
         $this->app->singleton(AgentToolProvisioner::class);
         // Scoped: one executor per request or queue job. The AgentToolRegistry it uses stays a singleton.
@@ -328,6 +330,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerHubConnectPruneSchedule();
         $this->registerModuleInstallSchedule();
         $this->registerAdminRebuildRetrySchedule();
+        $this->registerRecoverySchedule();
         $this->registerSitemap();
         $this->registerTokenRevocationTriggers();
         $this->registerDataScopeCleanup();
@@ -509,6 +512,22 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 ->everyMinute()->name(\Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::NAME)
                 ->withoutOverlapping(\Cms\Core\Services\Modules\Install\InstallRunDispatcher::lockMinutes())->runInBackground()
                 ->when(static fn (): bool => \Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::hasWork());
+        });
+    }
+
+    /**
+     * Recovery of accepted work whose job or worker was lost ({@see \Cms\Core\Contracts\Recovery\RecoveryEntry}). The
+     * check runs inside `schedule:run`, so a minute without overdue work starts no process.
+     *
+     * @return void
+     */
+    protected function registerRecoverySchedule(): void
+    {
+        $this->app->afterResolving(\Illuminate\Console\Scheduling\Schedule::class, static function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
+            $schedule->command(\Cms\Core\Console\Commands\RecoverCommand::NAME)
+                ->everyMinute()->name(\Cms\Core\Console\Commands\RecoverCommand::NAME)
+                ->withoutOverlapping(10)->runInBackground()
+                ->when(static fn (): bool => \Cms\Core\Console\Commands\RecoverCommand::hasWork());
         });
     }
 
@@ -770,6 +789,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\ModuleInstallRunPendingCommand::class,
             \Cms\Core\Console\Commands\SiteTemplateResumeCommand::class,
             \Cms\Core\Console\Commands\UpdateBatchAdvanceCommand::class,
+            \Cms\Core\Console\Commands\RecoverCommand::class,
         ]);
     }
 
