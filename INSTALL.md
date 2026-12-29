@@ -66,6 +66,10 @@ screens cannot be rebuilt on this site"); the module's admin screens appear afte
    `.env.example` starts with a plain file cache and Redis switched off, so a new machine needs no Redis. Turn Redis
    on later with `CACHE_DRIVER=redis` and `REDIS_ENABLE=true` once it runs.
 
+   It also starts with the settings of a public site: `APP_ENV=production` and `APP_DEBUG=false`. Keep them for every
+   site, also when you only try the CMS on your own machine. Set `APP_ENV=local` and `APP_DEBUG=true` only on a machine
+   where you develop: error pages then show technical details, and some checks that protect the admin are looser.
+
 3. Run the installer.
 
    ```bash
@@ -103,6 +107,41 @@ screens cannot be rebuilt on this site"); the module's admin screens appear afte
    ```
 
    The public pages of the `Default` project load at once. The admin is at `/iPanel/` on the same address.
+
+   With `APP_ENV=production` every plain `http://` request to a public address is sent to `https://`, so a site on its own
+   domain needs a certificate. Addresses of your own machine or network (`localhost`, `127.0.0.1`, `*.localhost`,
+   `*.test` and private IP addresses) stay on `http://`, so `php artisan serve` works without one.
+
+## Before the site is public
+
+A new site has the right settings already. Check them all the same when the site was a development machine before, or when
+its `.env` comes from an older version: `APP_ENV=local` or `APP_DEBUG=true` must not stay on a site that visitors can
+reach.
+
+1. Look at the settings in use:
+
+   ```bash
+   php artisan about --only=environment
+   ```
+
+   It has to show `Environment: production` and `Debug Mode: OFF`. If it does, go on with step 4.
+2. Check that the site opens with `https://`, because every plain `http://` request is sent there afterwards. When a proxy
+   or a load balancer in front of the server ends HTTPS, it has to send the header `X-Forwarded-Proto: https`.
+3. Run on the server, in the folder of the site:
+
+   ```bash
+   php artisan cms:env-set APP_ENV production
+   php artisan cms:env-set APP_DEBUG false
+   ```
+
+   Each command keeps a copy of `.env` in `storage/app/env-backups` and renews the configuration cache when the site has
+   one. If you edit `.env` by hand on a site with a cached configuration, run `php artisan config:cache` afterwards;
+   until then the old values stay in use.
+4. Sign in with one account of each staff role and check that it can do its work and nothing more. A role that worked
+   on a development machine can lack a permission now; add it to the role in the admin.
+
+While a site with a public address still has one of the two development settings, the dashboard shows a warning with these
+commands to every Webmaster.
 
 ## The admin settings file
 
@@ -337,3 +376,6 @@ text to speech) wait for a connection; the Modules page offers "Connect to iSPA 
 - A blank page or missing styles on the public site after you changed templates: run `./ispa build`.
 - The admin shows old settings after you changed `.env`: run `php artisan cms:admin-config` and reload with the cache cleared.
 - Redis errors on a new machine: set `CACHE_DRIVER=file` and `REDIS_ENABLE=false` in `.env`.
+- The site does not open, or the browser reports too many redirects, with `APP_ENV=production`: the site is not
+  reachable over HTTPS, or the proxy in front of it does not send `X-Forwarded-Proto: https` (see "Before the site is
+  public").

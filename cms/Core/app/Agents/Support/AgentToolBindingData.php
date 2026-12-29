@@ -53,6 +53,22 @@ final readonly class AgentToolBindingData
     }
 
     /**
+     * What makes this binding and a stored row the same one: the fields a row is unique by.
+     */
+    public function identity(): string
+    {
+        return json_encode([
+            $this->toolName,
+            $this->moduleScope,
+            $this->environment,
+            $this->tenantId,
+            $this->policyScope,
+            $this->bindingType,
+            $this->bindingTarget,
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * Convert the binding data to a plain associative array.
      *
      * @return array<string, mixed> The binding data as a serializable array.

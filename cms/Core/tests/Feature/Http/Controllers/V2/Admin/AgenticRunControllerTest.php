@@ -14,6 +14,7 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Agents\Tools\AgentToolRegistry;
 use Cms\Core\Services\Agentic\WorkflowContextToolService;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Cms\Core\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
@@ -492,6 +493,7 @@ class AgenticRunControllerTest extends TestCase
             $table->timestamps();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

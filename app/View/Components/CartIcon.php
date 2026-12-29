@@ -9,6 +9,7 @@
 namespace App\View\Components;
 
 use Closure;
+use App\Support\Modules\ModuleStatus;
 use Exception;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
@@ -24,6 +25,14 @@ class CartIcon extends Component
     )
     {
         //
+    }
+
+    /**
+     * Show nothing on a site without Ecommerce: the module may be missing from the code or switched off.
+     */
+    public function shouldRender(): bool
+    {
+        return ModuleStatus::isEnabled('Ecommerce');
     }
 
     /**

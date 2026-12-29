@@ -265,8 +265,7 @@ final class WidgetLayoutRollbackService
 
         // 200 (not 201): the frozen contract fixture declares this route's
         // statuses as [200,403,404,409,422,503] -- identical precedent to
-        // WidgetLayoutPublishService's own corrected 200 return (commit
-        // 943ca6b6d).
+        // WidgetLayoutPublishService's own corrected 200 return.
         return WidgetLayoutRollbackResult::rolledBack($release, $freshDraft, 200);
     }
 

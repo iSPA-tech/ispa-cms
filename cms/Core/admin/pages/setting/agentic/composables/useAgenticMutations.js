@@ -227,11 +227,22 @@ export function useAgenticMutations() {
         })
     }
 
+    /** The request answers 200 also when nothing was written (content changed since, or the apply was refused): say which. */
+    function showApplyOutcome(outcome, appliedKey) {
+        if (outcome === 'applied') {
+            message.success(t(appliedKey))
+        } else if (outcome === 'approval_stale') {
+            message.warning(t('text.agentic.inbox.stale_warning'), 8)
+        } else {
+            message.error(t('text.agentic.inbox.apply_failed_warning'), 8)
+        }
+    }
+
     async function handleApply(approvalId) {
         return withAction(activeApprovalActionId, approvalActionMode, 'apply', approvalId, async () => {
             try {
                 const response = await applyMutation.mutateAsync({ approvalId })
-                message.success(response?.message || t('text.agentic.msg.changes_applied'))
+                showApplyOutcome(response?.data?.apply_outcome, 'text.agentic.msg.changes_applied')
                 return response
             } catch (error) {
                 message.error(resolveErrorMessage(error, t('text.agentic.msg.changes_apply_failed')))
@@ -249,13 +260,7 @@ export function useAgenticMutations() {
             try {
                 const response = await approveApplyMutation.mutateAsync({ approvalId, reviewerNote })
                 outcome = response?.data?.outcome || 'apply_failed'
-                if (outcome === 'applied') {
-                    message.success(t('text.agentic.msg.approve_apply_done'))
-                } else if (outcome === 'approval_stale') {
-                    message.warning(t('text.agentic.inbox.stale_warning'), 8)
-                } else {
-                    message.error(t('text.agentic.inbox.apply_failed_warning'), 8)
-                }
+                showApplyOutcome(outcome, 'text.agentic.msg.approve_apply_done')
             } catch (error) {
                 // The API client already shows the server message for a failed request; add ours only when it did not.
                 if (!error?.reported) {

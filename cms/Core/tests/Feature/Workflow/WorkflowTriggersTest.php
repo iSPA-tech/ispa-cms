@@ -470,10 +470,13 @@ test('signed webhooks need a fresh timestamp and a signature not seen before; to
 test('a webhook event with an id starts one run, in both auth modes and for each workflow on its own', function (string $auth) {
     Queue::fake();
     $editor = n3User();
-    $call = function (WorkflowProject $project, string $secret, ?string $eventId, int $secondsAgo = 0) use ($auth) {
+    // One start time for all calls: with a clock read per call, "one second ago" can be the second of the call before,
+    // and the same signature again is refused as a replay.
+    $start = time();
+    $call = function (WorkflowProject $project, string $secret, ?string $eventId, int $secondsAgo = 0) use ($auth, $start) {
         $headers = $auth === 'token'
             ? ['CONTENT_TYPE' => 'application/json', 'HTTP_X_WORKFLOW_TOKEN' => $secret]
-            : n3Signed('{"n":1}', $secret, time() - $secondsAgo);
+            : n3Signed('{"n":1}', $secret, $start - $secondsAgo);
 
         return $this->call('POST', '/api/v2/workflow/webhooks/' . $project->webhook_token, [], [], [], $headers + ($eventId === null ? [] : ['HTTP_X_WORKFLOW_EVENT_ID' => $eventId]), '{"n":1}');
     };

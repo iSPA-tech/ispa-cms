@@ -2,6 +2,45 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2026.12.23
+
+- **Ships Core module 2026.12.28, Content 2026.12.27 and Widget 2026.12.10.** Widget changes only comments in its source.
+- **A security update for sites that use AI agents or workflows. Please install it soon**, and read "Before you update"
+  below: an agent or a workflow that ran without a permission until now stops.
+- **Emergency stop**: one command holds everything automatic on the site: `php artisan cms:emergency-stop on`. No agent
+  runs, no workflow goes on and nothing waiting for approval is applied, also when it was approved a moment before. You can
+  still look, reject and cancel. `off` starts nothing by itself: workflow runs that were held wait until you continue or
+  cancel them (`cms:emergency-stop --continue=<id>`, `--cancel=<id>`). Nothing that was due during the stop is made up
+  for: a schedule goes on with its next time, once no held run of its workflow is open. `AGENTIC_KILL_SWITCH=true` in
+  `.env` does the same.
+- **Agents ask for permission every time**:
+  - An agent can do only what the person who started it may do. The tools that read or change posts now ask for the
+    permission for posts, as the admin does.
+  - An agent profile or a tool that was switched off stays off everywhere.
+  - A blocked tool stays blocked when the rule names only that tool. When the rules cannot be read, no tool runs.
+  - An approved change is checked again at the moment it is applied.
+  - Every use of a tool is recorded, also a refused one.
+- **Files**: the details of an uploaded file need the permission to view files.
+- **New sites start safely**: a new installation runs in production mode without debug output. **The update does not change
+  the `.env` of an existing site.** The dashboard warns a Webmaster when a public site still runs with `APP_ENV=local` or
+  `APP_DEBUG=true`; `INSTALL.md`, section "Before the site is public", says what to change.
+- **HTTPS**: a production site sends visitors to HTTPS again when its configuration is cached, also behind a proxy.
+- **Approvals**: a reviewer can ask for a rewrite in every approval that has a rewrite step, and the workflow goes on after
+  it. In a loop, each item gets its own rounds.
+- **Pages**: blocks for products and media show nothing on a site without the shop modules. Before, they broke the page.
+- **Libraries**: league/commonmark 2.12.0 and nesbot/carbon 3.17.0 close three published weaknesses that could keep a
+  server busy.
+- **Before you update**:
+  - Open each scheduled agent and each workflow with an AI agent step. The person behind it needs the permission for what
+    the agent reads or changes: `post.viewAny` and `post.update` for posts, `agentic.viewAny` for the health report.
+    Without it the run stops and says so. A schedule that was created on the command line has nobody behind it; create it
+    again in the admin.
+  - Check that the agent profile is active and that its tools are switched on, also for changes that already wait for
+    approval.
+  - A change that already waits for approval and comes from a run with nobody behind it can no longer be applied. Reject it
+    and let the agent propose it again after you have created its schedule again.
+  - A site with `AGENTIC_KILL_SWITCH=true` in `.env` now holds all workflows, not only agents.
+
 ## 2026.12.22
 
 - **Ships Core module 2026.12.27.** Content 2026.12.26 and Widget 2026.12.09 are unchanged.

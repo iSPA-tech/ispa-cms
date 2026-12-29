@@ -3,6 +3,7 @@
 namespace Cms\Core\Tests\Feature\Http\Controllers\V2\Admin;
 
 use App\Models\User;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Mockery;
 use Cms\Core\Jobs\RunAgentScheduleJob;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
@@ -720,6 +721,7 @@ class AgenticScheduleControllerTest extends TestCase
             $table->timestamps();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

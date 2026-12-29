@@ -8,6 +8,7 @@
 
 namespace Cms\Core\Tests\Feature\Workflow;
 
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Mockery;
 use Tests\TestCase;
 use Illuminate\Support\Facades\Schema;
@@ -341,6 +342,7 @@ class ReasoningStepRunnerTest extends TestCase
             $table->softDeletes();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

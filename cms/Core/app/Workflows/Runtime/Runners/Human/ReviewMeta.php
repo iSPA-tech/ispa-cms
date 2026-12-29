@@ -38,8 +38,9 @@ final class ReviewMeta
     private const KEY_PATTERN = '/^[a-z0-9_]{1,40}$/';
 
     /**
-     * Editable payload paths from the given names; a plain name that is not a payload key but is a key of
-     * `payload.proposed_change` becomes `proposed_change.<name>`, and a reversible-field change prefixes `changes.`.
+     * Editable payload paths from the given names; a plain name that is a key of `payload.proposed_change` becomes
+     * `proposed_change.<name>`, also when the payload has a key of that name: the payload's own `summary` is a note
+     * about the review and is never applied. A reversible-field change prefixes `changes.`.
      *
      * @param array<int, mixed>    $names
      * @param array<string, mixed> $envelope `artifact_type` and `payload`
@@ -54,7 +55,7 @@ final class ReviewMeta
                 continue;
             }
             $name = trim($name);
-            if (!str_contains($name, '.') && !array_key_exists($name, $payload) && is_array($payload['proposed_change'] ?? null)
+            if (!str_contains($name, '.') && is_array($payload['proposed_change'] ?? null)
                 && array_key_exists($name, $payload['proposed_change'])) {
                 $name = 'proposed_change.' . $name;
             }

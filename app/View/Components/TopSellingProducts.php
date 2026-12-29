@@ -9,6 +9,7 @@
 namespace App\View\Components;
 
 use Closure;
+use App\Support\Modules\ModuleStatus;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Cms\Product\Interfaces\ProductInterface;
@@ -18,18 +19,24 @@ class TopSellingProducts extends Component
     /**
      * Create a new component instance.
      *
-     * @param ProductInterface $product
      * @param bool $template
      * @param int $limit
      * @param int $themeId
      */
     public function __construct(
-        protected ProductInterface $product,
-        public bool                $template = false,
-        public int                 $limit = 6,
-        public int                 $themeId = 0
+        public bool $template = false,
+        public int  $limit = 6,
+        public int  $themeId = 0
     )
     {
+    }
+
+    /**
+     * Show nothing on a site without Product: the module may be missing from the code or switched off.
+     */
+    public function shouldRender(): bool
+    {
+        return ModuleStatus::isEnabled('Product');
     }
 
     /**
@@ -39,7 +46,7 @@ class TopSellingProducts extends Component
      */
     public function render(): View|string|Closure
     {
-        $products = $this->product->topSellerProducts($this->limit, 1, getenv('CACHE_ENABLE', false));
+        $products = app(ProductInterface::class)->topSellerProducts($this->limit, 1, getenv('CACHE_ENABLE', false));
 
         return view(($this->template ? config('ispa-cms.folder') : '') . 'components.top-selling-products-' . $this->themeId, [
             'products' => $products,

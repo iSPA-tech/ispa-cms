@@ -150,7 +150,7 @@ describe('auto-publish: the approvals inbox', () => {
     it('maps every reason a row waits to plain words, and says nothing for an unknown one', () => {
         const node = (held_reason: string) => row({ held_reason, jev: { verdict: 'pass', probability: 0.74, min_confidence: 0.8 } })
         expect(heldReasonLine(node('below_threshold'))).toEqual({ key: 'text.agentic.auto_publish.held.below_threshold', params: { level: '0,8' } })
-        for (const reason of ['learning', 'flagged', 'jev_unsure', 'jev_missing', 'paused']) {
+        for (const reason of ['learning', 'flagged', 'jev_unsure', 'jev_missing', 'paused', 'emergency_stop']) {
             expect(heldReasonLine(node(reason))).toEqual({ key: `text.agentic.auto_publish.held.${reason}`, params: {} })
         }
         expect(heldReasonLine(row({ held_reason: 'below_threshold' }))).toEqual({ key: 'text.agentic.auto_publish.held.below_threshold_plain', params: {} })

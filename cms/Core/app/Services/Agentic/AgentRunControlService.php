@@ -98,7 +98,8 @@ class AgentRunControlService
     }
 
     /**
-     * Check whether a stop has been requested for the given agent run.
+     * Check whether a stop has been requested for the given agent run. An error while reading is thrown on purpose: it
+     * ends the run, because "not known" is not "nobody asked to stop".
      *
      * @param AgentRun|int|null $run The agent run or its ID.
      * @return bool True if a stop has been requested.
@@ -110,18 +111,15 @@ class AgentRunControlService
             return false;
         }
 
-        try {
-            return AgentRun::query()
-                ->whereKey($runId)
-                ->where('operator_request_state', 'stop_requested')
-                ->exists();
-        } catch (\Throwable) {
-            return false;
-        }
+        return AgentRun::query()
+            ->whereKey($runId)
+            ->where('operator_request_state', 'stop_requested')
+            ->exists();
     }
 
     /**
-     * Check whether a stop has been requested for any run in the given workflow instance.
+     * Check whether a stop has been requested for any run in the given workflow instance. An error while reading is
+     * thrown, as in {@see shouldStopRun()}.
      *
      * @param WorkflowInstance|int|null $instance The workflow instance or its ID.
      * @return bool True if a stop has been requested or the instance is cancelling.
@@ -139,14 +137,10 @@ class AgentRunControlService
             return false;
         }
 
-        try {
-            return AgentRun::query()
-                ->where('workflow_instance_id', $instanceId)
-                ->where('operator_request_state', 'stop_requested')
-                ->exists();
-        } catch (\Throwable) {
-            return false;
-        }
+        return AgentRun::query()
+            ->where('workflow_instance_id', $instanceId)
+            ->where('operator_request_state', 'stop_requested')
+            ->exists();
     }
 
     /**

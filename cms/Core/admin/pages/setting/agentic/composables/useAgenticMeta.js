@@ -206,6 +206,7 @@ export function useAgenticMeta() {
             failed: 'agentic-pill--danger',
             cancelled: 'agentic-pill--muted',
             rejected: 'agentic-pill--danger',
+            denied: 'agentic-pill--danger',
             awaiting_approval: 'agentic-pill--warn',
             awaiting_apply: 'agentic-pill--warn',
             pending: 'agentic-pill--warn',
@@ -319,7 +320,8 @@ export function useAgenticMeta() {
      */
     function sl(value) {
         if (!value) return t('text.agentic.na')
-        const key = `text.agentic.label.${value}`
+        // A tool call that was denied reads like any other refusal.
+        const key = `text.agentic.label.${value === 'denied' ? 'rejected' : value}`
         return t(key, value)
     }
 

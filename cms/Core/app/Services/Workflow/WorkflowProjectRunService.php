@@ -20,6 +20,8 @@ use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
+use Cms\Core\Services\Agentic\EmergencyStop;
+use Cms\Core\Services\Agentic\HeldWorkflowRuns;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowAlreadyRunning;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowBreakerTripped;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowGloballyPaused;
@@ -308,6 +310,10 @@ class WorkflowProjectRunService
             if ($dueAt === null) {
                 continue;
             }
+            // Missed because of the emergency stop: the schedule goes on with its next time.
+            if ($dueAt->lt($now) && app(EmergencyStop::class)->heldBack($dueAt)) {
+                continue;
+            }
 
             if ($lastRun !== '' && substr($lastRun, 0, 16) === $dueAt->format('Y-m-d H:i')) {
                 continue;
@@ -429,7 +435,8 @@ class WorkflowProjectRunService
     /**
      * Queue runs again whose queued job is overdue by `core.workflow_schedule.overdue_minutes`: the job was lost
      * between the save and the dispatch, or with a cleared queue. A run that is not due, or whose due time is unknown,
-     * is left alone, and so is every run of a switched-off project and all of them while workflows are paused.
+     * is left alone, and so is every run of a switched-off project and all of them while workflows are paused. A run that
+     * was due during an emergency stop is held for a person instead (HeldWorkflowRuns).
      *
      * A second job is harmless (the executor's claim lets one of them run). Queueing counts as the new due time, so a
      * run is queued at most once per overdue window however long the queue is.
@@ -444,7 +451,12 @@ class WorkflowProjectRunService
 
         $now = ($now ? $now->copy() : now())->setTimezone(date_default_timezone_get());
         $queued = 0;
+        $stop = app(EmergencyStop::class);
         foreach (self::overdue($now)->orderBy('resume_at')->limit(100)->get(['id', 'resume_at']) as $run) {
+            if ($stop->heldBack($run->resume_at)) {
+                app(HeldWorkflowRuns::class)->hold((int) $run->id);
+                continue;
+            }
             $taken = WorkflowInstance::query()
                 ->whereKey($run->id)
                 ->whereIn('status', WorkflowGraphExecutor::CLAIMABLE_STATUSES)
@@ -582,6 +594,11 @@ class WorkflowProjectRunService
         $now = $now ? $now->copy() : now();
         $woken = 0;
 
+        // While the emergency stop is on no wait ends by itself: a held child would be cancelled, its parent held.
+        if (app(EmergencyStop::class)->active()) {
+            return 0;
+        }
+
         WorkflowInstance::query()
             ->where('status', SubWorkflowService::AWAITING_STATUS)
             ->select(['id', 'context_snapshot', 'resume_step_id'])
@@ -653,6 +670,10 @@ class WorkflowProjectRunService
                 && SubWorkflowService::isFinished($child));
     }
 
+    /**
+     * Whether a wait for a child is over. A deadline that passed while the emergency stop was on counts no more: the
+     * parent waits until the child ends, which a person decides when the stop held it.
+     */
     protected function deadlinePassed(mixed $deadline, CarbonInterface $now): bool
     {
         if (! is_string($deadline) || $deadline === '') {
@@ -660,7 +681,9 @@ class WorkflowProjectRunService
         }
 
         try {
-            return $now->gte(\Carbon\Carbon::parse($deadline));
+            $deadline = \Carbon\Carbon::parse($deadline);
+
+            return $now->gte($deadline) && ! app(EmergencyStop::class)->heldBack($deadline);
         } catch (\Throwable) {
             return false;
         }

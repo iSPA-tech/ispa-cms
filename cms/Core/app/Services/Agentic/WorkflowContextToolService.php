@@ -32,6 +32,7 @@ class WorkflowContextToolService
      * @param WorkflowContext|null   $context The current workflow context.
      * @param AgentState|null        $state   The current agent state.
      * @return array<string, mixed> The inspection result.
+     * @no-ability Only the context its own run already holds.
      *
      * @author iSPA Team
      * @since  8.0.0 (2026-03-17)

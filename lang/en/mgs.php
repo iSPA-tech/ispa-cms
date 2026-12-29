@@ -14,6 +14,7 @@ return [
         'approval-approved' => 'Approval approved.',
         'approval-not-found' => 'Approval request not found.',
         'approval-rejected' => 'Approval rejected.',
+        'emergency-stop' => 'The emergency stop is on. Requests can be rejected or cancelled, not approved or applied.',
         'health-invalid-services' => 'Some bootstrap services are invalid.',
         'health-missing-api-key' => 'The AI provider is set to OpenAI but no API key is configured.',
         'health-missing-grant-tables' => 'Required tool grant tables are missing. Run the migrations.',

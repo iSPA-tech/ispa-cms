@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.28 - 2026-12-28
+- Emergency stop: `cms:emergency-stop on` holds agents, automatic and approved changes and workflow runs. Looking, rejecting, cancelling and undoing stay open. `off` starts nothing by itself; held runs wait until they are continued or cancelled one by one, and nothing that was due during the stop is made up for. `AGENTIC_KILL_SWITCH` does the same and now holds workflows too.
+- An agent can do only what the person who started it may do, and each tool names the permission it needs. A profile, tool or rule that was switched off or blocks a tool counts everywhere, and an approved change is checked again when it is applied. When the rules or a stop request cannot be read, nothing runs.
+- Every use of an agent tool is recorded, also a refused one.
+- The details of an uploaded file need the permission to view files.
+- A reviewer can ask for a rewrite in every approval that has a rewrite step, and the workflow goes on after it. In a loop, each item gets its own rounds.
+- The dashboard warns a Webmaster when a public site runs on development settings.
+
 ## 2026.12.27 - 2026-12-28
 - Required fields of the admin accept a number or a list again. Since iSPA CMS 2026.12.19 such a field was reported as wrong although it was filled in, so some forms, for example the product form, could not be saved. The admin uses iSPA Element 2026.12.19.
 - The list of data models in the workflow editor opens on every site. It answered a server error on sites without the GeoPlaces module, and it now also shows the models of modules installed from the hub.

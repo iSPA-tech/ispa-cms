@@ -3,6 +3,8 @@
 return [
     // Model used by OpenAiReasoningEngine (agent planning); GPT-4.x is being retired by OpenAI.
     'reasoning_model' => env('CORE_AGENTIC_REASONING_MODEL', 'gpt-5.6-terra'),
+    // Emergency stop from the server: no agent tool, no automatic approval, no apply and no workflow step while it is
+    // on. `php artisan cms:emergency-stop on` does the same without a restart of the queue workers.
     'kill_switch' => (bool) env('AGENTIC_KILL_SWITCH', false),
     // Modules outside Core add their own namespaces, tool services and artifact appliers from their provider's boot().
     'discovery' => [

@@ -9,6 +9,7 @@ use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Services\Agentic\AgentArtifactApplyService;
+use Cms\Core\Tests\Support\KnownAgentTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ use Illuminate\Support\Str;
 uses(Cms\Core\Tests\TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
+    KnownAgentTools::forHandMadeRuns();
     $this->withoutMiddleware();
 
     // User id 1 is always a webmaster; burn it so the users below are ordinary staff.

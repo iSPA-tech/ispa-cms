@@ -9,6 +9,7 @@
 namespace Cms\Core\Services\Agentic;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
@@ -191,11 +192,12 @@ class AgentScheduleService
      * @param AgentSchedule $schedule                    The schedule to execute.
      * @param string        $steadyStateAfterTerminal    Desired schedule status after terminal.
      * @param string|null   $runKey                      Names this queued run (RunAgentScheduleJob).
+     * @param CarbonInterface|null $askedAt              When the run was asked for, if the job knows it.
      * @return WorkflowInstance The run of this queued schedule run.
      *
      * @throws \InvalidArgumentException When the schedule is not queued for execution.
      */
-    public function execute(AgentSchedule $schedule, string $steadyStateAfterTerminal = 'active', ?string $runKey = null): WorkflowInstance
+    public function execute(AgentSchedule $schedule, string $steadyStateAfterTerminal = 'active', ?string $runKey = null, ?CarbonInterface $askedAt = null): WorkflowInstance
     {
         $started = $this->startedInstance($schedule, $runKey);
         if ($started) {
@@ -209,7 +211,9 @@ class AgentScheduleService
         }
 
         // Guardrails B7: the site-wide pause stops agent schedule runs too (the job records it as the schedule's error).
-        if (app(\Cms\Core\Services\Workflow\Guard\WorkflowGlobalPause::class)->active()) {
+        // A run asked for before or during an emergency stop is not made up for after it, by no later attempt either.
+        if (app(\Cms\Core\Services\Workflow\Guard\WorkflowGlobalPause::class)->active()
+            || app(EmergencyStop::class)->heldBack($askedAt)) {
             throw new \Cms\Core\Services\Workflow\Exceptions\WorkflowGloballyPaused();
         }
 
@@ -293,6 +297,13 @@ class AgentScheduleService
             ->limit(max(1, $limit))
             ->get()
             ->each(function (AgentSchedule $schedule) use (&$queued) {
+                // Missed because of the emergency stop: the schedule goes on with its next time.
+                if (app(EmergencyStop::class)->heldBack($schedule->next_run_at)) {
+                    $schedule->forceFill(['next_run_at' => now()->addMinutes(max(1, (int) $schedule->cadence_minutes))])->save();
+
+                    return;
+                }
+
                 try {
                     $this->markQueued($schedule, ['active']);
                     \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($schedule->id, 'active');

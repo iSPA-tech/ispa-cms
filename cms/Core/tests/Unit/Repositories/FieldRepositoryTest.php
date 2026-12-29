@@ -20,7 +20,7 @@ test('FieldRepository getFieldByFormId builds expected query', function () {
 
     CacheHelper::swap($cacheHelper);
 
-    // Since c20845fbd the query runs on model() and accepts both the enum and
+    // The query runs on model() and accepts both the enum and
     // the legacy `published` status, so the builder calls are asserted here.
     $builder = Mockery::mock(\Illuminate\Database\Eloquent\Builder::class);
     $builder->shouldReceive('where')->once()->with('form_id', 'form-1')->andReturnSelf();

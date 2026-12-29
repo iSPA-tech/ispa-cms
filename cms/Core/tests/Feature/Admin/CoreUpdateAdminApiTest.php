@@ -432,6 +432,8 @@ test('GET reports the runner and the setup line', function () {
 
 test('a queued request older than 15 minutes times out', function () {
     Sanctum::actingAs(cuUser('cu-web11@test.local', true));
+    // One second decides here, and a busy machine needs longer than that for a request.
+    $this->freezeSecond();
     $uuid = $this->postJson($this->url, ['version' => '2026.12.0', 'confirm_backup' => true])->assertStatus(202)->json('data.background_task_uuid');
     expect(is_file($this->requestFile))->toBeTrue();
 

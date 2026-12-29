@@ -15,12 +15,12 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentRunStep;
-use Cms\Core\Models\Agents\AgentToolCall;
 use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Core\Agents\Runtime\AgentRunner;
 use Cms\Core\Agents\Tools\AgentToolRegistry;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentApprovalDiffBuilder;
+use Cms\Core\Services\Agentic\AgentToolCallRecorder;
 use Cms\Core\Agents\Contracts\ReasoningEngineInterface;
 use Cms\Core\Workflows\Runtime\Runners\Ai\AiUsageMeter;
 use Cms\Core\Workflows\Runtime\StepDefinition;
@@ -53,6 +53,7 @@ class ReasoningStepRunner implements StepRunner
         protected AgentRunControlService $runControlService,
         protected AgentApprovalDiffBuilder $approvalDiffBuilder,
         protected ConfigRepository $config,
+        protected AgentToolCallRecorder $toolCalls = new AgentToolCallRecorder(),
     ) {
     }
 
@@ -71,7 +72,13 @@ class ReasoningStepRunner implements StepRunner
             $engine->takeUsage(); // drop usage left over from earlier callers in this process
         }
 
-        $result = $this->runLoop($step, $context);
+        try {
+            $result = $this->runLoop($step, $context);
+        } catch (\Throwable $e) {
+            $this->toolCalls->closeAbandoned($context->getVarPath('__runtime.current_instance_step_id'), $e);
+
+            throw $e;
+        }
 
         $usage = $meters ? $engine->takeUsage() : null;
         if ($meters) {
@@ -166,7 +173,7 @@ class ReasoningStepRunner implements StepRunner
             );
 
             if (!$authorization->allowed) {
-                $this->recordFailedStep($run, $iteration, $toolName, $authorization->reason ?? 'tool_not_authorized');
+                $this->recordCallNotRun($run, $iteration, $toolName, $toolInput, $authorization->reason ?? 'tool_not_authorized');
                 $logs[] = ['level' => 'warning', 'message' => "Tool [{$toolName}] denied: {$authorization->reason}"];
                 // Continue loop — let the engine try a different tool
                 $this->updateWorkingMemory($run, [
@@ -187,7 +194,7 @@ class ReasoningStepRunner implements StepRunner
             $bindingData = $this->agentRunner->resolveBinding($state, $toolName);
 
             if (!$bindingData) {
-                $this->recordFailedStep($run, $iteration, $toolName, 'tool_binding_not_found');
+                $this->recordCallNotRun($run, $iteration, $toolName, $toolInput, 'tool_binding_not_found', 'failed');
                 $this->updateWorkingMemory($run, ['last_error' => "No binding for {$toolName}"]);
                 $logs[] = ['level' => 'warning', 'message' => "No binding for [{$toolName}]"];
                 $this->incrementBudget($run, 'tool_failures');
@@ -205,6 +212,7 @@ class ReasoningStepRunner implements StepRunner
                 'status' => 'running',
             ]);
 
+            $toolCall = $this->toolCalls->start($run, $agentStep, $toolInput, $bindingData);
             $callStartedAt = CarbonImmutable::now();
 
             try {
@@ -225,6 +233,7 @@ class ReasoningStepRunner implements StepRunner
                 ]));
                 $output = is_array($rawOutput) ? $rawOutput : ['result' => $rawOutput];
             } catch (\Throwable $e) {
+                $this->toolCalls->finish($toolCall, 'failed', ['error_message' => $e->getMessage()]);
                 $agentStep->fill([
                     'status' => 'failed',
                     'terminal_reason' => 'tool_execution_failed',
@@ -238,6 +247,7 @@ class ReasoningStepRunner implements StepRunner
             }
 
             $durationMs = CarbonImmutable::now()->diffInMilliseconds($callStartedAt, true);
+            $this->toolCalls->finish($toolCall, 'completed', ['output_payload' => $output]);
 
             // Record the successful step with checkpoint state (L-7)
             $agentStep->fill([
@@ -302,6 +312,8 @@ class ReasoningStepRunner implements StepRunner
         $bindingData = $this->agentRunner->resolveBinding($state, $toolName);
 
         if (!$bindingData) {
+            $this->recordCallNotRun($run, $iteration, $toolName, $toolInput, 'tool_binding_not_found', 'failed');
+
             return $this->failRun($run, 'tool_binding_not_found', "No binding for [{$toolName}]", $logs);
         }
 
@@ -314,6 +326,7 @@ class ReasoningStepRunner implements StepRunner
             'reasoning_summary' => "Reasoning engine selected {$toolName} (requires approval)",
             'status' => 'running',
         ]);
+        $toolCall = $this->toolCalls->start($run, $agentStep, $toolInput, $bindingData);
 
         try {
             $callable = $this->toolRegistry->resolveCallable($bindingData);
@@ -333,11 +346,18 @@ class ReasoningStepRunner implements StepRunner
             ]));
             $output = is_array($rawOutput) ? $rawOutput : ['result' => $rawOutput];
         } catch (\Throwable $e) {
+            $this->toolCalls->finish($toolCall, 'failed', ['error_message' => $e->getMessage()]);
+            $agentStep->fill(['status' => 'failed', 'terminal_reason' => 'tool_execution_failed', 'observation_summary' => $e->getMessage()])->save();
+
             return $this->failRun($run, 'tool_execution_failed', $e->getMessage(), $logs);
         }
 
         if (!isset($output['artifact_type'], $output['payload'])) {
-            return $this->failRun($run, 'invalid_approval_artifact', 'Approval-required tool must return artifact envelope', $logs);
+            $message = 'Approval-required tool must return artifact envelope';
+            $this->toolCalls->finish($toolCall, 'failed', ['output_payload' => $output, 'error_message' => $message]);
+            $agentStep->fill(['status' => 'failed', 'terminal_reason' => 'invalid_approval_artifact', 'observation_summary' => $message])->save();
+
+            return $this->failRun($run, 'invalid_approval_artifact', $message, $logs);
         }
 
         $artifact = AgentArtifact::create([
@@ -361,6 +381,7 @@ class ReasoningStepRunner implements StepRunner
             'status' => 'pending',
             'diff_data' => $this->approvalDiffBuilder->build($artifact),
         ]);
+        $this->toolCalls->finish($toolCall, 'completed', ['output_payload' => $output, 'output_artifact_id' => $artifact->id]);
 
         $agentStep->fill([
             'status' => 'awaiting_approval',
@@ -401,9 +422,20 @@ class ReasoningStepRunner implements StepRunner
         ]), ['agent_run_id' => $run->id, 'terminal_reason' => $reason]);
     }
 
-    protected function recordFailedStep(AgentRun $run, int $iteration, string $toolName, string $reason): void
-    {
-        AgentRunStep::create([
+    /**
+     * Record a tool the engine asked for that did not run: the step and the call, with the reason on both.
+     *
+     * @param array<string, mixed> $toolInput
+     */
+    protected function recordCallNotRun(
+        AgentRun $run,
+        int $iteration,
+        string $toolName,
+        array $toolInput,
+        string $reason,
+        string $status = AgentToolCallRecorder::DENIED,
+    ): void {
+        $agentStep = AgentRunStep::create([
             'run_id' => $run->id,
             'step_index' => $iteration,
             'state' => 'ACTION',
@@ -413,6 +445,7 @@ class ReasoningStepRunner implements StepRunner
             'status' => 'failed',
             'terminal_reason' => $reason,
         ]);
+        $this->toolCalls->notRun($run, $agentStep, $toolInput, $reason, $status);
     }
 
     /**

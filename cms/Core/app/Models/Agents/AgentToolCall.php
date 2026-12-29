@@ -31,11 +31,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property array|null  $input_payload         Tool invocation input payload
  * @property array|null  $output_payload        Tool execution output payload
  * @property string|null $retry_scope           Retry scope identifier
- * @property string      $status                Call status (pending, running, succeeded, failed)
+ * @property string      $status                Call status (running, completed, failed, cancelled, denied)
  * @property int|null    $duration_ms           Execution duration in milliseconds
  * @property int|null    $retry_count           Number of retry attempts
  * @property string|null $idempotency_key       Idempotency key for safe retries
- * @property string|null $error_message         Error message if the call failed
+ * @property string|null $error_message         Error message if the call failed, or why it was denied
  * @property \Carbon\Carbon|null $started_at    When the tool call began
  * @property \Carbon\Carbon|null $finished_at   When the tool call completed
  * @property \Carbon\Carbon|null $created_at

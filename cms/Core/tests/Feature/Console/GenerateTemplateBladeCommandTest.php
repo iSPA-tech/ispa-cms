@@ -42,7 +42,7 @@ test('generate template blade command publishes widget templates through the act
         $table->string('name');
         $table->text('description')->nullable();
         $table->text('js')->nullable();
-        // Widget::creating() stamps widget_key since c3b5205c3.
+        // Widget::creating() stamps widget_key.
         $table->string('widget_key')->nullable();
         $table->timestamps();
     });

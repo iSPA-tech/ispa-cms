@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026.12.10 - 2026-12-28
+- Comments in the source were shortened. Nothing works differently.
+
 ## 2026.12.09 - 2026-12-27
 - Text, light boxes and dividers of the layout editor and the widget screens are readable in dark mode.
 - The Vietnamese texts are plainer and use the same words as the rest of the admin.

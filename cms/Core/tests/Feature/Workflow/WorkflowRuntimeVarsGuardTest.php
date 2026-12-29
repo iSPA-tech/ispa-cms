@@ -2,6 +2,7 @@
 
 namespace Cms\Core\Tests\Feature\Workflow;
 
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Mockery;
 use ReflectionMethod;
 use App\Models\User;
@@ -392,6 +393,7 @@ class WorkflowRuntimeVarsGuardTest extends TestCase
             $table->timestamps();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

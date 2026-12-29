@@ -46,7 +46,8 @@ class AgenticOpsToolService
         sideEffectClass: 'read_only',
         approvalRequired: false,
         capabilityClass: 'class_3_autonomous_maintenance',
-        description: 'Summarize recent agentic failures, pending approvals, and schedule incidents for operators.'
+        description: 'Summarize recent agentic failures, pending approvals, and schedule incidents for operators.',
+        ability: 'agentic.viewAny',
     )]
     public function agentic_health_overview_tool(
         int $hours = 24,

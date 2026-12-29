@@ -243,6 +243,36 @@ it('hands to a person below the level, when flagged, unsure or missing, and neve
     'jev unsure' => [['verdict' => 'unsure', 'status' => 'disabled', 'probability' => null], ['status' => 'draft', 'quality_flags' => []], 'jev_unsure'],
 ]);
 
+it('lets the person an item was handed to ask for a rewrite when the step has that output', function (bool $wired) use ($auto): void {
+    $project = apProject($auto);
+    if ($wired) {
+        $steps = WorkflowStep::query()->where('project_id', $project->id)->pluck('id', 'step_code');
+        WorkflowConnection::query()->create([
+            'project_id' => $project->id, 'from_step_id' => $steps['ask'], 'to_step_id' => $steps['setdraft'],
+            'condition' => ['source_handle' => 'changes_requested', 'condition_type' => 'equals', 'condition_value' => 'changes_requested'],
+        ]);
+    }
+    $instance = apRun($project, AP_PASS, ['status' => 'draft', 'quality_flags' => ['low_confidence']]);
+    $held = apLatest();
+
+    expect(data_get($held->diff_data, 'workflow_node.held_reason'))->toBe('flagged')
+        ->and(data_get($held->diff_data, 'workflow_node.revisable'))->toBe($wired);
+    if (! $wired) {
+        return;
+    }
+
+    app(AgentApprovalService::class)->requestChanges($held, apUser('reviewer'), 'Shorter, please', null, []);
+    $next = apLatest();
+
+    expect($held->fresh()->status)->toBe('changes_requested')
+        ->and($next->id)->not->toBe($held->id)
+        ->and($next->status)->toBe('pending')
+        ->and(data_get($next->diff_data, 'workflow_node.round'))->toBe(2)
+        // The judge ran again after the rewrite: no step of the run left an unknown cost for the budget to stop at.
+        ->and($instance->fresh()->status)->toBe('awaiting_approval')
+        ->and((int) $instance->fresh()->usage_unknown_calls)->toBe(0);
+})->with(['rewrite output wired' => [true], 'no rewrite output' => [false]]);
+
 it('never approves on a verdict another step wrote over the judge\'s (finding 6)', function () use ($auto): void {
     // The judge fails the item; a later step writes a perfect pass into vars.jev.
     $project = apProject($auto, []);

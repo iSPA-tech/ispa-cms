@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Cms\Core\Services\Agentic\HeldWorkflowRuns;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Support\Facades\Schema;
 
@@ -123,11 +124,12 @@ class WorkflowInstance extends Model
     protected static function booted(): void
     {
         // A run that becomes ready for its queued job is due now, unless a later time was set. The sweep that queues
-        // lost runs again reads it (WorkflowProjectRunService::requeueOverdue()). A database without the column yet
-        // is left as it is.
+        // lost runs again reads it (WorkflowProjectRunService::requeueOverdue()). A run the emergency stop holds has no
+        // due time. A database without the column yet is left as it is.
         static::saving(static function (self $instance): void {
             if ($instance->isDirty('status') && in_array($instance->status, WorkflowGraphExecutor::CLAIMABLE_STATUSES, true)
                 && $instance->resume_at?->isFuture() !== true
+                && !HeldWorkflowRuns::isHeld($instance)
                 && Schema::hasColumn($instance->getTable(), 'resume_at')) {
                 $instance->resume_at = now();
             }

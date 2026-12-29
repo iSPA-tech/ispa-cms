@@ -33,16 +33,22 @@ function buildTestState(array $overrides = []): AgentState
     );
 }
 
+/** A runner on mocks. Without a database the policies are given: known, and nothing is blocked. */
 function buildRunner(array $mocks = []): AgentRunner
 {
-    return new AgentRunner(
+    return new class(
         reasoningEngine: $mocks['reasoningEngine'] ?? Mockery::mock(ReasoningEngineInterface::class),
         contextAssembler: $mocks['contextAssembler'] ?? Mockery::mock(ContextAssemblerInterface::class),
         budgetGuard: $mocks['budgetGuard'] ?? Mockery::mock(RunBudgetGuardInterface::class),
         toolPolicyResolver: $mocks['toolPolicyResolver'] ?? Mockery::mock(ToolPolicyResolverInterface::class),
         bindingResolver: $mocks['bindingResolver'] ?? Mockery::mock(AgentToolBindingResolverInterface::class),
         toolRegistry: $mocks['toolRegistry'] ?? Mockery::mock(AgentToolRegistry::class),
-    );
+    ) extends AgentRunner {
+        public function activePolicies(?int $profileId, ?string $moduleScope): array
+        {
+            return ['blocked_tools' => [], 'raw_policies' => []];
+        }
+    };
 }
 
 // ── authorizeTool ──────────────────────────────────────────────
@@ -174,6 +180,7 @@ test('plan returns terminal decision when budget is exhausted', function () {
     $run->input_goal = 'Test';
 
     $profile = Mockery::mock();
+    $profile->id = 3;
     $profile->capability_class = 'class_0_read_only';
     $profile->toolDefinitions = collect();
     $run->shouldReceive('profile->with->first')->andReturn($profile);
@@ -212,6 +219,7 @@ test('plan delegates to reasoning engine when budget allows', function () {
     $run->input_goal = 'Improve SEO';
 
     $profile = Mockery::mock();
+    $profile->id = 3;
     $profile->capability_class = 'class_0_read_only';
     $profile->toolDefinitions = collect();
     $run->shouldReceive('profile->with->first')->andReturn($profile);

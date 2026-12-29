@@ -14,7 +14,8 @@ class BuildPipelineTest extends TestCase
 {
     public function test_pipeline_can_migrate_and_seed_sqlite_database(): void
     {
-        $databasePath = database_path('database.sqlite');
+        // A file of its own: `database/database.sqlite` is the database of a site that runs on SQLite.
+        $databasePath = (string) tempnam(sys_get_temp_dir(), 'ispa-pipeline-');
         $original = [
             'database.default' => Config::get('database.default'),
             'database.connections.sqlite.database' => Config::get('database.connections.sqlite.database'),
@@ -24,12 +25,6 @@ class BuildPipelineTest extends TestCase
         ];
 
         try {
-            if (File::exists($databasePath)) {
-                File::delete($databasePath);
-            }
-
-            File::put($databasePath, '');
-
             Config::set('database.default', 'sqlite');
             Config::set('database.connections.sqlite.database', $databasePath);
             Config::set('cache.default', 'array');

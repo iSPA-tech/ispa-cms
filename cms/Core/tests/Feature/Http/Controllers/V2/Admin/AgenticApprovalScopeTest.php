@@ -18,6 +18,7 @@ use Cms\Core\Services\DataScope\ScopedResourceRegistry;
 use Cms\Core\Services\DataScope\ScopeSummary;
 use Cms\Core\Tests\Fixtures\DataScope\ScopeFixtureRecord;
 use Cms\Core\Tests\Fixtures\DataScope\ScopeTreeFixture;
+use Cms\Core\Tests\Support\KnownAgentTools;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +98,7 @@ function agenticScopeRole(User $user, array $keys): int
 }
 
 beforeEach(function (): void {
+    KnownAgentTools::forHandMadeRuns();
     $this->withoutMiddleware();
     $this->createScopeTreeFixture();
 

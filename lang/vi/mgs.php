@@ -14,6 +14,7 @@ return [
         'approval-approved' => 'Đã duyệt yêu cầu.',
         'approval-not-found' => 'Không tìm thấy yêu cầu duyệt.',
         'approval-rejected' => 'Đã từ chối yêu cầu duyệt.',
+        'emergency-stop' => 'Đang dừng khẩn cấp. Chỉ có thể từ chối hoặc hủy yêu cầu, chưa thể duyệt hay áp dụng.',
         'health-invalid-services' => 'Một số dịch vụ khởi tạo không hợp lệ.',
         'health-missing-api-key' => 'Nhà cung cấp AI đang đặt là OpenAI nhưng chưa cấu hình khóa API.',
         'health-missing-grant-tables' => 'Thiếu các bảng cấp quyền công cụ. Hãy chạy migration.',

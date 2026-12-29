@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Core\Workflows\Runtime\Runners\Flow;
 
 use Cms\Core\Models\Workflows\WorkflowInstance;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\Runners\Human\WorkflowApprovalGate;
@@ -99,7 +100,8 @@ class WaitForChildrenRunner implements StepRunner
     }
 
     /**
-     * Whether the stored deadline has passed. A missing or unreadable deadline counts as no deadline.
+     * Whether the stored deadline has passed. A missing or unreadable deadline counts as no deadline, and so does one
+     * that passed while the emergency stop was on.
      */
     protected function deadlinePassed(mixed $deadline): bool
     {
@@ -108,7 +110,9 @@ class WaitForChildrenRunner implements StepRunner
         }
 
         try {
-            return now()->gte(\Carbon\Carbon::parse($deadline));
+            $deadline = \Carbon\Carbon::parse($deadline);
+
+            return now()->gte($deadline) && ! app(EmergencyStop::class)->heldBack($deadline);
         } catch (\Throwable) {
             return false;
         }

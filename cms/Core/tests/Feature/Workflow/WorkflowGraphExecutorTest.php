@@ -9,6 +9,8 @@ use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Models\Workflows\WorkflowConnection;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
+use Cms\Core\Tests\Support\AgentRunsTestTable;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
@@ -288,6 +290,8 @@ class WorkflowGraphExecutorTest extends TestCase
             $table->softDeletes();
         });
 
+        AgentRunsTestTable::create();
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

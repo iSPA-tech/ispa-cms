@@ -11,6 +11,7 @@ use Cms\Core\Models\Permission;
 use Cms\Core\Models\Role;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
+use Cms\Core\Tests\Support\KnownAgentTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
@@ -23,6 +24,7 @@ use Illuminate\Support\Str;
 uses(Cms\Core\Tests\TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
+    KnownAgentTools::forHandMadeRuns();
     $this->withoutMiddleware();
     Queue::fake();
     ApproveApplyTestApplier::$calls = 0;

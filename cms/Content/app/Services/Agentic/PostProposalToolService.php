@@ -63,7 +63,8 @@ class PostProposalToolService
         sideEffectClass: 'staged_write',
         approvalRequired: true,
         capabilityClass: 'class_2_staged_mutation',
-        description: 'Create a staged proposal to refresh a post description in the Content module.'
+        description: 'Create a staged proposal to refresh a post description in the Content module.',
+        ability: 'post.update',
     )]
     public function propose_post_description_refresh_tool(
         int $post_id,
@@ -143,7 +144,8 @@ class PostProposalToolService
         sideEffectClass: 'staged_write',
         approvalRequired: true,
         capabilityClass: 'class_2_staged_mutation',
-        description: 'Create a staged proposal to refresh SEO title, description, and hashtags for a content post.'
+        description: 'Create a staged proposal to refresh SEO title, description, and hashtags for a content post.',
+        ability: 'post.update',
     )]
     public function propose_post_seo_refresh_tool(
         int $post_id,

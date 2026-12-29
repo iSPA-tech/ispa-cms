@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Validator;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Responses\AppResponse;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Agentic\EmergencyStop;
+use Cms\Core\Services\Agentic\Exceptions\EmergencyStopActive;
 use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Cms\Core\Workflows\Runtime\Runners\Human\ReviewMeta;
 use Cms\Core\Services\Agentic\AgenticAuthorization;
@@ -227,6 +229,8 @@ class AgenticApprovalController extends Controller
                 $addedInfo !== '' ? $addedInfo : null,
                 (array) $request->input('options', []),
             );
+        } catch (EmergencyStopActive) {
+            return $this->stopped();
         } catch (\InvalidArgumentException $e) {
             if ($e->getMessage() === AgentApprovalService::SCOPE_DENIED) {
                 return ires()->forbidden(__('mgs.no.permission'));
@@ -323,6 +327,8 @@ class AgenticApprovalController extends Controller
                 $request->string('reviewer_note')->toString() ?: null,
                 $this->editedFields($request),
             );
+        } catch (EmergencyStopActive) {
+            return $this->stopped();
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }
@@ -405,6 +411,7 @@ class AgenticApprovalController extends Controller
      *
      * Answers 404 when the approval subject is outside the caller's data scope.
      * The service re-checks the delegating user's and the caller's scope.
+     * A refused or failed apply answers 200 too: `apply_outcome` and `apply_error` say what happened.
      *
      * @param  Request                $request          The incoming HTTP request
      * @param  string                 $approval         Approval ID
@@ -430,12 +437,14 @@ class AgenticApprovalController extends Controller
 
         try {
             $result = $approvalService->apply($resolvedApproval, $request->user());
+        } catch (EmergencyStopActive) {
+            return $this->stopped();
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }
 
         return ires()
-            ->message(__('mgs.agentic.approval-applied'))
+            ->message(__($result['approval']->apply_outcome === 'applied' ? 'mgs.agentic.approval-applied' : 'mgs.agentic.approval-approved'))
             ->data($this->serializeApproval($result['approval'], true, $approvalService));
     }
 
@@ -486,6 +495,8 @@ class AgenticApprovalController extends Controller
                 $request->string('reviewer_note')->toString() ?: null,
                 $this->editedFields($request),
             );
+        } catch (EmergencyStopActive) {
+            return $this->stopped();
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }
@@ -858,6 +869,14 @@ class AgenticApprovalController extends Controller
         return $refusal === null
             ? null
             : ires()->error()->code(403)->errorCode($refusal['code'])->message($refusal['message']);
+    }
+
+    /**
+     * 409 while the emergency stop is on: the proposal was not changed and can still be rejected or cancelled.
+     */
+    protected function stopped(): AppResponse
+    {
+        return ires()->error()->code(409)->errorCode(EmergencyStop::OUTCOME)->message(__('mgs.agentic.emergency-stop'));
     }
 
     /**

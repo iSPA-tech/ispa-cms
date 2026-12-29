@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
 use Cms\Core\Constants\CoreTableConstant;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Illuminate\Contracts\Encryption\DecryptException;
 
 /**
@@ -33,7 +34,7 @@ class EncryptSettingsCommand extends Command
     /**
      * Scan the settings table and encrypt any plain-text values using Laravel's Crypt facade.
      *
-     * Already-encrypted values are skipped. Supports --dry-run to preview which settings
+     * Already-encrypted values are skipped, and so is the emergency stop: it has to be readable with any key. Supports --dry-run to preview which settings
      * would be encrypted, and --chunk to control batch size for large tables.
      *
      * @return int Command exit code (SUCCESS).
@@ -54,6 +55,7 @@ class EncryptSettingsCommand extends Command
 
         DB::table(CoreTableConstant::SETTINGS)
             ->select('id', 'setting_key', 'value')
+            ->whereNotIn('setting_key', [EmergencyStop::SETTING_KEY, EmergencyStop::LAST_ON_KEY])
             ->orderBy('id')
             ->chunkById($chunkSize, function ($rows) use (&$affected, $dryRun) {
                 foreach ($rows as $row) {

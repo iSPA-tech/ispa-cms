@@ -778,6 +778,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\WorkflowIntegrityCheckCommand::class,
             \Cms\Core\Console\Commands\WorkflowResealCommand::class,
             \Cms\Core\Console\Commands\WorkflowPauseAllCommand::class,
+            \Cms\Core\Console\Commands\EmergencyStopCommand::class,
             \Cms\Core\Console\Commands\WorkflowPreActionCommand::class,
             \Cms\Core\Console\Commands\AdminConfigCommand::class,
             \Cms\Core\Console\Commands\EnvSetCommand::class,

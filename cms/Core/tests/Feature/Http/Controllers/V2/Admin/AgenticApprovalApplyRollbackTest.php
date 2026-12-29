@@ -8,6 +8,7 @@ use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Tests\Support\KnownAgentTools;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
 uses(Cms\Core\Tests\TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
+    KnownAgentTools::forHandMadeRuns();
     Queue::fake();
     RollbackTestApplier::$fail = true;
     RollbackTestApplier::$calls = 0;

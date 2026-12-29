@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Responses\AppResponse;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotPublished;
 use Cms\Core\Services\Workflow\Guard\WorkflowCircuitBreaker;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishService;
@@ -76,9 +77,6 @@ class WorkflowGuardController extends Controller
     }
 
     /**
-     * @return array{paused: bool, forced_by_server: bool, setting: bool}
-     */
-    /**
      * Who reviews workflow changes: `{ named: [{uuid, name, detail}], default: bool }` (`default`: nobody is named, so
      * every publisher and Webmaster reviews).
      */
@@ -112,12 +110,16 @@ class WorkflowGuardController extends Controller
         return ['named' => $named, 'default' => $named === []];
     }
 
+    /**
+     * @return array{paused: bool, forced_by_server: bool, setting: bool, emergency_stop: bool}
+     */
     private function pausePayload(WorkflowGlobalPause $pause): array
     {
         return [
             'paused' => $pause->active(),
             'forced_by_server' => $pause->forcedByServer(),
             'setting' => $pause->settingOn(),
+            'emergency_stop' => app(EmergencyStop::class)->active(),
         ];
     }
 }

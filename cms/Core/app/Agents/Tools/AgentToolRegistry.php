@@ -270,7 +270,8 @@ class AgentToolRegistry
     /**
      * Persist all bindings for a tool to the database via updateOrCreate.
      *
-     * Also persists the parent definition if not already present.
+     * Also persists the parent definition if not already present. `enabled` and `priority` of a stored row belong to
+     * the admin and are written only once: a run must not switch a tool on again that somebody switched off.
      *
      * @param  string $toolName The canonical tool name whose bindings to persist.
      * @return array<int, AgentToolBinding> The persisted Eloquent binding models.
@@ -284,7 +285,7 @@ class AgentToolRegistry
 
         $persisted = [];
         foreach ($this->bindingsFor($toolName) as $binding) {
-            $persisted[] = AgentToolBinding::query()->updateOrCreate(
+            $row = AgentToolBinding::query()->firstOrNew(
                 [
                     'tool_definition_id' => $definition->id,
                     'module_scope' => $binding->moduleScope,
@@ -294,13 +295,10 @@ class AgentToolRegistry
                     'binding_type' => $binding->bindingType,
                     'binding_target' => $binding->bindingTarget,
                 ],
-                [
-                    'rollout_scope' => $binding->rolloutScope,
-                    'binding_config' => $binding->bindingConfig,
-                    'enabled' => $binding->enabled,
-                    'priority' => $binding->priority,
-                ]
+                ['enabled' => $binding->enabled, 'priority' => $binding->priority]
             );
+            $row->fill(['rollout_scope' => $binding->rolloutScope, 'binding_config' => $binding->bindingConfig])->save();
+            $persisted[] = $row;
         }
 
         return $persisted;

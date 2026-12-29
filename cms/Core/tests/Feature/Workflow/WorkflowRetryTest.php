@@ -8,6 +8,8 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
+use Cms\Core\Tests\Support\AgentRunsTestTable;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
@@ -132,6 +134,8 @@ class WorkflowRetryTest extends TestCase
             $table->timestamps();
         });
 
+        AgentRunsTestTable::create();
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

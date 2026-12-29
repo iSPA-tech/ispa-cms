@@ -4,6 +4,7 @@ namespace Cms\Core\Tests\Feature\Workflow;
 
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Cms\Core\Tests\TestCase;
@@ -95,6 +96,7 @@ class WorkflowInstanceApiTest extends TestCase
             $table->timestamps();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->string('status')->default('pending');

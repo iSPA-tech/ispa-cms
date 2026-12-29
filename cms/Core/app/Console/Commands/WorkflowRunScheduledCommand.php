@@ -15,6 +15,7 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowVersion;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishService;
 
@@ -39,14 +40,17 @@ class WorkflowRunScheduledCommand extends Command
 
     /**
      * Whether a run could do anything, checked by the scheduler in its own process so an idle site starts no extra
-     * PHP process each minute. Mirrors handle(): a version in cooling-off (promoteDue) always counts; with the
-     * scheduler enabled, a running instance (failStaleRunning), a run waiting for a child (wakeExpiredWaits), an overdue run (requeueOverdue), a pending approval (expiry and SLA) or an active
-     * published project (runDue, whose cron lives in the graph) counts too. A failed check counts as work.
+     * PHP process each minute. Mirrors handle(): the emergency stop (somebody has to know until when it was on) and a
+     * version in cooling-off (promoteDue) always count; with the scheduler enabled, a running instance
+     * (failStaleRunning), a run waiting for a child (wakeExpiredWaits), an overdue run (requeueOverdue), a pending
+     * approval (expiry and SLA) or an active published project (runDue, whose cron lives in the graph) counts too. A
+     * failed check counts as work.
      */
     public static function hasWork(): bool
     {
         try {
-            if (WorkflowVersion::query()->where('status', WorkflowVersion::STATUS_COOLING_OFF)->exists()) {
+            if (app(EmergencyStop::class)->active()
+                || WorkflowVersion::query()->where('status', WorkflowVersion::STATUS_COOLING_OFF)->exists()) {
                 return true;
             }
             if (! config('core.workflow_schedule.enabled')) {
@@ -62,8 +66,11 @@ class WorkflowRunScheduledCommand extends Command
         }
     }
 
-    public function handle(WorkflowProjectRunService $runService, AgentApprovalService $approvals, WorkflowPublishService $publisher): int
+    public function handle(WorkflowProjectRunService $runService, AgentApprovalService $approvals, WorkflowPublishService $publisher, EmergencyStop $stop): int
     {
+        // What is due while the stop is on is not made up for afterwards, so somebody has to know when it was on.
+        $stop->notice();
+
         // Sensitive workflow changes whose cooling-off ended go live (guardrails B3); not tied to cron schedules.
         $promoted = $publisher->promoteDue();
         if ($promoted['promoted'] !== [] || $promoted['cancelled'] !== []) {

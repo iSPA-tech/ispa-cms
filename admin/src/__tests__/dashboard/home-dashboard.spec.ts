@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config/constants'
 import { resetPermissionIndexCache } from '@/hooks/useCan'
-import { IStatStrip } from '@ispa-tech/element-vue'
+import { IAlert, IStatStrip } from '@ispa-tech/element-vue'
 import { asElementAlert, asElementField, asElementSegmented } from '@/__tests__/helpers/element-stubs'
 
 vi.stubGlobal('IntersectionObserver', undefined)
@@ -97,7 +97,8 @@ const passthrough = (tag: string) => defineComponent({ setup: (_p, { slots }) =>
 
 const mountPage = async (
     summary: unknown = payload,
-    groups: string[] = ['post', 'comment', 'order', 'user', 'contact']
+    groups: string[] = ['post', 'comment', 'order', 'user', 'contact'],
+    stubs: Record<string, unknown> = {}
 ) => {
     state.summary = summary
     window.localStorage.setItem(
@@ -137,6 +138,7 @@ const mountPage = async (
                 'a-alert': true,
                 'i-alert': asElementAlert(true),
                 'student-report': true,
+                ...stubs,
             },
         },
     })
@@ -316,5 +318,51 @@ describe('home dashboard', () => {
         expect(notices[0].text()).toContain('text.s.gg-site-key')
         expect(notices[1].text()).toContain('Custom notice text')
         expect(notices[1].text()).not.toContain('text.s.gg-site-key')
+    })
+
+    describe('warning of a public site that runs with development settings', () => {
+        const mountWarning = async (local: boolean, debug: boolean) =>
+            mountPage({ ...payload, notices: [{ key: 'unsafe_environment', local, debug }] }, ['post'], {
+                'i-alert': IAlert,
+                'copy-text': defineComponent({
+                    props: ['text'],
+                    setup: (p, { slots }) => () => h('span', { 'data-copy': p.text }, slots.default?.()),
+                }),
+            })
+        const commandsOf = (w: Awaited<ReturnType<typeof mountWarning>>) =>
+            w.findAll('[data-testid="dashboard-environment-warning"] [data-copy]').map((c) => c.attributes('data-copy'))
+
+        it('names both problems and the two commands that repair them', async () => {
+            const w = await mountWarning(true, true)
+            const text = w.get('[data-testid="dashboard-environment-warning"]').text()
+            for (const key of ['title', 'local', 'debug', 'https_first', 'fix']) {
+                expect(text).toContain(`text.dashboard.environment.${key}`)
+            }
+            expect(commandsOf(w)).toEqual([
+                'php artisan cms:env-set APP_ENV production',
+                'php artisan cms:env-set APP_DEBUG false',
+            ])
+            // Nothing in the admin repairs it, so it is not a settings row with a link.
+            expect(w.find('[data-testid="dashboard-notice"]').exists()).toBe(false)
+        })
+
+        it('asks for HTTPS only before the environment is changed', async () => {
+            const w = await mountWarning(false, true)
+            const text = w.get('[data-testid="dashboard-environment-warning"]').text()
+            expect(text).toContain('text.dashboard.environment.debug')
+            expect(text).not.toContain('text.dashboard.environment.local')
+            expect(text).not.toContain('text.dashboard.environment.https_first')
+            expect(commandsOf(w)).toEqual(['php artisan cms:env-set APP_DEBUG false'])
+        })
+
+        it('leaves the debug sentence and command out when only the environment is wrong', async () => {
+            const w = await mountWarning(true, false)
+            expect(w.get('[data-testid="dashboard-environment-warning"]').text()).not.toContain('text.dashboard.environment.debug')
+            expect(commandsOf(w)).toEqual(['php artisan cms:env-set APP_ENV production'])
+        })
+
+        it('is not there without the notice', async () => {
+            expect((await mountPage()).find('[data-testid="dashboard-environment-warning"]').exists()).toBe(false)
+        })
     })
 })

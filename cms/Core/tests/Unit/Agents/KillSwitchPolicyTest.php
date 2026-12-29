@@ -24,6 +24,7 @@ test('kill switch denies all tool execution when active', function () {
         moduleScope: 'content',
         goal: 'Read posts',
         availableToolDefinitions: ['content.read'],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
 
@@ -57,6 +58,7 @@ test('kill switch allows when not active', function () {
         moduleScope: 'content',
         goal: 'Read posts',
         availableToolDefinitions: ['content.read'],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
 
@@ -88,6 +90,7 @@ test('kill switch defaults to inactive when not configured', function () {
         moduleScope: 'content',
         goal: 'Read posts',
         availableToolDefinitions: ['content.read'],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
 

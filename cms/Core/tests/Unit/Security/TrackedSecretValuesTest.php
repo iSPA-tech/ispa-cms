@@ -31,6 +31,13 @@ it('keeps the secrets in .env.example empty', function (string $key) {
         ->and($value === '')->toBeTrue("{$key} in .env.example must be empty");
 })->with(['APP_KEY', 'CMS_DOMAIN_SECRET', 'MASTER_PASSWORD', 'MAIL_PASSWORD']);
 
+// A fresh install copies .env.example to .env and nobody has to think of these two values. On `local` the model policies
+// let every staff account pass, and with debug on a visitor sees file paths, source code and queries on an error page.
+it('starts a new site on production and without debug in .env.example', function () {
+    expect(trackedEnvExampleValue('APP_ENV'))->toBe('production')
+        ->and(trackedEnvExampleValue('APP_DEBUG'))->toBe('false');
+});
+
 // Release rehearsal 2026-11-19: a fresh install copies .env.example to .env, so it must not name the maintainer's mail
 // host, mail addresses, database or database user, and must not send mail anywhere until the site owner sets a mailer.
 it('ships neutral mail and database defaults in .env.example', function () {

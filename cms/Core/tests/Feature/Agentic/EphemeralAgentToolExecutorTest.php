@@ -161,6 +161,7 @@ it('keeps authorizeTool and resolveBinding pure for the runId 0 sentinel', funct
         moduleScope: 'fixture',
         goal: null,
         availableToolDefinitions: ['fixture.echo'],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
     $queries = 0;

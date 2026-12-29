@@ -6,6 +6,7 @@ namespace Cms\Core\Services\Workflow\Guard;
 
 use App\Models\User;
 use Cms\Core\Models\Setting;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Throwable;
 
 /**
@@ -14,7 +15,7 @@ use Throwable;
  *
  * On when the server config `core.workflow_guard.paused_all` (env WORKFLOW_PAUSED_ALL) is true, or when the Webmaster
  * turned on the setting `workflow.paused_all` (admin API `PUT workflow/pause-all`, command
- * `cms:workflow-pause-all on|off`). Every change of the setting is audited and alerted. The generic settings endpoints
+ * `cms:workflow-pause-all on|off`), or while the {@see EmergencyStop} is on. Every change of the setting is audited and alerted. The generic settings endpoints
  * never write the key (SettingController::PROTECTED_KEYS).
  *
  * @package Cms\Core\Services\Workflow\Guard
@@ -30,7 +31,7 @@ class WorkflowGlobalPause
 
     public function active(): bool
     {
-        return $this->forcedByServer() || $this->settingOn();
+        return $this->forcedByServer() || $this->settingOn() || app(EmergencyStop::class)->active();
     }
 
     public function forcedByServer(): bool

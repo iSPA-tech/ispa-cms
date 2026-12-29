@@ -51,6 +51,12 @@ class EphemeralToolFixtureService
         throw new RuntimeException('fixture-secret');
     }
 
+    #[AgentTool(name: 'fixture.bytes', family: 'fixture', moduleScope: 'fixture', contractSteward: 'fixture')]
+    public function bytes_tool(): array
+    {
+        return ['text' => "caf\xE9"];
+    }
+
     #[AgentTool(name: 'fixture.limit', family: 'fixture', moduleScope: 'fixture', contractSteward: 'fixture', timeoutSeconds: 7)]
     public function limit_tool(): array
     {

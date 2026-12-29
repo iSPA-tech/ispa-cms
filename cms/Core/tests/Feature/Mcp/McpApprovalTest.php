@@ -22,6 +22,7 @@ use Cms\Core\Mcp\Tools\McpToolResult;
 use Cms\Core\Mcp\Tools\ModuleTools;
 use Cms\Core\Mcp\Tools\ResourceRouteRunner;
 use Cms\Core\Models\AuditLog;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Security\ApiTokenIssuer;
 use Cms\Core\Services\Security\TokenAudience;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -213,4 +214,17 @@ test('a read tool stays under the size limit', function (): void {
     expect($cut['truncated'])->toBeTrue()->and(count($cut['items']))->toBeGreaterThan(0)->toBeLessThan(10)
         ->and(strlen(json_encode($cut)))->toBeLessThanOrEqual(2048)
         ->and(mcapCall($this->token, 'apfix_rows', ['size' => 5000]))->toContain('larger than the size limit');
+});
+
+test('while the emergency stop is on, tools read and change nothing, not even what the user approved before', function (): void {
+    $yes = ['post' => 'a', 'approval_code' => mcapCall($this->token, 'apfix_publish', ['post' => 'a'])['approval_code'], 'user_approved' => true];
+    app(EmergencyStop::class)->set(true, null, 'command');
+
+    expect(mcapCall($this->token, 'apfix_publish', $yes))->toContain('emergency stop')
+        ->and(McpApprovalFixture::$done)->toBe([])
+        ->and(mcapCall($this->token, 'apfix_rows', ['size' => 1])['total'])->toBe(20);
+
+    app(EmergencyStop::class)->set(false, null, 'command');
+    expect(mcapCall($this->token, 'apfix_publish', $yes))->toBe(['published' => true])
+        ->and(mcapOutcomes())->toBe(['waiting_for_approval', EmergencyStop::OUTCOME, 'ok', 'done_after_approval']);
 });

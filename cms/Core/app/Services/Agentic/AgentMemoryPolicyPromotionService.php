@@ -17,9 +17,10 @@ use Cms\Core\Models\Agents\AgentPolicy;
  *
  * Scans for memories that meet promotion criteria (high confidence,
  * sufficient usage count, active quality state, not already promoted)
- * and creates corresponding agent_policies entries. This closes the
- * feedback automation loop: repeated reviewer rejections → memory →
- * policy → automatic tool blocking.
+ * and creates corresponding agent_policies entries. Such a policy holds
+ * a sentence of a reviewer, not the name of a tool: the model reads it as
+ * guidance (`agent_memories` of the context), and it blocks nothing. Only
+ * a `blocked_tool` policy blocks ({@see \Cms\Core\Agents\Runtime\AgentRunner}).
  *
  * @package Cms\Core\Services\Agentic
  * @author  iSPA Team

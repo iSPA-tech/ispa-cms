@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\V2\Admin;
 
+use App\Models\User;
 use App\Services\Dashboard\AttentionRegistry;
+use App\Support\SiteAddress;
 use Cms\Core\Services\CoreUpgrade\CoreManifest;
 use Cms\Core\Services\Platform\HubCredentials;
 use App\Services\Dashboard\DashboardSummaryService;
@@ -54,6 +56,13 @@ class DashboardSummaryController extends AdminController
             }
         }
 
+        // Webmasters only, and never cached: the warning is gone right after the change on the server. The role is read
+        // only when there is something to say.
+        $environmentNotices = $this->environmentNotices();
+        if ($environmentNotices !== [] && $user instanceof User && $user->isWebmaster()) {
+            $result['notices'] = array_merge($environmentNotices, $result['notices'] ?? []);
+        }
+
         return ires()->data($result);
     }
 
@@ -69,26 +78,41 @@ class DashboardSummaryController extends AdminController
 
         return [
             'connected' => app(HubCredentials::class)->isConfigured(),
-            'development' => self::isDevelopmentHost($host),
+            'development' => SiteAddress::isDevelopment($host),
             'portal_url' => rtrim((string) config('ispa-cms.platform_hub_url', 'https://ispa.tech'), '/') . '/portal',
             'version' => CoreManifest::installedVersion(),
         ];
     }
 
-
-    private static function isDevelopmentHost(string $host): bool
+    /**
+     * Warning for a site that visitors can reach but that still runs with the settings of a development machine
+     * (APP_ENV=local, APP_DEBUG=true). The address of this request counts as well as APP_URL: a new site often still
+     * has the APP_URL of `.env.example`.
+     *
+     * @return list<array{key: string, local: bool, debug: bool}>
+     */
+    private function environmentNotices(): array
     {
-        $host = trim($host, '[]');
-        if ($host === '') {
-            // Same rule as the hub (CmsSiteService::domainType): no readable host is not a development domain.
-            return false;
-        }
-        if (in_array($host, ['localhost', '127.0.0.1', '::1'], true)
-            || str_ends_with($host, '.localhost') || str_ends_with($host, '.test')) {
-            return true;
-        }
+        $local = app()->environment('local');
+        $debug = (bool) config('app.debug');
+        $public = self::isPublicHost(request()->getHost())
+            || self::isPublicHost((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
 
-        return filter_var($host, FILTER_VALIDATE_IP) !== false
-            && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        return $public && ($local || $debug)
+            ? [['key' => 'unsafe_environment', 'local' => $local, 'debug' => $debug]]
+            : [];
+    }
+
+    /**
+     * Whether visitors can reach a host: not a development domain, not a name of the own network (`*.local` or a name
+     * without a dot).
+     */
+    private static function isPublicHost(string $host): bool
+    {
+        $host = strtolower($host);
+
+        return !SiteAddress::isDevelopment($host)
+            && !str_ends_with($host, '.local')
+            && (str_contains($host, '.') || str_contains($host, ':'));
     }
 }

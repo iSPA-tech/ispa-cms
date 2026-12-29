@@ -27,7 +27,7 @@ use Cms\Core\Interfaces\UploadInterface;
 use Cms\Core\Services\ImageVariantService;
 use Cms\Core\Services\UploadR2EagerSyncService;
 use App\Services\AdminUpdateContentService;
-use Cms\Content\Interfaces\ContentInterface;
+use App\Support\Modules\ModuleStatus;
 use Psr\Container\NotFoundExceptionInterface;
 use Cms\Core\Http\Controllers\AdminController;
 use Psr\Container\ContainerExceptionInterface;
@@ -60,7 +60,6 @@ class UploadController extends AdminController
      *
      * @param UploadInterface $model
      * @param CategoryTargetInterface $target
-     * @param ContentInterface $content
      *
      * @author malayvuong
      *
@@ -69,8 +68,7 @@ class UploadController extends AdminController
      */
     public function __construct(
         protected UploadInterface         $model,
-        protected CategoryTargetInterface $target,
-        protected ContentInterface        $content)
+        protected CategoryTargetInterface $target)
     {
         parent::__construct();
     }
@@ -815,7 +813,16 @@ class UploadController extends AdminController
             ]);
         })->when((bool)request('isDelete', false) === true, function (Builder $q): Builder {
             return $q->withTrashed();
-        })->with(['contents', 'uploader:id,name', 'categories:id,name'])->first();
+        })->when(ModuleStatus::isEnabled('Content'), fn (Builder $q): Builder => $q->with('contents'))
+            ->with(['uploader:id,name', 'categories:id,name'])->first();
+
+        if (!$model) {
+            return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        if (!user()?->can('view', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
 
         return ires()->data($model);
     }

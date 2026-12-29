@@ -2106,6 +2106,7 @@ return [
     $entry(null, 'mgs', 'mgs.agentic.approval-approved', 'Approval approved.', 'Đã duyệt yêu cầu.'),
     $entry(null, 'mgs', 'mgs.agentic.approval-not-found', 'Approval request not found.', 'Không tìm thấy yêu cầu duyệt.'),
     $entry(null, 'mgs', 'mgs.agentic.approval-rejected', 'Approval rejected.', 'Đã từ chối yêu cầu duyệt.'),
+    $entry(null, 'mgs', 'mgs.agentic.emergency-stop', 'The emergency stop is on. Requests can be rejected or cancelled, not approved or applied.', 'Đang dừng khẩn cấp. Chỉ có thể từ chối hoặc hủy yêu cầu, chưa thể duyệt hay áp dụng.', createdAt: '2026-12-28 20:00:00'),
     $entry(null, 'mgs', 'mgs.agentic.health-invalid-services', 'Some bootstrap services are invalid.', 'Một số dịch vụ khởi tạo không hợp lệ.'),
     $entry(null, 'mgs', 'mgs.agentic.health-missing-api-key', 'The AI provider is set to OpenAI but no API key is configured.', 'Nhà cung cấp AI đang đặt là OpenAI nhưng chưa cấu hình khóa API.'),
     $entry(null, 'mgs', 'mgs.agentic.health-missing-grant-tables', 'Required tool grant tables are missing. Run the migrations.', 'Thiếu các bảng cấp quyền công cụ. Hãy chạy migration.'),
@@ -4113,6 +4114,12 @@ return [
     $entry(null, 'text', 'text.dashboard.views_per_session', 'Views per session', 'Lượt xem / phiên', updatedAt: '2026-11-20 20:00:00'),
     // Heading when the account has no name, so it never reads "Hello , one step left".
     $entry(null, 'text', 'text.dashboard.band.title_plain', 'One step left to install more modules', 'Còn một bước để cài thêm module', updatedAt: '2026-11-20 10:00:00'),
+    // Dashboard warning for Webmasters: a public site that runs with APP_ENV=local or APP_DEBUG=true.
+    $entry(null, 'text', 'text.dashboard.environment.title', 'This website is open to visitors but still uses development settings', 'Website đang mở cho khách truy cập nhưng vẫn dùng cấu hình thử nghiệm', createdAt: '2026-12-28 15:00:00'),
+    $entry(null, 'text', 'text.dashboard.environment.local', 'The admin does not check the permissions of staff accounts in full.', 'Trang quản trị chưa kiểm tra đầy đủ quyền của các tài khoản.', createdAt: '2026-12-28 15:00:00'),
+    $entry(null, 'text', 'text.dashboard.environment.debug', 'When an error occurs, visitors see technical details of the website.', 'Khi website gặp lỗi, khách truy cập nhìn thấy thông tin kỹ thuật bên trong.', createdAt: '2026-12-28 15:00:00'),
+    $entry(null, 'text', 'text.dashboard.environment.https_first', 'Before you run the commands below, check that the website opens with https://. Afterwards every http:// address is sent to https://.', 'Trước khi chạy các lệnh dưới đây, hãy kiểm tra website đã mở được bằng https://. Sau đó, mọi địa chỉ http:// sẽ tự chuyển sang https://.', createdAt: '2026-12-28 15:00:00'),
+    $entry(null, 'text', 'text.dashboard.environment.fix', 'To fix this, run on the server, in the folder of the website:', 'Để khắc phục, hãy chạy trên máy chủ, tại thư mục của website:', createdAt: '2026-12-28 15:00:00'),
     // Widget edit-on-preview: copy of the approved mockup (popover, image picker, bottom sheet, card header).
     $entry(null, 'text', 'text.widget.edit_on_preview.change_block', 'Change block or template', 'Đổi khối hoặc mẫu', updatedAt: '2026-11-20 12:00:00'),
     $entry(null, 'text', 'text.widget.edit_on_preview.edit_mode', 'How to edit this block', 'Cách sửa khối', updatedAt: '2026-11-20 12:00:00'),
@@ -6100,6 +6107,7 @@ return [
     $entry(null, 'text', 'text.agentic.auto_publish.held.jev_unsure', 'JEV is not sure, so it needs your approval', 'JEV chưa chắc chắn nên cần bạn duyệt', createdAt: '2026-11-25 20:00:00'),
     $entry(null, 'text', 'text.agentic.auto_publish.held.jev_missing', 'JEV has not assessed it, so it needs your approval', 'JEV chưa đánh giá mục này nên cần bạn duyệt', createdAt: '2026-11-25 20:00:00'),
     $entry(null, 'text', 'text.agentic.auto_publish.held.paused', 'Auto-publish is paused, so it needs your approval', 'Tự đăng đang tạm dừng nên cần bạn duyệt', createdAt: '2026-11-25 20:00:00'),
+    $entry(null, 'text', 'text.agentic.auto_publish.held.emergency_stop', 'The emergency stop was on, so it needs your approval', 'Lúc đó đang dừng khẩn cấp nên cần bạn duyệt', createdAt: '2026-12-28 20:00:00'),
     // Workflow auto-publish calibration — backend (2026-11-24): the admin bell row of the auto-pause alert.
     $entry(null, 'text', 'text.workflow.notifications.change_auto_approval_paused', 'Auto-publish of a review step was paused: JEV agreed with the reviewers too rarely lately', 'Tự đăng ở một bước duyệt đã tạm dừng: gần đây JEV ít trùng ý với người duyệt', createdAt: '2026-11-25 20:30:00'),
     // Contact workflow template (T2) (2026-11-25): the yes/no setup question of a sample's optional branch.

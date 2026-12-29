@@ -125,11 +125,6 @@ if (config('ispa-cms.folder_name', 'Default') !== 'Default') {
     Route::namespace('Website')->prefix('ajax')->as('ajax.')->group(function () {
         Route::post('contact-request', 'AjaxController@storeContact')->name('contact-request')->middleware(['throttle.route:10,1', 'recaptcha']);
     });
-    Route::controller('Website\MediaController')->prefix('media')->group(function () {
-        Route::get('audio/{slug}', 'audio')->name('audio' . lang('path'))->where('slug', '[a-zA-Z0-9-]+');
-        Route::get('video/{slug}', 'audio')->name('video' . lang('path'))->where('slug', '[a-zA-Z0-9-]+');
-        Route::get('document/{slug}', 'audio')->name('document' . lang('path'))->where('slug', '[a-zA-Z0-9-]+');
-    });
     // Root addresses serve published Content pages only (`/lien-he`); every other unknown address stays a 404. It used
     // to render the Default home for every path, which became a 500 once the home lists the site's posts (2026-11-19).
     // Only a one-segment page address reaches it, so an unknown API or MCP address keeps its own 404 or 405.

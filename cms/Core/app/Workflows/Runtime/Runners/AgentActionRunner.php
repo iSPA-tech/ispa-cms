@@ -28,6 +28,7 @@ use Cms\Core\Agents\Runtime\ToolExecutionTimeout;
 use Cms\Core\Agents\Tools\AgentToolRegistry;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentApprovalDiffBuilder;
+use Cms\Core\Services\Agentic\AgentToolCallRecorder;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -60,6 +61,7 @@ class AgentActionRunner implements StepRunner
      * @param AgentApprovalDiffBuilder   $approvalDiffBuilder Builds diff data for approval artifacts.
      * @param ConfigRepository           $config              Application configuration repository.
      * @param WorkflowExpressionEngine   $engine              Expression engine for evaluating step config values.
+     * @param AgentToolCallRecorder      $toolCalls           Records the calls that did not run.
      *
      * @author  iSPA Team
      * @since   8.0.0 (2026-03-17)
@@ -71,6 +73,7 @@ class AgentActionRunner implements StepRunner
         protected AgentApprovalDiffBuilder $approvalDiffBuilder,
         protected ConfigRepository $config,
         protected WorkflowExpressionEngine $engine = new WorkflowExpressionEngine(),
+        protected AgentToolCallRecorder $toolCalls = new AgentToolCallRecorder(),
     ) {
     }
 
@@ -82,7 +85,13 @@ class AgentActionRunner implements StepRunner
      */
     public function run(StepDefinition $step, WorkflowContext $context): StepRunResult
     {
-        $result = $this->runAction($step, $context);
+        try {
+            $result = $this->runAction($step, $context);
+        } catch (\Throwable $e) {
+            $this->toolCalls->closeAbandoned($context->getVarPath('__runtime.current_instance_step_id'), $e);
+
+            throw $e;
+        }
 
         // An agent tool call makes no model call of its own. When the tool reported nothing, record zero spend so the
         // budget gate does not treat it as unknown spend (which would stop every later AI step under a cost cap).
@@ -198,6 +207,8 @@ class AgentActionRunner implements StepRunner
 
         $definitionData = $this->toolRegistry->definition($toolName);
         if (!$definitionData) {
+            $this->toolCalls->notRun($run, $agentStep, $this->inputForRecord($cfg, $context), 'tool_definition_not_found');
+
             return $this->failRun(
                 $run,
                 $agentStep,
@@ -208,10 +219,13 @@ class AgentActionRunner implements StepRunner
 
         $authorization = $this->agentRunner->authorizeTool($state, $toolName);
         if (!$authorization->allowed) {
+            $reason = $authorization->reason ?? 'tool_not_authorized';
+            $this->toolCalls->notRun($run, $agentStep, $this->inputForRecord($cfg, $context), $reason);
+
             return $this->failRun(
                 $run,
                 $agentStep,
-                $authorization->reason ?? 'tool_not_authorized',
+                $reason,
                 'ai_action: tool execution is not authorized'
             );
         }
@@ -223,6 +237,8 @@ class AgentActionRunner implements StepRunner
         );
 
         if (!$bindingData) {
+            $this->toolCalls->notRun($run, $agentStep, $this->inputForRecord($cfg, $context), 'tool_binding_not_found', 'failed');
+
             return $this->failRun(
                 $run,
                 $agentStep,
@@ -241,6 +257,8 @@ class AgentActionRunner implements StepRunner
                 && $candidate->policy_scope === $bindingData->policyScope);
 
         if (!$definition || !$binding) {
+            $this->toolCalls->notRun($run, $agentStep, $this->inputForRecord($cfg, $context), 'tool_persistence_failed', 'failed');
+
             return $this->failRun(
                 $run,
                 $agentStep,
@@ -252,6 +270,8 @@ class AgentActionRunner implements StepRunner
         try {
             $toolInput = $this->resolveToolInput($cfg['toolInput'] ?? [], $context);
         } catch (\Throwable $e) {
+            $this->toolCalls->notRun($run, $agentStep, $this->inputForRecord($cfg, $context), 'tool_input_resolution_failed', 'failed');
+
             return $this->failRun(
                 $run,
                 $agentStep,
@@ -452,6 +472,21 @@ class AgentActionRunner implements StepRunner
         }
 
         return $resolved;
+    }
+
+    /**
+     * The input of a call that does not run, for its record: as configured when it cannot be worked out.
+     *
+     * @param array<string, mixed> $cfg
+     * @return array<string, mixed>
+     */
+    protected function inputForRecord(array $cfg, WorkflowContext $context): array
+    {
+        try {
+            return $this->resolveToolInput($cfg['toolInput'] ?? [], $context);
+        } catch (\Throwable) {
+            return (array) ($cfg['toolInput'] ?? []);
+        }
     }
 
     protected function resolveInputValue(mixed $value, WorkflowContext $context): mixed

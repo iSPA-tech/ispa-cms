@@ -10,6 +10,7 @@ namespace App\View\Components;
 
 use Closure;
 use App\Enums\StatusEnum;
+use App\Support\Modules\ModuleStatus;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Cms\Product\Models\Product;
@@ -27,6 +28,14 @@ class ProductRelated extends Component
     )
     {
         //
+    }
+
+    /**
+     * Show nothing on a site without Product: the module may be missing from the code or switched off.
+     */
+    public function shouldRender(): bool
+    {
+        return ModuleStatus::isEnabled('Product');
     }
 
     /**

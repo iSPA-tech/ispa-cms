@@ -11,6 +11,7 @@ namespace App\View\Components;
 use Closure;
 use App\Constants\Constant;
 use App\Enums\StatusEnum;
+use App\Support\Modules\ModuleStatus;
 use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Cms\Product\Interfaces\ProductInterface;
@@ -21,20 +22,26 @@ class LatestProduct extends Component
     /**
      * Create a new component instance.
      *
-     * @param ProductInterface $product
      * @param CategoryTargetInterface $cateRelation
      * @param int $limit
      * @param bool $template
      * @param int $themeId
      */
     public function __construct(
-        protected ProductInterface        $product,
         protected CategoryTargetInterface $cateRelation,
         public int                        $limit = 10,
         public bool                       $template = false,
         public int                        $themeId = 0
     )
     {
+    }
+
+    /**
+     * Show nothing on a site without Product: the module may be missing from the code or switched off.
+     */
+    public function shouldRender(): bool
+    {
+        return ModuleStatus::isEnabled('Product');
     }
 
     /**
@@ -52,7 +59,7 @@ class LatestProduct extends Component
 
         $listProduct = cache()->remember($cacheKey, config('setting.cache.product', 0), function () use ($cacheKey) {
 
-            return $this->product->get([
+            return app(ProductInterface::class)->get([
                 'select' => [
                     'id', 'name', 'description', 'category_id', 'first_option_id', 'second_option_id',
                 ],

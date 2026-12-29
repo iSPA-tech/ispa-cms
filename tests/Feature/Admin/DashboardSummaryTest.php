@@ -10,6 +10,7 @@ use App\Http\Middleware\HttpsProtocol;
 use App\Http\Middleware\Localization;
 use App\Models\User;
 use App\Services\Dashboard\DashboardSummaryService;
+use Cms\Core\Models\Role;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -254,6 +255,64 @@ final class DashboardSummaryTest extends TestCase
             @unlink($path);
             @rmdir($base);
         }
+    }
+
+    /**
+     * Ask for the summary under an address, an environment and a debug state, and return the environment notice.
+     *
+     * @param int $roleLevel Level of the caller's role; 0 is a Webmaster.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function environmentNotice(string $environment, bool $debug, string $appUrl, string $host = 'localhost', int $roleLevel = 0): ?array
+    {
+        $user = new User(['type' => UserType::ADMIN]);
+        $user->setRelation('roles', collect([(new Role())->forceFill(['custom' => ['level' => $roleLevel]])]));
+        Sanctum::actingAs($user);
+        app()->detectEnvironment(static fn (): string => $environment);
+        config(['app.debug' => $debug, 'app.url' => $appUrl]);
+
+        $response = $this->withHeaders(['ISPA-ADMIN-AUTH-KEY' => 'admin-test-key'])
+            ->getJson('http://' . $host . '/api/v2/admin/dashboard/summary');
+
+        return collect($response->assertOk()->json('data.notices'))->firstWhere('key', 'unsafe_environment');
+    }
+
+    /**
+     * A public site that runs with APP_ENV=local or with debug on warns its Webmaster and names what is wrong. The
+     * answer is not cached, so the warning is gone right after the change.
+     */
+    public function test_public_site_with_development_settings_warns_the_webmaster(): void
+    {
+        $url = 'https://example.com';
+
+        self::assertSame(['key' => 'unsafe_environment', 'local' => true, 'debug' => true], $this->environmentNotice('local', true, $url));
+        self::assertSame(['key' => 'unsafe_environment', 'local' => true, 'debug' => false], $this->environmentNotice('local', false, $url));
+        self::assertSame(['key' => 'unsafe_environment', 'local' => false, 'debug' => true], $this->environmentNotice('production', true, $url));
+        self::assertNull($this->environmentNotice('production', false, $url));
+    }
+
+    /**
+     * The address of the request counts too: a new site often still has the APP_URL of .env.example.
+     */
+    public function test_environment_warning_reads_the_address_of_the_site_and_of_the_request(): void
+    {
+        self::assertNotNull($this->environmentNotice('local', true, 'http://cms-dev.test', 'example.com'));
+        self::assertNotNull($this->environmentNotice('local', true, '', '203.0.113.10'));
+
+        foreach (['localhost', 'cms-dev.test', 'site.localhost', '127.0.0.1', '192.168.1.20', 'my-mac.local', 'intranet'] as $host) {
+            self::assertNull($this->environmentNotice('local', true, 'http://' . $host, $host), $host);
+        }
+        self::assertNull($this->environmentNotice('local', true, ''), 'no APP_URL on the own machine');
+    }
+
+    /**
+     * Only a Webmaster hears about it: the other staff accounts cannot repair it.
+     */
+    public function test_environment_warning_is_for_webmasters_only(): void
+    {
+        self::assertNotNull($this->environmentNotice('local', true, 'https://example.com', roleLevel: 0));
+        self::assertNull($this->environmentNotice('local', true, 'https://example.com', roleLevel: 1));
     }
 
     /**

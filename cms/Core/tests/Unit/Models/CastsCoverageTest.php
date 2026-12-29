@@ -52,7 +52,7 @@ test('common casts across core models', function () {
 
     // Setting
     $setting = new Setting();
-    expect($setting->hasCast('input_setting', 'array'))->toBeTrue(); // json -> array in 67db283a4
+    expect($setting->hasCast('input_setting', 'array'))->toBeTrue(); // was json before
     expect($setting->hasCast('enumerate_id', 'integer'))->toBeTrue();
     expect($setting->hasCast('language_id', 'integer'))->toBeTrue();
 

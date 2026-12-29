@@ -48,21 +48,42 @@
             <!-- Unread contact-form messages right after "Cần xử lý", so none is forgotten after the switch to Webmail. -->
             <dashboard-contacts-unread v-if="canViewEmails" />
 
-            <div
-                v-for="notice in summary?.notices || []"
-                :key="notice.key"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-surface-sunken px-4 py-2.5"
-                data-testid="dashboard-notice"
-            >
-                <p class="m-0 text-sm leading-6 text-ink">
-                    <strong class="font-semibold">{{ $t('nav.a.settings') }}</strong>
-                    <span aria-hidden="true" class="mx-2">&middot;</span>
-                    {{ noticeMessage(notice) }}
-                </p>
-                <i-button variant="primary" size="sm" :to="{ name: notice.route, hash: notice.hash }">
-                    <span>{{ $t('nav.b.update-now') }}</span>
-                </i-button>
-            </div>
+            <template v-for="notice in summary?.notices || []" :key="notice.key">
+                <!-- Repaired on the server only, so it shows the commands instead of a link to a settings page. -->
+                <i-alert
+                    v-if="notice.key === 'unsafe_environment'"
+                    variant="warning"
+                    show-icon
+                    :message="$t('text.dashboard.environment.title')"
+                    data-testid="dashboard-environment-warning"
+                >
+                    <div class="grid gap-1.5">
+                        <p class="m-0">
+                            <template v-if="notice.local">{{ $t('text.dashboard.environment.local') }}{{ ' ' }}</template>
+                            <template v-if="notice.debug">{{ $t('text.dashboard.environment.debug') }}</template>
+                        </p>
+                        <p v-if="notice.local" class="m-0">{{ $t('text.dashboard.environment.https_first') }}</p>
+                        <p class="m-0">{{ $t('text.dashboard.environment.fix') }}</p>
+                        <p v-for="command in environmentCommands(notice)" :key="command" class="m-0">
+                            <copy-text :text="command"><code class="font-mono text-xs break-words">{{ command }}</code></copy-text>
+                        </p>
+                    </div>
+                </i-alert>
+                <div
+                    v-else
+                    class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-surface-sunken px-4 py-2.5"
+                    data-testid="dashboard-notice"
+                >
+                    <p class="m-0 text-sm leading-6 text-ink">
+                        <strong class="font-semibold">{{ $t('nav.a.settings') }}</strong>
+                        <span aria-hidden="true" class="mx-2">&middot;</span>
+                        {{ noticeMessage(notice) }}
+                    </p>
+                    <i-button variant="primary" size="sm" :to="{ name: notice.route, hash: notice.hash }">
+                        <span>{{ $t('nav.b.update-now') }}</span>
+                    </i-button>
+                </div>
+            </template>
 
             <section v-if="loading || summary?.traffic" aria-labelledby="dash-traffic">
                 <h2 id="dash-traffic" class="m-0 text-sm font-semibold text-ink">
@@ -501,6 +522,17 @@ const noticeMessage = (notice) => {
 
     return t('text.s.gg-site-key')
 }
+
+/**
+ * Server commands that end the `unsafe_environment` notice. `cms:env-set` keeps a copy of `.env` and renews a cached
+ * configuration.
+ * @param {{ local?: boolean, debug?: boolean }} notice
+ * @returns {string[]}
+ */
+const environmentCommands = (notice) => [
+    ...(notice?.local ? ['php artisan cms:env-set APP_ENV production'] : []),
+    ...(notice?.debug ? ['php artisan cms:env-set APP_DEBUG false'] : []),
+]
 
 const contentTiles = computed(() => [
     { key: 'posts_total', label: t('text.dashboard.posts_total'), to: { name: 'post-post' }, tone: 'default' },

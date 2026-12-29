@@ -27,6 +27,7 @@ test('tool policy resolver enforces capability side effect ceilings', function (
         moduleScope: 'content',
         goal: 'Read and suggest',
         availableToolDefinitions: ['content.read', 'content.draft'],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
 
@@ -63,6 +64,7 @@ test('tool policy resolver denies profiles without explicit tool grants', functi
         moduleScope: 'content',
         goal: 'Read latest posts',
         availableToolDefinitions: [],
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
     );
 

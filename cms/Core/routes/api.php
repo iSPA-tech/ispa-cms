@@ -1,6 +1,5 @@
 <?php
 
-use App\Support\Modules\ModuleStatus;
 use Illuminate\Support\Facades\Route;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Http\Controllers\V2\Public\AgentAnswerController;
@@ -68,10 +67,6 @@ use Cms\Core\Http\Controllers\V2\Admin\MetaAttributeController;
 use Cms\Core\Http\Controllers\V2\Admin\EmailTemplateController;
 use Cms\Core\Http\Controllers\V2\Admin\PermissionCatalogController;
 
-$moduleIsEnabled = static function (string $module): bool {
-    return ModuleStatus::isEnabled($module);
-};
-
 // Public i18n packs: one admin page load fetches ~15 shards, so they must not drain the shared
 // per-IP `api` budget (60/min, 429 after a few reloads). They carry their own limit instead;
 // `throttle.route` keeps it per route template. Payload and Cache-Control are unchanged.
@@ -97,7 +92,7 @@ Route::group(['prefix' => 'v5.x', 'as' => 'v5.'], static function () {
     });
 });
 
-Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleIsEnabled) {
+Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
     // Public inbound webhook of a `trigger_webhook` workflow project (lane N3): no session, the per-project secret
     // is checked before any work; throttled per IP here and per project in WebhookTriggerService.
     Route::post('workflow/webhooks/{token}', \Cms\Core\Http\Controllers\Workflow\WorkflowWebhookController::class)
@@ -117,7 +112,7 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
         ->name('mcp.method-not-allowed');
 
     // Admin APIs routes
-    Route::prefix('admin')->group(static function () use ($moduleIsEnabled) {
+    Route::prefix('admin')->group(static function () {
         Route::get('qr', [AdminController::class, 'QrGenerate'])
             ->middleware(['auth:sanctum', 'api.admin', 'throttle:qr-admin'])
             ->name('admin.qr.generate');
@@ -137,7 +132,7 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
             ->middleware(['auth:sanctum', 'api.admin', 'throttle.route:10,1'])
             ->name('admin.hub-connect.finish');
 
-        Route::middleware(['auth:sanctum', 'api.admin', 'throttle:500,1'])->group(function () use ($moduleIsEnabled) {
+        Route::middleware(['auth:sanctum', 'api.admin', 'throttle:500,1'])->group(function () {
             Route::post('{module}/bulk/{resource}/{action}', [BulkController::class, 'dispatch'])
                 ->middleware(['throttle:bulk']);
 
@@ -709,18 +704,15 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
                     Route::put('generate', 'generate');
                     Route::put('{id}/switch', 'switch')->where('id', '\d+');
                 });
-            if ($moduleIsEnabled('Content')) {
-                //  Admin upload
-                Route::prefix('upload')->controller(UploadController::class)->group(function () {
-                    Route::get('dashboard', 'dashboard');
-                    Route::post('new', 'newUpload');
-                    Route::post('{type}', 'uploadByType')->where('type', 'image|avatar|audio|video|document|archive|page');
-                    Route::get('folder', 'folderList');
-                    Route::get('media', 'mediaList');
-                    Route::post('image', 'store');
-                    Route::post('{id}/main', 'setMain');
-                });
-            }
+            //  Admin upload
+            Route::prefix('upload')->controller(UploadController::class)->group(function () {
+                Route::get('dashboard', 'dashboard');
+                Route::post('new', 'newUpload');
+                Route::post('{type}', 'uploadByType')->where('type', 'image|avatar|audio|video|document|archive|page');
+                Route::get('folder', 'folderList');
+                Route::post('image', 'store');
+                Route::post('{id}/main', 'setMain');
+            });
             //  Admin user tags (UUID-first). Every `users/...` route is registered before any `user/{uuid}` or `users/{uuid}` route.
             Route::get('user-tags', [UserTagController::class, 'index']);
             Route::post('user-tags', [UserTagController::class, 'store']);
@@ -815,11 +807,9 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () use ($moduleI
             ];
 
             // Admin tag routes live in cms/Content/routes/api.php since 2026-11-21.
-            if ($moduleIsEnabled('Content')) {
-                $adminResources['upload'] = UploadController::class;
-            }
-
             Route::resources($adminResources);
+            // The number keeps a word such as `upload/media` from reaching show(int $id).
+            Route::resource('upload', UploadController::class)->except('create')->whereNumber('upload');
 
             Route::prefix('utilities')->group(function () {
                 Route::get('modules/list', [WebsiteUtilitiesController::class, 'getModuleList']);

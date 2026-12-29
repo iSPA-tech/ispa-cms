@@ -12,6 +12,8 @@ use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentRunOperationsService;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
+use Cms\Core\Services\Agentic\EmergencyStop;
+use Cms\Core\Services\Agentic\HeldWorkflowRuns;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
@@ -168,6 +170,11 @@ class WorkflowGraphExecutor
             return;
         }
 
+        // Held by the emergency stop: only a person lets it go on (HeldWorkflowRuns), never a job that comes late.
+        if (HeldWorkflowRuns::isHeld($instance)) {
+            return;
+        }
+
         if (!$this->claimInstance($instance)) {
             Log::info('Workflow instance not claimable; another execution owns it or it is not resumable', [
                 'id' => $instance->id,
@@ -180,6 +187,13 @@ class WorkflowGraphExecutor
         // and context since (e.g. it rescheduled the run to `waiting`). Continue from what is stored now.
         $instance->refresh();
         $project = $instance->project ?? $project;
+
+        // Held after this job had read it, or due during a stop that is over and never looked at while it was on (the
+        // workers were stopped too): a person lets it go on, not the job that comes late.
+        if (HeldWorkflowRuns::isHeld($instance) || app(EmergencyStop::class)->heldBack($instance->resume_at)) {
+            $this->hold($instance);
+            return;
+        }
 
         $rootModel = $this->loadRoot($instance);
         $context = $this->restoreContext($instance, $rootModel);
@@ -251,6 +265,12 @@ class WorkflowGraphExecutor
                         $instance,
                         'Cancel acknowledged before next workflow step.'
                     );
+                    return;
+                }
+
+                // The emergency stop holds the run here, and lifting it does not start it again: a person does.
+                if (app(EmergencyStop::class)->active()) {
+                    $this->holdBefore($instance, $context, $current->id);
                     return;
                 }
 
@@ -442,6 +462,13 @@ class WorkflowGraphExecutor
 
                     if ($delay > 0) {
                         sleep($delay);
+                    }
+
+                    if (app(EmergencyStop::class)->active()) {
+                        $result->logs[] = ['level' => 'warning', 'message' => 'Not retried: the emergency stop is on.'];
+                        $this->persistStepExecution($instanceStep, $current, $result, $attempt);
+                        $this->holdBefore($instance, $context, $current->id);
+                        return;
                     }
                 } while ($result->status === 'failed' && $attempt < $maxRetry);
 
@@ -1195,6 +1222,33 @@ class WorkflowGraphExecutor
         $pending = RunWorkflowInstanceJob::dispatch($instance->id);
         if ($delaySeconds > 0) {
             $pending->delay(now()->addSeconds($delaySeconds));
+        }
+    }
+
+    /**
+     * Hold the run before a step because the emergency stop is on.
+     */
+    protected function holdBefore(WorkflowInstance $instance, WorkflowContext $context, int $stepId): void
+    {
+        $instance->context_snapshot = $context->toArray();
+        $instance->resume_step_id = $stepId;
+        $this->hold($instance);
+    }
+
+    /**
+     * Give a claimed run back as held by the emergency stop: `waiting`, without a due time and without a job, and marked
+     * so that nothing but {@see HeldWorkflowRuns} moves it.
+     */
+    protected function hold(WorkflowInstance $instance): void
+    {
+        $instance->context_snapshot = HeldWorkflowRuns::mark((array) $instance->context_snapshot);
+        $instance->status = 'waiting';
+        $instance->finished_at = null;
+        if (Schema::hasColumn($instance->getTable(), 'resume_at')) {
+            $instance->resume_at = null;
+        }
+        if ($this->saveClaimed($instance)) {
+            $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
         }
     }
 

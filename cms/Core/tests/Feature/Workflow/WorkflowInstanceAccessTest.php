@@ -6,6 +6,7 @@ use App\Models\User;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -67,6 +68,7 @@ beforeEach(function (): void {
         $table->softDeletes();
     });
 
+    SettingsTestTable::create();
     Schema::create('workflow_instances', function (Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('project_id')->nullable();

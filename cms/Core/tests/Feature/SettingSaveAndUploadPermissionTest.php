@@ -119,3 +119,30 @@ test('setting update is refused without setting.update and works with it', funct
     $this->putJson("https://localhost/api/v2/admin/setting/{$row->id}", $body)->assertOk()->assertJsonPath('status', 'success');
     expect($row->fresh()->setting_key)->toBe('general.guard_renamed');
 });
+
+test('an upload opens only with upload.view, and an unknown one is not found', function () {
+    Sanctum::actingAs(guardStaff(['upload' => ['create']]));
+    $this->post('https://localhost/api/v2/admin/upload/image', ['file' => UploadedFile::fake()->image('contract.jpg', 20, 20)], ['Accept' => 'application/json'])
+        ->assertOk();
+    $upload = Upload::query()->sole();
+
+    foreach ([[], ['upload' => ['viewAny', 'create', 'update']]] as $keys) {
+        Sanctum::actingAs(guardStaff($keys));
+        $this->getJson("https://localhost/api/v2/admin/upload/{$upload->id}")
+            ->assertJsonPath('status', 'error')->assertJsonPath('message', __('mgs.no.permission'))
+            ->assertDontSee($upload->path ?? 'contract');
+    }
+
+    Sanctum::actingAs(guardStaff(['upload' => ['view']]));
+    $this->getJson("https://localhost/api/v2/admin/upload/{$upload->id}")->assertOk()->assertJsonPath('data.id', $upload->id);
+    $this->getJson('https://localhost/api/v2/admin/upload/' . ($upload->id + 1000))->assertJsonPath('message', __('mgs.model.404'));
+});
+
+test('an opened upload carries its contents while the Content module is on', function () {
+    Sanctum::actingAs(guardStaff(['upload' => ['viewAny', 'view', 'create']]));
+    $this->post('https://localhost/api/v2/admin/upload/image', ['file' => UploadedFile::fake()->image('photo.jpg', 20, 20)], ['Accept' => 'application/json'])
+        ->assertOk();
+
+    $this->getJson('https://localhost/api/v2/admin/upload/' . Upload::query()->sole()->id)
+        ->assertOk()->assertJsonPath('data.contents', []);
+})->skip(fn () => ! \App\Support\Modules\ModuleStatus::isEnabled('Content'), 'Content is not part of this tree.');

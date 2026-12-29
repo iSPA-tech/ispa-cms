@@ -19,7 +19,7 @@ You need PHP 8.3 or newer, Composer 2, Node.js 20 or newer and pnpm 10 (`corepac
 git clone https://github.com/iSPA-tech/ispa-cms.git
 cd ispa-cms
 composer install
-cp .env.example .env    # set the database; SQLite is enough for development
+cp .env.example .env    # set the database (SQLite is enough), APP_ENV=local and APP_DEBUG=true
 php artisan cms:install --admin-email=you@example.com
 pnpm install
 ./ispa start            # the site, its Vite server and the admin's Vite server

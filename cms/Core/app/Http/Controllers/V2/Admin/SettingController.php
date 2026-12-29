@@ -87,6 +87,9 @@ class SettingController extends AdminController
         \Cms\Core\Workflows\Runtime\Runners\Integration\Http\HttpHostAllowlist::SETTING_KEY,
         // Pause all workflows belongs to WorkflowGuardController / cms:workflow-pause-all (Webmaster, audited, alerted).
         \Cms\Core\Services\Workflow\Guard\WorkflowGlobalPause::SETTING_KEY,
+        // The emergency stop of agents and workflows belongs to cms:emergency-stop (shell access, audited).
+        \Cms\Core\Services\Agentic\EmergencyStop::SETTING_KEY,
+        \Cms\Core\Services\Agentic\EmergencyStop::LAST_ON_KEY,
         // Turning every check before an action off belongs to cms:workflow-pre-action (shell access, audited).
         \Cms\Core\Services\Workflow\PreAction\PreActionSwitch::SETTING_KEY,
         // Who reviews workflow changes belongs to WorkflowGuardController (Webmaster, audited, alerted).

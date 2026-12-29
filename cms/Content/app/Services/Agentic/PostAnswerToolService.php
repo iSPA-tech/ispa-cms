@@ -45,6 +45,7 @@ final class PostAnswerToolService
 
     /**
      * @return array{outcome: string, answer: ?string, conflict: bool, as_of: string, citations: list<array<string, mixed>>, retrieval: array{document_count: int, documents: list<array{id: string, content_digest: string}>}, error_code: ?string}
+     * @no-ability Published posts only, for the answer API of readers.
      */
     #[AgentTool(
         name: 'content.answer_posts',

@@ -36,7 +36,7 @@ final readonly class AgentState
      * @param array<string, mixed>   $workingMemory
      * @param array<string, mixed> $contextSnapshot
      * @param array<int, string>      $availableToolDefinitions Enabled tool names for this profile.
-     * @param array<string, mixed>    $activePolicies           Active policy constraints.
+     * @param array<string, mixed>    $activePolicies           Active policy constraints (AgentRunner::activePolicies()); empty = not loaded.
      * @param array<string, mixed>    $budgetConfig             Configured budget limits.
      * @param array<string, mixed>    $budgetUsage              Current budget usage counters.
      * @param array<string, int|null> $budgetRemaining          Pre-calculated remaining budget per resource.
@@ -44,6 +44,7 @@ final readonly class AgentState
      * @param string|null             $lastAction               The name of the last executed action.
      * @param int|null                $lastObservationRef       The artifact ID of the last observation.
      * @param int|null                $delegatedByUserId        The user who delegated this run, if any.
+     * @param string|null             $profileStatus            The status of the agent profile; null when the run names none.
      */
     public function __construct(
         public int $runId,
@@ -65,7 +66,17 @@ final readonly class AgentState
         public ?string $lastAction = null,
         public ?int $lastObservationRef = null,
         public ?int $delegatedByUserId = null,
+        public ?string $profileStatus = null,
     ) {
+    }
+
+    /**
+     * Whether the policies of this run are known. False means nobody loaded them or they could not be read, which is
+     * not the same as "no policy exists" (`blocked_tools` is an empty list then).
+     */
+    public function policiesLoaded(): bool
+    {
+        return is_array($this->activePolicies['blocked_tools'] ?? null);
     }
 
     /**
@@ -96,6 +107,7 @@ final readonly class AgentState
             lastAction: $this->lastAction,
             lastObservationRef: $this->lastObservationRef,
             delegatedByUserId: $this->delegatedByUserId,
+            profileStatus: $this->profileStatus,
         );
     }
 

@@ -454,6 +454,40 @@ it('marks each approval a loop sends one at a time with its place in the run', f
         ->and(AgentApproval::query()->count())->toBe(3);
 });
 
+it('starts the next item of a loop at round one when a rewrite brought nothing to review', function (): void {
+    // The rewrite output leads straight on to the next item, as a failed rewrite does through its `error` edge.
+    $user = aroUser('editor');
+    $project = WorkflowProject::query()->create(['name' => 'Loop rewrite', 'slug' => 'loop-rewrite-' . uniqid(), 'trigger_event' => 'manual', 'target_entity_type' => User::class, 'is_active' => true]);
+    $steps = [
+        'items' => ['set_variable', ['assignments' => [['key' => 'vars.items', 'valueExpr' => '[1, 2]']]]],
+        'each' => ['loop_each', ['collectionExpr' => 'vars.items', 'itemVar' => 'vars.item']],
+        'ask' => ['approval', ['title' => 'Check', 'payload' => "{'headline': 'Old'}", 'notify' => false]],
+    ];
+    $made = [];
+    $x = 1;
+    foreach ($steps as $code => [$type, $config]) {
+        $made[$code] = WorkflowStep::query()->create(['project_id' => $project->id, 'step_type' => $type, 'step_code' => $code, 'step_config' => $config, 'position_x' => $x, 'is_start' => $x === 1]);
+        $x++;
+    }
+    foreach ([['items', 'each', null], ['each', 'ask', 'loop'], ['ask', 'each', 'approved'], ['ask', 'each', 'changes_requested']] as [$from, $to, $handle]) {
+        WorkflowConnection::query()->create([
+            'project_id' => $project->id, 'from_step_id' => $made[$from]->id, 'to_step_id' => $made[$to]->id,
+            'condition' => $handle === null ? null : ['source_handle' => $handle, 'condition_type' => 'equals', 'condition_value' => $handle],
+        ]);
+    }
+    $instance = \Cms\Core\Tests\Support\WorkflowTestVersions::instance(['project_id' => $project->id, 'target_type' => User::class, 'target_id' => $user->id, 'status' => 'pending', 'delegated_by_user_id' => $user->id]);
+    app(WorkflowGraphExecutor::class)->execute($instance->id);
+    $first = AgentApproval::query()->latest('id')->firstOrFail();
+
+    app(AgentApprovalService::class)->requestChanges($first, $user, 'Shorter', null, []);
+    $second = AgentApproval::query()->latest('id')->firstOrFail();
+
+    expect($second->id)->not->toBe($first->id)
+        ->and(data_get($second->diff_data, 'workflow_node.batch'))->toBe(['position' => 2, 'total' => 2])
+        ->and(data_get($second->diff_data, 'workflow_node.round'))->toBe(1)
+        ->and(data_get($first->fresh()->diff_data, 'workflow_node.next_approval_id'))->toBeNull();
+});
+
 it('marks no place for an approval outside a loop', function (): void {
     aroRun([], aroUser('editor'));
 

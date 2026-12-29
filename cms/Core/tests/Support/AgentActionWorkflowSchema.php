@@ -57,6 +57,7 @@ trait AgentActionWorkflowSchema
             $table->softDeletes();
         });
 
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

@@ -95,7 +95,7 @@ test('enumerate index combines type_id and keyword filters', function () {
     makeEnumerate([
         'type_id' => $typeB->id,
         'type' => 'type_b2',
-        // enum_key is unique since fbec0d064 (MySQL 9 FK targets).
+        // enum_key is unique (MySQL 9 FK targets).
         'enum_key' => 'status_active_b',
         'name' => 'Active B',
         'name_alias' => 'Running B',

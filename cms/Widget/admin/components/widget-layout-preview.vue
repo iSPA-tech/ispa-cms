@@ -31,8 +31,8 @@
     separate integer `widget_instance_version`) IS part of both GET
     /layouts/{uuid}/draft's WidgetLayoutDraftResource and PUT .../draft's
     WidgetPlacementResource (confirmed against WidgetLayoutDraftController::
-    placementPayload() in the sibling ispa-cms repo -- ispa-cms commit
-    ea3bfebe2 flattened both projections so read now equals write); this
+    placementPayload() in the sibling ispa-cms repo -- both
+    projections are flat, so read equals write); this
     filter is defensive/backward-compatible only, not a workaround for a
     currently-missing field.
 

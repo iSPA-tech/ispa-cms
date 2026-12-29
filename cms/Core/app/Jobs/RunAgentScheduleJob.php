@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Cms\Core\Models\Agents\AgentSchedule;
@@ -54,6 +55,9 @@ class RunAgentScheduleJob implements ShouldQueue
      */
     protected ?string $runKey = null;
 
+    /** When the run was asked for (Unix time). Null in jobs queued before the property existed. */
+    protected ?int $askedAt = null;
+
     /**
      * Create a new job instance.
      *
@@ -66,6 +70,7 @@ class RunAgentScheduleJob implements ShouldQueue
     )
     {
         $this->runKey = (string) Str::uuid();
+        $this->askedAt = now()->getTimestamp();
     }
 
     /**
@@ -105,7 +110,7 @@ class RunAgentScheduleJob implements ShouldQueue
         }
 
         try {
-            $scheduleService->execute($schedule, $this->steadyStateAfterTerminal, $this->runKey());
+            $scheduleService->execute($schedule, $this->steadyStateAfterTerminal, $this->runKey(), $this->askedAt === null ? null : Carbon::createFromTimestamp($this->askedAt));
         } catch (\Throwable $e) {
             $schedule->fill([
                 'last_error' => $e->getMessage(),

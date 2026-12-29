@@ -15,7 +15,7 @@ uses(TestCase::class);
 
 function webRoutesHave(string $name, bool $categoryNavigation): bool
 {
-    // The catch-all belongs to project sites; a Default site answers an unknown address with a 404 (650e193e4).
+    // The catch-all belongs to project sites; a Default site answers an unknown address with a 404.
     config([
         'ispa-cms.folder_name' => 'ExampleProject',
         'ispa-cms.routes.category_navigation' => $categoryNavigation,

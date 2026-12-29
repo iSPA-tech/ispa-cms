@@ -48,6 +48,7 @@ class PostReadToolService
      * @param  int  $limit  Maximum number of posts to return.
      *
      * @return array<string, mixed> Contains limit and normalized item list.
+     * @no-ability Published posts only: every visitor can read them.
      *
      * @author iSPA Team
      * @since  8.0.0 (2026-03-17)
@@ -78,6 +79,7 @@ class PostReadToolService
      * @param  int          $limit         Maximum results (clamped 1-20).
      *
      * @return array<string, mixed> Contains keywords, article_type, limit, and normalized items.
+     * @no-ability Published posts only: every visitor can read them.
      *
      * @author iSPA Team
      * @since  8.0.0 (2026-03-17)
@@ -129,7 +131,8 @@ class PostReadToolService
         moduleScope: 'content',
         contractSteward: 'content',
         capabilityClass: 'class_0_read_only',
-        description: 'Summarize a Content post for operator review or drafting context.'
+        description: 'Summarize a Content post for operator review or drafting context.',
+        ability: 'post.viewAny',
     )]
     public function summarize_post_tool(int $post_id): array
     {
@@ -185,7 +188,8 @@ class PostReadToolService
         moduleScope: 'content',
         contractSteward: 'content',
         capabilityClass: 'class_0_read_only',
-        description: 'Suggest related Content posts that can be used as internal links for a given post.'
+        description: 'Suggest related Content posts that can be used as internal links for a given post.',
+        ability: 'post.viewAny',
     )]
     public function suggest_internal_links_tool(
         int $post_id,

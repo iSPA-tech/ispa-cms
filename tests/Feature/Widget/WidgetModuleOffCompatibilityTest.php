@@ -71,7 +71,7 @@ class WidgetModuleOffCompatibilityTest extends TestCase
 
     protected function setUp(): void
     {
-        // Widget is a bundled, enabled module (modules_statuses.json, 2b2827538). This class proves the module-off
+        // Widget is a bundled, enabled module (modules_statuses.json). This class proves the module-off
         // contract, so boot the application against a status copy with Widget switched off.
         $this->previousStatusesFile = getenv('MODULES_STATUSES_FILE');
         $source = dirname(__DIR__, 3) . '/modules_statuses.json';

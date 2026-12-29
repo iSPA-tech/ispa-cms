@@ -132,7 +132,7 @@ export const isNotReadyRefusal = (input) => {
 // ---------------------------------------------------------------------------------------------------------------------
 
 const VERDICTS = ['pass', 'fail', 'unsure']
-const HELD_REASONS = ['learning', 'below_threshold', 'flagged', 'jev_unsure', 'jev_missing', 'paused']
+const HELD_REASONS = ['learning', 'below_threshold', 'flagged', 'jev_unsure', 'jev_missing', 'paused', 'emergency_stop']
 
 /** The JEV part of an approval row: the API field first, else what the step stored on the row. */
 export const approvalJev = (approval) => {

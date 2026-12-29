@@ -7,6 +7,7 @@ namespace Cms\Core\Workflows\Runtime\Runners\Human;
 use Carbon\CarbonImmutable;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Ai\Jev\JevJudgeResolver;
 use Cms\Core\Services\Ai\Jev\JevRequest;
 use Cms\Core\Services\Ai\Jev\JevVerdict;
@@ -130,8 +131,9 @@ class ApprovalRunner implements StepRunner
             'editable_fields' => $this->editableFields($config, $envelope),
             'expires_at' => $expiresAt?->toIso8601String(),
             'reviewer_permission' => $this->reviewerPermission($config),
-            // A rewrite is offered only to a person, only when the author wired `changes_requested`, below the cap.
-            'revisable' => $mode === 'human' && $rounds['round'] < $rounds['max_rounds'] && $this->hasRevisionEdge($step),
+            // A rewrite is offered to a person (mode `jev` hands one the items it does not decide itself; `auto` never
+            // does), only when the author wired `changes_requested`, below the cap.
+            'revisable' => $mode !== 'auto' && $rounds['round'] < $rounds['max_rounds'] && $this->hasRevisionEdge($step),
             'revision_options' => $this->revisionOptions($config),
             'reject_reasons' => ReviewMeta::rejectReasons($config['reject_reasons'] ?? []),
         ] + $rounds;
@@ -159,22 +161,34 @@ class ApprovalRunner implements StepRunner
             ReviewMeta::linkNext($previousRound, $approval);
         }
 
+        // The emergency stop can come on while this step works (JEV is thinking): nothing is decided then, a person is.
+        $decide = function (string $decision, string $by, array $facts = [], ?string $note = null) use ($approval, $config, $title, $expiresAt, $slaSeconds, $context, $path): StepRunResult {
+            $result = $this->approvals->decideAutomatically($approval, $decision, $by, $facts, $note);
+
+            return $result['outcome'] === EmergencyStop::OUTCOME
+                ? $this->pause($result['approval'], $config, $title, $expiresAt, $slaSeconds)
+                : $this->decided($result, $context, $path);
+        };
+
         if ($isFieldPatch && $mode === 'human' && ($config['reversible_skip'] ?? true) !== false) {
-            return $this->decided($this->approvals->decideAutomatically($approval, 'approved', 'reversible_fields'), $context, $path);
+            return $decide('approved', 'reversible_fields');
         }
         if ($mode === 'auto') {
-            return $this->decided($this->approvals->decideAutomatically($approval, 'approved', 'auto'), $context, $path);
+            return $decide('approved', 'auto');
         }
 
         if ($stored !== null && $mode === 'jev') {
+            // Mode `jev` counts as an AI step, but a stored verdict calls no judge: its cost is known and zero. Left out,
+            // it would be an unknown cost and the budget would stop the run at its next AI step (a rewrite, the next item).
+            $usage = ['tokens_in' => 0, 'tokens_out' => 0, 'cost_usd' => 0.0, 'calls' => 0];
             if ($stored['held_reason'] === null) {
                 $note = sprintf('JEV: approved automatically (probability %s, level %s).', $stored['jev']['probability'], $stored['jev']['min_confidence']);
 
-                return $this->decided($this->approvals->decideAutomatically($approval, 'approved', 'jev', ['jev' => $stored['jev']], $note), $context, $path);
+                return $this->withUsage($decide('approved', 'jev', ['jev' => $stored['jev']], $note), $usage);
             }
 
             // Never rejected automatically in this mode: a person decides, with the reason shown in the inbox.
-            return $this->pause($approval, $config, $title, $expiresAt, $slaSeconds);
+            return $this->withUsage($this->pause($approval, $config, $title, $expiresAt, $slaSeconds), $usage);
         }
 
         $usage = null;
@@ -186,10 +200,10 @@ class ApprovalRunner implements StepRunner
             if ($verdict->decides($min)) {
                 $decision = $verdict->verdict === JevVerdict::PASS ? 'approved' : 'rejected';
 
-                return $this->withUsage($this->decided($this->approvals->decideAutomatically($approval, $decision, 'jev', $jevMeta, $this->reasonNote($verdict)), $context, $path), $usage);
+                return $this->withUsage($decide($decision, 'jev', $jevMeta, $this->reasonNote($verdict)), $usage);
             }
             if ((string) data_get($config, 'jev.on_unsure', 'human') === 'reject') {
-                return $this->withUsage($this->decided($this->approvals->decideAutomatically($approval, 'rejected', 'jev', $jevMeta, $this->reasonNote($verdict)), $context, $path), $usage);
+                return $this->withUsage($decide('rejected', 'jev', $jevMeta, $this->reasonNote($verdict)), $usage);
             }
             // Not sure enough: a person decides, with the verdict shown in the inbox.
             $diff = (array) $approval->diff_data;
@@ -448,7 +462,9 @@ class ApprovalRunner implements StepRunner
     }
 
     /**
-     * The approval of the previous visit when the reviewer asked for a rewrite then (`vars.<storeAs>.decision`).
+     * The approval of the previous visit when the reviewer asked for a rewrite then (`vars.<storeAs>.decision`). Null
+     * when a loop has moved on since: a rewrite that brought nothing to review leaves its request in the variable, and
+     * the next item is a first draft of its own.
      */
     protected function previousRound(WorkflowContext $context, string $path): ?AgentApproval
     {
@@ -457,7 +473,9 @@ class ApprovalRunner implements StepRunner
             return null;
         }
 
-        return AgentApproval::query()->find((int) $previous['approval_id']);
+        $approval = AgentApproval::query()->find((int) $previous['approval_id']);
+
+        return $approval !== null && data_get($approval->diff_data, 'workflow_node.batch') == $this->loopPosition($context) ? $approval : null;
     }
 
     /**

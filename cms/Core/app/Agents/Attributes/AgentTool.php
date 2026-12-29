@@ -40,6 +40,7 @@ class AgentTool
      * @param  int|null    $timeoutSeconds   Maximum execution time in seconds
      * @param  string|null $description      Free-text description shown to the agent
      * @param  string|null $ability          Gate ability the run's delegating user must hold for the tool to run
+     *                                       (without one, the method says why: `@no-ability <reason>`)
      *
      * @author iSPA Team
      * @since  8.0.0 (2026-03-17)

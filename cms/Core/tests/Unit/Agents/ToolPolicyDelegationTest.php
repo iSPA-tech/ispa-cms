@@ -48,6 +48,7 @@ function delegationState(?int $delegatedByUserId, array $tools = ['content.read'
         moduleScope: 'content',
         goal: 'Read posts',
         availableToolDefinitions: $tools,
+        activePolicies: ['blocked_tools' => []],
         profileCapabilityClass: 'class_0_read_only',
         delegatedByUserId: $delegatedByUserId,
     );

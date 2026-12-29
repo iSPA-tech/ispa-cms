@@ -26,6 +26,7 @@ use Cms\Core\Services\DataScope\DataScope;
 use Cms\Core\Services\DataScope\ScopedResource;
 use Cms\Core\Services\DataScope\ScopedResourceRegistry;
 use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
+use Cms\Core\Services\Agentic\Exceptions\EmergencyStopActive;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Workflows\Runtime\Runners\Human\ApprovalAssignment;
 use Cms\Core\Workflows\Runtime\Runners\Human\HumanNotifier;
@@ -53,6 +54,12 @@ class AgentApprovalService
      * `apply_error` of an apply refused because the subject is outside a data scope.
      */
     public const SCOPE_DENIED = 'scope_denied';
+
+    /**
+     * Start of `apply_error` of an apply refused because the tool behind the approval may not act any more; the reason
+     * of the tool check follows after a colon ({@see ApprovalToolAuthorization}).
+     */
+    public const TOOL_DENIED = 'tool_denied';
 
     /** `agent_runs.trigger_mode` of the run behind a human workflow node (`approval`, `ask_and_wait`). */
     public const WORKFLOW_NODE_TRIGGER = 'workflow_node';
@@ -109,12 +116,14 @@ class AgentApprovalService
      * @return array<string, mixed> Contains the refreshed approval, run, and artifact.
      *
      * @throws \InvalidArgumentException When the approval is not pending or an edit is not allowed.
+     * @throws EmergencyStopActive       While the emergency stop is on; nothing is changed.
      */
     public function approveWithEdits(AgentApproval $approval, ?User $reviewer = null, ?string $reviewerNote = null, ?array $editedFields = null): array
     {
-        return DB::transaction(function () use ($approval, $reviewer, $reviewerNote, $editedFields) {
+        return $this->auditingStop('agentic-approval.approve', $approval, $reviewer, fn (): array => DB::transaction(function () use ($approval, $reviewer, $reviewerNote, $editedFields) {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
             $this->ensurePending($approval);
+            $this->ensureNotStopped();
             $approval->loadMissing(['artifact', 'run.steps']);
             $this->applyReviewerEdits($approval, $editedFields ?? []);
             $this->stopClock($approval, $reviewer);
@@ -144,7 +153,7 @@ class AgentApprovalService
                 'run' => $approval->run->fresh(['profile']),
                 'artifact' => $approval->artifact->fresh(),
             ];
-        });
+        }));
     }
 
     /**
@@ -247,8 +256,10 @@ class AgentApprovalService
      */
     public function requestChanges(AgentApproval $approval, User $reviewer, string $feedback, ?string $addedInfo, array $options): array
     {
-        $result = DB::transaction(function () use ($approval, $reviewer, $feedback, $addedInfo, $options): array {
+        $result = $this->auditingStop('agentic-approval.request-changes', $approval, $reviewer, fn (): array => DB::transaction(function () use ($approval, $reviewer, $feedback, $addedInfo, $options): array {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
+            // A rewrite starts the AI again.
+            $this->ensureNotStopped();
             $this->ensurePending($approval);
             $approval->loadMissing(['artifact', 'run.steps']);
 
@@ -295,7 +306,7 @@ class AgentApprovalService
                 'approval' => $approval,
                 'resume_workflow_instance_id' => $resumable ? $this->pointWorkflowNodeResume($approval->run, 'queued') : null,
             ];
-        });
+        }));
 
         $resumeId = $result['resume_workflow_instance_id'];
         $this->audit('agentic-approval.request-changes', $result['approval'], [
@@ -402,18 +413,33 @@ class AgentApprovalService
      * is not touched. Fail closed: a scoped subject with no delegating user, or
      * a null applier, is denied; an unscoped subject is never denied.
      *
+     * The tool that proposed the change is asked for again as well (blocking policy, emergency stop, grant and class of
+     * the profile, permission of the delegating user), because all of that can change between proposal and apply. A
+     * refusal is stored the same way, with `apply_error = 'tool_denied:<reason>'`; the apply can be tried again after
+     * the reason is gone.
+     *
+     * While the emergency stop is on nothing is applied and nothing is marked as failed: the approval stays approved
+     * and ready, so a person can apply it afterwards. The refused attempt is audited (`refused = emergency_stop`).
+     *
      * @param AgentApproval $approval The approved approval to apply.
      * @param User|null     $applier  The user running the apply; null for system applies.
      * @return array<string, mixed> Contains the refreshed approval, run, artifact, and apply result.
      *
      * @throws \InvalidArgumentException When the approval is not approved or not ready for apply.
+     * @throws EmergencyStopActive       While the emergency stop is on; nothing is changed.
      */
     public function apply(AgentApproval $approval, ?User $applier = null): array
     {
         // The apply writes for the run that asked: its model events carry the run's trigger chain (loop guard).
         $instanceId = (int) AgentRun::query()->whereKey($approval->run_id)->value('workflow_instance_id');
 
-        return \Cms\Core\Services\Workflow\Triggers\TriggerChain::within($instanceId ?: null, fn (): array => $this->applyInRunChain($approval, $applier));
+        try {
+            return \Cms\Core\Services\Workflow\Triggers\TriggerChain::within($instanceId ?: null, fn (): array => $this->applyInRunChain($approval, $applier));
+        } catch (EmergencyStopActive $e) {
+            $this->auditApply($approval->refresh(), $applier, EmergencyStop::OUTCOME);
+
+            throw $e;
+        }
     }
 
     /**
@@ -423,8 +449,13 @@ class AgentApprovalService
      */
     protected function applyInRunChain(AgentApproval $approval, ?User $applier): array
     {
-        $result = DB::transaction(function () use ($approval, $applier) {
+        // Before the transaction: a query that fails inside it would take the record of the refusal with it.
+        $toolRefusal = app(ApprovalToolAuthorization::class)->refusal($approval);
+
+        $result = DB::transaction(function () use ($approval, $applier, $toolRefusal) {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
+            // Read here, at the moment of the write: the stop may have come on after the approval.
+            $this->ensureNotStopped();
             $approval->loadMissing(['artifact', 'run.steps']);
             $resumable = $this->workflowNodeResumable($approval->run);
 
@@ -436,12 +467,17 @@ class AgentApprovalService
                 throw new \InvalidArgumentException("Approval [{$approval->id}] is not ready for apply.");
             }
 
-            if (!$this->allowsSubject($approval, $approval->run?->currentDelegate(), true)
-                || !$this->allowsSubject($approval, $applier, true)) {
+            $refused = match (true) {
+                !$this->allowsSubject($approval, $approval->run?->currentDelegate(), true),
+                !$this->allowsSubject($approval, $applier, true) => self::SCOPE_DENIED,
+                $toolRefusal !== null => self::TOOL_DENIED . ':' . $toolRefusal,
+                default => null,
+            };
+            if ($refused !== null) {
                 $approval->fill([
                     'apply_started_at' => now(),
                     'apply_outcome' => 'apply_failed',
-                    'apply_error' => self::SCOPE_DENIED,
+                    'apply_error' => $refused,
                     'apply_finished_at' => now(),
                 ]);
 
@@ -450,13 +486,14 @@ class AgentApprovalService
                 }
 
                 $approval->save();
-                $this->recordRunOutcome($approval->run, 'failed', 'apply_failed', 'apply_failed', 'failed', self::SCOPE_DENIED);
+                $this->recordRunOutcome($approval->run, 'failed', 'apply_failed', 'apply_failed', 'failed', $refused);
 
                 return [
                     'approval' => $approval->fresh(['artifact', 'run.profile', 'reviewer']),
                     'run' => $approval->run->fresh(['profile']),
                     'artifact' => $approval->artifact->fresh(),
-                    'apply_result' => ['message' => self::SCOPE_DENIED],
+                    'apply_result' => ['message' => $refused],
+                    'refused' => $refused,
                     'resume_workflow_instance_id' => null,
                 ];
             }
@@ -533,7 +570,8 @@ class AgentApprovalService
         });
 
         $resumeWorkflowInstanceId = $result['resume_workflow_instance_id'] ?? null;
-        unset($result['resume_workflow_instance_id']);
+        $refused = $result['refused'] ?? null;
+        unset($result['resume_workflow_instance_id'], $result['refused']);
 
         if (is_numeric($resumeWorkflowInstanceId)) {
             RunWorkflowInstanceJob::dispatch((int) $resumeWorkflowInstanceId);
@@ -547,7 +585,7 @@ class AgentApprovalService
             $this->runtimeSyncService->syncFromRun($result['run']->fresh(['workflowInstance']));
         }
 
-        $this->auditApply($result['approval'] ?? $approval, $applier);
+        $this->auditApply($result['approval'] ?? $approval, $applier, $refused);
 
         return $result;
     }
@@ -568,6 +606,7 @@ class AgentApprovalService
      * @return array{approval: AgentApproval, outcome: string} outcome is applied, approval_stale or apply_failed.
      *
      * @throws \InvalidArgumentException When the approval is not pending.
+     * @throws EmergencyStopActive       While the emergency stop is on; the approval stays pending.
      */
     public function approveAndApply(AgentApproval $approval, User $user, ?string $note = null, ?array $editedFields = null): array
     {
@@ -781,9 +820,10 @@ class AgentApprovalService
      *
      * @param AgentApproval $approval The approval after the apply attempt.
      * @param User|null     $applier  The user who ran the apply, if any.
+     * @param string|null   $refused  Why the apply was refused before anything was written, if it was.
      * @return void
      */
-    protected function auditApply(AgentApproval $approval, ?User $applier): void
+    protected function auditApply(AgentApproval $approval, ?User $applier, ?string $refused = null): void
     {
         try {
             event(new AuditLogEvent(
@@ -792,7 +832,7 @@ class AgentApprovalService
                     'approval_id' => $approval->id,
                     'apply_outcome' => $approval->apply_outcome,
                     'applied_by_user_id' => $applier?->id,
-                ],
+                ] + ($refused === null ? [] : ['refused' => $refused]),
                 AgentApproval::class,
                 (int) $approval->id,
                 'fa fa-check-square-o',
@@ -820,9 +860,12 @@ class AgentApprovalService
      * (`diff_data.workflow_node.decided_by` + `decision`), closes the run and writes an audit entry. It never touches the
      * workflow instance: the node that called it is still running and routes its output itself.
      *
+     * While the emergency stop is on it decides nothing, neither way: the approval stays pending with
+     * `held_reason = emergency_stop` and is handed to a person.
+     *
      * @param array<string, mixed> $meta Extra facts merged into `diff_data.workflow_node` (e.g. the JEV verdict).
      * @return array{approval: AgentApproval, outcome: string, apply_result: array<string, mixed>|null}
-     *         outcome: applied | approval_rejected | approval_stale | apply_failed | scope_denied
+     *         outcome: applied | approval_rejected | approval_stale | apply_failed | scope_denied | emergency_stop
      */
     public function decideAutomatically(AgentApproval $approval, string $decision, string $decidedBy, array $meta = [], ?string $note = null): array
     {
@@ -833,6 +876,11 @@ class AgentApprovalService
         $result = DB::transaction(function () use ($approval, $decision, $decidedBy, $meta, $note): array {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
             $this->ensurePending($approval);
+            if (app(EmergencyStop::class)->active()) {
+                $this->mergeWorkflowMeta($approval, $meta + ['held_reason' => EmergencyStop::OUTCOME, 'handed_to' => 'human', 'handed_at' => now()->toIso8601String()]);
+
+                return ['approval' => $approval, 'outcome' => EmergencyStop::OUTCOME, 'apply_result' => null];
+            }
             $approval->loadMissing(['artifact', 'run']);
             $this->mergeWorkflowMeta($approval, $meta + ['decided_by' => $decidedBy, 'decision' => $decision, 'decided_at' => now()->toIso8601String()]);
 
@@ -910,6 +958,9 @@ class AgentApprovalService
     /**
      * Expire a pending workflow-node approval whose `expires_at` has passed; the run resumes and the node routes
      * `expired`. Does nothing (returns false) for any other approval.
+     *
+     * An approval that comes due while the emergency stop is on does not expire, then or later: nobody could approve
+     * it in time. Its `expires_at` is cleared and it waits for a person, also when nobody looked before the stop ended.
      */
     public function expireIfDue(AgentApproval $approval): bool
     {
@@ -921,6 +972,12 @@ class AgentApprovalService
             $approval->loadMissing(['artifact', 'run']);
             $expiresAt = data_get($approval->diff_data, 'workflow_node.expires_at');
             if (!$this->isWorkflowNodeRun($approval->run) || !is_string($expiresAt) || now()->lt(\Illuminate\Support\Carbon::parse($expiresAt))) {
+                return null;
+            }
+            $stop = app(EmergencyStop::class);
+            if ($stop->active() || $stop->heldBack(\Illuminate\Support\Carbon::parse($expiresAt))) {
+                $this->mergeWorkflowMeta($approval, ['expires_at' => null, 'expiry_dropped_by' => EmergencyStop::OUTCOME, 'expiry_dropped_at' => now()->toIso8601String()]);
+
                 return null;
             }
 
@@ -1514,6 +1571,33 @@ class AgentApprovalService
     protected static function shorten(mixed $value): mixed
     {
         return is_string($value) && mb_strlen($value) > 500 ? mb_substr($value, 0, 500) . '…' : $value;
+    }
+
+    protected function ensureNotStopped(): void
+    {
+        if (app(EmergencyStop::class)->active()) {
+            throw new EmergencyStopActive();
+        }
+    }
+
+    /**
+     * Run a decision and record it when the emergency stop refuses it. Outside the transaction of the decision, whose
+     * rollback would take the record with it.
+     *
+     * @param callable(): array<string, mixed> $decide
+     * @return array<string, mixed>
+     *
+     * @throws EmergencyStopActive
+     */
+    protected function auditingStop(string $action, AgentApproval $approval, ?User $reviewer, callable $decide): array
+    {
+        try {
+            return $decide();
+        } catch (EmergencyStopActive $e) {
+            $this->audit($action, $approval, ['refused' => EmergencyStop::OUTCOME], $reviewer, false);
+
+            throw $e;
+        }
     }
 
     protected function ensurePending(AgentApproval $approval): void

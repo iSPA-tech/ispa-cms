@@ -8,6 +8,7 @@ use App\Models\User;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Mcp\Tools\McpToolRegistry;
 use Cms\Core\Mcp\Tools\McpToolResult;
+use Cms\Core\Services\Agentic\EmergencyStop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -203,7 +204,10 @@ final class McpServer
         }
 
         try {
-            $outcome = $tool->call($arguments);
+            // An AI agent outside the site is an agent too: while the emergency stop is on it may read, not write.
+            $outcome = ! $tool->readOnly && app(EmergencyStop::class)->active()
+                ? McpToolResult::error('The emergency stop of this site is on. Nothing was changed.', EmergencyStop::OUTCOME)
+                : $tool->call($arguments);
         } catch (Throwable $e) {
             report($e);
             $outcome = McpToolResult::error('The site could not answer this request.', 'failed');

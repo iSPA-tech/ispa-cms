@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
  * Stops MySQL/MariaDB from rewriting `tracking_generation_runs.barrier_started_at` on every UPDATE.
  *
  * The aggregate tracking schema first declared the column as `timestamp()` and was changed to
- * `dateTime()` on the same day (e0ff8784e). Databases that ran the first version on MariaDB with
+ * `dateTime()` on the same day. Databases that ran the first version on MariaDB with
  * explicit_defaults_for_timestamp=0 kept a TIMESTAMP with `DEFAULT CURRENT_TIMESTAMP ON UPDATE
  * CURRENT_TIMESTAMP` (seen on a production database on 2026-10-22), so every status change of a run
  * moved the barrier start to now and hid stale barriers from tracking:reconcile-aggregates.

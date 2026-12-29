@@ -5,6 +5,8 @@ namespace Cms\Core\Tests\Feature\Workflow\Concerns;
 use Cms\Core\Models\Workflows\WorkflowConnection;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
+use Cms\Core\Tests\Support\AgentRunsTestTable;
+use Cms\Core\Tests\Support\SettingsTestTable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -50,6 +52,8 @@ trait BuildsWorkflowRuntimeTables
             $table->softDeletes();
         });
 
+        AgentRunsTestTable::create();
+        SettingsTestTable::create();
         Schema::create('workflow_instances', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id')->nullable();

@@ -19,10 +19,11 @@ use Cms\Core\Agents\Contracts\ToolPolicyResolverInterface;
 /**
  * Default tool policy resolver enforcing profile allowlists, capability classes, and active policies.
  *
- * Checks authorization in order: kill switch, profile tool grants and allowlist,
- * the delegating user's ability (only for tools that declare one), capability-class
- * side-effect restrictions, active-policy blocklists, and finally determines whether
- * human approval is required based on the tool definition and capability configuration.
+ * Checks authorization in order: kill switch, whether the active policies are known,
+ * whether the profile is active, profile tool grants and allowlist, the delegating user's ability (only for tools that
+ * declare one), capability-class side-effect restrictions, active-policy blocklists, and
+ * finally determines whether human approval is required based on the tool definition and
+ * capability configuration. What cannot be determined is refused.
  *
  * @see ToolPolicyResolverInterface — implements this contract
  *
@@ -32,6 +33,9 @@ use Cms\Core\Agents\Contracts\ToolPolicyResolverInterface;
  */
 class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
 {
+    /** Refusal while the active policies are unknown: they could not be read, or nobody loaded them. */
+    public const POLICIES_UNAVAILABLE = 'policies_unavailable';
+
     /**
      * Create a new DefaultToolPolicyResolver instance.
      *
@@ -44,10 +48,11 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
     /**
      * Authorize a tool invocation against the agent's profile, capabilities, and policies.
      *
-     * Denies if: the profile has no tool grants, the tool is not in the profile allowlist,
-     * the tool declares an ability and the run has no loadable delegating user or that user
-     * fails the Gate check, the tool's side-effect class is not permitted by the capability
-     * class, or the tool is explicitly blocked by active policies.
+     * Denies if: the active policies are unknown, the profile is switched off or has no tool grants, the tool is
+     * not in the profile allowlist, the tool declares an ability and the run has no loadable
+     * delegating user or that user fails the Gate check, the capability class of the profile is
+     * not configured and the tool writes, the tool's side-effect class is not permitted by the
+     * capability class, or the tool is explicitly blocked by active policies.
      *
      * @param  AgentState              $state      The current agent state with profile and policy data.
      * @param  AgentToolDefinitionData $definition The tool definition to authorize.
@@ -55,9 +60,18 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
      */
     public function authorize(AgentState $state, AgentToolDefinitionData $definition): ToolAuthorization
     {
-        // Kill switch: global emergency stop for all agent execution
-        if ((bool) $this->config->get('core.agentic.kill_switch', false)) {
+        // The emergency stop: the server's value, or the stored switch, which comes with the policies of the state.
+        if ((bool) $this->config->get('core.agentic.kill_switch', false) || ($state->activePolicies['emergency_stop'] ?? false) === true) {
             return ToolAuthorization::deny('kill_switch_active');
+        }
+
+        if (!$state->policiesLoaded()) {
+            return ToolAuthorization::deny(self::POLICIES_UNAVAILABLE);
+        }
+
+        // Null: the state names no profile, and then it holds no grants either.
+        if (($state->profileStatus ?? 'active') !== 'active') {
+            return ToolAuthorization::deny('profile_not_active');
         }
 
         if ($state->availableToolDefinitions === []) {
@@ -85,13 +99,17 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
             ? (array) $this->config->get("core.agentic.capability_classes.{$state->profileCapabilityClass}", [])
             : [];
 
+        // Without a class nobody can say which side effects are allowed or whether a person has to approve them.
+        if ($capabilityConfig === [] && $definition->sideEffectClass !== 'read_only') {
+            return ToolAuthorization::deny('capability_class_unknown');
+        }
+
         $allowedSideEffects = (array) ($capabilityConfig['allowed_side_effect_classes'] ?? []);
         if ($allowedSideEffects !== [] && !in_array($definition->sideEffectClass, $allowedSideEffects, true)) {
             return ToolAuthorization::deny('side_effect_not_allowed_for_capability_class');
         }
 
-        $blockedTools = (array) ($state->activePolicies['blocked_tools'] ?? []);
-        if (in_array($definition->toolName, $blockedTools, true)) {
+        if (in_array($definition->toolName, $state->activePolicies['blocked_tools'], true)) {
             return ToolAuthorization::deny('tool_blocked_by_policy');
         }
 
