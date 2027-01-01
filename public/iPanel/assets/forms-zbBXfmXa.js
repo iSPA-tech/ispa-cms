@@ -1,1 +1,0 @@
-import{T as e}from"./config-j17uTpGA.js";var t=(t={})=>{let{errorFields:n=[]}=t,r=``;n.forEach(e=>{r+=`${e.errors[0]}<br>`}),e(r,!0)};export{t};

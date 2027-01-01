@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027.01.02 - 2027-01-01
+- One overdue approval no longer stops the scheduled workflows of a site with MySQL, MariaDB or PostgreSQL. The approval closes as expired and its workflow goes on.
+- A Core update asks Horizon to stop only on a site that has it.
+
 ## 2027.01.01 - 2027-01-01
 - One worker owns each workflow run and agent step. A run that lost its worker is found and goes on, or waits for a person.
 - An approved change never overwrites what a person edited after the proposal.

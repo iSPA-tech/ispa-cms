@@ -12,6 +12,7 @@ use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Tests\Support\WorkflowStatusLists;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -117,6 +118,7 @@ beforeEach(function (): void {
             DB::statement('ALTER TABLE workflow_instance_steps_fixed RENAME TO workflow_instance_steps');
         }
     }
+    WorkflowStatusLists::enforce();
     // User id 1 is always a webmaster; burn it so the users below are ordinary staff.
     aroUser('placeholder');
 });

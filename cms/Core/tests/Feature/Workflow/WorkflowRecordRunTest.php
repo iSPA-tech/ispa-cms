@@ -473,7 +473,7 @@ test('a second start on the same record is refused while its run is still open',
     WorkflowInstance::query()->whereKeyNot($first->id)->delete();
 
     // A run that ended, whatever the outcome, does not block a new one.
-    foreach (['completed', 'failed', 'cancelled', 'rejected', 'expired'] as $ended) {
+    foreach (['completed', 'failed', 'cancelled', 'rejected', 'approval_rejected'] as $ended) {
         WorkflowInstance::query()->update(['status' => $ended, 'finished_at' => now()]);
         $this->postJson(wfRecRunUrl($project, WFREC_SCOPED, $record->uuid))->assertStatus(202);
     }

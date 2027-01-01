@@ -84,11 +84,24 @@ test('the finish command runs the release-zip steps and writes the outcome', fun
         ->and($runner->lines())->toBe([
             'cms:update-migrate', 'cms:modules-sync-permissions', 'optimize:clear', 'cms:admin-config',
             // Workers of the version before are told to stop before anything slow follows.
-            'queue:restart', 'horizon:terminate',
+            'queue:restart',
             'cms:translation-sync --all', 'cms:translation-generate --public-only',
         ])
         // The admin-config step is told the packs follow, so its bridge stays out of the way.
         ->and($runner->steps[3]['env'])->toBe([CoreUpgradeFinisher::FINISHING_ENV => '1']);
+});
+
+test('the finish command stops Horizon on a site that has it', function () {
+    // Without Horizon the call does nothing but write an error into the log of every update (the list above).
+    Artisan::registerCommand(cufStub('horizon:terminate'));
+    $runner = cufRunner();
+    $this->app->instance(ProcessRunner::class, $runner);
+
+    $this->artisan('cms:core-upgrade-finish', ['--result' => $this->result])->assertSuccessful();
+
+    $lines = $runner->lines();
+    expect($lines)->toContain('horizon:terminate')
+        ->and(array_search('horizon:terminate', $lines, true))->toBe(array_search('queue:restart', $lines, true) + 1);
 });
 
 test('the finish command drops the generic static robots.txt so Core answers /robots.txt, and keeps a customised one', function () {

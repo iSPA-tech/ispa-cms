@@ -11,6 +11,7 @@ use App\Support\Updates\UpdateRecord;
 use App\Support\Updates\UpdateRun;
 use Cms\Core\Console\Commands\UpdateMigrateCommand;
 use Cms\Core\Services\Toolchain\ProcessRunner;
+use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Process\PhpExecutableFinder;
 
 /**
@@ -136,7 +137,9 @@ final class CoreUpgradeFinisher
     private function letIn(callable $artisan, string $root): void
     {
         $artisan(['queue:restart']);
-        $artisan(['horizon:terminate']);
+        if (array_key_exists('horizon:terminate', Artisan::all())) {
+            $artisan(['horizon:terminate']);
+        }
         CoreMarker::ready($root);
         if (is_file($root.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE)
             && (self::readJson($root.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE)['layout'] ?? 'flat') === 'flat') {

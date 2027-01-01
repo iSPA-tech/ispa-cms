@@ -15,6 +15,7 @@ use Cms\Core\Services\Agentic\AgentApprovalService;
 use Cms\Core\Services\Ai\Jev\JevJudge;
 use Cms\Core\Services\Ai\Jev\JevRequest;
 use Cms\Core\Services\Ai\Jev\JevVerdict;
+use Cms\Core\Tests\Support\WorkflowStatusLists;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,7 @@ beforeEach(function (): void {
             DB::statement('ALTER TABLE workflow_instance_steps_fixed RENAME TO workflow_instance_steps');
         }
     }
+    WorkflowStatusLists::enforce();
     // User id 1 is always a webmaster; burn it so the users below are ordinary staff.
     aasUser('placeholder', false);
 });

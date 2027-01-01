@@ -1,1 +1,0 @@
-import{U as e,W as t}from"./config-j17uTpGA.js";var n=`status_draft`,r=()=>e(`post`,`update`),i=e=>t(`post.update`,e,{owner:e=>e?.status===n}),a=e=>(e||[]).filter(e=>e.type===`status`&&(r()||[`status_draft`,`status_pending`].includes(e.enum_key))).map(e=>({label:e.name,value:e.enum_key}));export{a as i,i as n,r,n as t};

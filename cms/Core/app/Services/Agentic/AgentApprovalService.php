@@ -1856,6 +1856,11 @@ class AgentApprovalService
     protected function recordWorkflowOutcome(AgentRun $run, string $workflowStatus, ?string $message = null): void
     {
         $run->loadMissing(['workflowInstance', 'parentWorkflowStep']);
+        if ($workflowStatus === 'approval_expired') {
+            // The status columns of a run and a step have no "expired", and a real database refuses the word. Nobody
+            // approved it in time; the message keeps the reason.
+            $workflowStatus = 'approval_rejected';
+        }
 
         if (in_array($run->workflowInstance?->status, self::WORKFLOW_TERMINAL_STATUSES, true)) {
             return;

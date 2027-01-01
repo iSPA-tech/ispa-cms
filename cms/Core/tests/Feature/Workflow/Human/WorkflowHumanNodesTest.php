@@ -18,6 +18,7 @@ use Cms\Core\Services\Ai\Jev\AiTaskJevJudge;
 use Cms\Core\Services\Ai\Jev\JevJudge;
 use Cms\Core\Services\Ai\Jev\JevRequest;
 use Cms\Core\Services\Ai\Jev\JevVerdict;
+use Cms\Core\Tests\Support\WorkflowStatusLists;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
 use Cms\Core\Workflows\Runtime\StepRunnerRegistry;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
@@ -156,6 +157,7 @@ function hnFixInstanceStepKey(): void
 
 beforeEach(function (): void {
     hnFixInstanceStepKey();
+    WorkflowStatusLists::enforce();
     HumanNodesFakeJudge::$verdict = null;
     HumanNodesFakeJudge::$asked = null;
     app()->bind(JevJudge::class, HumanNodesFakeJudge::class);

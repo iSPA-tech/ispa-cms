@@ -2,6 +2,16 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2027.01.03
+
+- **Ships Core module 2027.01.02.** Content and Widget are the ones of 2027.01.02. A site has to run iSPA CMS 2027.01.01
+  before it can take this version; from there it can skip 2027.01.02.
+- **One overdue approval no longer stops the scheduled workflows**: on MySQL, MariaDB and PostgreSQL an approval that passed its
+  deadline could not be closed. The scheduler stopped there every minute, and no scheduled workflow started until a person
+  decided that approval. Now the approval closes as expired, its workflow goes on as designed, and the others start on time.
+  Older versions have this fault too. The update changes no table.
+- **An update writes no error line about Horizon** into the log of a site that does not use it.
+
 ## 2027.01.02
 
 - **Ships Core module 2027.01.01, Content 2027.01.01 and Widget 2027.01.01.** A site has to run iSPA CMS 2027.01.01 before it
