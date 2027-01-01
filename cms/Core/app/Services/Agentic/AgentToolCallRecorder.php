@@ -10,6 +10,8 @@ use Cms\Core\Models\Agents\AgentRunStep;
 use Cms\Core\Models\Agents\AgentToolBinding;
 use Cms\Core\Models\Agents\AgentToolCall;
 use Cms\Core\Models\Agents\AgentToolDefinition;
+use Cms\Core\Services\Execution\ClaimLost;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Throwable;
 
 /**
@@ -75,21 +77,25 @@ class AgentToolCallRecorder
         try {
             $runs = AgentRun::query()->where('parent_workflow_step_id', (int) $instanceStepId)->where('status', 'running')->get();
             foreach ($runs as $run) {
-                foreach ($run->toolCalls()->where('status', 'running')->get() as $call) {
-                    $this->finish($call, 'failed', ['error_message' => $reason->getMessage()]);
-                }
-                $run->steps()->whereIn('status', ['pending', 'running'])->update([
-                    'status' => 'failed',
-                    'terminal_reason' => 'runner_exception',
-                    'observation_summary' => $reason->getMessage(),
-                ]);
-                $run->fill([
-                    'status' => 'failed',
-                    'terminal_reason' => 'runner_exception',
-                    'last_checkpoint_at' => now(),
-                    'finished_at' => now(),
-                ])->save();
+                RunOwnership::write($run, function () use ($run, $reason): void {
+                    foreach ($run->toolCalls()->where('status', 'running')->get() as $call) {
+                        $this->finish($call, 'failed', ['error_message' => $reason->getMessage()]);
+                    }
+                    $run->steps()->whereIn('status', ['pending', 'running'])->update([
+                        'status' => 'failed',
+                        'terminal_reason' => 'runner_exception',
+                        'observation_summary' => $reason->getMessage(),
+                    ]);
+                    $run->fill([
+                        'status' => 'failed',
+                        'terminal_reason' => 'runner_exception',
+                        'last_checkpoint_at' => now(),
+                        'finished_at' => now(),
+                    ])->save();
+                });
             }
+        } catch (ClaimLost) {
+            // Whoever took the run over has closed what this worker left open.
         } catch (Throwable $e) {
             report($e);
         }

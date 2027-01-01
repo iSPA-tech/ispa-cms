@@ -65,7 +65,7 @@
             data-testid="token-error"
         >
             <template #action>
-                <i-button size="sm" data-testid="token-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="token-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
         </i-alert>
         <template v-else>

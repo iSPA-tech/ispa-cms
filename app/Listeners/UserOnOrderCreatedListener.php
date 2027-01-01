@@ -62,7 +62,7 @@ class UserOnOrderCreatedListener implements ShouldQueue   // ✅
             return;
         }
 
-        (new OrderNotificationService())->sendNewOrderNotificationToUser($order);
+        (new OrderNotificationService())->sendNewOrderNotificationToUser($order, $this->attempts());
         CMSLogger::info([
             'message' => 'User new order notification dispatched',
             'order_id' => $order->id,

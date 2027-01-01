@@ -9,7 +9,7 @@
     <div class="w-full">
         <div class="shrink-0 font-bold text-gray-700 dark:text-ink-muted flex items-center pb-4 gap-x-2">
             <div class="flex-1"></div>
-            <i-button size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="btnState" @click="syncFile">
+            <i-button variant="info" size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="btnState" @click="syncFile">
                 {{ $t('nav.b.sync') }}
             </i-button>
             <i-button variant="solid-green" size="base"

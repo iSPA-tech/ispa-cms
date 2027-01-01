@@ -7,8 +7,11 @@ use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowAlreadyRunning;
+use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectInactive;
+use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotRunnable;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -34,6 +37,29 @@ class ErrorWorkflowLauncher
      */
     public function instanceFailed(int $instanceId): ?WorkflowInstance
     {
+        try {
+            return $this->start($instanceId);
+        } catch (\Throwable $e) {
+            Log::warning('Error workflow not started', ['failed_instance_id' => $instanceId, 'reason' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * As instanceFailed(), but an error that may pass is thrown, so that the outbox tries again. One failed run starts one
+     * error run, however often this is called (`start_key`).
+     *
+     * @throws \Throwable
+     */
+    public function start(int $instanceId): ?WorkflowInstance
+    {
+        $startKey = 'workflow-error:' . $instanceId;
+        $started = Schema::hasColumn((new WorkflowInstance())->getTable(), 'start_key')
+            ? WorkflowInstance::query()->withTrashed()->where('start_key', $startKey)->first() : null;
+        if ($started !== null) {
+            return $started;
+        }
         $failed = WorkflowInstance::query()->with('project')->find($instanceId);
         if (! $failed || $failed->status !== 'failed') {
             return null;
@@ -72,16 +98,16 @@ class ErrorWorkflowLauncher
         ];
 
         try {
-            return $this->runService->startTriggered($errorProject, 'error', $meta, TriggerChain::of($failed));
+            return $this->runService->startTriggered($errorProject, 'error', $meta, TriggerChain::of($failed), null, $startKey);
         } catch (WorkflowAlreadyRunning) {
             // The error workflow is busy with an earlier failure: queue this alert instead of losing it (finding 17).
             $startStep = WorkflowTriggers::publishedStartStep($errorProject);
-            if ($startStep) {
+            if ($startStep && ! WorkflowStartMessages::put((int) $errorProject->getKey(), (int) $startStep->getKey(), 'error', $meta, TriggerChain::of($failed), $startKey)) {
                 StartTriggeredRunJob::queueAgain((int) $errorProject->getKey(), (int) $startStep->getKey(), 'error', $meta, TriggerChain::of($failed), null, null, 1);
             }
 
             return null;
-        } catch (\Throwable $e) {
+        } catch (WorkflowTriggerRefused|WorkflowProjectInactive|WorkflowProjectNotRunnable $e) {
             Log::warning('Error workflow not started', [
                 'failed_instance_id' => $failed->id,
                 'error_project_id' => $errorProjectId,

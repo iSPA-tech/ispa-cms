@@ -11,7 +11,7 @@
         <i-skeleton v-if="loading && !loaded" active :paragraph="{ rows: 1 }" />
         <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow_http_hosts.load_failed')">
             <template #action>
-                <i-button size="sm" variant="default" @click="load">
+                <i-button size="sm" variant="info" @click="load">
                     <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                     {{ t('text.workflow_http_hosts.retry') }}
                 </i-button>

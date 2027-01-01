@@ -252,7 +252,8 @@ function ouArtisan(): ArtisanSubprocess
 
         public function run(array $args, int $timeout): ProcessResult
         {
-            $this->calls[] = $args;
+            // The progress file is named after the run; the rest of the command line is what the tests compare.
+            $this->calls[] = array_values(array_filter($args, static fn (string $a): bool => ! str_starts_with($a, '--result=')));
 
             return new FakeProcessResult(command: implode(' ', $args), exitCode: 0, errorOutput: '');
         }
@@ -478,7 +479,7 @@ test('a valid upload installs end to end through the shared job path without any
         ->and(is_file($this->runtimeDir.'/'.OU_NAME.'/module.json'))->toBeTrue()
         ->and($this->statuses->calls)->toBe([[OU_NAME, true, $user->id, 'install']])
         ->and(array_map(fn (array $a): string => implode(' ', $a), array_slice($this->artisan->calls, 0, 4)))->toBe([
-            'module:migrate '.OU_NAME.' --force',
+            'cms:update-migrate '.OU_NAME.' --expect='.OU_VERSION,
             'cms:modules-sync '.OU_NAME.' --skip-translations',
             'cms:translation-sync '.OU_NAME,
             'cms:translation-generate --public-only',

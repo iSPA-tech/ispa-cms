@@ -62,7 +62,7 @@ class AdminOnOrderCreatedListener implements ShouldQueue   // ✅
             return;
         }
 
-        (new OrderNotificationService())->sendNewOrderNotificationToAdmin($order);
+        (new OrderNotificationService())->sendNewOrderNotificationToAdmin($order, $this->attempts());
         CMSLogger::info([
             'message' => 'Admin new order notification dispatched',
             'order_id' => $order->id,

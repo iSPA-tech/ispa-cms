@@ -38,6 +38,10 @@ const stubs = {
     }),
 }
 
+// The account's permissions: saving a crawled article creates a post, so Save also needs post.create (2026-12-29).
+const granted = vi.hoisted(() => ({ keys: ['post.crawl', 'post.create'] as string[] }))
+vi.mock('@/mixins', () => ({ can: (group: string, ability: string) => granted.keys.includes(`${group}.${ability}`) }))
+
 const crawlAnswer = (canSave: boolean) => ({
     data: {
         status: 'success',
@@ -68,6 +72,7 @@ const saveButton = (wrapper: Awaited<ReturnType<typeof crawl>>) =>
 describe('crawl post page', () => {
     beforeEach(() => {
         vi.mocked(ajax.post).mockReset()
+        granted.keys = ['post.crawl', 'post.create']
     })
 
     it('shows the crawled article without Save where nobody saves crawled articles', async () => {
@@ -96,5 +101,17 @@ describe('crawl post page', () => {
             expect.objectContaining({ title: 'Sample title' })
         )
         expect(vi.mocked(ajax.post).mock.calls[1][1].original).not.toHaveProperty('can_save')
+    })
+
+    it('shows no Save to an account without post.create, and sends nothing', async () => {
+        granted.keys = ['post.crawl']
+        const wrapper = await crawl(true)
+
+        expect(wrapper.text()).toContain('Sample title')
+        expect(saveButton(wrapper)).toBeUndefined()
+
+        await wrapper.findAll('form')[1].trigger('submit')
+        await flushPromises()
+        expect(ajax.post).toHaveBeenCalledTimes(1)
     })
 })

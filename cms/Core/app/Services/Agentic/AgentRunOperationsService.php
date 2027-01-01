@@ -11,6 +11,9 @@ namespace Cms\Core\Services\Agentic;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Cms\Core\Models\Agents\AgentRun;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
+use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentRunStep;
 
@@ -62,7 +65,9 @@ class AgentRunOperationsService
     }
 
     /**
-     * Cancel an agent run that is awaiting approval or apply.
+     * Cancel an agent run that waits for a person: for the approval, for the apply, or because the approved change met a
+     * conflict or could not be applied and its workflow run waits for that. While a worker still executes its workflow run this is only
+     * a request (`operator_request_state = stop_requested`), which the worker completes. A workflow run that ended keeps its end.
      *
      * @param AgentRun    $run   The agent run to cancel.
      * @param User|null   $actor The operator cancelling the run.
@@ -75,12 +80,17 @@ class AgentRunOperationsService
     {
         $run->loadMissing(['workflowInstance', 'parentWorkflowStep', 'steps', 'approvals']);
 
-        if (! in_array($run->status, ['awaiting_approval', 'awaiting_apply'], true)) {
-            throw new \InvalidArgumentException("Agent run [{$run->id}] cannot be cancelled from status [{$run->status}].");
+        if (! $this->waitsForPerson($run)) {
+            throw NoLongerPossible::run((int) $run->id, 'cancelled', (string) $run->status);
         }
 
         $result = DB::transaction(function () use ($run, $actor, $note) {
-            $approval = $run->approvals()->latest('id')->first();
+            [$run, $approval] = $this->runControlService->lockForStop($run);
+            if (! $this->waitsForPerson($run)) {
+                throw NoLongerPossible::run((int) $run->id, 'cancelled', (string) $run->status);
+            }
+            $instance = $run->workflowInstance;
+            $held = $instance !== null && RunOwnership::heldElsewhere($instance);
 
             if ($approval && in_array($approval->status, ['pending', 'approved'], true)) {
                 $approval->fill([
@@ -92,6 +102,23 @@ class AgentRunOperationsService
                     'apply_error' => $note,
                     'apply_finished_at' => now(),
                 ])->save();
+            }
+
+            if ($held) {
+                // A worker still runs the step that asked: the request is withdrawn now, the run ends when the worker
+                // acknowledges the stop.
+                $run->fill([
+                    'operator_request_state' => 'stop_requested',
+                    'stop_requested_by_user_id' => $actor?->getKey(),
+                    'stop_requested_at' => now(),
+                    'last_checkpoint_at' => now(),
+                ])->save();
+                $instance->fill(['status' => 'cancelling', 'finished_at' => null])->save();
+
+                return [
+                    'run' => $run->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']),
+                    'approval' => $approval?->fresh(['artifact', 'run.profile', 'reviewer']),
+                ];
             }
 
             $run->fill([
@@ -113,12 +140,8 @@ class AgentRunOperationsService
                 ])->save();
             }
 
-            if ($run->workflowInstance) {
-                $run->workflowInstance->fill([
-                    'status' => 'cancelled',
-                    'resume_step_id' => null,
-                    'finished_at' => now(),
-                ])->save();
+            if ($instance && ! in_array($instance->status, AgentRunControlService::ENDED_STATUSES, true)) {
+                $instance->forceFill(['status' => 'cancelled', 'resume_step_id' => null, 'finished_at' => now(), 'lease_until' => null])->save();
             }
 
             if ($run->parentWorkflowStep) {
@@ -133,11 +156,18 @@ class AgentRunOperationsService
                 'run' => $run->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']),
                 'approval' => $approval?->fresh(['artifact', 'run.profile', 'reviewer']),
             ];
-        });
+        }, 3);
 
         $this->runtimeSyncService->syncFromRun($run->fresh(['workflowInstance']));
 
         return $result;
+    }
+
+    protected function waitsForPerson(AgentRun $run): bool
+    {
+        return in_array($run->status, ['awaiting_approval', 'awaiting_apply'], true)
+            || ($run->status === 'failed' && in_array($run->post_approval_outcome, SubWorkflowService::UNSETTLED_STATUSES, true)
+                && in_array($run->workflowInstance?->status, SubWorkflowService::UNSETTLED_STATUSES, true));
     }
 
     /**

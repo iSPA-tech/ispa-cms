@@ -12,7 +12,7 @@
             data-testid="mcp-error"
         >
             <template #action>
-                <i-button size="sm" data-testid="mcp-retry" @click="load">
+                <i-button variant="info" size="sm" data-testid="mcp-retry" @click="load">
                     <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                     {{ t('text.security_tokens.list.retry') }}
                 </i-button>
@@ -285,7 +285,7 @@
                                 <template #icon><i-icon icon="play-circle-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.resume') }}
                             </i-button>
-                            <i-button v-else size="sm" :loading="busyId === record.uuid" :disabled="busy" :data-testid="`mcp-pause-${record.uuid}`" @click="pause(record)">
+                            <i-button variant="warning" v-else size="sm" :loading="busyId === record.uuid" :disabled="busy" :data-testid="`mcp-pause-${record.uuid}`" @click="pause(record)">
                                 <template #icon><i-icon icon="pause-circle-outline" class="size-3.5" /></template>
                                 {{ t('text.security_tokens.mcp.pause') }}
                             </i-button>

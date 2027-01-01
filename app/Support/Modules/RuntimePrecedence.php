@@ -15,7 +15,7 @@ use Throwable;
  *     list of names or an object `{"Name": true}`, the same format the deploy sync reads; any other shape lists nothing);
  *  2. the release copy has a readable module.json whose `name` is the folder name and whose `version` is numeric;
  *  3. the runtime copy was placed by the installer: `runtime-modules/<Name>` is a link to `.versions/<Name>-<version>`
- *     inside the runtime folder (`.versions` itself not a link), and its module.json `name` and `version` match that
+ *     inside the runtime folder (`.versions` itself not a link, except in an updater's candidate view), and its module.json `name` and `version` match that
  *     link. This checks the installer's layout, not the package signature: write access to the runtime folder is
  *     trusted as it already is for runtime-only modules;
  *  4. the runtime version is greater than the release version;
@@ -305,7 +305,7 @@ final class RuntimePrecedence
                 return $result(false, 'runtime copy not placed by the installer', $releaseVersion);
             }
             $linkVersion = $m[1];
-            if (is_link($runtimeRoot . DIRECTORY_SEPARATOR . self::VERSIONS_FOLDER)) {
+            if (is_link($runtimeRoot . DIRECTORY_SEPARATOR . self::VERSIONS_FOLDER) && ! RuntimeModules::isView($runtimeRoot)) {
                 return $result(false, 'versions folder is a link', $releaseVersion);
             }
             $dir = realpath($link);

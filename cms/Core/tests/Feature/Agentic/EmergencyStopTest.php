@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Models\User;
 use Cms\Core\Console\Commands\WorkflowRunScheduledCommand;
 use Cms\Core\Events\AuditLogEvent;
+use Cms\Core\Jobs\DeliverOutboxMessageJob;
 use Cms\Core\Jobs\RunAgentScheduleJob;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Agents\AgentApproval;
+use Cms\Core\Models\OutboxMessage;
 use Cms\Core\Models\Setting;
 use Cms\Core\Models\Workflows\WorkflowConnection;
 use Cms\Core\Models\Workflows\WorkflowInstance;
@@ -22,7 +24,6 @@ use Cms\Core\Services\Ai\Jev\JevJudge;
 use Cms\Core\Services\Ai\Jev\JevRequest;
 use Cms\Core\Services\Ai\Jev\JevVerdict;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowGloballyPaused;
-use Cms\Core\Services\Workflow\Triggers\StartErrorWorkflowJob;
 use Cms\Core\Services\Workflow\Triggers\StartTriggeredRunJob;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
@@ -459,7 +460,7 @@ function stopSchedule(string $status): \Cms\Core\Models\Agents\AgentSchedule
     $profile = \Cms\Core\Models\Agents\AgentProfile::query()->create(['name' => 'Reporter', 'slug' => 'stop-reporter', 'capability_class' => 'class_0_read_only', 'status' => 'active']);
     $tool = \Cms\Core\Models\Agents\AgentToolDefinition::query()->create(['tool_name' => 'stop.report', 'status' => 'active']);
 
-    return \Cms\Core\Models\Agents\AgentSchedule::query()->create(['agent_profile_id' => $profile->id, 'tool_definition_id' => $tool->id, 'name' => 'Report', 'status' => $status, 'module_scope' => 'core', 'cadence_minutes' => 15, 'next_run_at' => now()]);
+    return \Cms\Core\Models\Agents\AgentSchedule::query()->create(['agent_profile_id' => $profile->id, 'tool_definition_id' => $tool->id, 'created_by_user_id' => test()->webmaster->id, 'name' => 'Report', 'status' => $status, 'module_scope' => 'core', 'cadence_minutes' => 15, 'next_run_at' => now()]);
 }
 
 it('stays as it was switched when the application key changes', function (): void {
@@ -630,8 +631,8 @@ it('starts no agent schedule afterwards that was queued while it was on', functi
     // The next one, asked for after the stop, starts.
     expect($schedule->fresh()->status)->toBe('active');
     $this->travel(1)->minutes();
-    $schedules->markQueued($schedule->fresh());
-    app()->call([new RunAgentScheduleJob($schedule->id), 'handle']);
+    $run = $schedules->markQueued($schedule->fresh());
+    app()->call([new RunAgentScheduleJob($run->id, 'active', $run->run_key), 'handle']);
     expect(WorkflowInstance::query()->count())->toBe(1);
 });
 
@@ -728,6 +729,12 @@ it('starts no error workflow afterwards for a run that failed while it was on', 
         return $run;
     };
     $started = static fn (): int => WorkflowInstance::query()->where('project_id', $errorProject->id)->count();
+    // The failure is stored in the outbox; this is what its queued job does.
+    $deliver = static function (WorkflowInstance $run): void {
+        $message = OutboxMessage::query()->where('message_id', "workflow-failed:{$run->id}")->sole();
+        app()->call([Queue::pushed(DeliverOutboxMessageJob::class, static fn ($job): bool => $job->messageId === $message->message_id)->sole(), 'handle']);
+        expect($message->fresh()->state)->toBe(OutboxMessage::DONE);
+    };
 
     app(EmergencyStop::class)->set(true, null, 'command');
     $this->travel(5)->seconds();
@@ -735,12 +742,12 @@ it('starts no error workflow afterwards for a run that failed while it was on', 
     $this->travel(5)->minutes();
     app(EmergencyStop::class)->set(false, null, 'command');
     $this->travel(5)->seconds();
-    app()->call([Queue::pushed(StartErrorWorkflowJob::class, static fn ($job): bool => $job->failedInstanceId === $run->id)->sole(), 'handle']);
+    $deliver($run);
     expect($started())->toBe(0);
 
     // A failure after the stop is reported as always.
     $run = $fail();
-    app()->call([Queue::pushed(StartErrorWorkflowJob::class, static fn ($job): bool => $job->failedInstanceId === $run->id)->sole(), 'handle']);
+    $deliver($run);
     expect($started())->toBe(1);
 });
 

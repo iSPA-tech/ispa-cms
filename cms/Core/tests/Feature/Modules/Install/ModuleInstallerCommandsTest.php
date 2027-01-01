@@ -224,7 +224,8 @@ function ictArtisan(array $failing = []): ArtisanSubprocess
 
         public function run(array $args, int $timeout): ProcessResult
         {
-            $this->calls[] = $args;
+            // The progress file is named after the run; the rest of the command line is what the tests compare.
+            $this->calls[] = array_values(array_filter($args, static fn (string $a): bool => ! str_starts_with($a, '--result=')));
             $failed = in_array(ictEffective($args), $this->failing, true);
 
             return new FakeProcessResult(command: implode(' ', $args), exitCode: $failed ? 1 : 0, errorOutput: $failed ? 'boom' : '');
@@ -314,7 +315,7 @@ test('declared install commands run in order after cms:modules-sync through the 
     $sync = array_search('cms:modules-sync', $commands, true);
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and(array_slice($commands, 0, 6))->toBe([
-            'module:migrate', 'cms:modules-sync', 'cms:probe-commands:sync-permission', 'cms:probe-commands:seed-enums',
+            'cms:update-migrate', 'cms:modules-sync', 'cms:probe-commands:sync-permission', 'cms:probe-commands:seed-enums',
             'cms:translation-sync', 'cms:translation-generate',
         ])
         ->and($sync)->toBe(1)
@@ -333,7 +334,7 @@ test('a module without install commands runs exactly the steps of today', functi
     $install = ictRun(ictUpload($this, $zip, $sig));
 
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
-        ->and(array_slice(ictCommands($this), 0, 4))->toBe(['module:migrate', 'cms:modules-sync', 'cms:translation-sync', 'cms:translation-generate']);
+        ->and(array_slice(ictCommands($this), 0, 4))->toBe(['cms:update-migrate', 'cms:modules-sync', 'cms:translation-sync', 'cms:translation-generate']);
 });
 
 test('a command outside the module namespace or with arguments is refused before anything is placed', function (mixed $install) {
@@ -372,7 +373,7 @@ test('a failing install command disables the module and writes module.install_fa
     expect($install->status)->toBe(ModuleInstall::STATUS_FAILED)
         ->and($install->error_code)->toBe(ModuleInstaller::ERROR_INSTALL_COMMAND)
         ->and($install->error_code)->toBe('MODULE_INSTALL_COMMAND_FAILED')
-        ->and($install->step_message)->toContain('disabled again')
+        ->and($install->step_message)->toContain('stays switched off')
         ->and((bool) DB::table('module_statuses')->where('name', ICT_NAME)->value('enabled'))->toBeFalse()
         ->and(ictCommands($this))->not->toContain('cms:probe-commands:seed-enums')
         ->and(ictCommands($this))->not->toContain('cms:translation-sync')
@@ -389,7 +390,7 @@ test('an upgrade runs the new version install commands after cms:modules-sync', 
 
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and($install->kind)->toBe('upgrade')
-        ->and(array_slice(ictCommands($this), 0, 3))->toBe(['module:migrate', 'cms:modules-sync', 'cms:probe-commands:sync-permission']);
+        ->and(array_slice(ictCommands($this), 0, 3))->toBe(['cms:update-migrate', 'cms:modules-sync', 'cms:probe-commands:sync-permission']);
 });
 
 test('an upgrade of a switched-off module runs no install command, because its commands are not registered', function () {

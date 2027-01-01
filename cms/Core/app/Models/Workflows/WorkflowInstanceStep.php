@@ -54,6 +54,7 @@ class WorkflowInstanceStep extends Model
     protected $fillable = [
         'instance_id',
         'step_id',
+        'claim_no',
         'status',
         'started_at',
         'finished_at',

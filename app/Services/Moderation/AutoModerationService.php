@@ -2,6 +2,7 @@
 
 namespace App\Services\Moderation;
 
+use Cms\Core\Services\Ai\Usage\AiCallBound;
 use Cms\Core\Services\Ai\Usage\AiGateway;
 use Illuminate\Support\Facades\Log;
 use OpenAI\Laravel\Facades\OpenAI;
@@ -139,6 +140,7 @@ class AutoModerationService
                     'max_tokens' => 100,
                     'temperature' => 0.0
                 ])->toArray(),
+                bound: AiCallBound::fromPayload(['content' => $prompt, 'max_tokens' => 100], 'openai'),
             );
             if ($metered->refusedReason !== null) {
                 Log::warning('AI Moderation skipped: the AI budget refused the call', ['reason' => $metered->refusedReason]);

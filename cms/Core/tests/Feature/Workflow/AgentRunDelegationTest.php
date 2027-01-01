@@ -4,6 +4,7 @@ namespace Cms\Core\Tests\Feature\Workflow;
 
 use Cms\Core\Tests\Support\SettingsTestTable;
 use Mockery;
+use App\Constants\UserType;
 use App\Models\User;
 use Cms\Core\Tests\TestCase;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,7 @@ use Cms\Core\Services\Agentic\AgenticAdhocDispatchService;
 use Cms\Core\Services\DataScope\ScopeSummary;
 use Cms\Core\Services\DataScope\ScopedResource;
 use Cms\Core\Services\DataScope\ScopedResourceRegistry;
+use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
 use Cms\Core\Tests\Fixtures\Agents\SampleToolService;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -142,13 +144,45 @@ class AgentRunDelegationTest extends TestCase
         $this->assertNotNull(AgentSchedule::query()->sole()->last_error);
     }
 
-    public function test_schedule_without_creator_acts_for_nobody(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('creatorsWhoMayNotAct')]
+    public function test_a_schedule_whose_creator_may_no_longer_act_does_not_run_and_records_why(?array $values, bool $deleted = false): void
     {
-        $run = $this->executeSchedule(null);
+        $creator = null;
+        if ($values !== null) {
+            $creator = $this->makeUser('former');
+            $creator->forceFill($values)->save();
+            $deleted && $creator->delete();
+        }
 
-        $this->assertNull($run->delegated_by_user_id);
-        $this->assertNull($run->workflowInstance->delegated_by_user_id);
-        $this->assertSame(['actor_id' => null], $run->toolCalls()->sole()->output_payload);
+        try {
+            $this->executeSchedule($creator?->id);
+            $this->fail('A schedule must not run for a creator who may no longer act.');
+        } catch (WorkflowTriggerRefused $e) {
+            $this->assertSame('scheduler_not_allowed', $e->reason);
+        }
+
+        $schedule = AgentSchedule::query()->sole();
+        $this->assertSame(0, AgentRun::query()->count());
+        $this->assertSame(0, WorkflowInstance::query()->count());
+        $this->assertSame($e->getMessage(), $schedule->last_error);
+
+        // The queue gives the job up: the failure is recorded and the schedule waits for its next time
+        (new RunAgentScheduleJob($schedule->id, 'active'))->failed($e);
+        $schedule->refresh();
+        $this->assertSame(['active', 'failed', $e->getMessage()], [$schedule->status, $schedule->last_outcome, $schedule->last_error]);
+        $this->assertTrue($schedule->next_run_at->isFuture());
+    }
+
+    public static function creatorsWhoMayNotAct(): array
+    {
+        return [
+            'no creator any more' => [null],
+            'deleted' => [[], true],
+            'banned' => [['status' => 'user_banned']],
+            'inactive' => [['status' => 'user_inactive']],
+            'client' => [['type' => UserType::CLIENT]],
+            'guest' => [['type' => UserType::USER]],
+        ];
     }
 
     public function test_store_as_may_not_write_runtime_vars(): void
@@ -315,6 +349,8 @@ class AgentRunDelegationTest extends TestCase
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('password')->nullable();
+            $table->unsignedTinyInteger('type')->default(0); // staff, as the creator of a schedule has to be
+            $table->string('status')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

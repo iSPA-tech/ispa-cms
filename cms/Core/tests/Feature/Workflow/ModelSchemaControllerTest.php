@@ -2,6 +2,8 @@
 
 namespace Cms\Core\Tests\Feature\Workflow;
 
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Cms\Core\Tests\TestCase;
@@ -12,6 +14,7 @@ class ModelSchemaControllerTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware();
+        $this->actAsHolderOf(['workflow_project.viewAny']);
 
         Schema::dropIfExists('schema_orders');
         Schema::dropIfExists('schema_customers');
@@ -28,6 +31,34 @@ class ModelSchemaControllerTest extends TestCase
             $table->string('email');
             $table->timestamps();
         });
+    }
+
+    /** @param list<string> $permissions */
+    private function actAsHolderOf(array $permissions): void
+    {
+        $user = new class extends User {
+            /** @var list<string> */
+            public array $grantedKeys = [];
+
+            public function permissionKeys(): array
+            {
+                return $this->grantedKeys;
+            }
+        };
+        $user->grantedKeys = $permissions;
+        $user->setAttribute($user->getKeyName(), 2);
+        $user->exists = true;
+        Sanctum::actingAs($user, ['*']);
+    }
+
+    public function test_schema_endpoints_need_the_workflow_permission(): void
+    {
+        $this->actAsHolderOf(['post.viewAny']);
+
+        $model = urlencode(DummyOrder::class);
+        $this->getJson("/api/v2/admin/workflow/schema?model={$model}")->assertForbidden();
+        $this->getJson("/api/v2/admin/workflow/schema/relation?model={$model}&relation=customer")->assertForbidden();
+        $this->getJson('/api/v2/admin/workflow/models')->assertForbidden();
     }
 
     public function test_schema_returns_fields_and_relations(): void

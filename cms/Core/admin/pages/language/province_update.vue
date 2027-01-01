@@ -13,13 +13,13 @@
                 { text: form.name || $t('nav.b.update'), title: form.name || $t('nav.b.update') },
             ]"
         >
-            <i-button :to="{ name: 'province-manage' }" as="router-link" variant="default">
+            <i-button size="sm" :to="{ name: 'province-manage' }" as="router-link" variant="default">
                 <template #icon>
                     <i-icon class="size-3.5" icon="arrow-left" />
                 </template>
                 <span>{{ $t('nav.b.back') }}</span>
             </i-button>
-            <i-button
+            <i-button size="sm"
                 :disabled="btnState || !loaded"
                 :loading="btnState"
                 form="province-form"

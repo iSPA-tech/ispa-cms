@@ -18,13 +18,13 @@
                 { text: post.name || $t('nav.b.view-detail'), title: $t('nav.b.view-detail') },
             ]"
         >
-            <i-button as="router-link" :to="{ name: 'post-post' }" variant="default">
+            <i-button size="sm" as="router-link" :to="{ name: 'post-post' }" variant="default">
                 <template #icon>
                     <i-icon class="size-3.5" icon="format-list-bulleted" />
                 </template>
                 <span>{{ $t('nav.a.manage') }}</span>
             </i-button>
-            <i-button
+            <i-button size="sm"
                 as="router-link"
                 v-if="post.uuid"
                 :to="{ name: 'post-update', params: { uuid: post.uuid } }"

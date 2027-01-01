@@ -15,7 +15,7 @@
             },
         ]"
     >
-        <i-button
+        <i-button size="sm"
             v-if="rule('comment.viewAny')"
             data-testid="comment-settings-open"
             @click="openSettings"
@@ -351,7 +351,7 @@
                         role="alert"
                     >
                         <span class="min-w-0 flex-1">{{ $t('text.comment.settings_load_failed') }}</span>
-                        <i-button size="xs" @click="loadSettings">{{ $t('nav.b.retry') }}</i-button>
+                        <i-button variant="info" size="xs" @click="loadSettings">{{ $t('nav.b.retry') }}</i-button>
                     </div>
                     <i-textarea
                         v-else

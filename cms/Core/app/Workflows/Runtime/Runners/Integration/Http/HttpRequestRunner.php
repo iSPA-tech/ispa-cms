@@ -81,6 +81,7 @@ class HttpRequestRunner extends IntegrationRunner
             throw new IntegrationFailure('auth must be none, header or basic.');
         }
 
+        $this->aboutToSend();
         $response = app(SafeHttpFetcher::class)->fetch($url, $options);
 
         $result = [

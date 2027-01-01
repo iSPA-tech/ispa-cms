@@ -25,6 +25,7 @@
             <WorkflowBuilderHeader
                 :can-edit="abilities.canEdit"
                 :can-publish="abilities.canPublish"
+                :can-view-history="canView"
                 :draft-status="draftStatus"
                 :has-steps="nodes.length > 0"
                 :has-unsaved-changes="hasUnsavedChanges"
@@ -44,12 +45,12 @@
 
         <div
             class="grid gap-3 lg:h-[calc(100vh-96px)] lg:min-h-[420px]"
-            :class="railMode ? 'lg:grid-cols-[64px_minmax(0,1fr)_360px]' : 'lg:grid-cols-[300px_minmax(0,1fr)_360px]'"
+            :class="gridColumns"
             data-testid="workflow-builder"
         >
             <!-- The palette shrinks to a rail while a step is being set up, so the diagram keeps its room. -->
             <nav
-                v-if="railMode"
+                v-if="railMode && !isReadOnly"
                 class="flex flex-wrap items-center gap-2 rounded-xl border border-solid border-border bg-surface p-2 lg:flex-col lg:flex-nowrap"
                 :aria-label="t('text.workflow.builder.node_library')"
                 data-testid="builder-rail"
@@ -73,8 +74,9 @@
                     </i-button>
                 </i-tooltip>
             </nav>
-            <!-- Hidden by class, not v-show: the admin's Tailwind utilities are !important and would beat an inline style. -->
-            <aside class="min-h-0 flex-col gap-2 max-lg:max-h-80" :class="railMode ? 'hidden' : 'flex'">
+            <!-- Hidden by class, not v-show: the admin's Tailwind utilities are !important and would beat an inline style.
+                 Kept mounted for a workflow that cannot be edited too: it loads the node catalog the step cards read. -->
+            <aside class="min-h-0 flex-col gap-2 max-lg:max-h-80" :class="railMode || isReadOnly ? 'hidden' : 'flex'">
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="m-0 text-[0.95rem] font-semibold text-ink">{{ t('text.workflow.builder.node_library') }}</p>
@@ -108,7 +110,8 @@
                         {{ t('text.workflow.canvas.steps_count', { count: nodes.length }) }}
                     </span>
                     <i-button size="base"
-                        :disabled="isReadOnly || loading || nodes.length < 2"
+                        v-if="!isReadOnly"
+                        :disabled="loading || nodes.length < 2"
                         data-testid="builder-arrange"
                         @click="arrange"
                     >
@@ -148,27 +151,27 @@
                     </i-button>
 
                     <div class="ml-auto flex items-center gap-0.5 rounded-lg border border-solid border-border bg-surface p-0.5">
-                        <i-tooltip :title="t('text.workflow.builder.undo')">
+                        <i-tooltip v-if="!isReadOnly" :title="t('text.workflow.builder.undo')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.undo')"
-                                :disabled="isReadOnly || !canUndo"
+                                :disabled="!canUndo"
                                 :icon="h(IIcon, { icon: 'undo-variant', class: 'size-4' })"
                                 data-testid="builder-undo"
                                 variant="text"
                                 @click="undo"
                             />
                         </i-tooltip>
-                        <i-tooltip :title="t('text.workflow.builder.redo')">
+                        <i-tooltip v-if="!isReadOnly" :title="t('text.workflow.builder.redo')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.redo')"
-                                :disabled="isReadOnly || !canRedo"
+                                :disabled="!canRedo"
                                 :icon="h(IIcon, { icon: 'redo-variant', class: 'size-4' })"
                                 data-testid="builder-redo"
                                 variant="text"
                                 @click="redo"
                             />
                         </i-tooltip>
-                        <span class="mx-0.5 h-4 w-px bg-border" />
+                        <span v-if="!isReadOnly" class="mx-0.5 h-4 w-px bg-border" />
                         <i-tooltip :title="t('text.workflow.builder.zoom_out')">
                             <i-button size="base"
                                 :aria-label="t('text.workflow.builder.zoom_out')"
@@ -275,7 +278,7 @@
                             <p class="mb-1 text-base font-semibold text-ink-muted">
                                 {{ isDragOver ? t('text.workflow.builder.drop_node') : t('text.workflow.builder.empty_title') }}
                             </p>
-                            <p class="mb-0 text-sm text-ink-muted">{{ t('text.workflow.builder.empty_hint') }}</p>
+                            <p v-if="!isReadOnly" class="mb-0 text-sm text-ink-muted">{{ t('text.workflow.builder.empty_hint') }}</p>
                         </div>
                     </div>
                 </div>
@@ -506,12 +509,17 @@ const currentRootModel = computed(() => {
 /** What this account may do here: edit the draft (`update`), publish and roll back (`publish`). */
 const abilities = computed(() => workflowAbilities(props.workflow, rule))
 
+/** History, draft state, setup questions and the auto-publish state of a step are only answered for `view`. */
+const canView = computed(() => rule('workflow_project.view'))
+
 // A workflow the platform manages (schedule wrappers) is shown but cannot be changed here; neither can an account
 // that may not edit drafts.
 const isReadOnly = computed(() => {
     const status = props.workflow?.status || workflowDetailQuery.value?.status
     return !!props.workflow?.system_managed || (!!status && status !== 'draft') || !abilities.value.canEdit
 })
+// The step cards and links read this copy: without it they offer "Add step" on a diagram nobody may change here.
+watch(isReadOnly, (value) => (ui.readOnly = value), { immediate: true })
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Graph state: snapshots, undo / redo, unsaved changes
@@ -675,7 +683,7 @@ let draftToken = 0
 const loadDraftStatus = async () => {
     const id = props.workflow?.uuid
     const token = ++draftToken
-    if (!id) {
+    if (!id || !canView.value) {
         draftStatus.value = null
         return
     }
@@ -698,7 +706,7 @@ const loadSetupQuestions = async () => {
     const id = props.workflow?.uuid
     const token = ++setupToken
     setupQuestions.value = []
-    if (!id) return
+    if (!id || !canView.value) return
     try {
         const body = await fetchWorkflowSetup(id)
         if (token === setupToken) setupQuestions.value = body.questions
@@ -723,7 +731,7 @@ watch(
     ],
     ([id, codes]) => {
         ui.projectId = id
-        if (id && codes) codes.split('|').forEach((code) => loadAutoApproval(id, code))
+        if (id && codes && canView.value) codes.split('|').forEach((code) => loadAutoApproval(id, code))
     },
     { immediate: true }
 )
@@ -780,13 +788,17 @@ const loadWorkflowDesign = async (workflow) => {
     }
 
     loading.value = true
-    workflowId.value = workflow.uuid
     let data = null
-    try {
-        const res = await refetchWorkflowDetail()
-        data = res?.data || workflowDetailQuery.value || null
-    } catch (error) {
-        iAlert(error, true)
+    // The stored draft is only served to an account that may edit it. For everyone else the row of the list is shown,
+    // which carries the same steps and links.
+    if (abilities.value.canEdit) {
+        workflowId.value = workflow.uuid
+        try {
+            const res = await refetchWorkflowDetail()
+            data = res?.data || workflowDetailQuery.value || null
+        } catch (error) {
+            iAlert(error, true)
+        }
     }
     // A newer open / workflow switch has taken over.
     if (token !== loadToken) return
@@ -845,6 +857,10 @@ const selectNode = (id) => {
 /** The operator opened the palette from the rail while a step is selected. */
 const paletteOpen = ref(false)
 const railMode = computed(() => !!selectedNode.value && !paletteOpen.value)
+const gridColumns = computed(() => {
+    if (isReadOnly.value) return 'lg:grid-cols-[minmax(0,1fr)_360px]'
+    return railMode.value ? 'lg:grid-cols-[64px_minmax(0,1fr)_360px]' : 'lg:grid-cols-[300px_minmax(0,1fr)_360px]'
+})
 const railGroups = computed(() => buildPaletteGroups(catalog, '', t).map(({ key, label, icon }) => ({ key, label, icon })))
 
 onNodeClick(({ node }) => selectNode(node?.id))

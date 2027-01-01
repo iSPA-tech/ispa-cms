@@ -213,7 +213,7 @@
                         <div class="flex flex-col w-full">
                             <div class="flex">
                                 <div class="flex-1"></div>
-                                <i-button
+                                <i-button variant="dashed"
                                     class="btn-succes"
                                     native-type="button"
                                     size="xs"
@@ -284,21 +284,21 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, inject, nextTick, onMounted, provide, ref } from 'vue'
+import { computed, defineComponent, inject, nextTick, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { deepCloneObj, finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule, settingFormKey, strReplace, } from '@/mixins'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/hooks'
 import { storeSetting, updateSetting } from '@/libs'
-import ajax from '@/ajax'
 import { settingBreadcrumb } from '@/config/setting-registry'
 
 defineComponent({
     name: 'Setting',
 })
 
-const { data: setting, refetch } = useSettings({})
+// Screens with their own key (menus, enumerates, tokens...) open without setting.viewAny: no list request there.
+const { data: setting, refetch } = useSettings({}, { enabled: computed(() => rule('setting.viewAny')) })
 const queryClient = useQueryClient()
 const btnState = ref(false)
 
@@ -611,8 +611,4 @@ provide('reLoad', reLoad)
 const closeModal = () => {
     modalState.value = false
 }
-
-onMounted(() => {
-    ajax.get('dashboard/server')
-})
 </script>

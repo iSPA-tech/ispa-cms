@@ -30,7 +30,7 @@
                 data-testid="setup-load-error"
             >
                 <template v-if="stage === 'error'" #action>
-                    <i-button size="xs" data-testid="setup-retry" @click="load">
+                    <i-button variant="info" size="xs" data-testid="setup-retry" @click="load">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.package.retry') }}
                     </i-button>
@@ -412,7 +412,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const allowed = computed(() => rule('workflow_project.viewAny'))
+// The setup API asks `view`; the workflow of the address is found in the list, which asks `viewAny`.
+const allowed = computed(() => rule('workflow_project.view') && rule('workflow_project.viewAny'))
 const canUpdate = computed(() => rule('workflow_project.update'))
 const canManageCredentials = computed(() => rule('workflow_credential.manage'))
 

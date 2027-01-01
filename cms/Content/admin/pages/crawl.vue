@@ -8,6 +8,7 @@
 <script setup>
 import { defineComponent, h, ref } from 'vue'
 import ajax from '@/ajax'
+import { can } from '@/mixins'
 import IContentsView from '@/components/i-contents-view.vue'
 
 defineComponent({
@@ -57,7 +58,8 @@ const onFinishTranslate = (values) => {
         .then((res) => {
             if (res.data.status === 'success') {
                 const { can_save: saveAvailable, ...crawled } = res.data.data
-                canSave.value = saveAvailable === true
+                // Saving creates a post: the server asks post.create on top of post.crawl, so Save is drawn only then.
+                canSave.value = saveAvailable === true && can('post', 'create')
                 const newOriginal = {
                     ...form.value.original,
                     ...crawled,

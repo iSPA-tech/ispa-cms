@@ -15,7 +15,7 @@
             },
         ]"
     >
-        <i-button @click="openForm" variant="primary">
+        <i-button size="sm" @click="openForm" variant="primary">
             <template #icon>
                 <i-icon class="size-3.5" icon="plus-thick" />
             </template>

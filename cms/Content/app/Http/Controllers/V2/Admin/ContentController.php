@@ -79,6 +79,10 @@ class ContentController extends AdminController
     /**
      * Process to translation content
      *
+     * Needs update on the source and on every translation it overwrites; one refused row refuses the whole request
+     * before anything is queued. The record of the URL is read without its author on purpose, so being the author does
+     * not open this action: it takes `content.update`.
+     *
      * @param  string $uuid
      * @param  TranslateRequest $request
      * @return mixed
@@ -108,7 +112,7 @@ class ContentController extends AdminController
             if ($isForce) {
                 $contents = $this->model->reset()->get([
                     'select' => [
-                        'id', 'status', 'custom',
+                        'id', 'status', 'custom', 'user_id',
                     ],
                     'where' => [
                         ['language_id', '!=', 1],
@@ -119,7 +123,7 @@ class ContentController extends AdminController
             } else {
                 $contents = $this->model->reset()->get([
                     'select' => [
-                        'id', 'status', 'custom',
+                        'id', 'status', 'custom', 'user_id',
                     ],
                     'where' => [
                         ['language_id', '!=', 1],
@@ -128,6 +132,10 @@ class ContentController extends AdminController
                         'status' => ContentStatusEnum::CONTENT_DRAFT->value,
                     ],
                 ]);
+            }
+            //  Each translation is overwritten: judge all of them before the first event
+            if ($contents->contains(static fn ($content): bool => !user()?->can('update', $content))) {
+                return ires()->error()->message(__('mgs.no.permission'));
             }
             //  Fire event to translate content
             foreach ($contents as $content) {
@@ -331,6 +339,11 @@ class ContentController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
+        //  Same right as convertAudio(), which starts the same paid text-to-speech work
+        if (!user()?->can('confirm', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         event(new TextToSpeechContentRequest($model->id, request('uid')));
 
         return ires()->data();
@@ -359,11 +372,21 @@ class ContentController extends AdminController
         if (!$model || !$lang) {
             return ires()->error()->message(__('mgs.model.404'));
         }
+        //  Same right as translateManual(); asked before the translation row is created
+        if (!user()?->can('update', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $check = $this->model->reset()->findBy([
             'language_id' => $lang->id,
             'target_id' => $model->target_id,
             'target_type' => $model->target_type,
         ]);
+
+        //  An existing translation is overwritten, so its own row is judged too: it may belong to another author
+        if ($check && !user()?->can('update', $check)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
 
         if (!$check) {
             $check = $this->model->reset()->create([
@@ -536,6 +559,10 @@ class ContentController extends AdminController
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        if (!user()?->can('view', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         return ires()->data(new ContentResource($model));

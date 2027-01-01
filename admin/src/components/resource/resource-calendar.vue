@@ -152,7 +152,7 @@ load()
 
         <i-alert v-if="failed" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
-                <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
+                <i-button variant="info" size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </template>
         </i-alert>
         <p v-else-if="loaded && partial" class="text-xs text-ink-muted" data-test="calendar-partial">

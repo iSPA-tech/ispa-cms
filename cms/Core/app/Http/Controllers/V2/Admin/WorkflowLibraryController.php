@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use Cms\Core\Services\Workflow\Hub\WorkflowHubCatalog;
 use Cms\Core\Services\Workflow\Hub\WorkflowHubException;
 use Cms\Core\Services\Workflow\Hub\WorkflowHubInstaller;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,7 +24,7 @@ use Illuminate\Http\Request;
  * - `GET /{key}` (`workflow_project.viewAny`) → the item from the verified signed bundle plus
  *   `signature: {verified, key_id, publisher}`, `update_in_place` (true when the newest install is not modified and
  *   this version is newer), `install_as_copy`, `copy_reason` (`modified` | null; `installed` is no longer answered).
- * - `POST /{key}/install` (`workflow_project.create`; body `as_copy?: bool`) → 201 (200 when updated in place) `{data: {project_id, slug, name,
+ * - `POST /{key}/install` (`workflow_project.create`, and `update` on the installed workflow when it is updated in place; body `as_copy?: bool`) → 201 (200 when updated in place) `{data: {project_id, slug, name,
  *   version, version_label, is_active, as_copy, copy_reason, updated_in_place, activation: {state, reasons, missing},
  *   setup_url}}`. With `updated_in_place: true` (`as_copy` false) the existing project was updated, setup answers kept;
  *   `activation.state` says what followed: `off` (it was off and stays off), `running` (it was on and the new version
@@ -81,6 +82,8 @@ class WorkflowLibraryController extends Controller
             $data = $installer->install($key, $request->user(), $request->boolean('as_copy'));
 
             return response()->json(['data' => $data], $data['updated_in_place'] ? 200 : 201);
+        } catch (AuthorizationException) {
+            return $this->forbidden();
         } catch (WorkflowHubException $e) {
             return $this->failed($e);
         }

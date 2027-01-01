@@ -25,7 +25,7 @@
             />
         </div>
         <i-button
-            variant="default"
+            variant="info"
             size="sm"
             data-testid="contact-reload"
             :loading="isReloading"

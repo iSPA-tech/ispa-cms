@@ -22,7 +22,7 @@
     >
         <div class="ml-auto flex items-center space-x-2">
             <i-button
-                size="xs"
+                size="sm"
                 :variant="isShowroomInquiryScope ? 'default' : 'primary'"
                 @click="applyScope(false)"
             >
@@ -30,17 +30,17 @@
             </i-button>
             <i-button
                 v-if="canViewShowroomInquiryScope"
-                size="xs"
+                size="sm"
                 :variant="isShowroomInquiryScope ? 'primary' : 'default'"
                 @click="applyScope(true)"
             >
                 <span>{{ $t('text.contact.scope_showroom_inquiries') }}</span>
             </i-button>
-            <i-button size="xs" @click="handleExport" :loading="exportLoading">
+            <i-button size="sm" @click="handleExport" :loading="exportLoading">
                 <i-icon icon="download" class="size-4" />
                 <span class="ml-1">{{ $t('nav.a.export') }}</span>
             </i-button>
-            <i-button size="xs" @click="importModalVisible = true">
+            <i-button size="sm" @click="importModalVisible = true">
                 <i-icon icon="upload" class="size-4" />
                 <span class="ml-1">{{ $t('nav.a.import') }}</span>
             </i-button>

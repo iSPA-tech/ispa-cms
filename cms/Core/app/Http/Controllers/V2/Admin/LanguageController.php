@@ -165,7 +165,7 @@ class LanguageController extends AdminController
         }
         /** Check rules before process to delete */
         if (!user()?->can('update', $language)) {
-            return ires()->error()->message('No Permission');
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         $platform = self::PLATFORM_BY_SWITCH_COLUMN[$column];

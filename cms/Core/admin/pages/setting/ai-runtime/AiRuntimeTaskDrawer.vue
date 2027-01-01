@@ -144,7 +144,7 @@
                     role="alert"
                 >
                     <span>{{ callsError }}</span>
-                    <i-button size="xs" @click="loadCalls">{{ $t('text.ai_runtime.common.retry') }}</i-button>
+                    <i-button variant="info" size="xs" @click="loadCalls">{{ $t('text.ai_runtime.common.retry') }}</i-button>
                 </div>
                 <div v-else-if="!calls.length" class="text-xs text-ink-faint">
                     {{ $t('text.ai_runtime.task_drawer.no_calls') }}

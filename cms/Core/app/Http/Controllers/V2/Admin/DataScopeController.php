@@ -18,6 +18,7 @@ use Cms\Core\Services\DataScope\HierarchyProvider;
 use Cms\Core\Services\DataScope\ManifestScopeCatalog;
 use Cms\Core\Services\DataScope\ScopeAssignmentService;
 use Cms\Core\Services\DataScope\ScopeSummary;
+use Cms\Core\Services\Security\AccountAdministration;
 
 /**
  * Data-scope management API: dimensions, node search, the scope of a role or a user, and replacing that scope.
@@ -212,6 +213,12 @@ class DataScopeController extends AdminController
             return ires()->notFound();
         }
 
+        // A role of a stronger level is not narrowed or widened by a weaker account (same rule as the role screen).
+        $administration = app(AccountAdministration::class);
+        if (!$administration->mayHandleRoleLevel($request->user(), $administration->roleLevel($role))) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $service->updateRole($request->user(), $role, $request->only(['grants', 'assignments']));
 
         return $this->role($id, $catalog, $dimensions);
@@ -234,6 +241,11 @@ class DataScopeController extends AdminController
 
         if ($user === null) {
             return ires()->notFound();
+        }
+
+        // An account of a stronger level is not narrowed or widened by a weaker account (same rule as the user screen).
+        if (!app(AccountAdministration::class)->mayAdminister($request->user(), $user)) {
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         $service->updateUser($request->user(), $user, $request->only(['assignments']));

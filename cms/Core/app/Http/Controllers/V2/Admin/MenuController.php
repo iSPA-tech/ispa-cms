@@ -286,11 +286,13 @@ class MenuController extends AdminController
 
         $data = collect($data);
 
-        if ((int)$data->get('id') > 0) {
-            $model = MenuItem::query()->find($data->get('id'));
-        } else {
-            $model = new MenuItem;
-        }
+        //  An id names an item of this menu only: an id of another menu (or an unknown one) never loads that row, the
+        //  entry is saved as a new item of this menu instead.
+        $model = (int)$data->get('id') > 0
+            ? MenuItem::query()->where('menu_id', $menu_id)->find($data->get('id'))
+            : null;
+        $isNew = $model === null;
+        $model ??= new MenuItem;
         $model->menu_id = $menu_id;
         $model->parent_id = $idParent > 0 ? $idParent : null; //  Set nullable
         $model->name = $data->get('name');
@@ -306,7 +308,7 @@ class MenuController extends AdminController
 
         $model->save();
 
-        if ((int)$data->get('id') < 1) {
+        if ($isNew) {
             $model->fresh();
         }
 
@@ -381,6 +383,10 @@ class MenuController extends AdminController
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        if (!user()?->can('delete', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         Db::beginTransaction();

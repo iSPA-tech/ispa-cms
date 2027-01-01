@@ -57,6 +57,17 @@ class MenuItemController extends AdminController
             return ires()->error()->message(__('mgs.id.404'));
         }
 
+        $menu = Menu::query()->find($menuId);
+
+        if (!$menu) {
+            return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        //  The menu editor removes items while it saves the menu, so this is an update of the menu, not its deletion.
+        if (!user()?->can('update', $menu)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $model = $this->model->findBy([
             'id' => $id,
             'menu_id' => $menuId,
@@ -78,10 +89,8 @@ class MenuItemController extends AdminController
 
         //  This path deleted items without bumping a single cache layer, so
         //  the website kept serving the removed entry until TTLs lapsed.
-        if ($menu = Menu::query()->find($menuId)) {
-            app(CorePublicMenuCacheService::class)
-                ->invalidateGroup((string) $menu->group_key, $menu->language_id);
-        }
+        app(CorePublicMenuCacheService::class)
+            ->invalidateGroup((string) $menu->group_key, $menu->language_id);
 
         DB::commit();
 

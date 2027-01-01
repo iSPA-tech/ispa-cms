@@ -2,9 +2,10 @@
 
 namespace Cms\Core\Services\Agentic;
 
+use Cms\Core\Agents\Contracts\LimitsOutputTokens;
 use GuzzleHttp\Client;
 
-final class DeepSeekAgenticAiProvider extends OpenAiCompatibleHttpAgenticAiProvider
+final class DeepSeekAgenticAiProvider extends OpenAiCompatibleHttpAgenticAiProvider implements LimitsOutputTokens
 {
     public function __construct(?Client $client = null)
     {
@@ -17,13 +18,18 @@ final class DeepSeekAgenticAiProvider extends OpenAiCompatibleHttpAgenticAiProvi
         ]), 'deepseek');
     }
 
+    public function outputLimit(array $payload): int
+    {
+        return (int) ($payload['max_tokens'] ?? config('core.ai_structured_extraction.providers.deepseek.max_tokens', 8192));
+    }
+
     protected function normalizePayload(array $payload): array
     {
         $schemaName = (string) data_get($payload, 'response_format.json_schema.name', 'json_response');
         $schema = data_get($payload, 'response_format.json_schema.schema');
         $payload['response_format'] = ['type' => 'json_object'];
         $payload['thinking'] = ['type' => $this->thinkingEnabled() ? 'enabled' : 'disabled'];
-        $payload['max_tokens'] = (int) ($payload['max_tokens'] ?? config('core.ai_structured_extraction.providers.deepseek.max_tokens', 8192));
+        $payload['max_tokens'] = $this->outputLimit($payload);
 
         if (is_array($schema)) {
             $instruction = implode("\n\n", [

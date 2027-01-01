@@ -5,6 +5,7 @@ declare(strict_types=1);
 uses(\Cms\Core\Tests\TestCase::class);
 
 use App\Support\Modules\RuntimeModules;
+use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\Modules\Install\InstallPreflight;
 use Cms\Core\Services\Modules\Install\ModuleCatalog;
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
@@ -446,33 +447,38 @@ function contentContractGitShow(string $rev, string $path): ?string
 }
 
 /**
- * The `version` of a module.json text.
+ * The `version` and the API major of a module.json text.
+ *
+ * @return array{string, int}
  */
-function contentContractVersion(string $moduleJson): string
+function contentContractRelease(string $moduleJson): array
 {
-    return (string) (json_decode($moduleJson, true)['version'] ?? '');
+    $manifest = (array) json_decode($moduleJson, true);
+
+    return [(string) ($manifest['version'] ?? ''), RuntimePrecedence::apiOf($manifest)];
 }
 
 /**
  * Failure messages of the bump rule for a contract difference and a Core version change (empty when it holds).
  *
  * @param array{added: list<string>, removed: list<string>, breaking: list<string>, changed: list<string>} $diff
+ * @param array{string, int}                                                                               $old  version and API major before
+ * @param array{string, int}                                                                               $new  version and API major after
  *
  * @return list<string>
  */
-function contentContractBumpViolations(array $diff, string $old, string $new): array
+function contentContractBumpViolations(array $diff, array $old, array $new): array
 {
     if (contentContractSame($diff)) {
         return [];
     }
     $text = contentContractDiffText($diff);
-    $oldMajor = (int) explode('.', $old)[0];
-    $newMajor = (int) explode('.', $new)[0];
-    if ($diff['breaking'] !== []) {
-        return $newMajor > $oldMajor ? [] : ["The Core contract lost symbols Content uses; that needs a major Core bump ({$old} -> {$new}) and ships only by deploy:\n{$text}"];
+    if (!version_compare($new[0], $old[0], '>')) {
+        return ["The Core contract changed but cms/Core/module.json version did not go up ({$old[0]} -> {$new[0]}):\n{$text}"];
     }
-    if (!version_compare($new, $old, '>')) {
-        return ["The Core contract changed but cms/Core/module.json version did not go up ({$old} -> {$new}):\n{$text}"];
+    // A new year is no permission to break: only the API major tells the modules, so only it opens this door.
+    if ($diff['breaking'] !== [] && $new[1] <= $old[1]) {
+        return ["The Core contract lost symbols Content uses; that needs a higher `api` in cms/Core/module.json (it is {$new[1]}, whatever the year of the version):\n{$text}"];
     }
 
     return [];
@@ -505,8 +511,8 @@ test('a contract change comes with a Core version bump', function () {
     $working = (array) json_decode((string) file_get_contents(base_path(CONTENT_CONTRACT_FILE)), true);
     $workingCore = (string) file_get_contents(base_path('cms/Core/module.json'));
     $diff = contentContractDiff((array) json_decode($headContract, true), $working);
-    $old = contentContractVersion($headCore);
-    $new = contentContractVersion($workingCore);
+    $old = contentContractRelease($headCore);
+    $new = contentContractRelease($workingCore);
 
     if (contentContractSame($diff)) {
         // Nothing uncommitted: check the latest commit instead (HEAD against its parent).
@@ -518,14 +524,14 @@ test('a contract change comes with a Core version bump', function () {
             return;
         }
         $diff = contentContractDiff((array) json_decode($parentContract, true), (array) json_decode($headContract, true));
-        $old = contentContractVersion($parentCore);
-        $new = contentContractVersion($headCore);
+        $old = contentContractRelease($parentCore);
+        $new = contentContractRelease($headCore);
     }
 
     expect(contentContractBumpViolations($diff, $old, $new))->toBe([]);
 });
 
-test('the bump rule: additions need a higher version, Core removals a higher major, dropped imports no major', function () {
+test('the bump rule: additions need a higher version, Core removals a higher API major, dropped imports none', function () {
     $old = [
         'App\\A' => ['kind' => 'class', 'methods' => ['run' => 'public function run(): void']],
         'App\\Gone' => ['kind' => 'class'],
@@ -540,14 +546,16 @@ test('the bump rule: additions need a higher version, Core removals a higher maj
     $importDropped = $old;
     unset($importDropped['App\\Constants\\Constant']);
 
-    expect(contentContractBumpViolations(contentContractDiff($old, $old), '2026.11.0', '2026.11.0'))->toBe([])
-        ->and(contentContractBumpViolations(contentContractDiff($old, $added), '2026.11.0', '2026.11.0'))->toHaveCount(1)
-        ->and(contentContractBumpViolations(contentContractDiff($old, $added), '2026.11.0', '2026.12.0'))->toBe([])
-        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), '2026.11.0', '2026.12.0'))->toHaveCount(1)
-        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), '2026.11.0', '2027.0.0'))->toBe([])
-        ->and(contentContractBumpViolations(contentContractDiff($old, $symbolGone), '2026.11.0', '2026.12.0'))->toHaveCount(1)
-        ->and(contentContractBumpViolations(contentContractDiff($old, $importDropped), '2026.11.0', '2026.12.0'))->toBe([])
-        ->and(contentContractBumpViolations(contentContractDiff($old, $importDropped), '2026.11.0', '2026.11.0'))->toHaveCount(1);
+    expect(contentContractBumpViolations(contentContractDiff($old, $old), ['2026.11.0', 1], ['2026.11.0', 1]))->toBe([])
+        ->and(contentContractBumpViolations(contentContractDiff($old, $added), ['2026.11.0', 1], ['2026.11.0', 1]))->toHaveCount(1)
+        ->and(contentContractBumpViolations(contentContractDiff($old, $added), ['2026.11.0', 1], ['2026.12.0', 1]))->toBe([])
+        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), ['2026.11.0', 1], ['2026.12.0', 1]))->toHaveCount(1)
+        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), ['2026.11.0', 1], ['2027.01.01', 1]))->toHaveCount(1)
+        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), ['2026.11.0', 1], ['2026.12.0', 2]))->toBe([])
+        ->and(contentContractBumpViolations(contentContractDiff($old, $memberRemoved), ['2026.11.0', 1], ['2026.11.0', 2]))->toHaveCount(1)
+        ->and(contentContractBumpViolations(contentContractDiff($old, $symbolGone), ['2026.11.0', 1], ['2026.12.0', 1]))->toHaveCount(1)
+        ->and(contentContractBumpViolations(contentContractDiff($old, $importDropped), ['2026.11.0', 1], ['2026.12.0', 1]))->toBe([])
+        ->and(contentContractBumpViolations(contentContractDiff($old, $importDropped), ['2026.11.0', 1], ['2026.11.0', 1]))->toHaveCount(1);
 });
 
 test('grouped and aliased imports are read', function () {
@@ -570,7 +578,7 @@ test('Core carries a real version that Content declares as its Core range', func
         ->and($core['version'])->not->toBe('2026.03.0')
         ->and($requires)->toHaveKey('Core')
         ->and($requires['Core'])->not->toBe('*')
-        ->and(ModuleVersionConstraint::satisfies($core['version'], $requires['Core']))->toBeTrue(
+        ->and(ModuleVersionConstraint::satisfies($core['version'], $requires['Core'], RuntimePrecedence::apiOf($core)))->toBeTrue(
             "Content requires core {$requires['Core']} but Core is {$core['version']}."
         );
 });
@@ -632,7 +640,7 @@ describe('installer and the Core range', function () {
             'queue.default' => 'redis',
             'queue.connections.redis.retry_after' => 3000,
         ]);
-        $this->coreVersion = contentContractVersion((string) file_get_contents(base_path('cms/Core/module.json')));
+        $this->coreVersion = contentContractRelease((string) file_get_contents(base_path('cms/Core/module.json')))[0];
     });
 
     afterEach(function () {

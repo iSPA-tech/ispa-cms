@@ -1,6 +1,6 @@
 <template>
     <breadcrumbs :items="[{ icon: 'clipboard-list-outline', title: $t('text.my_tasks.title'), text: $t('text.my_tasks.title') }]">
-        <i-button variant="default" size="sm" data-testid="my-tasks-refresh" :loading="loading" @click="load">
+        <i-button variant="info" size="sm" data-testid="my-tasks-refresh" :loading="loading" @click="load">
             <template #icon>
                 <i-icon icon="reload" class="size-3.5" />
             </template>
@@ -16,7 +16,7 @@
 
             <i-alert v-if="error" variant="error" show-icon :message="$t('text.my_tasks.load_failed')">
                 <template #action>
-                    <i-button variant="default" size="sm" @click="load">
+                    <i-button variant="info" size="sm" @click="load">
                         {{ $t('nav.b.reload') }}
                     </i-button>
                 </template>

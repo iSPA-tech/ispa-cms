@@ -7,7 +7,7 @@
 
 import { useQuery } from '@tanstack/vue-query'
 import { computed, reactive, ref } from 'vue'
-import { uniqBy } from 'lodash-es'
+import { debounce, uniqBy } from 'lodash-es'
 
 /**
  * Rows of a picker that searches on the server, and what its select shows for the chosen value.
@@ -16,38 +16,55 @@ import { uniqBy } from 'lodash-es'
  * because the select empties its text then. The names of all rows seen are kept, so a chosen value shows its name
  * (not its number) after a search that does not find it.
  *
+ * A list always goes together with the text it answers (`answered`, for `options-for` of the select): the select then
+ * takes nothing from a list of an older text, and an older answer that comes late is dropped.
+ *
  * @param {import('vue').Ref} value the chosen id, or a list of ids
+ * @param {(text: string) => Promise<object[]>} find asks the server for a text; answers no rows when that fails
  * @param {{ valueKey?: string, labelKey?: string }} keys columns of a row
  */
-export const usePickerRows = (value, { valueKey = 'id', labelKey = 'name' } = {}) => {
+export const usePickerRows = (value, find, { valueKey = 'id', labelKey = 'name' } = {}) => {
     const rows = ref([])
-    const names = reactive(new Map())
+    const answered = ref('')
+    const seen = reactive(new Map())
     let offered = []
     let isOpen = false
+    let newest = 0
 
-    const remember = (found) =>
-        found.forEach((row) => names.set(Number(row[valueKey]), row[labelKey]))
+    const show = (found, text) => {
+        rows.value = found
+        answered.value = text
+    }
+    const remember = (found) => found.forEach((row) => seen.set(Number(row[valueKey]), row))
     const offerRows = (found) => {
         offered = uniqBy([...offered, ...(found || [])], valueKey)
         remember(offered)
-        rows.value = offered
+        // Rows looked up while a person searches wait until the list closes.
+        if (!answered.value) show(offered, '')
     }
-    const showFound = (found) => {
-        remember(found || [])
-        // An answer that comes after the list closed has no typed text to belong to.
-        if (isOpen) rows.value = found || []
-    }
-    /** For the `dropdown-visible-change` event of the select. */
+    /** For the `search` event of the select. */
+    const onSearch = debounce(async (text) => {
+        const turn = ++newest
+        const found = (await find(text)) || []
+        remember(found)
+        if (turn === newest) show(found, text)
+    }, 500)
+    /** For the `dropdown-visible-change` event of the select, which empties its text when the list closes. */
     const onOpenChange = (open) => {
+        if (open === isOpen) return
         isOpen = open
-        if (!open) rows.value = offered
+        if (open) return
+        onSearch.cancel()
+        newest++
+        show(offered, '')
     }
 
-    const named = (id) =>
-        names.has(Number(id)) ? { value: Number(id), label: names.get(Number(id)) } : id
+    /** The row of an id, when it was listed before. */
+    const rowOf = (id) => seen.get(Number(id))
+    const named = (id) => (rowOf(id) ? { value: Number(id), label: rowOf(id)[labelKey] } : id)
     const chosen = computed(() =>
         Array.isArray(value.value) ? value.value.map(named) : named(value.value)
     )
 
-    return { rows, offerRows, showFound, onOpenChange, chosen }
+    return { rows, answered, offerRows, onSearch, onOpenChange, chosen, rowOf }
 }

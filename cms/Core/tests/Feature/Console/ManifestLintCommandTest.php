@@ -525,6 +525,6 @@ it('names modules that require themselves or each other in a circle, once', func
         ->assertExitCode(1);
 });
 
-it('finds no error in the modules of this repository', function () {
-    $this->artisan('cms:manifest-lint')->expectsOutputToContain(' 0 errors, ')->assertExitCode(0);
+it('finds no year limit and no error in the modules of this repository', function () {
+    $this->artisan('cms:manifest-lint')->expectsOutputToContain(' 0 errors, 0 warnings')->assertExitCode(0);
 });

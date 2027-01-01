@@ -8,6 +8,7 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Services\Agentic\AgentRunOperationsService;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
 use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Illuminate\Support\Arr;
@@ -42,8 +43,17 @@ class SubWorkflowService
     public const OUTCOME_HANDLE_PREFIX = 'outcome:';
     /** Child modes a parent's cancel or failure reaches; `fire` children live on their own. */
     public const CANCELLABLE_MODES = ['wait', 'join'];
-    /** In-progress statuses a cancelled child moves to `cancelled` directly (`running` and `awaiting_approval` differ). */
+    /** In-progress statuses a cancelled child moves to `cancelled` directly. */
     protected const CANCEL_AT_ONCE_STATUSES = ['pending', 'queued', 'waiting', 'applied', self::AWAITING_STATUS];
+    /**
+     * An approved change met a conflict or could not be applied. The run has a `finished_at`, and yet it goes on as soon
+     * as a person applies or closes the change.
+     */
+    public const UNSETTLED_STATUSES = ['approval_stale', 'apply_failed'];
+    /** Statuses in which a person has the next word; such a run is cancelled together with its approval. */
+    protected const WAITING_PERSON_STATUSES = ['awaiting_approval', 'awaiting_apply', ...self::UNSETTLED_STATUSES];
+    /** Statuses in which the end of the parent ends a child. */
+    public const CANCELLABLE_STATUSES = ['running', ...self::CANCEL_AT_ONCE_STATUSES, ...self::WAITING_PERSON_STATUSES];
 
     public function __construct(protected WorkflowProjectRunService $runService)
     {
@@ -118,12 +128,12 @@ class SubWorkflowService
     }
 
     /**
-     * Whether a run has ended (completed, failed, cancelled, terminated): finished_at is set only then.
+     * Whether a run has ended (completed, failed, cancelled, terminated): it has a finished_at and nobody can move it on.
      */
     public static function isFinished(WorkflowInstance $instance): bool
     {
         return $instance->finished_at !== null
-            && ! in_array($instance->status, ['pending', 'queued', 'running', 'waiting', 'cancelling', 'applied'], true);
+            && ! in_array($instance->status, ['pending', 'queued', 'running', 'waiting', 'cancelling', 'applied', ...self::UNSETTLED_STATUSES], true);
     }
 
     /**
@@ -222,7 +232,7 @@ class SubWorkflowService
      *
      * Each child gets a conditional update (it must still be in the status read), so a child that ends meanwhile is
      * left alone: a `running` child becomes `cancelling` (its executor stops before its next step and never writes a
-     * terminal status over it), a child waiting for approval is cancelled through AgentRunOperationsService so its
+     * terminal status over it), a child waiting for a person is cancelled through AgentRunOperationsService so its
      * open approval is cancelled too, and any other in-progress child becomes `cancelled`. The reason is written to
      * CANCEL_REASON_PATH. A query-builder update fires no model event, so the cascade to grandchildren is explicit:
      * level by level, bounded by the trigger chain depth (`core.workflow_nodes.triggers.settings.max_chain_depth`).
@@ -241,7 +251,7 @@ class SubWorkflowService
         for ($depth = 0; $depth < $levels && $parentIds !== []; $depth++) {
             $children = WorkflowInstance::query()
                 ->whereIn('parent_instance_id', $parentIds)
-                ->whereIn('status', array_merge(self::CANCEL_AT_ONCE_STATUSES, ['running', 'awaiting_approval']))
+                ->whereIn('status', self::CANCELLABLE_STATUSES)
                 ->orderBy('id')
                 ->get();
 
@@ -261,6 +271,12 @@ class SubWorkflowService
         }
 
         return $changed;
+    }
+
+    /** What the end of a cancelled or failed run does to its open wait-mode and join children. */
+    public function cancelChildrenOfEnded(WorkflowInstance $parent): int
+    {
+        return $this->cancelOpenChildren($parent, $parent->status === 'failed' ? 'parent_failed' : 'parent_cancelled');
     }
 
     /**
@@ -289,8 +305,8 @@ class SubWorkflowService
         Arr::set($snapshot, self::CANCEL_REASON_PATH, $reason);
         $encoded = json_encode($snapshot);
 
-        if ($run->status === 'awaiting_approval') {
-            return $this->cancelAwaitingApproval($run, $encoded, $reason);
+        if (in_array($run->status, self::WAITING_PERSON_STATUSES, true)) {
+            return $this->cancelWaitingForPerson($run, $encoded, $reason);
         }
 
         $update = $run->status === 'running'
@@ -305,12 +321,13 @@ class SubWorkflowService
     }
 
     /**
-     * A run waiting for approval: record the reason, then cancel its agent run, approval and instance through the
-     * operator cancel path. Without an agent run to cancel, the instance alone is cancelled.
+     * A run waiting for a person: record the reason, then cancel its agent run, approval and instance through the
+     * operator cancel path. Without an agent run to cancel, the instance alone is cancelled. The person may have approved
+     * since the run was read: it still waits for a person then.
      */
-    protected function cancelAwaitingApproval(WorkflowInstance $run, string|false $encoded, string $reason): bool
+    protected function cancelWaitingForPerson(WorkflowInstance $run, string|false $encoded, string $reason): bool
     {
-        $marked = WorkflowInstance::query()->whereKey($run->id)->where('status', 'awaiting_approval')
+        $marked = WorkflowInstance::query()->whereKey($run->id)->whereIn('status', self::WAITING_PERSON_STATUSES)
             ->update(['context_snapshot' => $encoded, 'updated_at' => now()]);
         if ($marked !== 1) {
             return false;
@@ -318,17 +335,23 @@ class SubWorkflowService
 
         $agentRun = AgentRun::query()
             ->where('workflow_instance_id', $run->id)
-            ->whereIn('status', ['awaiting_approval', 'awaiting_apply'])
+            ->where(static fn ($query) => $query->whereIn('status', ['awaiting_approval', 'awaiting_apply'])
+                ->orWhere(static fn ($failed) => $failed->where('status', 'failed')->whereIn('post_approval_outcome', self::UNSETTLED_STATUSES)))
             ->latest('id')
             ->first();
 
         if ($agentRun) {
-            app(AgentRunOperationsService::class)->cancel($agentRun, null, $reason);
+            try {
+                app(AgentRunOperationsService::class)->cancel($agentRun, null, $reason);
+            } catch (NoLongerPossible) {
+                // Decided meanwhile: the run goes on, or it has ended.
+                return false;
+            }
 
             return WorkflowInstance::query()->whereKey($run->id)->value('status') === 'cancelled';
         }
 
-        return WorkflowInstance::query()->whereKey($run->id)->where('status', 'awaiting_approval')
+        return WorkflowInstance::query()->whereKey($run->id)->whereIn('status', self::WAITING_PERSON_STATUSES)
             ->update(['status' => 'cancelled', 'finished_at' => now(), 'resume_step_id' => null, 'updated_at' => now()]) === 1;
     }
 

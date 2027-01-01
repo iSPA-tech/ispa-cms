@@ -12,10 +12,10 @@
 				{{ $t('nav.a.meta_attributes') }}
 			</h2>
 			<div class="space-x-2">
-				<i-button size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="loadingState" @click="getAttributes">
+				<i-button variant="info" size="base" :icon="h(IIcon, { icon: 'sync', class: 'size-4' })" :loading="loadingState" @click="getAttributes">
 					{{ $t('nav.b.reload') }}
 				</i-button>
-				<i-button variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openDialog">
+				<i-button v-if="rule('meta_attribute.create')" variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openDialog">
 					{{ $t('nav.b.create') }} {{ $t('nav.a.meta_attributes') }}
 				</i-button>
 			</div>
@@ -82,14 +82,14 @@
 							</div>
 						</template>
 						<template v-if="col.key === 'action'">
-							<i-tooltip v-if="rule('meta_attribute.edit')" :title="$t('nav.b.edit')">
+							<i-tooltip v-if="rule('meta_attribute.update')" :title="$t('nav.b.edit')">
 								<i-button variant="link" size="base"
 									:icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
 									@click="editAttribute(row.id)"
 								/>
 							</i-tooltip>
 							<i-tooltip
-								v-if="rule('meta_attribute.edit')"
+								v-if="rule('meta_attribute.view')"
 								:title="$t('nav.a.meta_values')"
 							>
 								<i-button variant="link" size="base"
@@ -200,14 +200,12 @@
 
 				<template #footer>
 					<i-button size="base"
-						:disabled="!rule(['meta_class.create', 'meta_class.update'])"
 						:icon="h(IIcon, { icon: 'close-circle-outline', class: 'size-4' })"
 						@click="closeDialog"
 					>
 						{{ $t('nav.b.cancel') }}
 					</i-button>
-					<i-button size="base"
-						:disabled="!rule(['meta_class.create', 'meta_class.update'])"
+					<i-button v-if="canSave" size="base"
 						:icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
 						:loading="btnState"
 						danger
@@ -232,7 +230,7 @@
 
 <script setup>
 import { IIcon } from '@ispa-tech/element-vue'
-import { defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
 import { finishFailed, iAlert, initFilter, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import { Form } from '@ispa-tech/element-vue'
 import {
@@ -338,6 +336,7 @@ const formDefault = () => {
 	}
 }
 const form = ref(formDefault())
+const canSave = computed(() => rule(form.value.id > 0 ? 'meta_attribute.update' : 'meta_attribute.create'))
 const formRule = ref({})
 const {resetFields, clearValidate} = useForm(form, formRule)
 const resetForm = () => {
@@ -446,6 +445,6 @@ watch(
 )
 
 onMounted(() => {
-	getAttributes()
+	if (rule('meta_attribute.viewAny')) getAttributes()
 })
 </script>

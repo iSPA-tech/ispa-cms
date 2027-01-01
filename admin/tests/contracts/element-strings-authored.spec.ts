@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 const root = path.resolve(__dirname, '../..')
 const cms = [path.resolve(root, '../cms'), path.resolve(root, '../cms')].find((dir) => existsSync(dir))
-const bundle = path.resolve(root, 'node_modules/@ispa-tech/element-vue/dist/index.js')
+const dist = path.resolve(root, 'node_modules/@ispa-tech/element-vue/dist')
 
 // Pricing toggles appear only on public sites, never in the admin.
 const PUBLIC_ONLY = /^ispa\.pricing\./
@@ -55,7 +55,8 @@ const TEMPLATE_KEYS = [
 ]
 
 function packageKeys(): string[] {
-    const source = readFileSync(bundle, 'utf8')
+    // The English locale of the package lists its strings, also those built from a template (`ispa.${kind}.invalid`).
+    const source = ['index.js', 'locale/en.js'].map((file) => readFileSync(path.join(dist, file), 'utf8')).join('\n')
     const literal = [...source.matchAll(/['"`](ispa\.[a-z-]+\.[A-Za-z0-9_-]+)['"`]/g)].map((match) => match[1])
     return [...new Set([...literal, ...TEMPLATE_KEYS])].filter((key) => !PUBLIC_ONLY.test(key)).sort()
 }

@@ -12,6 +12,7 @@ use Throwable;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use App\Http\Controllers\Controller;
+use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Workflows\Schema\ModelSchemaRegistry;
 
 /**
@@ -20,6 +21,7 @@ use Cms\Core\Workflows\Schema\ModelSchemaRegistry;
  * Provides endpoints to inspect model column definitions, relation schemas,
  * and available model types. Used by the workflow expression editor to
  * offer autocomplete and validation for model references.
+ * Every endpoint asks `workflow_project.viewAny`, the right of the page the builder opens from.
  *
  * @see ModelSchemaRegistry
  * @package Cms\Core\Http\Controllers\Workflow
@@ -48,6 +50,10 @@ class ModelSchemaController extends Controller
      */
     public function schema(Request $request)
     {
+        if (!user()?->can('viewAny', WorkflowProject::class)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
         $model = $request->query('model');
 
         if (!$model || !is_string($model)) {
@@ -73,6 +79,10 @@ class ModelSchemaController extends Controller
      */
     public function relation(Request $request)
     {
+        if (!user()?->can('viewAny', WorkflowProject::class)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
         $model = $request->query('model');
         $relation = $request->query('relation');
 
@@ -98,6 +108,10 @@ class ModelSchemaController extends Controller
      */
     public function models()
     {
+        if (!user()?->can('viewAny', WorkflowProject::class)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
         return ires()->data([
             'data' => $this->registry->listModels(),
         ]);

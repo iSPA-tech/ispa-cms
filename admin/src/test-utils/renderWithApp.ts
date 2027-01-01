@@ -85,6 +85,8 @@ const defaultMocks = {
 // Mock useI18n for Composition API
 export const useI18nMock = () => ({
     t: defaultMocks.$t,
+    // Keys of these namespaces count as translated, as `$t` above echoes them.
+    te: (key: string) => /^(nav|text|validation)\./.test(key),
     tc: defaultMocks.$tc,
     d: defaultMocks.$d,
     n: defaultMocks.$n,

@@ -194,7 +194,8 @@ function cdoUpgrader(string $release, array $pkg, ?CoreHealthCheck $health = nul
 
         public function run(array $cmd, ?string $cwd, array $env = [], bool $quiet = false): int
         {
-            $this->commands[] = $line = implode(' ', array_slice($cmd, 1));
+            // The migrations' result file has a random name, so it is left out here.
+            $this->commands[] = $line = implode(' ', array_filter(array_slice($cmd, 1), static fn (string $part): bool => preg_match('/^--result=.*ispa-update-[0-9a-f]+\\.json$/', $part) !== 1));
             $this->page[$line] = $this->watch !== null && is_file($this->watch.'/'.CoreUpdatingPage::FILE);
             $this->last = in_array($line, $this->failing, true) ? "Output of {$line}\nIt failed." : '';
 
@@ -335,7 +336,7 @@ test('a deploy-origin release upgrades in place and site files stay byte-identic
         ->and((new CoreIntegrity())->modified($manifest, $this->release))->toBe([])
         // vendor/ belongs to the deploy: never composer here, caches rebuilt for the release.
         ->and(implode("\n", $runner->commands))->not->toContain('install')
-        ->and(implode("\n", $runner->commands))->toContain('artisan migrate --force', 'artisan config:cache', 'artisan route:cache', 'artisan cms:translation-sync --all')
+        ->and(implode("\n", $runner->commands))->toContain('artisan cms:update-migrate', 'artisan config:cache', 'artisan route:cache', 'artisan cms:translation-sync --all')
         // Views compiled by the runner during the health check belong to the code owner; the web user cannot touch()
         // them (the site answered 500), so they are cleared once the site is healthy.
         ->and(end($runner->commands))->toBe('artisan view:clear');
@@ -588,7 +589,7 @@ test('a package that needs new PHP packages installs them with Composer and swap
     expect($commands)->toContain('--version', CDO_STAGING_INSTALL, CDO_ROOT_AUTOLOAD)
         // Composer works in staging before the safety backup, the root install comes after the files are swapped.
         ->and(array_search(CDO_STAGING_INSTALL, $commands, true))->toBeLessThan(array_search(CDO_ROOT_AUTOLOAD, $commands, true))
-        ->and(array_search(CDO_ROOT_AUTOLOAD, $commands, true))->toBeLessThan(array_search('artisan migrate --force', $commands, true))
+        ->and(array_search(CDO_ROOT_AUTOLOAD, $commands, true))->toBeLessThan(array_search('artisan cms:update-migrate', $commands, true))
         ->and($gate->calls)->toBe(1)
         ->and(file_get_contents($this->release.'/vendor/laravel/framework/x.php'))->toBe('framework-public')
         ->and(file_get_contents($this->release.'/composer.lock'))->toBe(CDO_SYNC_LOCK)
@@ -642,7 +643,7 @@ test('visitors get the static page only while vendor/ cannot be loaded', functio
 
     $up->run('2026.11.55', false);
 
-    expect($runner->page)->toMatchArray([CDO_STAGING_INSTALL => false, CDO_ROOT_AUTOLOAD => true, 'artisan migrate --force' => false])
+    expect($runner->page)->toMatchArray([CDO_STAGING_INSTALL => false, CDO_ROOT_AUTOLOAD => true, 'artisan cms:update-migrate' => false])
         ->and(is_file($this->release.'/'.CoreUpdatingPage::FILE))->toBeFalse();
 });
 

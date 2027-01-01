@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 uses(\Cms\Core\Tests\TestCase::class);
 
+use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
 
 /**
@@ -116,8 +117,9 @@ test('every module that imports Content declares requires.content with a range',
     expect($missing)->toBe([], 'Modules importing Cms\\Content\\ without a requires.content range: ' . implode(', ', $missing));
 });
 
-test('every declared Content range accepts the current Content version and is bounded', function () {
-    $content = (string) json_decode((string) file_get_contents(base_path('cms/Content/module.json')), true)['version'];
+test('every declared Content range accepts the current Content, says from which version on, and does not end with a year', function () {
+    // What stops a module is a Content of another API major, which the range names itself; a year stops nothing.
+    $content = json_decode((string) file_get_contents(base_path('cms/Content/module.json')), true);
     $bad = [];
     foreach (glob(base_path('cms/*/module.json')) ?: [] as $file) {
         $module = basename(dirname($file));
@@ -125,12 +127,14 @@ test('every declared Content range accepts the current Content version and is bo
         if ($constraint === null) {
             continue;
         }
-        if (!ModuleVersionConstraint::satisfies($content, $constraint) || !str_contains($constraint, '<')) {
+        if (!ModuleVersionConstraint::satisfies($content['version'], $constraint, RuntimePrecedence::apiOf($content))
+            || !str_contains($constraint, '>=')
+            || array_filter(explode(',', $constraint), RuntimePrecedence::isYearLimit(...)) !== []) {
             $bad[] = "{$module}: {$constraint}";
         }
     }
 
-    expect($bad)->toBe([], 'Content ranges that exclude the current Content ' . $content . ' or have no upper bound: ' . implode('; ', $bad));
+    expect($bad)->toBe([], 'Content ranges that exclude the current Content ' . $content['version'] . ', name no first version or end with a year: ' . implode('; ', $bad));
 });
 
 test('the plan lists Widget and ClassOnline too (runtime users of Content) and they declare it', function () {

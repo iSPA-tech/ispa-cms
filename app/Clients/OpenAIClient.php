@@ -10,6 +10,8 @@
 namespace App\Clients;
 
 use Cms\Core\Services\Agentic\OpenAiModelParameters;
+use Cms\Core\Services\Ai\Usage\AiCallOutcome;
+use Cms\Core\Services\Ai\Usage\AiProviderPolicy;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -30,8 +32,6 @@ class OpenAIClient
 
     private const DEFAULT_BACKOFF_MS = 750;
 
-    private const TRANSIENT_STATUS_CODES = [408, 409, 425, 429, 500, 502, 503, 504];
-
     private Client $client;
 
     private int $maxAttempts;
@@ -43,7 +43,8 @@ class OpenAIClient
      *
      * The optional client/backoff arguments exist so tests can inject a Guzzle
      * mock client without changing production bindings. Production keeps using
-     * the default OpenAI endpoint and retries transient upstream failures.
+     * the default OpenAI endpoint. Only a request that was not sent or was rate
+     * limited is repeated.
      *
      * @param Client|null $client Optional preconfigured Guzzle client.
      * @param int|null $maxAttempts Maximum attempts for transient upstream errors.
@@ -92,6 +93,7 @@ class OpenAIClient
                     'status_code' => $response->getStatusCode(),
                     'request' => $this->summarizeCompletionPayload($body),
                 ]);
+                AiCallOutcome::note(null, $response->getStatusCode());
                 return [];
             }
 
@@ -104,6 +106,7 @@ class OpenAIClient
                 'status_code' => $e instanceof RequestException ? $e->getResponse()?->getStatusCode() : null,
                 'request' => $this->summarizeCompletionPayload($body),
             ]);
+            AiCallOutcome::note($e);
             return [];
         }
     }
@@ -138,6 +141,7 @@ class OpenAIClient
                     'status_code' => $response->getStatusCode(),
                     'response' => $response->getBody()->getContents(),
                 ]);
+                AiCallOutcome::note(null, $response->getStatusCode());
 
                 return [];
             }
@@ -153,17 +157,16 @@ class OpenAIClient
                 'input_length' => mb_strlen($input),
                 'model' => $model ?: 'text-embedding-3-small',
             ]);
+            AiCallOutcome::note($e);
 
             return [];
         }
     }
 
     /**
-     * POST to OpenAI with bounded retries for transient upstream failures.
+     * POST to OpenAI with bounded retries of a request that was rate limited (429) or never sent.
      *
-     * OpenAI can occasionally return 429/5xx responses during load. Guzzle
-     * raises those as RequestException before the caller sees a response, so
-     * retrying here protects all agentic call sites consistently.
+     * After a timeout, a cut connection or a 5xx the work may be done and billed, so that request is not repeated.
      *
      * @param string $uri OpenAI API path.
      * @param array<string, mixed> $options Guzzle request options.
@@ -190,14 +193,14 @@ class OpenAIClient
                 return $this->client->post($uri, $options);
             } catch (RequestException $e) {
                 $statusCode = $e->getResponse()?->getStatusCode();
-                if (!$this->shouldRetry($statusCode, $attempt, $maxAttempts)) {
+                if ($attempt >= $maxAttempts || !AiProviderPolicy::mayRepeat($e, $statusCode)) {
                     throw $e;
                 }
 
                 $this->logTransientRetry($e, $uri, $attempt, $maxAttempts, $statusCode, $logContext);
                 $this->sleepBeforeRetry($attempt);
             } catch (ConnectException $e) {
-                if (!$this->shouldRetry(null, $attempt, $maxAttempts)) {
+                if ($attempt >= $maxAttempts || !AiProviderPolicy::mayRepeat($e, null)) {
                     throw $e;
                 }
 
@@ -205,24 +208,6 @@ class OpenAIClient
                 $this->sleepBeforeRetry($attempt);
             }
         }
-    }
-
-    /**
-     * Determine if an upstream failure should be retried.
-     *
-     * @param int|null $statusCode HTTP status code if available.
-     * @param int $attempt Current attempt number, starting at 1.
-     * @param int $maxAttempts Maximum attempts allowed for this request.
-     *
-     * @return bool True when another attempt is allowed and useful.
-     */
-    private function shouldRetry(?int $statusCode, int $attempt, int $maxAttempts): bool
-    {
-        if ($attempt >= $maxAttempts) {
-            return false;
-        }
-
-        return $statusCode === null || in_array($statusCode, self::TRANSIENT_STATUS_CODES, true);
     }
 
     /**

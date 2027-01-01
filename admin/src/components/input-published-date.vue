@@ -33,14 +33,16 @@
                 {{ $t('text.form.published_at').replace(':name', type) }}
             </div>
 
-            <i-date-picker
-                class="w-full"
-                v-model="innerValue"
-                :show-time="{ defaultValue: dayjs().hour(0).minute(0) }"
-                format="YYYY-MM-DD HH:mm:ss"
-                :placeholder="$t('text.form.select_published_date')"
-                :allow-clear="false"
-            />
+            <i-form ref="formRef" :model="{ published_at: innerValue }">
+                <i-date-picker
+                    class="w-full"
+                    v-model="innerValue"
+                    :show-time="{ defaultValue: dayjs().hour(0).minute(0) }"
+                    format="YYYY-MM-DD HH:mm:ss"
+                    :placeholder="$t('text.form.select_published_date')"
+                    :allow-clear="false"
+                />
+            </i-form>
         </div>
         <template #footer>
             <div class="flex flex-nowrap justify-end gap-x-2 px-3 py-2">
@@ -102,7 +104,14 @@ watch(
     }
 )
 
-const updateValue = () => {
+const formRef = ref(null)
+const updateValue = async () => {
+    // The picker keeps the earlier date while its field holds a text that nobody can read; the form refuses that text.
+    try {
+        await formRef.value.validate()
+    } catch {
+        return
+    }
     emit(
         'update:modelValue',
         innerValue.value ? dayjs(innerValue.value).format('YYYY-MM-DD HH:mm:ss') : null

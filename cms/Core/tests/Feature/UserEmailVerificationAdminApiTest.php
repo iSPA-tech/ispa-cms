@@ -137,6 +137,7 @@ test('email verification resend requires user update permission', function () {
 test('email verification resend cannot target a higher privilege account', function () {
     Queue::fake();
 
+    makeEmailVerificationAdminApiUser(); // user 1 is a Webmaster by its id
     $admin = makeEmailVerificationAdminApiUser(['level' => 99]);
     grantEmailVerificationUserUpdatePermission($admin);
     $target = makeEmailVerificationAdminApiUser([
@@ -146,6 +147,7 @@ test('email verification resend cannot target a higher privilege account', funct
         'email_verified_at' => null,
         'level' => 0,
     ]);
+    $target->roles()->attach(Role::query()->create(['name' => 'Stronger', 'custom' => ['level' => 0]]));
 
     $this->actingAs($admin, 'sanctum')
         ->postJson("/api/v2/admin/user/{$target->uuid}/email-verification/resend")

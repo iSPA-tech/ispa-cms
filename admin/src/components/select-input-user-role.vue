@@ -33,6 +33,7 @@
                     value: parseInt(e.id),
                 }))
             "
+            :options-for="answered"
             :placeholder="placeholder || $t('text.f.search')"
             :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
             allow-clear
@@ -40,14 +41,14 @@
             show-search
             @dropdown-visible-change="onOpenChange"
             @update:model-value="(value) => (innerValue = value)"
-            @search="fetchUserRoleDebounce"
+            @search="onSearch"
         />
     </i-form-item>
 </template>
 
 <script>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { searchFilterUserRoles } from '@/libs'
 import { iAlert } from '@/mixins'
 import { usePickerRows } from '@/hooks/usePickerRows'
@@ -92,27 +93,30 @@ export default defineComponent({
     emits: ['update:modelValue'],
     setup(props, { emit }) {
         const innerValue = ref(props.modelValue)
-        const { rows: users, offerRows, showFound, onOpenChange, chosen } = usePickerRows(innerValue)
         const loadingState = ref(false)
-        //  Process to update query and search
+        //  Ask for roles by text, by id or the first ones
         const fetchUserRole = async (value, type = 'keywords') => {
             const params = {
                 [type]: value,
             }
             loadingState.value = true
-            //  Fetch user list
-            await searchFilterUserRoles(params)
-                .then((res) => {
-                    type === 'keywords' ? showFound(res) : offerRows(res)
-                })
-                .catch((err) => {
-                    iAlert(err, true)
-                })
-                .finally(() => {
-                    loadingState.value = false
-                })
+            try {
+                return await searchFilterUserRoles(params)
+            } catch (err) {
+                iAlert(err, true)
+                return []
+            } finally {
+                loadingState.value = false
+            }
         }
-        const fetchUserRoleDebounce = debounce(fetchUserRole, 500)
+        const {
+            rows: users,
+            answered,
+            offerRows,
+            onSearch,
+            onOpenChange,
+            chosen,
+        } = usePickerRows(innerValue, fetchUserRole)
         const isExistInList = (value) => {
             return users.value.some((e) => e.id === value)
         }
@@ -127,13 +131,13 @@ export default defineComponent({
             () => props.modelValue,
             (val) => {
                 if (val > 0 && val !== innerValue.value && !isExistInList(val)) {
-                    fetchUserRole(val, 'id')
+                    fetchUserRole(val, 'id').then(offerRows)
                 }
                 innerValue.value = val
             }
         )
         onMounted(() => {
-            fetchUserRole(10, 'pageSize')
+            fetchUserRole(10, 'pageSize').then(offerRows)
         })
 
         return {
@@ -143,7 +147,8 @@ export default defineComponent({
             chosen,
             onOpenChange,
             loadingState,
-            fetchUserRoleDebounce,
+            answered,
+            onSearch,
         }
     },
 })

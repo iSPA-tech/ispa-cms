@@ -301,7 +301,7 @@ test('other 400 errors and sampling errors without a sent param are not retried'
     'sampling param that was never sent' => ['temperature', []],
 ]);
 
-test('openai compatible provider retries transient failures up to request_max_attempts', function (Response|ConnectException $transient): void {
+test('openai compatible provider repeats only a request that was not sent or was rate limited', function (Response|ConnectException $transient): void {
     $history = [];
     $provider = new GeminiAgenticAiProvider(guzzleClient([$transient, openAiOkResponse()], $history));
 
@@ -310,8 +310,19 @@ test('openai compatible provider retries transient failures up to request_max_at
     expect($history)->toHaveCount(2)
         ->and($provider->getContent($response))->toBe('{"ok":true}');
 })->with([
-    'connection error' => fn () => new ConnectException('connection reset', new Request('POST', 'chat/completions')),
+    'connection refused' => fn () => new ConnectException('cURL error 7: Failed to connect', new Request('POST', 'chat/completions'), null, ['errno' => 7]),
     'rate limited' => fn () => new Response(429, [], '{}'),
+]);
+
+test('openai compatible provider does not repeat a request that may have been done and billed', function (Response|ConnectException $unknown): void {
+    $history = [];
+    $provider = new GeminiAgenticAiProvider(guzzleClient([$unknown, openAiOkResponse()], $history));
+
+    expect($provider->createCompletion([...sampleProviderPayload(), 'request_max_attempts' => 3]))->toBe([])
+        ->and($history)->toHaveCount(1);
+})->with([
+    'timeout' => fn () => new ConnectException('cURL error 28: Operation timed out', new Request('POST', 'chat/completions'), null, ['errno' => 28]),
+    'connection cut' => fn () => new ConnectException('cURL error 52: Empty reply from server', new Request('POST', 'chat/completions'), null, ['errno' => 52]),
     'server error' => fn () => new Response(503, [], '{}'),
 ]);
 
@@ -319,13 +330,13 @@ test('openai compatible provider logs the attempt count once retries are exhaust
     Log::shouldReceive('error')
         ->once()
         ->withArgs(fn (string $message, array $context): bool => $message === 'AI provider completion failed'
-            && ($context['status_code'] ?? null) === 500
+            && ($context['status_code'] ?? null) === 429
             && ($context['attempts'] ?? null) === 2);
 
     $history = [];
     $provider = new GeminiAgenticAiProvider(guzzleClient([
-        new Response(500, [], '{}'),
-        new Response(500, [], '{}'),
+        new Response(429, [], '{}'),
+        new Response(429, [], '{}'),
         openAiOkResponse(),
     ], $history));
 

@@ -4,7 +4,7 @@
 
         <i-alert v-if="error" variant="error" show-icon :message="t('text.history.load_failed')">
             <template #action>
-                <i-button variant="default" size="sm" data-testid="history-retry" @click="retry">
+                <i-button variant="info" size="sm" data-testid="history-retry" @click="retry">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>

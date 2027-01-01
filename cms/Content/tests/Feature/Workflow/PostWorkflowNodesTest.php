@@ -392,6 +392,38 @@ it('proposes SEO without writing it and refuses an automatic decision', function
         ->and(DB::table('seos')->count())->toBe($seoBefore);
 });
 
+it('applies an approved SEO proposal to a post without an SEO record, unless a person was first', function (?string $person, string $outcome, array $titles): void {
+    $post = app(PostDraftWriter::class)->saveDraft(['title' => 'Seo me']);
+    DB::table('seos')->where('target_id', $post->id)->delete();
+    $user = contentBusinessUser(['view', 'update']);
+    contentNodeRun([
+        'propose' => ['content.propose_post_seo', ['post_uuid' => "'{$post->uuid}'", 'title' => "'Better title'", 'description' => "'Better description'", 'storeAs' => 'vars.proposal']],
+        'ok' => ['approval', ['mode' => 'human', 'review' => 'vars.proposal.review', 'notify' => false]],
+    ], [['propose', 'ok', null]], $user);
+    $save = static fn () => DB::table('seos')->insert(['target_type' => $post->getMorphClass(), 'target_id' => $post->id, 'language_id' => $post->language_id, 'title' => 'Title of a person']);
+    if ($person === 'before') {
+        $save();
+    }
+    // A record that does not exist cannot be locked: on some databases a person can create it right after the look.
+    $looked = $person !== 'meanwhile';
+    DB::listen(static function ($query) use (&$looked, $save): void {
+        if (!$looked && str_starts_with($query->sql, 'select * from "seos"')) {
+            $looked = true;
+            $save();
+        }
+    });
+
+    $done = app(AgentApprovalService::class)->approveAndApply(AgentApproval::query()->latest('id')->firstOrFail(), $user, 'ok');
+
+    expect($done['outcome'])->toBe($outcome)
+        ->and(DB::table('seos')->where('target_id', $post->id)->pluck('title')->all())->toBe($titles);
+})->with([
+    'nobody wrote one' => [null, 'applied', ['Better title']],
+    'a person wrote one' => ['before', 'approval_stale', ['Title of a person']],
+    // The person shares the connection of this test, so the refused approval takes their row back, too.
+    'a person writes one while it is applied' => ['meanwhile', 'approval_stale', []],
+]);
+
 it('fails the proposal nodes without post.update', function (): void {
     $post = app(PostDraftWriter::class)->saveDraft(['title' => 'Locked']);
     $instance = contentNodeRun(['propose' => ['content.propose_post_seo', ['post_uuid' => "'{$post->uuid}'"]]], [], contentBusinessUser(['view']));
@@ -420,7 +452,7 @@ function contentApprovedDraft(): array
     $post = $writer->saveDraft(['title' => 'Reviewed draft', 'content' => '<p>Body</p>', 'category' => 'News']);
     $artifact = new AgentArtifact([
         'artifact_type' => PostDraftArtifactApplier::ARTIFACT_TYPE, 'subject_type' => Post::class, 'subject_id' => $post->id,
-        'payload' => ['post_uuid' => $post->uuid, 'proposed_change' => ['title' => 'Reviewed draft', 'tags' => ['alpha']], 'create_missing_tags' => true],
+        'payload' => ['post_uuid' => $post->uuid, 'draft_hash' => PostDraftWriter::draftHash($writer->draftView($post)), 'proposed_change' => ['title' => 'Reviewed draft', 'tags' => ['alpha']], 'create_missing_tags' => true],
     ]);
     Tag::query()->create(['name' => 'alpha', 'slug' => 'alpha', 'type' => Tag::TYPE_POST]);
     $approval = new AgentApproval(['reviewed_by_user_id' => 1]);

@@ -11,7 +11,7 @@ vi.mock('@/hooks', async () => {
     const { ref } = await import('vue')
     return { useWidgets: () => ({ data: ref({ data: widgetRows.value }) }) }
 })
-vi.mock('@/libs', () => ({ searchFilterWidgets: vi.fn().mockResolvedValue([]), getWidgetPreview: vi.fn() }))
+vi.mock('@/libs', () => ({ searchFilterWidgets: vi.fn().mockResolvedValue({ data: [] }), getWidgetPreview: vi.fn() }))
 vi.mock('@/mixins', () => ({ iAlert: vi.fn(), rule: () => true }))
 
 import { designLabel, localizedName, widgetDescription, widgetLabel } from '@/libs/widget-names'

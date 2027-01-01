@@ -16,7 +16,7 @@
             @save="submit()"
         />
 
-        <div class="mx-auto mt-6 max-w-3xl">
+        <div v-if="rule('setting.update')" class="mx-auto mt-6 max-w-3xl">
             <setting-section-card
                 :description="$t('text.cache.runtime.intro')"
                 :title="$t('text.cache.runtime.title')"
@@ -48,7 +48,7 @@
 import { IIcon } from '@ispa-tech/element-vue'
 import { ref, onMounted, watch, inject, defineComponent, nextTick, onUnmounted, h } from 'vue'
 import ajax from '@/ajax'
-import { iAlert, initSettingList } from '@/mixins'
+import { iAlert, initSettingList, rule } from '@/mixins'
 import { useSettings } from '@/hooks'
 import SettingFormSections from '@/components/setting/setting-form-sections.vue'
 import SettingSectionCard from '@/components/setting/setting-section-card.vue'

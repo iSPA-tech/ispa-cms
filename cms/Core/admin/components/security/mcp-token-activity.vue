@@ -12,7 +12,7 @@
         </div>
         <i-alert v-else-if="failed" variant="error" show-icon :message="t('text.security_tokens.mcp.activity_error')" data-testid="mcp-activity-error">
             <template #action>
-                <i-button size="sm" data-testid="mcp-activity-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="mcp-activity-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
         </i-alert>
         <p v-else-if="!recent.length && !data.calls_7d" class="m-0 py-6 text-center text-sm text-ink-muted" data-testid="mcp-activity-empty">

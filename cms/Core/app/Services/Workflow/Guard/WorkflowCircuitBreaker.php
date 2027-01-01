@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Cms\Core\Services\Workflow\Guard;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Cms\Core\Models\AuditLog;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
+use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -23,7 +27,8 @@ use Throwable;
  * reaches a terminal state and pauses on a high error rate. A pause sets `is_active = false`, `paused_reason =
  * breaker:<reason>` and `paused_at`, writes an audit entry and sends one `auto_paused` alert; the conditional update
  * (`where is_active = true`) makes a second trip of an already paused project silent. {@see self::resume()} is the
- * person's way back.
+ * person's way back, and every limit counts from there: what ran before it is what that person has just decided about.
+ * Runs started or decided before the pause wait for it (WorkflowGraphExecutor::executeClaimed()).
  *
  * @package Cms\Core\Services\Workflow\Guard
  * @since   2026-11-24
@@ -69,6 +74,24 @@ class WorkflowCircuitBreaker
     public function evaluate(WorkflowProject $project): ?array
     {
         $since = now()->subHour();
+        $hit = $this->reachedSince($project, $since);
+        // Asked only when a limit is reached, so a normal start costs nothing more.
+        $resumed = $hit === null ? null : $this->resumedAt($project);
+
+        return $resumed !== null && $resumed->gte($since) ? $this->reachedSince($project, $resumed->addSecond()) : $hit;
+    }
+
+    /** Whether a limit has the project switched off. */
+    public static function paused(WorkflowProject $project): bool
+    {
+        return $project->is_active === false && str_starts_with((string) $project->getAttribute('paused_reason'), self::REASON_PREFIX);
+    }
+
+    /**
+     * @return array{reason: string, value: int|float, limit: int|float}|null
+     */
+    private function reachedSince(WorkflowProject $project, CarbonInterface $since): ?array
+    {
         $reason = null;
         $value = null;
         $limit = null;
@@ -139,19 +162,8 @@ class WorkflowCircuitBreaker
             return null;
         }
 
-        $statuses = WorkflowInstance::query()
-            ->where('project_id', $instance->project_id)
-            ->whereIn('status', self::FINISHED_STATUSES)
-            ->orderByDesc('id')
-            ->limit($window)
-            ->pluck('status')
-            ->all();
-        if (count($statuses) < $window) {
-            return null;
-        }
-
-        $failed = count(array_filter($statuses, static fn ($s): bool => in_array($s, self::FAILED_STATUSES, true)));
-        if ($failed / $window < $rate) {
+        $failed = $this->failedOfLast($window, (int) $instance->project_id);
+        if ($failed === null || $failed / $window < $rate) {
             return null;
         }
 
@@ -159,9 +171,45 @@ class WorkflowCircuitBreaker
         if ($project === null) {
             return null;
         }
+        $resumed = $this->resumedAt($project);
+        if ($resumed !== null) {
+            $failed = $this->failedOfLast($window, (int) $project->getKey(), $resumed);
+            if ($failed === null || $failed / $window < $rate) {
+                return null;
+            }
+        }
         $this->pause($project, self::ERROR_RATE, $failed, $window);
 
         return self::ERROR_RATE;
+    }
+
+    /** How many of the last $window finished runs failed, null while there are fewer (with $after: ended after it). */
+    private function failedOfLast(int $window, int $projectId, ?CarbonInterface $after = null): ?int
+    {
+        $statuses = WorkflowInstance::query()
+            ->where('project_id', $projectId)
+            ->whereIn('status', self::FINISHED_STATUSES)
+            ->when($after !== null, static fn ($runs) => $runs->where('finished_at', '>', $after))
+            ->orderByDesc('id')
+            ->limit($window)
+            ->pluck('status')
+            ->all();
+
+        return count($statuses) < $window
+            ? null
+            : count(array_filter($statuses, static fn ($s): bool => in_array($s, self::FAILED_STATUSES, true)));
+    }
+
+    /** When a person last switched the project back on after a pause by a limit. */
+    private function resumedAt(WorkflowProject $project): ?CarbonImmutable
+    {
+        $at = AuditLog::query()
+            ->where('action', 'action.' . WorkflowAudit::BREAKER_RESUMED)
+            ->where('target_type', WorkflowProject::class)
+            ->where('target_id', $project->getKey())
+            ->max('created_at');
+
+        return $at === null ? null : CarbonImmutable::parse($at);
     }
 
     /**
@@ -179,6 +227,7 @@ class WorkflowCircuitBreaker
         $userId = $actor?->getKey();
         WorkflowAudit::project(WorkflowAudit::BREAKER_RESUMED, $project, ['reason' => $reason], 'success', is_numeric($userId) ? (int) $userId : null);
         $this->alerter->notify('activation_changed', $project, ['active' => true, 'reason' => 'resumed after ' . $reason], $actor);
+        app(WorkflowProjectRunService::class)->continueAfterLimit($project);
 
         return true;
     }

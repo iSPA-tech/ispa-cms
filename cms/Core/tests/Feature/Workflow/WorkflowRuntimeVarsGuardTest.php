@@ -309,7 +309,16 @@ class WorkflowRuntimeVarsGuardTest extends TestCase
 
     public function test_expression_preview_ignores_request_runtime_vars(): void
     {
-        $this->actingAs($this->makeUser('previewer'), 'sanctum');
+        // This minimal schema has no role tables: the account answers its permission keys itself.
+        $previewer = new class extends User {
+            public function permissionKeys(): array
+            {
+                return ['workflow_project.viewAny'];
+            }
+        };
+        $previewer->forceFill(['id' => $this->makeUser('previewer')->id]);
+        $previewer->exists = true;
+        $this->actingAs($previewer, 'sanctum');
 
         $this->postJson('/api/v2/admin/workflow/template/preview', [
             'template' => 'id={{ vars.__runtime.instance_id }};name={{ vars.name }}',

@@ -54,7 +54,11 @@ const detail = computed(() => props.schema?.detail || {})
 const label = (value) => (value ? t(value) : '')
 /** A schema that says the user lacks `manage` (`abilities.manage === false`) is read-only: no edit button, no actions. */
 const readOnly = computed(() => props.schema?.abilities?.manage === false)
-const canManage = computed(() => !readOnly.value && (props.schema?.actions || []).length > 0)
+/**
+ * Whether the tabs may offer their own changes: the user holds an action of the resource itself. A workflow offered on
+ * the record does not count, it needs only the right to run workflows.
+ */
+const canManage = computed(() => !readOnly.value && (props.schema?.actions || []).some((action) => !isWorkflowAction(action)))
 /** The schema grants an update form (the server omits `form` for users without the ability). */
 const canEdit = computed(() => !readOnly.value && Boolean(props.schema?.form?.update))
 /** The schema lets the operator start a new record as a copy of this one. */
@@ -203,13 +207,13 @@ load()
         <i-skeleton v-if="loading && !record" active />
         <i-alert v-else-if="failed && !record" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
-                <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
+                <i-button variant="info" size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </template>
         </i-alert>
         <template v-else-if="record">
             <i-alert v-if="failed" variant="warning" show-icon :message="t('text.resource.load_failed')">
                 <template #action>
-                    <i-button size="sm" @click="load">{{ t('text.resource.reload') }}</i-button>
+                    <i-button variant="info" size="sm" @click="load">{{ t('text.resource.reload') }}</i-button>
                 </template>
             </i-alert>
             <dl class="grid gap-3 sm:grid-cols-2">

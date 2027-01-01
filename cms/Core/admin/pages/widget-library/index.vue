@@ -45,7 +45,7 @@
             <template v-if="tab === 'hub'">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="m-0 min-w-0 flex-1 basis-56 text-sm text-ink-muted">{{ $t('text.widget_library.hub_intro') }}</p>
-                    <i-button
+                    <i-button variant="info"
                         class="min-h-9"
                         data-test="hub-refresh"
                         :disabled="hubState === 'loading'"
@@ -146,7 +146,7 @@
                     data-test="library-failed"
                 >
                     <p class="m-0 text-sm text-ink-muted">{{ $t('text.widget_library.load_failed') }}</p>
-                    <i-button native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
+                    <i-button variant="info" native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
                 </div>
                 <p
                     v-else-if="widgets.length === 0"

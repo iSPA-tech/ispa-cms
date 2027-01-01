@@ -140,7 +140,9 @@ class MetaClassController extends AdminController
             $model = $this->model->model();
         }
 
-        $model->fill(request()->only($model->getFillable()));
+        //  The owner of a class is never taken from the request: the policy lets an owner update and delete, so a
+        //  request that could name the owner would turn meta_class.update into the right to delete
+        $model->fill(request()->only(array_diff($model->getFillable(), ['user_id'])));
 
         return $model;
     }

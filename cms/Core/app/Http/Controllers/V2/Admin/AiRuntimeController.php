@@ -13,6 +13,7 @@ use Cms\Core\Responses\AppResponse;
 use Cms\Core\Services\Ai\AiModelChoices;
 use Cms\Core\Services\Ai\AiRuntimeSettingsService;
 use Cms\Core\Services\Ai\AiStructuredExtractionService;
+use Cms\Core\Services\Ai\Usage\AiBudgetReservations;
 use Cms\Core\Services\Ai\Usage\AiCallLog;
 use Cms\Core\Services\Ai\Usage\AiCostSpikeDetector;
 use Cms\Core\Services\Ai\Usage\AiUsageLedger;
@@ -96,6 +97,39 @@ final class AiRuntimeController extends AdminController
         ]);
 
         return ires()->data($callLog->forTask($data['task'], (int) ($data['limit'] ?? 20)));
+    }
+
+    /**
+     * AI calls whose cost is not known, with the spent, reserved, uncertain and available amounts of the month (`limit` 1..200).
+     */
+    public function reservations(Request $request, AiBudgetReservations $reservations): AppResponse
+    {
+        $data = $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:200']]);
+
+        return ires()->data($reservations->overview((int) ($data['limit'] ?? 50)));
+    }
+
+    /** Book the real cost (`cost_usd`, `source`) of an uncertain call. */
+    public function settleReservation(Request $request, AiBudgetReservations $reservations, int $id): AppResponse
+    {
+        $data = $request->validate(['cost_usd' => ['required', 'numeric', 'min:0', 'max:100000'], 'source' => ['required', 'string', 'max:60']]);
+
+        return $this->reconciled($reservations, $reservations->reconcile($id, (float) $data['cost_usd'], $data['source'], (int) $request->user()->getKey()));
+    }
+
+    /** Give the reservation of an uncertain call back (`source`): the provider did not bill it. */
+    public function releaseReservation(Request $request, AiBudgetReservations $reservations, int $id): AppResponse
+    {
+        $data = $request->validate(['source' => ['required', 'string', 'max:60']]);
+
+        return $this->reconciled($reservations, $reservations->reconcile($id, null, $data['source'], (int) $request->user()->getKey()));
+    }
+
+    private function reconciled(AiBudgetReservations $reservations, bool $done): AppResponse
+    {
+        return $done
+            ? ires()->data($reservations->overview())->message(__('message.update_success'))
+            : ires()->conflict('This AI call is no longer uncertain.')->errorCode('AI_RESERVATION_CLOSED');
     }
 
     /**

@@ -20,7 +20,7 @@
                 <span v-if="item.input_setting.required" class="pl-1 text-danger dark:text-danger-ink">*</span>
             </span>
             <button
-                v-if="isEditable && rule('setting.update')"
+                v-if="isEditable && canUpdate"
                 :aria-label="$t('nav.b.edit')"
                 :title="$t('nav.b.edit')"
                 class="-my-1.5 ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-hover hover:text-primary-ink"
@@ -36,109 +36,113 @@
                 <i-icon class="absolute inset-0 m-auto size-6 animate-spin" icon="loading" />
             </span>
 
-            <i-input type="password"
-                v-if="isMaskedSecret && !isSelectItem"
-                v-model="innerValue"
-                :name="item.name"
-                :placeholder="hasStoredSecret ? t('text.setting.secret_value_set_placeholder') : undefined"
-                autocomplete="new-password"
-                data-testid="setting-secret-input"
-                @change="debouncedSecretSync"
-            />
-            <field-image
-                v-else-if="item.type === 'image'"
-                v-model="innerValue"
-                @change="immediateSync"
-            />
-            <field-text
-                v-else-if="item.type === 'textarea'"
-                v-model="innerValue"
-                :name="item.name"
-                :required="item.input_setting.required"
-                :rows="item?.input_setting?.rows"
-                :setting="item"
-                no-style
-                @change="immediateSync"
-            />
-            <field-boolean
-                v-else-if="item.type === 'boolean'"
-                v-model="innerValue"
-                :name="item.name"
-                :required="item.input_setting.required"
-                :rows="item?.input_setting?.rows"
-                :setting="item"
-                no-style
-                @change="immediateSync"
-            />
-            <field-input
-                v-else-if="
-                    ['text', 'email', 'password', 'number', 'url', 'tel'].includes(item.type) &&
-                    item.input_setting.options.length < 1 &&
-                    item.name !== 'VITE_TEMPLATE_FOLDER'
-                "
-                v-model="innerValue"
-                :name="item.name"
-                :required="item.input_setting.required"
-                :setting="item"
-                no-style
-                @change="immediateSync"
-            />
-            <div v-else-if="item.type === 'color'" class="space-y-1" data-testid="setting-color">
-                <div class="flex flex-wrap items-center gap-2">
-                    <input
-                        :aria-label="$t(item.input_setting.title)"
-                        :class="isColorSet ? '' : 'opacity-40'"
-                        :value="swatchValue"
-                        class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
-                        data-testid="setting-color-swatch"
-                        type="color"
-                        @input="onSwatchInput"
-                        @change="immediateSync"
-                    />
-                    <i-input
-                        v-model="innerValue"
-                        :maxlength="7"
-                        :name="item.name"
-                        :placeholder="t('text.setting.color_placeholder')"
-                        class="!w-36 min-w-0"
-                        data-testid="setting-color-text"
-                        @change="immediateSync"
-                    />
-                    <i-button
-                        v-if="isColorSet"
-                        class="!px-1"
-                        data-testid="setting-color-clear"
-                        native-type="button"
-                        size="xs"
-                        variant="link"
-                        @click="clearColor"
-                    >
-                        {{ t('text.setting.color_clear') }}
-                    </i-button>
-                    <span v-else class="text-xs text-ink-muted">{{ t('text.setting.color_empty') }}</span>
+            <!-- Read-only account: the value as text, no control. -->
+            <setting-value v-if="!canUpdate" :item="item" />
+            <template v-else>
+                <i-input type="password"
+                    v-if="isMaskedSecret && !isSelectItem"
+                    v-model="innerValue"
+                    :name="item.name"
+                    :placeholder="hasStoredSecret ? t('text.setting.secret_value_set_placeholder') : undefined"
+                    autocomplete="new-password"
+                    data-testid="setting-secret-input"
+                    @change="debouncedSecretSync"
+                />
+                <field-image
+                    v-else-if="item.type === 'image'"
+                    v-model="innerValue"
+                    @change="immediateSync"
+                />
+                <field-text
+                    v-else-if="item.type === 'textarea'"
+                    v-model="innerValue"
+                    :name="item.name"
+                    :required="item.input_setting.required"
+                    :rows="item?.input_setting?.rows"
+                    :setting="item"
+                    no-style
+                    @change="immediateSync"
+                />
+                <field-boolean
+                    v-else-if="item.type === 'boolean'"
+                    v-model="innerValue"
+                    :name="item.name"
+                    :required="item.input_setting.required"
+                    :rows="item?.input_setting?.rows"
+                    :setting="item"
+                    no-style
+                    @change="immediateSync"
+                />
+                <field-input
+                    v-else-if="
+                        ['text', 'email', 'password', 'number', 'url', 'tel'].includes(item.type) &&
+                        item.input_setting.options.length < 1 &&
+                        item.name !== 'VITE_TEMPLATE_FOLDER'
+                    "
+                    v-model="innerValue"
+                    :name="item.name"
+                    :required="item.input_setting.required"
+                    :setting="item"
+                    no-style
+                    @change="immediateSync"
+                />
+                <div v-else-if="item.type === 'color'" class="space-y-1" data-testid="setting-color">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input
+                            :aria-label="$t(item.input_setting.title)"
+                            :class="isColorSet ? '' : 'opacity-40'"
+                            :value="swatchValue"
+                            class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
+                            data-testid="setting-color-swatch"
+                            type="color"
+                            @input="onSwatchInput"
+                            @change="immediateSync"
+                        />
+                        <i-input
+                            v-model="innerValue"
+                            :maxlength="7"
+                            :name="item.name"
+                            :placeholder="t('text.setting.color_placeholder')"
+                            class="!w-36 min-w-0"
+                            data-testid="setting-color-text"
+                            @change="immediateSync"
+                        />
+                        <i-button
+                            v-if="isColorSet"
+                            class="!px-1"
+                            data-testid="setting-color-clear"
+                            native-type="button"
+                            size="xs"
+                            variant="link"
+                            @click="clearColor"
+                        >
+                            {{ t('text.setting.color_clear') }}
+                        </i-button>
+                        <span v-else class="text-xs text-ink-muted">{{ t('text.setting.color_empty') }}</span>
+                    </div>
+                    <p v-if="isColorInvalid" class="text-xs text-danger dark:text-danger-ink" data-testid="setting-color-invalid">
+                        {{ t('text.setting.color_invalid') }}
+                    </p>
                 </div>
-                <p v-if="isColorInvalid" class="text-xs text-danger dark:text-danger-ink" data-testid="setting-color-invalid">
-                    {{ t('text.setting.color_invalid') }}
-                </p>
-            </div>
-            <field-select
-                v-else-if="isSelectItem"
-                v-model="innerValue"
-                :name="item.name"
-                :options="
-                    item.name === 'VITE_TEMPLATE_FOLDER'
-                        ? (settings?.template || []).map((t) => ({
-                              value: t,
-                              label: t,
-                          }))
-                        : item.input_setting.options
-                "
-                :disabled="item.name === 'VITE_TEMPLATE_FOLDER'"
-                :required="item.input_setting.required"
-                :setting="item"
-                no-style
-                @change="immediateSync"
-            />
+                <field-select
+                    v-else-if="isSelectItem"
+                    v-model="innerValue"
+                    :name="item.name"
+                    :options="
+                        item.name === 'VITE_TEMPLATE_FOLDER'
+                            ? (settings?.template || []).map((t) => ({
+                                  value: t,
+                                  label: t,
+                              }))
+                            : item.input_setting.options
+                    "
+                    :disabled="item.name === 'VITE_TEMPLATE_FOLDER'"
+                    :required="item.input_setting.required"
+                    :setting="item"
+                    no-style
+                    @change="immediateSync"
+                />
+            </template>
             <p
                 v-if="item.name === 'VITE_TEMPLATE_FOLDER'"
                 class="text-xs text-ink-muted"
@@ -181,6 +185,7 @@
 </template>
 <script setup>
 import { rule } from '@/mixins'
+import SettingValue from '@/components/setting/setting-value.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from 'lodash-es'
@@ -204,6 +209,9 @@ const { modelValue, item, layout, isEditable, isImmediateSync } = defineProps({
 const emit = defineEmits(['update:modelValue', 'edit'])
 import { useAppRuntime } from '@/runtime'
 const { fetchAndCacheGlobalSettings } = useAppRuntime()
+
+/** `POST setting/save` and the quick update are refused without this key. */
+const canUpdate = computed(() => rule('setting.update'))
 
 // A masked secret starts empty: the operator types a new value to replace it, and an untouched
 // field submits '' which the backend skips, so the stored secret is kept.
@@ -229,7 +237,7 @@ const clearColor = () => {
 // Set once the stored secret was cleared here: the row then reads as empty until the list is loaded again.
 const isCleared = ref(false)
 const hasStoredSecret = computed(() => isMaskedSecret.value && !isCleared.value)
-const canClearSecret = computed(() => hasStoredSecret.value && rule('setting.update'))
+const canClearSecret = computed(() => hasStoredSecret.value && canUpdate.value)
 const unmaskValue = (value) => (value === MASKED_SECRET_VALUE ? '' : value)
 
 const innerValue = ref(unmaskValue(modelValue ?? null))

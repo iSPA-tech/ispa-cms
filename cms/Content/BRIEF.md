@@ -1,6 +1,6 @@
 # Content — Module Brief
 
-Version 2026.11.12 · edition open · requires Core `>=2026.11.13,<2027.00.00`
+Version 2026.11.12 · edition open · requires Core `>=2026.11.13`
 
 ## 0. Site basics
 
@@ -122,7 +122,7 @@ It does NOT (Core owns these, Content only uses them):
 ## 2. Install and configure
 
 **Requirements**
-- Core `>=2026.11.13,<2027.00.00`. No other module. Edition open.
+- Core `>=2026.11.13`. No other module. Edition open.
 - Optional: Widget module (page-level widget placement, section 6); an AI provider for the translate / answer tasks.
 - The project needs `views/layout/index.blade.php` for the module's default blog pages (else they answer 404).
 
@@ -317,7 +317,7 @@ for the post's author (`user_id`). With `APP_ENV=local` every policy passes.
 | DELETE `post/{uuid}` | `post.delete` | — | soft delete |
 | PUT `post/{uuid}/restore` | `post.restore` (not seeded) or author | — | |
 | PUT `post/{uuid}/quick` | `post.update` key in `QuickUpdatePostRequest` (HTTP **403**, no author rule) | `status`* (`status_published` or `status_draft`) | |
-| GET `post/search` | `post.viewAny` | `query` (fulltext), `type`, `limit` (20) | `PostCollection` |
+| GET `post/search` | `post.viewAny` | `query` (a part of the name), `id`, `type`, `limit` (20) | `PostCollection` |
 | POST `post/crawler`, `post/crawler/translate`, `post/crawler/save` | — | article URL crawl (admin "Crawl post"); save only where a module/project handles `PostCrawlDataSubmitted` | |
 | GET `dashboard/post` | `post.viewAny` | `reload` (bool) | dashboard counts |
 | GET `tag/search`; resource `tag` (`{uuid}`) | `tag.viewAny`/`create`/`update`/`delete` | `name`* | |
@@ -581,8 +581,7 @@ Expected: recipe 1 plus related posts.
 - `/news` is cached for `setting.cache.blog` (3600 s by default) and is not cleared by a post save.
 - Members-only posts are listed everywhere and the SEO head is public; only `check_valid_access()` in a project view hides the body.
 - Omitting `category_id` on update removes all category links of the post.
-- Dead routes: `GET /api/v2/admin/post/menu` and `PUT /api/v2/admin/post/{id}/update` have no controller method (500).
-  `/api/v2/public/view/about-us|privacy-policy|terms-of-service` query a `posts.uid` column that does not exist.
+- Dead routes: `/api/v2/public/view/about-us|privacy-policy|terms-of-service` query a `posts.uid` column that does not exist.
 - `PUT post/{uuid}/quick` refuses without `post.update` with HTTP 403 (form request), not the module's usual 400.
 - `PUT post/{uuid}/restore` needs `post.restore`, which is not seeded: only the author (or local env) can restore.
 - `GET /api/v3/post/all` without filters returns published posts of every type and language.

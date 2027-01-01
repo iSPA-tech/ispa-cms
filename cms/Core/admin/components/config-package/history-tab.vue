@@ -13,7 +13,7 @@
                     <h4 class="m-0 text-sm font-semibold">{{ t('text.config_package.history_title') }}</h4>
                     <p class="m-0 text-sm text-ink-muted">{{ t('text.config_package.history_hint') }}</p>
                 </div>
-                <i-button size="base" :disabled="loading" data-testid="history-reload" @click="load">
+                <i-button variant="info" size="base" :disabled="loading" data-testid="history-reload" @click="load">
                     {{ t('text.config_package.history_reload') }}
                 </i-button>
             </div>
@@ -31,7 +31,7 @@
                 data-testid="history-error"
             >
                 <template #action>
-                    <i-button size="xs" data-testid="history-retry" @click="load">
+                    <i-button variant="info" size="xs" data-testid="history-retry" @click="load">
                         {{ t('text.config_package.export_retry') }}
                     </i-button>
                 </template>

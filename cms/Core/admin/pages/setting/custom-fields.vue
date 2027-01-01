@@ -15,7 +15,7 @@
                 data-testid="cf-resources-error"
             >
                 <template #action>
-                    <i-button size="sm" variant="default" data-testid="cf-resources-retry" @click="loadResources">
+                    <i-button size="sm" variant="info" data-testid="cf-resources-retry" @click="loadResources">
                         {{ t('text.custom_fields.retry') }}
                     </i-button>
                 </template>
@@ -71,7 +71,7 @@
                 data-testid="cf-fields-error"
             >
                 <template #action>
-                    <i-button size="sm" variant="default" data-testid="cf-fields-retry" @click="loadFields">
+                    <i-button size="sm" variant="info" data-testid="cf-fields-retry" @click="loadFields">
                         {{ t('text.custom_fields.retry') }}
                     </i-button>
                 </template>

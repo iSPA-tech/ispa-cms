@@ -41,7 +41,7 @@
                             <span class="agentic-pill" :class="healthStatusClass">
                                 {{ healthStatusLabel }}
                             </span>
-                            <i-button
+                            <i-button variant="info"
                                 size="xs"
                                 :loading="isHealthLoading || isHealthFetching"
                                 @click="refetchHealth"
@@ -89,7 +89,7 @@
 
                     <div class="flex flex-wrap gap-2">
                         <i-button size="base"
-                            variant="default"
+                            variant="info"
                             :disabled="!canProvisionAgentic"
                             :loading="isSyncPending"
                             @click="handleSyncTools"
@@ -134,7 +134,7 @@
                             <span class="agentic-pill" :class="healthStatusClass">
                                 {{ healthStatusLabel }}
                             </span>
-                            <i-button
+                            <i-button variant="info"
                                 size="xs"
                                 :loading="isHealthLoading || isHealthFetching"
                                 @click="refetchHealth"
@@ -841,7 +841,7 @@
                                         >
                                             {{ t('text.agentic.page.safety_override_button') }}
                                         </i-button>
-                                        <i-button
+                                        <i-button :variant="grant.grant.enabled ? 'warning' : 'success'"
                                             size="xs"
                                             :disabled="!canProvisionAgentic"
                                             :loading="activeGrantToolId === grant.id && grantActionMode === 'toggle' && isUpdateGrantPending"
@@ -934,7 +934,7 @@
                                     </template>
                                     <template v-else-if="column.key === 'actions'">
                                         <div class="flex flex-wrap gap-2">
-                                            <i-button
+                                            <i-button :variant="record.enabled ? 'warning' : 'success'"
                                                 size="xs"
                                                 :disabled="!canProvisionAgentic"
                                                 :loading="activeBindingId === record.id && bindingActionMode === 'toggle' && isUpdateBindingPending"

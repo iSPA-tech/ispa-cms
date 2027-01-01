@@ -18,6 +18,7 @@ import {
 } from '@/config/admin-modules'
 import { isLegacyEmailRoute, legacyEmailRedirect, refreshLegacyEmailHandover } from '@/utils/moduleBundles'
 import { rule } from '@/mixins'
+import { settingGroups } from '@/config/setting-registry'
 import { hasAccountData, isWebmasterRouteBlocked } from '@/hooks/useCan'
 import { isModuleActive, useActiveModules } from '@/hooks/useActiveModules'
 import { announceModuleOff, collectNavModules, isRouteModuleBlocked } from '@/utils/moduleRouteGate'
@@ -286,6 +287,17 @@ adminModules.forEach((adminModule) => {
     if (Object.prototype.hasOwnProperty.call(navigationConfig || {}, 'rule')) {
         routeRuleByName.set(routeConfig.name, navigationConfig.rule || '')
     }
+})
+
+// Settings screens: the Settings hub registry holds the permission of each entry and hides the entry without it. A
+// screen with no rule of its own takes that permission, so its address is refused exactly where the hub hides it.
+// Before 2026-12-29 these screens had no rule and opened for every signed-in account.
+settingGroups.forEach((group) => {
+    group.entries.forEach((entry) => {
+        if (entry.name && (entry.rule?.length || entry.rule?.t) && !routeRuleByName.get(entry.name)) {
+            routeRuleByName.set(entry.name, entry.rule)
+        }
+    })
 })
 
 const applyPermissionRules = (routeConfig = {}, inheritedRule = '') => {

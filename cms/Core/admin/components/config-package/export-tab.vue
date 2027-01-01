@@ -24,7 +24,7 @@
                 data-testid="export-load-error"
             >
                 <template #action>
-                    <i-button size="xs" data-testid="export-retry" @click="loadSections">
+                    <i-button variant="info" size="xs" data-testid="export-retry" @click="loadSections">
                         {{ t('text.config_package.export_retry') }}
                     </i-button>
                 </template>

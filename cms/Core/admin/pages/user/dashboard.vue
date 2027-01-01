@@ -17,7 +17,7 @@
     >
         <i-button
             size="sm"
-            variant="default"
+            variant="info"
             data-testid="user-reload"
             :loading="isLoading"
             @click="reloadDashboard"
@@ -27,7 +27,13 @@
             </template>
             <span>{{ $t('nav.b.reload') }}</span>
         </i-button>
-        <i-button as="router-link" :to="{ name: 'user-create' }" variant="primary">
+        <i-button size="sm"
+            v-if="rule('user.create') && rule('user.role')"
+            as="router-link"
+            :to="{ name: 'user-create' }"
+            data-testid="user-create"
+            variant="primary"
+        >
             <template #icon>
                 <i-icon class="size-3.5" icon="plus-thick" />
             </template>
@@ -125,7 +131,7 @@
 <script setup>
 import { computed, defineComponent, onActivated, onMounted, ref } from 'vue'
 import { getUserDashboard } from '@/libs'
-import { iAlert as notifyAlert } from '@/mixins'
+import { iAlert as notifyAlert, rule } from '@/mixins'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 

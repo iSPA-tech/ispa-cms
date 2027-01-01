@@ -11,6 +11,7 @@ namespace App\Http\Controllers\V2\Admin;
 use Cms\Core\Responses\AppResponse;
 
 use Exception;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Cms\Core\Models\Upload;
@@ -245,9 +246,13 @@ class BannerController extends AdminController
         }
 
         //  Parse date
+        $range = request()->only(['limit_from', 'limit_to']);
         if ($model->limit_by === 1 && count(request('limit_date', [])) === 2) {
-            $model->limit_from = request('limit_date')[0];
-            $model->limit_to = request('limit_date')[1];
+            $range = array_combine(['limit_from', 'limit_to'], request('limit_date'));
+        }
+        // App timezone first: the columns store the wall-clock value, so the UTC instants of the admin must not move the range at each save.
+        foreach ($range as $column => $value) {
+            $model->{$column} = $value ? Carbon::parse($value)->setTimezone(config('app.timezone')) : null;
         }
 
         return $model;

@@ -49,7 +49,7 @@
                     class="mt-2"
                     variant="error"
                     :message="t('text.workflow.runs.step_error')"
-                    :description="step.error_message"
+                    :description="runErrorText(step.error_message)"
                 />
                 <!-- Facebook gave no clear answer: a person looks at the page, then lets the next run post. -->
                 <div v-if="step.held_receipt_id" class="mt-2 space-y-2" data-testid="step-held-post">
@@ -89,7 +89,7 @@ const props = defineProps({
 defineEmits(['close'])
 
 const { t, te } = useI18n()
-const { runStatusLabel, runSourceLabel } = useRunLabels()
+const { runStatusLabel, runSourceLabel, runErrorText } = useRunLabels()
 
 const steps = ref([])
 const loading = ref(false)

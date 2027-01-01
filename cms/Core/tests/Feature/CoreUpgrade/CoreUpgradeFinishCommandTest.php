@@ -82,7 +82,9 @@ test('the finish command runs the release-zip steps and writes the outcome', fun
 
     expect(json_decode((string) file_get_contents($this->result), true))->toBe(['ok' => true, 'warnings' => []])
         ->and($runner->lines())->toBe([
-            'migrate --force', 'cms:modules-sync-permissions', 'optimize:clear', 'cms:admin-config',
+            'cms:update-migrate', 'cms:modules-sync-permissions', 'optimize:clear', 'cms:admin-config',
+            // Workers of the version before are told to stop before anything slow follows.
+            'queue:restart', 'horizon:terminate',
             'cms:translation-sync --all', 'cms:translation-generate --public-only',
         ])
         // The admin-config step is told the packs follow, so its bridge stays out of the way.
@@ -113,7 +115,7 @@ test('the finish command runs the deploy steps with --deploy', function () {
 });
 
 test('a failed migration is reported with its code and fails the command', function () {
-    $this->app->instance(ProcessRunner::class, cufRunner(['migrate --force']));
+    $this->app->instance(ProcessRunner::class, cufRunner(['cms:update-migrate']));
 
     $this->artisan('cms:core-upgrade-finish', ['--result' => $this->result])->assertFailed();
 

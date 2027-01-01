@@ -41,7 +41,7 @@
                 <li v-if="edited">{{ t('text.workflow.auto_publish.edited', { count: edited }) }}</li>
                 <li v-if="excluded">{{ t('text.workflow.auto_publish.excluded', { count: excluded }) }}</li>
             </ul>
-            <i-button size="base" block disabled data-testid="auto-publish-turn-on">
+            <i-button variant="success" size="base" block disabled data-testid="auto-publish-turn-on">
                 <template #icon><i-icon icon="robot-outline" class="size-4" /></template>
                 {{ t('text.workflow.auto_publish.turn_on') }}
             </i-button>
@@ -125,7 +125,7 @@
             <p v-if="state === 'on'" class="mb-0 break-words rounded-lg border border-solid border-amber-200 dark:border-warning bg-amber-50 dark:bg-warning-soft px-3 py-2 text-xs text-warning-ink" data-testid="auto-publish-pause-rule">
                 {{ t('text.workflow.auto_publish.pause_rule', { count: required, percent: minimum }) }}
             </p>
-            <i-button size="base" block :disabled="locked" data-testid="auto-publish-turn-off" @click="turnOff">
+            <i-button variant="warning" size="base" block :disabled="locked" data-testid="auto-publish-turn-off" @click="turnOff">
                 <template #icon><i-icon icon="robot-off-outline" class="size-4" /></template>
                 {{ t('text.workflow.auto_publish.turn_off') }}
             </i-button>

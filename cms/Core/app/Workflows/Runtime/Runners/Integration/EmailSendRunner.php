@@ -75,6 +75,7 @@ class EmailSendRunner extends IntegrationRunner
         $replyTo = $this->renderText($config['reply_to'] ?? '', $context);
         $mail = new WorkflowMessageMail($subject, $body, filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : null);
 
+        $this->aboutToSend();
         if ($smtp !== null) {
             $mail->from((string) $smtp['from_address'], ($smtp['from_name'] ?? '') !== '' ? (string) $smtp['from_name'] : null);
             app(SmtpMailerFactory::class)->make($smtp)->to($recipients)->send($mail);
@@ -172,6 +173,7 @@ class EmailSendRunner extends IntegrationRunner
         $smtp = ($config['credential'] ?? '') !== '' && $config['credential'] !== null
             ? $this->bind($config['credential'], 'smtp')
             : null;
+        $this->aboutToSend();
         if ($smtp !== null) {
             $mail->from((string) $smtp['from_address'], ($smtp['from_name'] ?? '') !== '' ? (string) $smtp['from_name'] : null);
             app(SmtpMailerFactory::class)->make($smtp)->to($recipients)->send($mail);

@@ -48,7 +48,25 @@ trait BootsWithModuleStates
         foreach ($modules as $module) {
             $statuses[$module] = false;
         }
+        $this->bootWithStatuses($statuses);
+    }
 
+    /**
+     * Only these modules are on, whatever the local modules_statuses.json says.
+     *
+     * @param list<string> $modules
+     */
+    private function bootWithOnlyModules(array $modules): void
+    {
+        $this->statusesFileBefore = getenv('MODULES_STATUSES_FILE');
+        $this->bootWithStatuses(array_fill_keys($modules, true));
+    }
+
+    /**
+     * @param array<string, bool> $statuses
+     */
+    private function bootWithStatuses(array $statuses): void
+    {
         $this->statusesFileForTest = sys_get_temp_dir() . '/ispa-module-states-' . uniqid('', true) . '.json';
         file_put_contents($this->statusesFileForTest, json_encode($statuses, JSON_THROW_ON_ERROR));
         $this->useStatusesFile($this->statusesFileForTest);

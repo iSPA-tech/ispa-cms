@@ -14,7 +14,7 @@
                 size="sm"
                 @change="() => loadSummary()"
             />
-            <i-button variant="default" size="sm" data-testid="dashboard-reload" :loading="loading" @click="loadSummary(true)">
+            <i-button variant="info" size="sm" data-testid="dashboard-reload" :loading="loading" @click="loadSummary(true)">
                 <template #icon>
                     <i-icon icon="reload" class="size-3.5" />
                 </template>
@@ -36,7 +36,7 @@
             />
             <i-alert v-if="error" variant="error" show-icon :message="error">
                 <template #action>
-                    <i-button variant="default" size="sm" @click="loadSummary()">
+                    <i-button variant="info" size="sm" @click="loadSummary()">
                         {{ $t('nav.b.reload') }}
                     </i-button>
                 </template>

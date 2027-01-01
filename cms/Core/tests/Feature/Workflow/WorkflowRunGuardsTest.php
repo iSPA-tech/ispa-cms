@@ -146,6 +146,40 @@ class WorkflowRunGuardsTest extends TestCase
         $this->assertSame(0, WorkflowInstanceStep::where('instance_id', $instance->id)->whereNotNull('step_id')->count());
     }
 
+    /** A person decided while a safety limit had the workflow paused: the rest of the run waits, it is not thrown away. */
+    public function test_a_run_of_a_workflow_paused_by_a_safety_limit_waits_until_a_person_turns_it_on(): void
+    {
+        [$project, , $second] = $this->linearProject(false);
+        $project->forceFill(['paused_reason' => 'breaker:actions_per_hour', 'paused_at' => now()])->save();
+        $instance = \Cms\Core\Tests\Support\WorkflowTestVersions::instance([
+            'project_id' => $project->id,
+            'status' => 'applied',
+            'resume_step_id' => $second->id,
+        ]);
+        Queue::fake();
+
+        app(WorkflowGraphExecutor::class)->execute($instance->id, true);
+
+        $instance->refresh();
+        $this->assertSame('waiting', $instance->status);
+        $this->assertSame($second->id, (int) $instance->resume_step_id);
+        $this->assertNull($instance->finished_at);
+        $this->assertSame(0, WorkflowInstanceStep::where('instance_id', $instance->id)->count());
+
+        // Nothing polls while it is paused.
+        Queue::assertNothingPushed();
+        $this->assertSame(0, app(\Cms\Core\Services\Workflow\WorkflowProjectRunService::class)->requeueOverdue(now()->addMinutes(10)));
+
+        // Queued with the switch, not by the next round of the scheduler: an open run refuses every new start.
+        $project->forceFill(['is_active' => true, 'paused_reason' => null, 'paused_at' => null])->save();
+        $this->assertSame(1, app(\Cms\Core\Services\Workflow\WorkflowProjectRunService::class)->continueAfterLimit($project));
+        Queue::assertPushed(RunWorkflowInstanceJob::class, 1);
+
+        app(WorkflowGraphExecutor::class)->execute($instance->id, true);
+        $this->assertSame('completed', $instance->fresh()->status);
+        $this->assertSame([$second->id], WorkflowInstanceStep::where('instance_id', $instance->id)->pluck('step_id')->all());
+    }
+
     public function test_max_duration_defaults_to_sixty_seconds(): void
     {
         $this->assertSame(60, (int) config('core.workflow.max_duration_seconds'));

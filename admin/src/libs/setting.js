@@ -23,6 +23,14 @@ export const getSettings = async (params) => {
     })
 }
 
+/**
+ * What the shell needs for an account that may read neither the settings list nor the language list: a fixed
+ * allow-list from the server (`{ settings: { data }, languages: { data } }`), no permission needed.
+ */
+export const getShellData = async () => {
+    return await ajax.get('shell-data').then((res) => res.data?.data || {})
+}
+
 export const getSetting = async (id, edit = false) => {
     return await ajax.get(`${module}/${id}${edit ? '/edit' : ''}`).then((res) => {
         return res.data.data || []

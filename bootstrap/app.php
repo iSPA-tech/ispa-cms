@@ -15,6 +15,10 @@ $app = new Illuminate\Foundation\Application(
     $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
 );
 
+// While an update is replacing code or migrating, only the update itself runs: requests, workers and the scheduler
+// wait or are turned away here, before any module is loaded.
+App\Support\Updates\UpdateGate::enter($app->basePath());
+
 // Modules in base_path('runtime-modules') are not in Composer's class map;
 // one is_dir() when the folder is absent.
 App\Support\Modules\RuntimeModuleAutoloader::register($app->basePath());

@@ -276,6 +276,15 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
                     Route::post('core-update/restore', 'restore')->middleware('throttle.route:6,1');
                 });
 
+            // The update of this site at work, or one that stopped and waits for a Webmaster. Answers while the site is
+            // closed for it (App\Support\Updates\UpdateGate::HELD_PATHS).
+            Route::controller(\Cms\Core\Http\Controllers\V2\Admin\SiteUpdateController::class)
+                ->middleware('admin.webmaster')
+                ->group(function () {
+                    Route::get('site-update', 'show')->middleware('throttle.route:120,1');
+                    Route::post('site-update/decision', 'decide')->middleware('throttle.route:6,1');
+                });
+
             // Configuration packages: export, download, upload + dry run, plan, apply and history (Webmaster only).
             // The group limit uses its own key prefix so upload/apply count once against each of their two limits.
             Route::controller(\Cms\Core\Http\Controllers\V2\Admin\ConfigPackageController::class)
@@ -568,6 +577,10 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
                         Route::put('budget', 'updateBudget');
                         Route::get('usage', 'usage');
                         Route::get('calls', 'calls');
+                        // AI calls whose cost a person has to look up. The rows have no uuid.
+                        Route::get('reservations', 'reservations');
+                        Route::post('reservations/{id}/settle', 'settleReservation')->whereNumber('id');
+                        Route::post('reservations/{id}/release', 'releaseReservation')->whereNumber('id');
                         Route::post('test', 'testConnection');
                     });
                 });
@@ -685,6 +698,8 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
                 });
             // Settings home "set up your website" checklist
             Route::get('setting/setup-status', \Cms\Core\Http\Controllers\V2\Admin\SettingSetupStatusController::class);
+            // What the admin shell needs for an account without the settings and language list keys (fixed allow-list)
+            Route::get('shell-data', \Cms\Core\Http\Controllers\V2\Admin\ShellDataController::class);
             // Admin Storage
             Route::get('storages', [StorageController::class, 'index']);
             Route::prefix('storage')->controller(StorageController::class)->group(function () {
@@ -718,6 +733,8 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
             Route::post('user-tags', [UserTagController::class, 'store']);
             Route::delete('user-tags/{uuid}', [UserTagController::class, 'destroy']);
             Route::get('users/filter', [UserController::class, 'filter']);
+            // Extra-information fields of the user create and edit forms (needs user.create or user.update, not meta_class.viewAny)
+            Route::get('users/form-meta', [UserController::class, 'formMeta']);
             Route::post('users/tags/attach', [UserController::class, 'attachTags']);
             Route::post('users/tags/detach', [UserController::class, 'detachTags']);
             //  Admin user
@@ -815,7 +832,8 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
                 Route::get('modules/list', [WebsiteUtilitiesController::class, 'getModuleList']);
                 Route::post('clear-cache', [WebsiteUtilitiesController::class, 'clearCache']);
                 Route::post('rebuild-search-index', [WebsiteUtilitiesController::class, 'rebuildSearchIndex']);
-                Route::get('list-days', [UtilitiesController::class, 'listDays']);
+                // Same key as the calendar list (CalendarController::index): the days carry every event of the month.
+                Route::get('list-days', [UtilitiesController::class, 'listDays'])->middleware('can:calendar.viewAny');
                 Route::get('components', [UtilitiesController::class, 'listComponents']);
                 Route::get('projects', [WebsiteUtilitiesController::class, 'projectList']);
 

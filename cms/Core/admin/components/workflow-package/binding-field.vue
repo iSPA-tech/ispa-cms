@@ -58,7 +58,7 @@
                     >
                         {{ t('text.workflow.package.binding.credential_add') }}
                     </router-link>
-                    <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', 'credentials')">
+                    <i-button variant="info" size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', 'credentials')">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.package.binding.reload') }}
                     </i-button>
@@ -86,7 +86,7 @@
                 <p class="m-0 break-words text-sm text-warning dark:text-warning-ink" role="status">
                     {{ namedList.failed ? t('text.workflow.package.binding.list_failed') : t(`text.workflow.package.binding.${row.kind}_none`) }}
                 </p>
-                <i-button size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', listKey)">
+                <i-button variant="info" size="xs" :disabled="disabled" data-testid="binding-reload" @click="emit('reload', listKey)">
                     <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                     {{ t('text.workflow.package.binding.reload') }}
                 </i-button>

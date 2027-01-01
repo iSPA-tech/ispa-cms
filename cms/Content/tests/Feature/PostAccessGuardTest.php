@@ -102,6 +102,21 @@ it('refuses quick status change and search without the post keys', function (): 
     expect($post->fresh()->status)->toBe(StatusEnum::PUBLISHED->value);
 });
 
+it('finds a post for a picker by a part of its name or by its id, within the asked type', function (): void {
+    $calendar = postGuardPost('harvest-100%-calendar', StatusEnum::PUBLISHED->value, null, 'post');
+    postGuardPost('harvest-page', StatusEnum::PUBLISHED->value, null, 'page');
+    postGuardPost('other', StatusEnum::PUBLISHED->value, null, 'post');
+    postGuardActingAs(['viewAny']);
+    $names = fn (string $query): array => $this->getJson('/api/v2/admin/post/search?' . $query)->assertOk()->json('data.data.*.name');
+
+    expect($names('query=harv&type=post'))->toBe(['Post harvest-100%-calendar'])
+        ->and($names('query=harv&type=all'))->toHaveCount(2)
+        ->and($names('query=100%25-c&type=all'))->toBe(['Post harvest-100%-calendar'])
+        ->and($names('query=%25%25&type=all'))->toBe([])
+        ->and($names('id=' . $calendar->id . '&type=all'))->toBe(['Post harvest-100%-calendar'])
+        ->and($names('query=&type=all'))->toHaveCount(3);
+});
+
 it('answers 404 on /about/{slug} for a draft or not-yet-due post and shows a published one', function (): void {
     postGuardProject();
     postGuardPost('draft-about', StatusEnum::DRAFT->value);

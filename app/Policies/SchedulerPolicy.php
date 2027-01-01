@@ -22,7 +22,7 @@ class SchedulerPolicy
      **/
     public function before($user, $ability)
     {
-        if (app()->environment('local')) {
+        if (\Cms\Core\Support\LocalPolicyBypass::active()) {
             return true;
         }
     }

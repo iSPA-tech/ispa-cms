@@ -10,6 +10,7 @@ namespace Cms\Core\Services\Agentic;
 
 use App\Clients\OpenAIClient;
 use Cms\Core\Agents\Contracts\AgenticEmbeddingProviderInterface;
+use Cms\Core\Services\Ai\Usage\AiCallBound;
 use Cms\Core\Services\Ai\Usage\AiGateway;
 
 /**
@@ -58,6 +59,8 @@ class OpenAiAgenticEmbeddingProvider implements AgenticEmbeddingProviderInterfac
             $model,
             'embeddings',
             fn (): array => $this->client->createEmbeddingResponse($input, $model),
+            // No tokenizer makes more tokens than bytes, and an embedding has no output tokens.
+            bound: new AiCallBound(strlen($input), 0),
         );
 
         return $result->response['data'][0]['embedding'] ?? [];

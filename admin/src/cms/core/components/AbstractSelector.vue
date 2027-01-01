@@ -7,7 +7,7 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch, computed } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { iAlert } from '@/mixins'
 import { usePickerRows } from '@/hooks/usePickerRows'
 
@@ -63,13 +63,6 @@ defineComponent({
 })
 
 const innerValue = ref(props.modelValue || null)
-const {
-    rows: items,
-    offerRows,
-    showFound,
-    onOpenChange,
-    chosen,
-} = usePickerRows(innerValue, { valueKey: props.optionValueKey, labelKey: props.optionLabelKey })
 const loadingState = ref(false)
 
 const fetchItems = async (value, typeKey) => {
@@ -78,16 +71,26 @@ const fetchItems = async (value, typeKey) => {
     }
     loadingState.value = true
     try {
-        const found = await props.apiFunction(params)
-        typeKey === props.searchParams.keyword ? showFound(found) : offerRows(found)
+        return await props.apiFunction(params)
     } catch (err) {
         iAlert(err, true)
+        return []
     } finally {
         loadingState.value = false
     }
 }
 
-const fetchListDebounce = debounce((value) => fetchItems(value, props.searchParams.keyword), 500)
+const {
+    rows: items,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+    chosen,
+} = usePickerRows(innerValue, (text) => fetchItems(text, props.searchParams.keyword), {
+    valueKey: props.optionValueKey,
+    labelKey: props.optionLabelKey,
+})
 
 const isExistInList = (value) => {
     return items.value.some((e) => e[props.optionValueKey] === value)
@@ -111,16 +114,16 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue.value && !isExistInList(val)) {
-            fetchItems(val, props.searchParams.id)
+            fetchItems(val, props.searchParams.id).then(offerRows)
         }
         innerValue.value = val
     }
 )
 
 onMounted(() => {
-    fetchItems(props.initialPageSize, props.searchParams.pageSize)
+    fetchItems(props.initialPageSize, props.searchParams.pageSize).then(offerRows)
     if (props.modelValue > 0) {
-        fetchItems(props.modelValue, props.searchParams.id)
+        fetchItems(props.modelValue, props.searchParams.id).then(offerRows)
     }
 })
 </script>
@@ -147,13 +150,14 @@ onMounted(() => {
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
             :options="options"
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full min-w-[150px]"
             show-search
             @dropdown-visible-change="onOpenChange"
             @update:model-value="(value) => (innerValue = value)"
-            @search="fetchListDebounce"
+            @search="onSearch"
             :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />
     </i-form-item>

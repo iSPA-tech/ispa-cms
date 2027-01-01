@@ -6,13 +6,13 @@
 -->
 <template>
     <breadcrumbs :items="[{ name: 'contact-dashboard', title: t('nav.a.contacts'), icon: 'email-outline' }, { text: t('text.form_builder.forms'), icon: 'form-textbox' }]">
-        <i-button v-if="rule('field.create')" size="xs" @click="openForm"><i-icon icon="plus-thick" class="size-3.5" /> {{ t('nav.b.create') }} {{ t('text.form_builder.forms') }}</i-button>
+        <i-button variant="primary" v-if="rule('field.create')" size="sm" @click="openForm"><i-icon icon="plus-thick" class="size-3.5" /> {{ t('nav.b.create') }} {{ t('text.form_builder.forms') }}</i-button>
     </breadcrumbs>
 
     <div v-if="rule('field.viewAny')" class="i-box">
         <p v-if="listLoading || editLoading" role="status">{{ t(editLoading ? 'text.form_builder.edit_loading' : 'text.form_builder.workspace_list_loading') }}</p>
         <i-alert v-if="editError || listError" variant="error" show-icon :message="t(editError ? 'text.form_builder.edit_error' : 'text.form_builder.workspace_list_error')">
-            <template #action><i-button size="xs" @click="reloadList">{{ t('text.form_builder.retry') }}</i-button></template>
+            <template #action><i-button variant="info" size="xs" @click="reloadList">{{ t('text.form_builder.retry') }}</i-button></template>
         </i-alert>
         <i-table :columns="columns" :data-source="dataRef || []" :pagination="false" row-key="id" size="small">
             <template #bodyCell="{ column, record }">
@@ -44,7 +44,7 @@
                     <div class="fw-actions">
                         <span role="status" class="fw-dirty" :class="{ changed: dirty }">{{ t(dirty ? 'text.form_builder.workspace_dirty' : 'text.form_builder.workspace_clean') }}</span>
                         <i-button size="base" :disabled="btnState" @click="requestClose"><i-icon icon="close" class="size-4" /> {{ t('nav.b.cancel') }}</i-button>
-                        <i-button size="base" :loading="previewLoading" :disabled="btnState" @click="previewForm"><i-icon icon="eye-outline" class="size-4" /> {{ t('text.form_builder.preview') }}</i-button>
+                        <i-button variant="info" size="base" :loading="previewLoading" :disabled="btnState" @click="previewForm"><i-icon icon="eye-outline" class="size-4" /> {{ t('text.form_builder.preview') }}</i-button>
                         <i-button size="base" variant="primary" native-type="submit" :loading="btnState" :disabled="btnState"><i-icon icon="content-save" class="size-4" /> {{ t('nav.b.save') }}</i-button>
                     </div>
                 </header>
@@ -113,7 +113,7 @@
                             </div>
                             <p class="fw-preview-note">{{ t('text.form_builder.workspace_preview_note') }}</p>
                             <p v-if="previewLoading" role="status">{{ t('text.form_builder.preview_loading') }}</p>
-                            <div v-else-if="previewError" role="alert"><p>{{ t('text.form_builder.preview_error') }}</p><i-button size="base" @click="previewForm">{{ t('text.form_builder.retry') }}</i-button></div>
+                            <div v-else-if="previewError" role="alert"><p>{{ t('text.form_builder.preview_error') }}</p><i-button variant="info" size="base" @click="previewForm">{{ t('text.form_builder.retry') }}</i-button></div>
                             <div v-else-if="previewHtml" class="fw-preview"><iframe :srcdoc="previewHtml" :title="t('text.form_builder.preview')" :style="{ width: previewWidth }" sandbox="allow-scripts" /></div>
                             <p v-else>{{ t('text.form_builder.preview_empty') }}</p>
                         </template>

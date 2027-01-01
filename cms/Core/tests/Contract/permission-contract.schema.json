@@ -1,0 +1,188 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Permission contract",
+    "description": "The vocabulary of permission-contract.json. Test input only: nothing reads it at run time. Checked by C0 in base-admin src/__tests__/config/permission-contract-schema.spec.ts. A new field is added here together with the check that reads it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["about", "contracts", "exceptions"],
+    "properties": {
+        "about": { "$ref": "#/definitions/text" },
+        "contracts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/entry" } },
+        "exceptions": { "type": "array", "items": { "$ref": "#/definitions/exception" } }
+    },
+    "definitions": {
+        "text": { "type": "string", "pattern": "\\S" },
+        "path": { "description": "A file, from the ispa-cms root; base-admin/... belongs to the admin shell.", "type": "string", "pattern": "^[^/.\\s]\\S*\\.\\w+$" },
+        "key": { "description": "A permission key, group.name.", "type": "string", "pattern": "^[\\w-]+(\\.[\\w-]+)+$" },
+        "rule": {
+            "description": "A key, {allOf: [...]} or {anyOf: [...]}; nesting is allowed.",
+            "type": ["string", "object"],
+            "if": { "type": "string" },
+            "then": { "$ref": "#/definitions/key" },
+            "else": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "maxProperties": 1,
+                "properties": {
+                    "allOf": { "$ref": "#/definitions/rules" },
+                    "anyOf": { "$ref": "#/definitions/rules" }
+                }
+            }
+        },
+        "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/rule" } },
+        "ground": {
+            "description": "An ownership or workflow rule and the test file that proves it.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "evidence"],
+            "properties": { "rule": { "$ref": "#/definitions/text" }, "evidence": { "$ref": "#/definitions/path" } }
+        },
+        "entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "confirmed", "api", "backend_sources"],
+            "oneOf": [{ "required": ["opens_with"] }, { "required": ["open"] }, { "required": ["webmasterOnly"] }],
+            "dependencies": { "open": ["basis"], "basis": ["open"], "screen": ["controls", "reads"], "controls": ["screen"], "reads": ["screen"] },
+            "properties": {
+                "id": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$" },
+                "confirmed": { "$ref": "#/definitions/text" },
+                "screen": { "$ref": "#/definitions/screen" },
+                "opens_with": { "$ref": "#/definitions/rule" },
+                "open": { "const": true },
+                "basis": { "$ref": "#/definitions/text" },
+                "webmasterOnly": { "const": true },
+                "controls": { "type": "array", "items": { "$ref": "#/definitions/control" } },
+                "reads": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/key" } },
+                "api": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/api" } },
+                "backend_sources": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/path" } }
+            }
+        },
+        "screen": {
+            "description": "A page with its own source, or a schema-driven screen that names its resource instead.",
+            "type": "object",
+            "if": { "required": ["resource"] },
+            "then": { "$ref": "#/definitions/resourceScreen" },
+            "else": { "$ref": "#/definitions/pageScreen" }
+        },
+        "resourceScreen": {
+            "description": "A screen the shared resource page draws from GET resources/<module>/<name>/schema. Without a route it is part of another screen.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["resource"],
+            "dependencies": { "route": ["nav", "registry"], "nav": ["route"], "registry": ["route"] },
+            "properties": {
+                "resource": { "description": "The resource key, <module>/<name>.", "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+                "route": { "$ref": "#/definitions/text" },
+                "nav": { "type": "boolean" },
+                "registry": { "type": "boolean" }
+            }
+        },
+        "pageScreen": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["route", "page", "nav", "registry"],
+            "properties": {
+                "route": { "$ref": "#/definitions/text" },
+                "page": { "$ref": "#/definitions/path" },
+                "components": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/path" } },
+                "nav": { "type": "boolean" },
+                "registry": { "type": "boolean" }
+            }
+        },
+        "control": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "needs"],
+            "properties": {
+                "name": { "$ref": "#/definitions/text" },
+                "needs": { "$ref": "#/definitions/rule" },
+                "ownership": { "$ref": "#/definitions/ground" },
+                "workflow": { "$ref": "#/definitions/ground" },
+                "proof": { "$ref": "#/definitions/proof" },
+                "body": { "description": "Resource screens only: what the person adds to the payload of the schema (form values, the target column of a board move).", "type": "object" },
+                "note": { "$ref": "#/definitions/text" }
+            }
+        },
+        "proof": {
+            "description": "\"route\", or a spec with the titles of its two tests.",
+            "type": ["string", "object"],
+            "if": { "type": "string" },
+            "then": { "enum": ["route"] },
+            "else": {
+                "additionalProperties": false,
+                "required": ["spec", "absent", "present"],
+                "properties": {
+                    "spec": { "$ref": "#/definitions/path" },
+                    "absent": { "$ref": "#/definitions/text" },
+                    "present": { "$ref": "#/definitions/text" }
+                }
+            }
+        },
+        "api": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["method", "uri"],
+            "oneOf": [{ "required": ["needs"] }, { "required": ["open"] }, { "required": ["webmasterOnly"] }],
+            "dependencies": { "open": ["basis"], "basis": ["open"], "probe": ["note", "evidence"], "evidence": ["probe"] },
+            "properties": {
+                "method": { "enum": ["GET", "POST", "PUT", "DELETE"] },
+                "uri": { "description": "Below /api/v2/admin/, without a leading slash; {fixtures} are allowed.", "type": "string", "pattern": "^[^/\\s]\\S*$" },
+                "needs": { "$ref": "#/definitions/rule" },
+                "open": { "const": true },
+                "basis": { "$ref": "#/definitions/text" },
+                "webmasterOnly": { "const": true },
+                "ownership": { "$ref": "#/definitions/ground" },
+                "workflow": { "$ref": "#/definitions/ground" },
+                "body": { "description": "The request, whatever the endpoint takes.", "type": "object" },
+                "expect": { "$ref": "#/definitions/expect" },
+                "probe": { "const": false },
+                "note": { "$ref": "#/definitions/text" },
+                "evidence": { "$ref": "#/definitions/path" }
+            }
+        },
+        "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "row": { "$ref": "#/definitions/row" },
+                "no_row": { "$ref": "#/definitions/row" },
+                "returns": {
+                    "description": "Values of the answer by path; \"*\" is any value.",
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": { "type": ["string", "number", "boolean"] }
+                }
+            }
+        },
+        "row": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["table", "where"],
+            "properties": {
+                "table": { "$ref": "#/definitions/text" },
+                "where": {
+                    "description": "Values by column; null is NULL, \"!null\" is any value.",
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+                }
+            }
+        },
+        "exception": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason", "scope", "basis", "remove_when"],
+            "oneOf": [{ "required": ["key"] }, { "required": ["where"] }],
+            "properties": {
+                "id": { "description": "Stable name of the exception, EX-01 onwards; never reused.", "type": "string", "pattern": "^EX-[0-9]{2,}$" },
+                "remove_when": { "description": "The condition under which the exception is deleted.", "$ref": "#/definitions/text" },
+                "key": { "$ref": "#/definitions/key" },
+                "where": { "description": "The exact place a check reports.", "type": "string", "pattern": "^C[2-7] " },
+                "reason": { "$ref": "#/definitions/text" },
+                "scope": { "$ref": "#/definitions/text" },
+                "basis": { "$ref": "#/definitions/text" }
+            }
+        }
+    }
+}

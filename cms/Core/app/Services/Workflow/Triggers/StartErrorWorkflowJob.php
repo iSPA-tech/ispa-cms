@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Starts the error workflow of a failed run. Queued (after commit) so the executor has written the failure row
+ * Starts the error workflow of a failed run; only for a site without the outbox table ({@see WorkflowFailedMessages}). Queued (after commit) so the executor has written the failure row
  * whose message the error workflow receives.
  *
  * Emergency stop: a start that was asked for while it was on is dropped, as in {@see StartTriggeredRunJob}.

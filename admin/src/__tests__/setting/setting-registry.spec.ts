@@ -86,7 +86,8 @@ describe('settings registry', () => {
             'setting-email': 'setting.viewAny',
             'setting-email-templates': 'email_template.viewAny',
             'setting-menu': 'menu.viewAny',
-            'setting-ads': 'setting.ads',
+            // Both keys together, as the API asks since 2026-12-29 (finding F6, step 1).
+            'setting-ads': { t: 'allOf', items: [{ t: 'legacy', r: 'setting', a: 'ads' }, { t: 'legacy', r: 'setting', a: 'viewAny' }] },
             'setting-sitemap': 'setting.viewAny',
             'setting-upload': 'setting.viewAny',
             'setting-security-tokens': '',
@@ -103,7 +104,7 @@ describe('settings registry', () => {
             'setting-api-logs': 'api_log.viewAny',
             'setting-system-logs': 'webmaster',
             'setting-enumerate': 'enumerate.viewAny',
-            'setting-enumerate-type': 'enumerate.viewAny',
+            'setting-enumerate-type': 'enumerates_type.viewAny',
             'setting-meta-class': 'meta_class.viewAny',
             'setting-meta-attribute': 'meta_attribute.viewAny',
             'setting-meta-value': 'meta_attribute.viewAny',

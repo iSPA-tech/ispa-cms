@@ -13,7 +13,10 @@
             <h4 class="m-0 mb-1.5 text-sm font-semibold text-ink">{{ row.label }}</h4>
             <div class="grid min-w-0 grid-cols-1 gap-2" :class="view.hasBefore ? 'lg:grid-cols-2' : ''">
                 <div v-if="view.hasBefore" class="min-w-0 rounded-lg border border-border bg-surface-sunken p-3" data-testid="readable-diff-before">
-                    <div class="mb-1 text-xs font-medium text-ink-faint">{{ t('text.agentic.approval.current_value') }}</div>
+                    <!-- After a refused apply this column is no longer what the content holds now. -->
+                    <div class="mb-1 text-xs font-medium text-ink-faint">
+                        {{ record?.conflict || record?.apply_outcome === 'approval_stale' ? t('text.agentic.conflict.when_proposed') : t('text.agentic.approval.current_value') }}
+                    </div>
                     <AgenticReadableValue :value="row.before" />
                 </div>
                 <div

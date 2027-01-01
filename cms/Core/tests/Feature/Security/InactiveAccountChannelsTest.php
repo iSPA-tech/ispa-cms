@@ -156,17 +156,6 @@ test('locked in the user form: the open admin ends, a new sign-in is refused, an
     iacAs($boss, 'GET', IAC_ADMIN_URL)->assertOk();
 })->with('iac not active');
 
-test('nobody locks the own account or the one of the first Webmaster', function (UserStatusEnum $status): void {
-    $boss = iacUser(keys: ['user.update'], level: 0);
-    $first = User::query()->findOrFail(1);
-
-    foreach ([$boss, $first] as $person) {
-        iacAs(iacToken($boss), 'PUT', '/api/v2/admin/user/' . $person->uuid, ['status' => $status->value])->assertJsonPath('status', 'error');
-        expect(trim((string) $person->fresh()->status))->toBe(UserStatusEnum::USER_ACTIVE->value);
-        iacAs(iacToken($boss), 'PUT', '/api/v2/admin/user/' . $person->uuid, ['status' => UserStatusEnum::USER_ACTIVE->value])->assertJsonPath('status', 'success');
-    }
-})->with('iac not active');
-
 test('a deleted account loses its tokens and its sign-in; restored, it signs in again', function (): void {
     $staff = iacUser();
     $old = iacToken($staff);

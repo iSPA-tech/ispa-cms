@@ -13,6 +13,7 @@ use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
+use Cms\Core\Workflows\Security\WorkflowCallableGuard;
 use Cms\Core\Workflows\Security\WorkflowModelRefs;
 use Illuminate\Database\Eloquent\Model;
 
@@ -73,10 +74,12 @@ class CloneObjectRunner implements StepRunner
         }
         $source = $sources[0];
 
-        // Hidden attributes (secrets, hashes, tokens) are never copied, whatever `exclude` says.
+        // Hidden attributes (secrets, hashes, tokens) and the fields a module keeps to itself (a payment, stock) are never
+        // copied, whatever `exclude` says.
         $except = array_values(array_unique([
             ...(is_array($exclude) ? array_filter($exclude, 'is_string') : ['id', 'created_at', 'updated_at']),
             ...$source->getHidden(),
+            ...WorkflowCallableGuard::protectedFields($source::class),
         ]));
         $clone = $source->replicate($except);
         $saved = false;

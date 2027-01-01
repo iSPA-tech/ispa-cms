@@ -321,6 +321,7 @@ class AgenticScheduleControllerTest extends TestCase
         $schedule = AgentSchedule::query()->create([
             'agent_profile_id' => $profile->id,
             'tool_definition_id' => $definition->id,
+            'created_by_user_id' => User::query()->value('id'),
             'name' => 'Immediate run',
             'status' => 'running',
             'module_scope' => 'core',
@@ -372,6 +373,7 @@ class AgenticScheduleControllerTest extends TestCase
         $schedule = AgentSchedule::query()->create([
             'agent_profile_id' => $profile->id,
             'tool_definition_id' => $definition->id,
+            'created_by_user_id' => User::query()->value('id'),
             'name' => 'Fallback target run',
             'status' => 'running',
             'module_scope' => 'core',
@@ -418,6 +420,7 @@ class AgenticScheduleControllerTest extends TestCase
         $schedule = AgentSchedule::query()->create([
             'agent_profile_id' => $profile->id,
             'tool_definition_id' => $definition->id,
+            'created_by_user_id' => User::query()->value('id'),
             'name' => 'Content latest posts',
             'status' => 'running',
             'environment' => 'testing',
@@ -454,6 +457,7 @@ class AgenticScheduleControllerTest extends TestCase
         $schedule = AgentSchedule::query()->create([
             'agent_profile_id' => $profile->id,
             'tool_definition_id' => $definition->id,
+            'created_by_user_id' => User::query()->value('id'),
             'name' => 'Paused one-off',
             'status' => 'running',
             'module_scope' => 'core',
@@ -534,6 +538,7 @@ class AgenticScheduleControllerTest extends TestCase
         $schedule = AgentSchedule::query()->create([
             'agent_profile_id' => $profile->id,
             'tool_definition_id' => $definition->id,
+            'created_by_user_id' => User::query()->value('id'),
             'name' => 'Redelivered run',
             'status' => 'running',
             'module_scope' => 'core',
@@ -709,6 +714,8 @@ class AgenticScheduleControllerTest extends TestCase
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('password')->nullable();
+            $table->unsignedTinyInteger('type')->default(0); // staff, as the creator of a schedule has to be
+            $table->string('status')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

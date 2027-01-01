@@ -231,7 +231,7 @@ async function submit() {
                     <span class="min-w-40 flex-1">{{ t('text.resource.draft_found', { time: draftTime }) }}</span>
                     <span class="flex flex-wrap gap-2">
                         <i-button size="sm" variant="primary" data-test="draft-restore" @click="restoreDraft">{{ t('text.resource.draft_restore') }}</i-button>
-                        <i-button size="sm" data-test="draft-discard" @click="discardDraft">{{ t('text.resource.draft_discard') }}</i-button>
+                        <i-button variant="warning" size="sm" data-test="draft-discard" @click="discardDraft">{{ t('text.resource.draft_discard') }}</i-button>
                     </span>
                 </span>
             </template>

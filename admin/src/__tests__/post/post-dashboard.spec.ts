@@ -138,7 +138,7 @@ describe('Post dashboard recent list', () => {
     it('uses i-button for reload (default) and create (primary)', () => {
         const wrapper = mountDashboard()
         expect(wrapper.findAllComponents(IButton).map((b) => b.props('variant'))).toEqual(
-            expect.arrayContaining(['default', 'primary'])
+            expect.arrayContaining(['info', 'primary'])
         )
     })
 })

@@ -12,7 +12,22 @@ class WorkflowExpressionControllerTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware();
-        $user = new User();
+        $this->actAsHolderOf(['workflow_project.viewAny']);
+    }
+
+    /** @param list<string> $permissions */
+    private function actAsHolderOf(array $permissions): void
+    {
+        $user = new class extends User {
+            /** @var list<string> */
+            public array $grantedKeys = [];
+
+            public function permissionKeys(): array
+            {
+                return $this->grantedKeys;
+            }
+        };
+        $user->grantedKeys = $permissions;
         $user->setAttribute($user->getKeyName(), 2);
         $user->exists = true;
         Sanctum::actingAs($user, ['*']);
@@ -54,5 +69,13 @@ class WorkflowExpressionControllerTest extends TestCase
         $res->assertStatus(200)
             ->assertJsonPath('data.ok', false)
             ->assertJsonPath('data.errors.0.message', 'Database-backed preview is not allowed');
+    }
+
+    public function test_expression_endpoints_need_the_workflow_permission(): void
+    {
+        $this->actAsHolderOf(['post.viewAny']);
+
+        $this->postJson('/api/v2/admin/workflow/expression/validate', ['expression' => 'vars.name'])->assertForbidden();
+        $this->postJson('/api/v2/admin/workflow/template/preview', ['template' => 'Hello'])->assertForbidden();
     }
 }

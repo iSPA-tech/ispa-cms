@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Modules\ArtisanSubprocess;
 use App\Support\Modules\DatabaseActivator;
 use App\Support\Modules\RuntimeModules;
+use App\Support\Updates\UpdateRun;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Jobs\Modules\RebuildAdminJob;
 use Cms\Core\Models\BackgroundTask;
@@ -258,7 +259,7 @@ test('a non-zero exit, or a zero exit without the marker, is a failure', functio
 });
 
 /**
- * Run ModuleInstaller::enable() (steps 6-9) directly with fake collaborators and the given rebuilder.
+ * Carry on an install whose new version is live already, so what is left is the admin rebuild and closing the row.
  *
  * @return array{0: ModuleInstall, 1: BackgroundTask}
  */
@@ -289,13 +290,13 @@ function arRunEnable(AdminRebuilder $rebuilder, bool $customCode): array
             return new FakeProcessResult(command: implode(' ', $args), exitCode: 0);
         }
     };
-    $installer = new class(Mockery::mock(BackupGate::class), $recorder, null, null, null, null, null, null, null, $statuses, $artisan, $rebuilder) extends ModuleInstaller {
-        public function runEnable(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task): void
-        {
-            $this->enable($install, $manifest, $task, '/unused');
-        }
-    };
-    $installer->runEnable($install, $manifest, $task);
+    $installer = new ModuleInstaller(Mockery::mock(BackupGate::class), $recorder, statuses: $statuses, artisan: $artisan, adminRebuilder: $rebuilder);
+    $run = UpdateRun::begin(ModuleInstaller::RUN_KIND, $install->name, null, $install->version, ['install' => $install->uuid]);
+    try {
+        (fn () => $this->complete($run, $install, $manifest, $task, true))->call($installer);
+    } finally {
+        $run->finish();
+    }
 
     return [$install->refresh(), $task->refresh()];
 }

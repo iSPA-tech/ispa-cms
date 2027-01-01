@@ -15,7 +15,7 @@
 
             <i-alert v-if="error" variant="error" show-icon :message="t('text.notifications.load_failed')">
                 <template #action>
-                    <i-button variant="default" size="sm" data-testid="retry" @click="load">
+                    <i-button variant="info" size="sm" data-testid="retry" @click="load">
                         {{ t('text.profile.retry') }}
                     </i-button>
                 </template>

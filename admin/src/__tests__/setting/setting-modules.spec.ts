@@ -84,10 +84,11 @@ const routeState = vi.hoisted(() => ({ query: {} as Record<string, string>, repl
 vi.mock('vue-router', () => ({ useRoute: () => routeState, useRouter: () => ({ replace: routeState.replace }) }))
 // The hub connect drawer's screen is the shell page covered by connect-hub.spec.ts; it is not under test here.
 vi.mock('@/pages/auth/connect-hub.vue', () => ({ default: { name: 'ConnectHubStub', render: () => null } }))
+const permissionState = vi.hoisted(() => ({ settingViewAny: true }))
 vi.mock('@/mixins', () => ({
     iAlert: vi.fn(),
     perm: (moduleName: string) => moduleName,
-    rule: () => true,
+    rule: (key: string) => key !== 'setting.viewAny' || permissionState.settingViewAny,
 }))
 
 import { getModuleCatalog } from '@/libs/module'
@@ -218,6 +219,20 @@ describe('setting modules page', () => {
             expect(row.text()).toContain('Module không tải được nên đã bị tắt.')
             expect(row.find('[data-testid=module-switch]').exists()).toBe(false)
         } finally {
+            webmasterState.value = true
+        }
+    })
+
+    // Without the key the server answers only name, alias and enabled (M5.6), too little for this screen.
+    it('opens only with setting.viewAny, or for a Webmaster', async () => {
+        permissionState.settingViewAny = false
+        try {
+            expect((await mountPage()).find('[data-testid=modules-page]').exists()).toBe(true)
+
+            webmasterState.value = false
+            expect((await mountPage()).find('[data-testid=modules-page]').exists()).toBe(false)
+        } finally {
+            permissionState.settingViewAny = true
             webmasterState.value = true
         }
     })

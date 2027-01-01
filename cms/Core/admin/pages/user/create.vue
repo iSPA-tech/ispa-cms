@@ -19,13 +19,13 @@
             },
         ]"
     >
-        <i-button :to="{ name: 'user-manage' }" as="router-link" variant="default">
+        <i-button size="sm" :to="{ name: 'user-manage' }" as="router-link" variant="default">
             <template #icon>
                 <i-icon class="size-3.5" icon="arrow-left" />
             </template>
             <span>{{ $t('nav.b.back') }}</span>
         </i-button>
-        <i-button
+        <i-button size="sm"
             :disabled="btnState"
             :loading="btnState"
             form="user-form"
@@ -40,7 +40,7 @@
     </breadcrumbs>
 
     <div class="mx-auto max-w-6xl space-y-4">
-        <div v-if="rule('user.create')">
+        <div v-if="rule('user.create') && rule('user.role')">
             <i-form id="user-form" :model="form" layout="vertical" @finish="userSubmit">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div class="lg:col-span-2 space-y-3">
@@ -261,7 +261,7 @@ import { computed, defineComponent, inject, nextTick, onMounted, watch } from 'v
 import { rule } from '@/mixins'
 import { useStorage } from '@vueuse/core'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config'
-import { useEnumerates, useMetaClasses } from '@/hooks'
+import { useEnumerates, useUserFormMeta } from '@/hooks'
 import { useAppRuntime } from '@/runtime'
 import { useRoute } from 'vue-router'
 
@@ -269,14 +269,13 @@ defineComponent({
     name: 'UserCreate',
 })
 
+// The form's own fields endpoint (user.create or user.update), shared with the shell of the user screens.
 const {
     data: attributesData,
     refetch,
     isPending,
     isFetching,
-} = useMetaClasses({
-    target: 'User',
-})
+} = useUserFormMeta()
 const accountData = useStorage(CACHE_KEY_ACCOUNT_DATA, {})
 // Only the user statuses are needed here (the endpoint filters by type and returns every row of it).
 const { data: statuses } = useEnumerates({ type: 'user_status' })

@@ -20,6 +20,7 @@ use App\Http\Middleware\ApiLocalization;
 use App\Http\Middleware\HttpsProtocol;
 use App\Http\Middleware\Localization;
 use App\Models\User;
+use App\Support\TokenGate;
 use Cms\Core\Events\SendCodeVerify;
 use Cms\Core\Http\Middleware\ThrottlePerRoute;
 use Cms\Core\Models\AuthChallenge;
@@ -180,12 +181,18 @@ test('an active account signs in on every path and uses its token', function (?U
     $this->withToken((string) $last->json('data.token'))->getJson('/api/v2/admin/notifications/unread-count')->assertOk();
 })->with('active');
 
-test('an active account signs in on PostgreSQL, which pads its status with blanks', function (): void {
-    $user = inactiveStaff(UserStatusEnum::USER_ACTIVE);
-    // What PostgreSQL gives back for the fixed-width column.
-    User::retrieved(static fn (User $read) => $read->setRawAttributes(['status' => str_pad((string) $read->getRawOriginal('status'), 50)] + $read->getAttributes(), true));
+test('a status padded with blanks to the width of the column reads as the status itself', function (UserStatusEnum $status, bool $active): void {
+    // PostgreSQL returns a fixed-width column padded; the test database does not, so the padded value is stored as such.
+    $padded = str_pad($status->value, 50);
+    DB::table('enumerates')->insert(['enum_key' => $padded, 'type' => 'user_status', 'name' => $status->value]);
+    $user = inactiveStaff($status);
+    DB::table('users')->where('id', $user->id)->update(['status' => $padded]);
+    $token = app(ApiTokenIssuer::class)->issue($user->refresh(), TokenAudience::ADMIN, 'test', ['*'], Request::create('/'))->plainTextToken;
 
-    $answer = inactivePasswordSignIn($user)->assertOk()->assertJsonPath('status', 'success')->assertJsonPath('data.type', 'auth');
+    $response = $this->withToken($token)->getJson('/api/v2/admin/notifications/unread-count');
 
-    $this->withToken((string) $answer->json('data.token'))->getJson('/api/v2/admin/notifications/unread-count')->assertOk();
-});
+    expect($user->status)->toBe($padded)
+        ->and(TokenGate::ownerIsActive($user))->toBe($active)
+        ->and($response->getStatusCode())->toBe($active ? 200 : 401)
+        ->and(inactivePasswordSignIn($user)->json('data.type'))->toBe($active ? 'auth' : null);
+})->with(['active' => [UserStatusEnum::USER_ACTIVE, true], 'inactive' => [UserStatusEnum::USER_INACTIVE, false]]);

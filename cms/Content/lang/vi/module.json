@@ -33,6 +33,8 @@
             "bulk_status_failed": "Kh\u00f4ng c\u1eadp nh\u1eadt \u0111\u01b0\u1ee3c c\u00e1c m\u1ee5c \u0111\u00e3 ch\u1ecdn.",
             "bulk_success": "\u0110\u00e3 ho\u00e0n t\u1ea5t thao t\u00e1c h\u00e0ng lo\u1ea1t.",
             "bulk_unpublish_success": "\u0110\u00e3 g\u1ee1 xu\u1ea5t b\u1ea3n c\u00e1c m\u1ee5c \u0111\u00e3 ch\u1ecdn.",
+            "draft_only": "T\u00e0i kho\u1ea3n n\u00e0y l\u01b0u \u0111\u01b0\u1ee3c b\u1ea3n nh\u00e1p ho\u1eb7c g\u1eedi b\u00e0i ch\u1edd duy\u1ec7t. Ng\u01b0\u1eddi c\u00f3 quy\u1ec1n c\u1eadp nh\u1eadt b\u00e0i vi\u1ebft s\u1ebd c\u00f4ng khai b\u00e0i. Sau khi g\u1eedi duy\u1ec7t, b\u00e0i ch\u1ec9 s\u1eeda l\u1ea1i \u0111\u01b0\u1ee3c khi \u0111\u01b0\u1ee3c tr\u1ea3 v\u1ec1 b\u1ea3n nh\u00e1p.",
+            "not_editable": "T\u00e0i kho\u1ea3n n\u00e0y kh\u00f4ng s\u1eeda \u0111\u01b0\u1ee3c b\u00e0i vi\u1ebft n\u00e0y. B\u00e0i \u0111\u00e3 g\u1eedi duy\u1ec7t ch\u1ec9 s\u1eeda l\u1ea1i \u0111\u01b0\u1ee3c khi \u0111\u01b0\u1ee3c tr\u1ea3 v\u1ec1 b\u1ea3n nh\u00e1p.",
             "no_content": "Ch\u01b0a c\u00f3 n\u1ed9i dung",
             "published_at_future": "S\u1ebd hi\u1ec3n th\u1ecb c\u00f4ng khai l\u00fac",
             "select-parent": "Ch\u1ecdn b\u00e0i vi\u1ebft cha",

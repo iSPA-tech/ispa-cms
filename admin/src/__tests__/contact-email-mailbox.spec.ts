@@ -54,6 +54,9 @@ vi.mock('@/libs', () => ({
     replyEmail: vi.fn(),
 }))
 
+// Rights the account of a test does not have.
+const withheld = vi.hoisted(() => new Set<string>())
+
 vi.mock('@/mixins', () => ({
     finishFailed: vi.fn(),
     iAlert: vi.fn(),
@@ -66,6 +69,7 @@ vi.mock('@/mixins', () => ({
         ...form,
         ...data,
     }),
+    rule: (name: string) => !withheld.has(name),
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -160,6 +164,7 @@ describe('Contact email Gmail-like layouts', () => {
             refetch,
         })
         vi.mocked(deleteEmail).mockReset()
+        withheld.clear()
         vi.mocked(getEmail).mockReset()
         vi.mocked(markEmailsAsSpam).mockReset()
         vi.mocked(replyEmail).mockReset()
@@ -345,6 +350,33 @@ describe('Contact email Gmail-like layouts', () => {
 
         await wrapper.get('[data-test="reply-toggle"]').trigger('click')
         expect(wrapper.find('[data-test="reply-composer"]').text()).toContain('dev@example.com')
+    })
+
+    it.each([
+        ['email.create', 'reply-toggle'],
+        ['email.delete', 'delete-email'],
+    ])('hides the button of an account without %s', async (permission, button) => {
+        vi.mocked(getEmail).mockResolvedValue({
+            status: 'success',
+            data: {
+                contact: { email: 'dev@example.com', name: 'Dev Test' },
+                contact_id: 3,
+                content: '<p>Text</p>',
+                created_at: '2026-08-11 10:30',
+                id: 12,
+                subject: 'Mail test',
+                type: 'inbox',
+            },
+        })
+        const allowed = mount(EmailView, mountOptions)
+        await flush()
+        expect(allowed.find(`[data-test="${button}"]`).exists()).toBe(true)
+
+        withheld.add(permission)
+        const refused = mount(EmailView, mountOptions)
+        await flush()
+        expect(refused.find(`[data-test="${button}"]`).exists()).toBe(false)
+        expect(refused.text()).toContain('Mail test')
     })
 
     it('keeps reply recipient fields when the editor emits new content', async () => {

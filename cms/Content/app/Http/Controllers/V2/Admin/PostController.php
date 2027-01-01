@@ -42,10 +42,12 @@ use Cms\Content\Http\Resources\Post\PostEditResource;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Content\Http\Requests\Post\PostCrawlDataRequest;
 use Cms\Core\Interfaces\CategoryTargetInterface;
+use App\Enums\StatusEnum;
 use Cms\Content\Models\Post;
 use Cms\Content\Events\AdminPostSaving;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use Cms\Content\Services\PostPersistence;
+use Cms\Content\Services\Workflow\PostDraftWriter;
 use Cms\Content\Services\Authors\PostAuthorService;
 use Cms\Content\Http\Requests\Post\QuickUpdatePostRequest;
 use Cms\Content\Http\Requests\Post\PostSaveCrawlDataRequest;
@@ -119,9 +121,18 @@ class PostController extends AdminController
             ],
             'when' => [
                 [
-                    request('query') && request('query') !== '',
-                    function ($q) {
-                        $q->whereFulltext(['name', 'description', 'content'], request('query'));
+                    request()->filled('id'),
+                    function ($q): void {
+                        $q->whereKey(request()->integer('id'));
+                    },
+                ],
+                [
+                    request()->filled('query'),
+                    // A picker asks while a person types: a part of the name, taken literally as in SearchTrait. The
+                    // full-text search needed an index on exactly its columns, which `posts` does not have, and MySQL refused it.
+                    function ($q): void {
+                        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], request()->string('query')->toString()) . '%';
+                        $q->whereRaw("name like ? escape '!'", [$like]);
                     },
                 ],
                 [
@@ -151,6 +162,13 @@ class PostController extends AdminController
      */
     public function saveCrawlData(PostSaveCrawlDataRequest $request): mixed
     {
+        //  Saving a crawled article creates a post (an address already crawled is refused below, so this never
+        //  updates one): it needs the crawl key and the right to create posts. The post arrives as a draft; publishing
+        //  it later follows post.update and the workflow like any other post.
+        if (!user()?->can('post.crawl') || !user()?->can('post.create')) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         //  Nobody on this site turns a crawled article into a post: refuse instead of answering a success that saves nothing
         if (! self::crawledArticlesCanBeSaved()) {
             return ires()->error()->message('Saving crawled articles is not available on this site.');
@@ -182,6 +200,11 @@ class PostController extends AdminController
      */
     public function translate(PostCrawlDataRequest $request): mixed
     {
+        //  Part of the crawl screen, and it spends on an outside translation service
+        if (!user()?->can('post.crawl')) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         //  Process to translate original data into Vietnamese
         $original = $request->input('original', []);
 
@@ -354,6 +377,11 @@ class PostController extends AdminController
      */
     public function crawlData(PostCrawlDataRequest $request, ArticleCrawler $crawler): mixed
     {
+        //  The crawl screen is gated by this key
+        if (!user()?->can('post.crawl')) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         return ires()->data([
             ...$crawler->crawl((string) $request->input('url')),
             //  The page shows Save only where a module or project saves crawled articles
@@ -461,7 +489,8 @@ class PostController extends AdminController
             return ires()->error()->message(__('mgs.id.404'));
         }
 
-        $model = $this->model->findBy(['uuid' => $uuid], ['id']);
+        //  `user_id` and `status` feed the author rule of PostPolicy::delete() (own draft)
+        $model = $this->model->findBy(['uuid' => $uuid], ['id', 'user_id', 'status']);
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));
@@ -574,6 +603,11 @@ class PostController extends AdminController
         $model = $this->fill($model);
 
         event(new AdminPostSaving($model));
+
+        //  The policy let an author without post.update in for their own draft only
+        if (!$this->mayGiveStatus($model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
 
         // Block publish if image blocks still have raw URLs (not yet downloaded)
         $publishBlockError = $this->validateImageBlocksBeforePublish($model);
@@ -786,6 +820,7 @@ class PostController extends AdminController
             $model = $this->model->model();
         }
         $request = request();
+        $workflow = (array) data_get($model->config, 'workflow', []);
 
         $model->fill(request()->only($model->getFillable()));
 
@@ -814,7 +849,39 @@ class PostController extends AdminController
         //  Remove unused widget content
 //        $model->content = WidgetQueryService::removeUnusedData($model->content);
 
+        $this->noteVersion($model, $workflow);
+
         return $model;
+    }
+
+    /**
+     * `config.workflow` belongs to the workflows (what was approved, which version was handed in), so what the request says
+     * about it is dropped. A post saved as published by a person has nothing left to approve.
+     *
+     * @param array<string, mixed> $stored
+     */
+    private function noteVersion(Post $post, array $stored): void
+    {
+        if (is_array($post->config) && ($stored !== [] || array_key_exists('workflow', $post->config))) {
+            $post->config = array_diff_key($post->config, ['workflow' => 1]);
+        }
+        if (!in_array($post->status, [StatusEnum::DRAFT->value, StatusEnum::PENDING->value], true)) {
+            return;
+        }
+
+        if ($stored !== []) {
+            $post->config = ['workflow' => $stored] + (array) $post->config;
+        }
+        $rows = static fn (string $key, string ...$fields): array => array_values(array_filter(array_map(
+            static fn (mixed $row): mixed => is_array($row) ? array_filter(array_intersect_key($row, array_flip($fields))) : $row,
+            (array) request()->input($key, []),
+        )));
+        PostDraftWriter::savedByPerson($post, [
+            $post->only(['name', 'description', 'content', 'hashtag', 'type', 'video_url', 'parent_id', 'category_id', 'language_id']),
+            array_filter(array_diff_key((array) $post->config, ['workflow' => 1])),
+            request()->input('slugs.slug'), $rows('category_id'), $rows('tag_id'), $rows('images', 'id', 'main'), $rows('attachments', 'id'),
+            $rows('seos', 'language_id', 'title', 'description', 'hashtag'), $rows('authors', 'author_uuid', 'role'),
+        ]);
     }
 
     /**
@@ -1058,6 +1125,15 @@ class PostController extends AdminController
     }
 
     /**
+     * Without post.update an account keeps a draft or hands it in for review; both are not public. Handed in, the post is
+     * no longer its own draft (PostPolicy::ownsDraft), so the text a reviewer reads stays as it is.
+     */
+    private function mayGiveStatus(Post $post): bool
+    {
+        return in_array($post->status, [StatusEnum::DRAFT->value, StatusEnum::PENDING->value], true) || (bool) user()?->can('post.update');
+    }
+
+    /**
      * Store new post
      *
      * @param StorePostRequest $request
@@ -1074,6 +1150,10 @@ class PostController extends AdminController
         $model = $this->fill();
 
         if (!user()?->can(str(Tables::POSTS)->singular() . '.create')) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
+        if (!$this->mayGiveStatus($model)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Modules;
 
+use App\Support\Updates\UpdateGate;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Process\Exceptions\ProcessFailedException;
 use Illuminate\Support\Facades\Process;
@@ -21,7 +22,7 @@ use Symfony\Component\Process\PhpExecutableFinder;
  *   else Symfony's PhpExecutableFinder) and refuses an fpm binary, because
  *   under php-fpm `PHP_BINARY` is the fpm daemon;
  * - runs from base_path() with an argv array, never a shell string;
- * - inherits only PATH, HOME, LANG, LC_ALL and TZ, so `.env` decides the
+ * - inherits only PATH, HOME, LANG, LC_ALL, TZ and the update marker, so `.env` decides the
  *   configuration exactly as during a deploy and no supervisor- or
  *   request-injected variable is baked into `config:cache`;
  * - reports at most 2 KB of stdout and stderr.
@@ -35,8 +36,8 @@ class ArtisanSubprocess
     /** Bytes of stdout/stderr kept in the result. */
     public const OUTPUT_LIMIT = 2048;
 
-    /** Inherited environment variables the child keeps. */
-    public const KEPT_VARIABLES = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ'];
+    /** Inherited environment variables the child keeps; the last two mark a child of the update, or of counted work, at work (UpdateGate). */
+    public const KEPT_VARIABLES = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ', UpdateGate::RUN_ENV, UpdateGate::WORK_ENV];
 
     /** @var array<string, string> Variables added to every child until changed (cache file targets). */
     private array $extraEnvironment = [];

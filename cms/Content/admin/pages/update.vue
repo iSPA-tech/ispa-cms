@@ -22,8 +22,8 @@
                     },
                 ]"
             >
-                <i-button
-                    v-if="can('post', 'update')"
+                <i-button size="sm"
+                    v-if="editable"
                     variant="info"
                     @click="previewOpen = true"
                 >
@@ -32,7 +32,7 @@
                     </template>
                     <span>{{ $t('nav.b.preview') }}</span>
                 </i-button>
-                <i-button :to="{ name: 'post-comment' }" as="router-link" variant="default">
+                <i-button size="sm" :to="{ name: 'post-comment' }" as="router-link" variant="default">
                     <template #icon>
                         <i-icon class="size-3.5" icon="comment" />
                     </template>
@@ -41,7 +41,7 @@
             </breadcrumbs>
 
             <i-form
-                v-if="can('post', 'update')"
+                v-if="editable"
                 ref="formRef"
                 :model="form"
                 class="cms-form" label-spacing="tight"
@@ -67,7 +67,7 @@
                             {{ $t('text.form.un-save-change') }}
                         </div>
 
-                        <i-button variant="default" @click="discardChange">
+                        <i-button variant="warning" @click="discardChange">
                             <template #icon>
                                 <i-icon class="size-3.5" icon="close" />
                             </template>
@@ -187,16 +187,12 @@
                                 <i-radio-group
                                     v-model="form.status"
                                     class="flex flex-wrap gap-2"
-                                    :options="
-                                        (status || [])
-                                            .filter((s) => s.type === 'status')
-                                            .map((s) => ({
-                                                label: s.name,
-                                                value: s.enum_key,
-                                            }))
-                                    "
+                                    :options="postStatusOptions(status)"
                                 />
                             </i-form-item>
+                            <p v-if="!mayPublishPosts()" class="mt-1 text-xs text-ink-faint" data-testid="post-draft-only">
+                                {{ $t('text.post.draft_only') }}
+                            </p>
 
                             <!-- Pipeline status badges -->
                             <div
@@ -378,7 +374,13 @@
                 </div>
             </i-form>
 
-            <no-permission-error v-else />
+            <i-alert
+                v-else
+                variant="info"
+                show-icon
+                :message="$t('text.post.not_editable')"
+                data-testid="post-not-editable"
+            />
 
             <post-preview-modal v-model:open="previewOpen" :post="form" />
         </template>
@@ -401,6 +403,7 @@ import { adminPostEditorExtensions } from '@/config/admin-modules'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import PostPreviewModal from './post-preview-modal.vue'
 import PageStyleSelect from './page-style-select.vue'
+import { mayEditPost, mayPublishPosts, postStatusOptions } from '../post-statuses'
 import PostAuthorsBox from '../authors/post-authors-box.vue'
 import PostEditorialReviewWarning from './post-editorial-review-warning.vue'
 import { filledSeoRows } from '../seo-rows'
@@ -427,6 +430,8 @@ const excerptState = ref(false)
 const innerContent = ref([])
 const showOriginalContent = ref(false)
 const previewOpen = ref(false)
+// As the post was loaded: a status chosen in the form does not take the form away.
+const editable = ref(mayEditPost(form.value))
 const { isModuleExtensionAllowed } = useActiveModules()
 const postEditorExtensions = computed(() =>
     adminPostEditorExtensions.filter((extension) => isModuleExtensionAllowed(extension.module))
@@ -516,6 +521,7 @@ const takeWidgetFromAddress = () => {
 
 const loadPost = () => {
     getPost(route.params.uuid, true).then((res) => {
+        editable.value = mayEditPost(res.data)
         setForm(deepCloneObj(res.data))
         innerContent.value = res.data.content
         if (res.data.description && res.data.description.length > 0) {

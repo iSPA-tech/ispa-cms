@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "48b01aacfdb49d175ef2ea620c5f510d",
+    "content-hash": "f1ff5d8f5862a030b6295fb8cddc868b",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -2050,16 +2050,16 @@
         },
         {
             "name": "ispa-tech/element-blade",
-            "version": "v2026.12.18",
+            "version": "v2026.12.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/iSPA-tech/element-blade.git",
-                "reference": "a01b30b565058c8c7221214173bef4a0a91cad2e"
+                "reference": "c66c050b1c71ef3e851915a438dce99f36337f95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/iSPA-tech/element-blade/zipball/a01b30b565058c8c7221214173bef4a0a91cad2e",
-                "reference": "a01b30b565058c8c7221214173bef4a0a91cad2e",
+                "url": "https://api.github.com/repos/iSPA-tech/element-blade/zipball/c66c050b1c71ef3e851915a438dce99f36337f95",
+                "reference": "c66c050b1c71ef3e851915a438dce99f36337f95",
                 "shasum": ""
             },
             "require": {
@@ -2100,10 +2100,10 @@
                 "tailwindcss"
             ],
             "support": {
-                "source": "https://github.com/iSPA-tech/element-blade/tree/v2026.12.18"
+                "source": "https://github.com/iSPA-tech/element-blade/tree/v2026.12.28"
             },
-            "time": "2026-12-27T01:51:47+00:00",
-            "published-time": "2026-12-27T02:53:57+00:00"
+            "time": "2026-12-31T10:38:11+00:00",
+            "published-time": "2026-12-31T11:32:17+00:00"
         },
         {
             "name": "jaybizzle/crawler-detect",

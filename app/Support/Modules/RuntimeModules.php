@@ -59,6 +59,19 @@ final class RuntimeModules
     /** Fallback folder under the base path, used when nothing exists at FOLDER. */
     public const STORAGE_FOLDER = 'storage/app/runtime-modules';
 
+    /**
+     * Environment variable (command line only) naming a candidate view: a folder `.candidate-<id>` inside the runtime
+     * folder whose links show the modules as they will be after an update. The updater's own child processes use it to
+     * migrate with the new version's code while the site still runs the old one ({@see self::location()}).
+     */
+    public const VIEW_ENV = 'ISPA_RUNTIME_VIEW';
+
+    /** Name of a candidate view folder. */
+    public const VIEW_PATTERN = '/^\.candidate-[0-9a-f-]{8,40}$/';
+
+    /** Candidate view this process looks through for a moment ({@see self::through()}). */
+    private static ?string $view = null;
+
     /** Test override for the runtime folder path. */
     private static ?string $pathOverride = null;
 
@@ -98,10 +111,36 @@ final class RuntimeModules
      * The runtime folder location every reader uses (autoloader, nwidart scan path, installer): the expected place
      * when anything (folder or link, even a dangling one) is there, else the storage fallback when that folder
      * exists, else the expected place. Takes explicit paths so bootstrap/app.php and config/modules.php can call it.
+     * In a child process of an update it is the candidate view inside that folder ({@see self::VIEW_ENV}).
      *
      * @param string|null $basePath Application base path; defaults to base_path().
      */
     public static function location(?string $basePath = null): string
+    {
+        $location = self::liveLocation($basePath);
+        $view = self::$view ?? (PHP_SAPI === 'cli' ? getenv(self::VIEW_ENV) : false);
+
+        // A view that is gone is not replaced by the live folder: the child would then migrate the old version.
+        return is_string($view) && preg_match(self::VIEW_PATTERN, $view) === 1 ? $location . DIRECTORY_SEPARATOR . $view : $location;
+    }
+
+    /**
+     * Run $look with the runtime folder seen through a candidate view, to ask what the site would do with it.
+     */
+    public static function through(string $view, callable $look): mixed
+    {
+        self::$view = $view;
+        try {
+            return $look();
+        } finally {
+            self::$view = null;
+        }
+    }
+
+    /**
+     * {@see self::location()} without a candidate view: the folder the site itself runs from.
+     */
+    private static function liveLocation(?string $basePath): string
     {
         $expected = self::expectedPath($basePath);
         if (is_link($expected) || file_exists($expected)) {
@@ -110,6 +149,15 @@ final class RuntimeModules
         $fallback = self::fallbackPath($basePath);
 
         return $fallback !== null && is_dir($fallback) ? $fallback : $expected;
+    }
+
+    /**
+     * Whether $root (a real path) is a candidate view: its name says so and its versions folder is the one beside it.
+     */
+    public static function isView(string $root): bool
+    {
+        return preg_match(self::VIEW_PATTERN, basename($root)) === 1
+            && @readlink($root . DIRECTORY_SEPARATOR . RuntimePrecedence::VERSIONS_FOLDER) === '../' . RuntimePrecedence::VERSIONS_FOLDER;
     }
 
     /**

@@ -41,7 +41,7 @@ vi.mock('@/libs', () => ({
     updateMenu: vi.fn(),
     deleteMenu: vi.fn(),
     deleteMenuItem: vi.fn(),
-    searchFilterPosts: vi.fn().mockResolvedValue([]),
+    searchFilterPosts: vi.fn().mockResolvedValue({ data: [] }),
 }))
 
 const child = {

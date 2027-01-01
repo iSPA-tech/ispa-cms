@@ -25,8 +25,11 @@ use Stripe\Exception\SignatureVerificationException;
  */
 class StripeWebhookController extends Controller
 {
+    /** Events about the money of a checkout session. A completed session can still wait for it: see `payment_status`. */
+    private const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed'];
+
     /**
-     * Verify the Stripe signature and apply `checkout.session.completed` to the order named in the session metadata.
+     * Verify the Stripe signature and apply an event of {@see EVENTS} to the order named in the session metadata.
      *
      * Answers 404 when Ecommerce is not enabled, 500 when no webhook secret is configured, 400 for a bad signature or
      * payload, and 200 `{received: true}` otherwise (also for event types it ignores, so Stripe stops retrying).
@@ -89,16 +92,10 @@ class StripeWebhookController extends Controller
         CMSLogger::info(['message' => 'Stripe event received', ...$event->toArray()]);
 
         // 4) Handle events
-        if ($event->type === 'checkout.session.completed') {
+        if (in_array($event->type, self::EVENTS, true)) {
             $session = $event->data->object;
-            $orderId = $session->metadata->order_id ?? null;
-
-            if ($orderId) {
-                return $this->receive($inbox, (string) $event->id, [
-                    'order_id' => (int) $orderId,
-                    'session_id' => (string) $session->id,
-                    'amount_total' => (int) $session->amount_total,
-                ]);
+            if ($session->metadata->order_id ?? null) {
+                return $this->receive($inbox, (string) $event->id, StripeCheckoutWebhookHandler::payload((string) $event->type, $session));
             }
         }
 
@@ -108,8 +105,7 @@ class StripeWebhookController extends Controller
     /**
      * Put one event into the inbox, handle it, and answer what Stripe has to do next.
      *
-     * @param array{order_id: int, session_id: string, amount_total: int} $payload only what the handler needs; the
-     *                                                                             event also carries buyer data
+     * @param array<string, mixed> $payload Only what the handler needs; the event also carries buyer data.
      */
     private function receive(WebhookInbox $inbox, string $eventId, array $payload): Responsable
     {

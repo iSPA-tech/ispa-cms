@@ -16,7 +16,7 @@
         ]"
     >
         <i-button
-            variant="default"
+            variant="info"
             size="sm"
             data-testid="media-reload"
             :loading="isRefreshing"

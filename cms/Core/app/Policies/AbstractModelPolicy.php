@@ -61,7 +61,7 @@ abstract class AbstractModelPolicy
      */
     protected function isSuperUser(UserContract $user): bool
     {
-        if (app()->environment('local')) {
+        if (\Cms\Core\Support\LocalPolicyBypass::active()) {
             return true;
         }
 

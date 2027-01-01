@@ -10,6 +10,10 @@ namespace Cms\Core\Services\Agentic;
 
 use App\Models\User;
 use Cms\Core\Models\Agents\AgentRun;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
+use Cms\Core\Services\Execution\WorkClaim;
+use Cms\Core\Workflows\Runtime\RunOwnership;
+use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentRunStep;
 use Cms\Core\Models\Workflows\WorkflowInstance;
@@ -31,6 +35,9 @@ use Illuminate\Support\Facades\DB;
  */
 class AgentRunControlService
 {
+    /** Workflow run statuses that no stop, cancel or acknowledgement may overwrite. */
+    public const ENDED_STATUSES = ['completed', 'cancelled', 'failed'];
+
     /**
      * Initialize the control service with the runtime sync dependency.
      *
@@ -41,6 +48,23 @@ class AgentRunControlService
      */
     public function __construct(protected AgentScheduleRuntimeSyncService $runtimeSyncService)
     {
+    }
+
+    /**
+     * The current rows a stop or cancel changes, locked in the order a decision locks them (approval, agent run, workflow
+     * run). To be called inside the transaction that changes them.
+     *
+     * @return array{0: AgentRun, 1: AgentApproval|null} the workflow run is set as relation of the agent run
+     */
+    public function lockForStop(AgentRun $run): array
+    {
+        $approvalId = AgentApproval::query()->where('run_id', $run->getKey())->max('id');
+        $approval = $approvalId ? AgentApproval::query()->lockForUpdate()->find($approvalId) : null;
+        $locked = AgentRun::query()->lockForUpdate()->findOrFail($run->getKey());
+        $instance = $locked->workflow_instance_id ? WorkflowInstance::query()->lockForUpdate()->find($locked->workflow_instance_id) : null;
+        $locked->setRelation('workflowInstance', $instance);
+
+        return [$locked, $approval];
     }
 
     /**
@@ -58,10 +82,18 @@ class AgentRunControlService
         $run->loadMissing(['workflowInstance', 'parentWorkflowStep', 'steps', 'approvals']);
 
         if (! in_array($run->status, ['init', 'running'], true)) {
-            throw new \InvalidArgumentException("Agent run [{$run->id}] cannot be stopped from status [{$run->status}].");
+            throw NoLongerPossible::run((int) $run->id, 'stopped', (string) $run->status);
         }
 
         return DB::transaction(function () use ($run, $actor, $note) {
+            [$run] = $this->lockForStop($run);
+            if (! in_array($run->status, ['init', 'running'], true)) {
+                throw NoLongerPossible::run((int) $run->id, 'stopped', (string) $run->status);
+            }
+            if (in_array($run->workflowInstance?->status, self::ENDED_STATUSES, true)) {
+                throw NoLongerPossible::run((int) $run->id, 'stopped', (string) $run->workflowInstance->status);
+            }
+
             $run->fill([
                 'operator_request_state' => 'stop_requested',
                 'stop_requested_by_user_id' => $actor?->getKey(),
@@ -69,7 +101,7 @@ class AgentRunControlService
                 'last_checkpoint_at' => now(),
             ])->save();
 
-            if ($run->workflowInstance && ! in_array($run->workflowInstance->status, ['cancelled', 'completed', 'failed'], true)) {
+            if ($run->workflowInstance) {
                 $run->workflowInstance->fill([
                     'status' => 'cancelling',
                     'finished_at' => null,
@@ -94,7 +126,7 @@ class AgentRunControlService
                 'run' => $run->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']),
                 'approval' => $run->approvals()->latest('id')->first(),
             ];
-        });
+        }, 3);
     }
 
     /**
@@ -156,6 +188,13 @@ class AgentRunControlService
             ? $instance->fresh()
             : WorkflowInstance::query()->find($instance);
 
+        // Its worker is lost: what it left open is closed first, by an execution that owns the run and then comes back here.
+        if ($instanceModel?->status === 'cancelling' && $instanceModel->lease_until !== null
+            && RunOwnership::of((int) $instanceModel->id)?->number !== (int) $instanceModel->claim_no
+            && WorkClaim::expired(WorkflowInstance::query()->whereKey($instanceModel->id), 'cancelling')->exists()) {
+            return app(WorkflowGraphExecutor::class)->settleCancelled($instanceModel, $note);
+        }
+
         $run = null;
 
         try {
@@ -173,14 +212,40 @@ class AgentRunControlService
         }
 
         if ($instanceModel && $instanceModel->status === 'cancelling') {
-            $instanceModel->fill([
-                'status' => 'cancelled',
-                'resume_step_id' => null,
-                'finished_at' => now(),
-            ])->save();
+            DB::transaction(static function () use ($instanceModel): void {
+                $locked = WorkflowInstance::query()->lockForUpdate()->find($instanceModel->getKey());
+                if ($locked?->status === 'cancelling' && ! RunOwnership::heldElsewhere($locked)) {
+                    $locked->forceFill(['status' => 'cancelled', 'resume_step_id' => null, 'finished_at' => now(), 'lease_until' => null])->save();
+                }
+            });
         }
 
         return null;
+    }
+
+    /**
+     * Close the agent runs that the lost worker of a workflow run left `running`, with their steps and calls: nothing
+     * else ends them, and neither a stop, a cancel nor a rerun accepts them. For the new owner of the workflow run. A run
+     * that waits for a person is not lost.
+     *
+     * @param string $status `failed` or `cancelled`
+     */
+    public function closeRunsOfLostWorker(int $instanceId, string $status): void
+    {
+        $open = ['init', 'running'];
+        foreach (AgentRun::query()->where('workflow_instance_id', $instanceId)->whereIn('status', $open)->orderBy('id')->pluck('id') as $id) {
+            DB::transaction(static function () use ($id, $instanceId, $status, $open): void {
+                $run = AgentRun::query()->lockForUpdate()->find($id);
+                RunOwnership::check($instanceId);
+                if (! in_array($run?->status, $open, true)) {
+                    return;
+                }
+                $message = 'The worker was lost; nobody knows whether the call has finished.';
+                $run->toolCalls()->where('status', 'running')->update(['status' => 'failed', 'error_message' => $message, 'finished_at' => now()]);
+                $run->steps()->whereIn('status', ['pending', 'running'])->update(['status' => $status, 'terminal_reason' => 'worker_lost', 'observation_summary' => $message]);
+                $run->fill(['status' => $status, 'terminal_reason' => 'worker_lost', 'last_checkpoint_at' => now(), 'finished_at' => now()])->save();
+            }, 3);
+        }
     }
 
     /**
@@ -192,14 +257,17 @@ class AgentRunControlService
      */
     public function acknowledgeStop(AgentRun $run, ?string $note = null): AgentRun
     {
-        $run->loadMissing(['workflowInstance', 'parentWorkflowStep', 'steps', 'approvals']);
-
         if ($run->operator_request_state === 'stop_acknowledged' && $run->status === 'cancelled') {
             return $run->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']);
         }
 
         $result = DB::transaction(function () use ($run, $note) {
-            $approval = $run->approvals()->latest('id')->first();
+            [$run, $approval] = $this->lockForStop($run);
+            $instance = $run->workflowInstance;
+            if ($instance?->lease_until !== null && RunOwnership::heldElsewhere($instance)) {
+                // Its worker still acts; it acknowledges the stop itself, or the sweeper does once its lease has ended.
+                return $run->fresh();
+            }
 
             if ($approval && in_array($approval->status, ['pending', 'approved'], true)) {
                 $approval->fill([
@@ -210,19 +278,22 @@ class AgentRunControlService
                 ])->save();
             }
 
-            $run->fill([
+            // An agent run that ended before the stop reached it keeps its result; only the workflow run around it stops.
+            $ended = in_array($run->status, self::ENDED_STATUSES, true);
+            $run->fill(($ended ? [] : [
                 'status' => 'cancelled',
                 'post_approval_outcome' => 'cancelled',
                 'terminal_reason' => 'operator_stopped',
+                'finished_at' => now(),
+            ]) + [
                 'operator_request_state' => 'stop_acknowledged',
                 'stop_acknowledged_at' => now(),
                 'stopped_by_user_id' => $run->stop_requested_by_user_id ?: $run->stopped_by_user_id,
                 'stopped_at' => now(),
-                'finished_at' => now(),
                 'last_checkpoint_at' => now(),
             ])->save();
 
-            $step = $run->steps()->orderByDesc('step_index')->first();
+            $step = $ended ? null : $run->steps()->orderByDesc('step_index')->first();
             if ($step instanceof AgentRunStep) {
                 $step->fill([
                     'status' => 'cancelled',
@@ -231,15 +302,11 @@ class AgentRunControlService
                 ])->save();
             }
 
-            if ($run->workflowInstance) {
-                $run->workflowInstance->fill([
-                    'status' => 'cancelled',
-                    'resume_step_id' => null,
-                    'finished_at' => now(),
-                ])->save();
+            if ($instance && ! in_array($instance->status, self::ENDED_STATUSES, true)) {
+                $instance->forceFill(['status' => 'cancelled', 'resume_step_id' => null, 'finished_at' => now(), 'lease_until' => null])->save();
             }
 
-            if ($run->parentWorkflowStep) {
+            if ($run->parentWorkflowStep && ! in_array($run->parentWorkflowStep->status, ['success', ...self::ENDED_STATUSES], true)) {
                 $run->parentWorkflowStep->fill([
                     'status' => 'cancelled',
                     'finished_at' => now(),
@@ -248,8 +315,10 @@ class AgentRunControlService
             }
 
             return $run->fresh(['profile', 'workflowInstance', 'parentWorkflowStep', 'sourceRun', 'stoppedBy', 'steps', 'approvals', 'artifacts', 'toolCalls']);
-        });
+        }, 3);
 
+        // The caller (a runner) goes on with this model.
+        $run->refresh();
         $this->runtimeSyncService->syncFromRun($run->fresh(['workflowInstance']));
 
         return $result;

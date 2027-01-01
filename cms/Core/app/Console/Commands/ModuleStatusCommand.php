@@ -7,8 +7,11 @@ namespace Cms\Core\Console\Commands;
 use App\Support\Modules\ArtisanSubprocess;
 use App\Support\Modules\Exceptions\CoreModuleCannotBeDisabled;
 use App\Support\Modules\ModuleStatusService;
+use App\Support\Updates\UpdateRecord;
 use Cms\Core\Services\Modules\Install\InstallPreflight;
+use Cms\Core\Services\Modules\Install\ModuleCandidate;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use Throwable;
 use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Module;
@@ -134,6 +137,11 @@ class ModuleStatusCommand extends Command
         $enable = $state === 'on';
         $reason = (string) ($this->option('reason') ?: 'cli');
 
+        if ((UpdateRecord::read()['name'] ?? null) === $name) {
+            $this->error(sprintf('Module "%s" is being installed, upgraded or removed. See: php artisan cms:update-recover', $name));
+
+            return self::FAILURE;
+        }
         // While this module was off, updates did not ask it. The admin refuses the same.
         $unmet = $enable ? app(InstallPreflight::class)->unmetRequirements((array) $module->get('requires', [])) : [];
         if ($unmet !== []) {
@@ -144,6 +152,13 @@ class ModuleStatusCommand extends Command
 
             return self::FAILURE;
         }
+        // The tables first: from the moment a module is on, requests and workers run its code.
+        if ($enable && ! $this->migrate($artisan, $name)) {
+            $this->error(sprintf('Module %s stays off.', $name));
+
+            return self::FAILURE;
+        }
+
         try {
             $statuses->change($name, $enable, null, $reason);
         } catch (CoreModuleCannotBeDisabled $exception) {
@@ -158,27 +173,45 @@ class ModuleStatusCommand extends Command
             return self::SUCCESS;
         }
 
-        $failed = false;
-        foreach ([
-            ['module:migrate', $name, '--force'],
-            ['cms:modules-sync', $name, '--skip-translations'],
-            ['cms:translation-sync', $name],
-        ] as $task) {
-            try {
-                $result = $artisan->run($task, self::TASK_TIMEOUT);
-                $ok = $result->successful();
-                $detail = trim($result->errorOutput() ?: $result->output());
-            } catch (Throwable $exception) {
-                $ok = false;
-                $detail = $exception->getMessage();
-            }
+        $synced = $this->task($artisan, ['cms:modules-sync', $name, '--skip-translations'], self::TASK_TIMEOUT);
+        $translated = $this->task($artisan, ['cms:translation-sync', $name], self::TASK_TIMEOUT);
 
-            if (! $ok) {
-                $failed = true;
-                $this->error(sprintf('Activation task "%s" failed: %s', implode(' ', $task), $detail));
-            }
+        return $synced && $translated ? self::SUCCESS : self::FAILURE;
+    }
+
+    /** Run the module's migrations with its code booted, while the site still has it switched off. */
+    private function migrate(ArtisanSubprocess $artisan, string $name): bool
+    {
+        $folder = storage_path('framework/ispa-enable-' . bin2hex(random_bytes(6)));
+        File::ensureDirectoryExists($folder, 0700);
+        $artisan->setExtraEnvironment(ModuleCandidate::enabledEnvironment($name, $folder));
+        try {
+            return $this->task($artisan, [UpdateMigrateCommand::NAME, $name], 0);
+        } finally {
+            $artisan->setExtraEnvironment([]);
+            File::deleteDirectory($folder);
         }
+    }
 
-        return $failed ? self::FAILURE : self::SUCCESS;
+    /**
+     * Run one activation task in a clean process and say why when it fails.
+     *
+     * @param list<string> $task
+     * @param int $timeout seconds; 0 for none, because a migration that is cut off leaves nobody knowing what it did
+     */
+    private function task(ArtisanSubprocess $artisan, array $task, int $timeout): bool
+    {
+        try {
+            $result = $artisan->run($task, $timeout);
+            if ($result->successful()) {
+                return true;
+            }
+            $detail = trim($result->errorOutput() ?: $result->output());
+        } catch (Throwable $exception) {
+            $detail = $exception->getMessage();
+        }
+        $this->error(sprintf('Activation task "%s" failed: %s', implode(' ', $task), $detail));
+
+        return false;
     }
 }

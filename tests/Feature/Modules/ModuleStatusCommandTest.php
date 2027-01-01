@@ -74,6 +74,9 @@ function p3t17CommandArtisan(array $failing = []): \App\Support\Modules\ArtisanS
         /** @var list<array<int, string>> */
         public array $calls = [];
 
+        /** @var list<array<string, string>> */
+        public array $environments = [];
+
         public function __construct(private readonly array $failing)
         {
         }
@@ -81,6 +84,7 @@ function p3t17CommandArtisan(array $failing = []): \App\Support\Modules\ArtisanS
         public function run(array $args, int $timeout): \Illuminate\Contracts\Process\ProcessResult
         {
             $this->calls[] = $args;
+            $this->environments[] = $this->extraEnvironment();
 
             return new \Illuminate\Process\FakeProcessResult(
                 command: implode(' ', $args),
@@ -122,21 +126,56 @@ test('set rejects a state other than on or off', function (): void {
     expect($code)->not->toBe(0);
 });
 
-test('set on calls the service and runs the activation tasks in subprocesses', function (): void {
-    $service = Mockery::mock(\App\Support\Modules\ModuleStatusService::class);
-    $service->shouldReceive('change')->once()->with('Core', true, null, 'owner request');
-    $this->app->instance(\App\Support\Modules\ModuleStatusService::class, $service);
+test('set on runs the migrations before the module is switched on, then the other activation tasks', function (): void {
     $artisan = p3t17CommandArtisan();
+    $service = Mockery::mock(\App\Support\Modules\ModuleStatusService::class);
+    $service->shouldReceive('change')->once()->with('Core', true, null, 'owner request')->andReturnUsing(function () use ($artisan): void {
+        $artisan->calls[] = ['switched on'];
+    });
+    $this->app->instance(\App\Support\Modules\ModuleStatusService::class, $service);
     $this->app->instance(\App\Support\Modules\ArtisanSubprocess::class, $artisan);
 
     $code = Artisan::call('cms:module-status', ['action' => 'set', 'name' => 'core', 'state' => 'on', '--reason' => 'owner request']);
 
     expect($code)->toBe(0)
         ->and($artisan->calls)->toBe([
-            ['module:migrate', 'Core', '--force'],
+            ['cms:update-migrate', 'Core'],
+            ['switched on'],
             ['cms:modules-sync', 'Core', '--skip-translations'],
             ['cms:translation-sync', 'Core'],
-        ]);
+        ])
+        // The migrating process sees the module switched on, with caches of its own; the others see the site as it is.
+        ->and($artisan->environments[0])->toHaveKeys(['ISPA_UPDATE_ENABLE', 'APP_CONFIG_CACHE', 'APP_SERVICES_CACHE'])
+        ->and($artisan->environments[1])->toBe([])
+        ->and(glob(storage_path('framework/ispa-enable-*')))->toBe([]);
+});
+
+test('set on leaves the module off when its migrations fail', function (): void {
+    $service = Mockery::mock(\App\Support\Modules\ModuleStatusService::class);
+    $service->shouldReceive('change')->never();
+    $this->app->instance(\App\Support\Modules\ModuleStatusService::class, $service);
+    $artisan = p3t17CommandArtisan(['cms:update-migrate']);
+    $this->app->instance(\App\Support\Modules\ArtisanSubprocess::class, $artisan);
+
+    $code = Artisan::call('cms:module-status', ['action' => 'set', 'name' => 'Core', 'state' => 'on']);
+
+    expect($code)->not->toBe(0)
+        ->and(Artisan::output())->toContain('stays off')
+        ->and($artisan->calls)->toBe([['cms:update-migrate', 'Core']]);
+});
+
+test('set refuses a module an unfinished update is working on', function (): void {
+    $service = Mockery::mock(\App\Support\Modules\ModuleStatusService::class);
+    $service->shouldReceive('change')->never();
+    $this->app->instance(\App\Support\Modules\ModuleStatusService::class, $service);
+    $run = \App\Support\Updates\UpdateRun::begin('module', 'Core', null, '2026.12.99');
+
+    try {
+        expect(Artisan::call('cms:module-status', ['action' => 'set', 'name' => 'Core', 'state' => 'on']))->not->toBe(0)
+            ->and(Artisan::output())->toContain('cms:update-recover');
+    } finally {
+        $run->finish();
+    }
 });
 
 test('set on reports a failed activation task with a non-zero exit', function (): void {

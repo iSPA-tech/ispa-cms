@@ -36,11 +36,13 @@ use App\Support\Modules\ModuleDisableGuardRegistry;
 use App\Support\Modules\ModuleTranslationFallback;
 use App\Jobs\Modules\RefreshRuntimeCachesJob;
 use App\Support\Modules\RuntimeModuleAutoloader;
+use App\Support\Modules\RuntimeModules;
 use Cms\Core\Events\AuditLogEvent;
 use Nwidart\Modules\Facades\Module as ModuleFacade;
 use Throwable;
 use App\Support\PublicAuthority\UnavailablePublicAuthorityResolver;
 use App\Support\SignedApp\NullSignedAppClientProvider;
+use App\Support\Updates\UpdateGate;
 use App\Support\Widget\CanonicalWidgetSchema;
 use App\Support\Widget\LegacyWidgetMutationGuard;
 use App\Support\Widget\LegacyWidgetMutationLockGateway;
@@ -203,6 +205,9 @@ class AppServiceProvider extends ServiceProvider
         $this->applyEnvBoundRuntimeSettings();
         $this->registerQueuedMailRuntimeRefresh();
         $this->warnAboutSkippedRuntimeModules();
+        if ($this->app->runningInConsole()) {
+            UpdateGate::watchWorkers($this->app);
+        }
         if (! self::$runtimeModulesQuarantined) {
             self::$runtimeModulesQuarantined = true;
             $this->quarantineRuntimeModules();
@@ -293,6 +298,10 @@ class AppServiceProvider extends ServiceProvider
 
             // A shadowing runtime folder never switches off the release module of that name.
             if ($info['code'] === RuntimeModuleAutoloader::SHADOWS_RELEASE) {
+                continue;
+            }
+            // A new version an update is only trying out never switches the module of the site off.
+            if (getenv(RuntimeModules::VIEW_ENV) !== false) {
                 continue;
             }
 

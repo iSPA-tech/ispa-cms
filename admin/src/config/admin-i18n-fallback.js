@@ -6,7 +6,8 @@
  */
 
 /**
- * Build-time fallback messages for the pre-login "Kết nối iSPA Hub" gate screen.
+ * Build-time fallback messages for the two screens that must speak without the translation pack: the pre-login
+ * "Kết nối iSPA Hub" gate screen and the screen shown while the site is closed by an update.
  *
  * The screen is the first thing a new site shows and it can appear before the admin translation pack has loaded (or
  * when the pack request fails). The wording is read from the Core translation sidecar when the admin is built and is
@@ -27,11 +28,17 @@ const RESOLVED_ID = `\0${ADMIN_I18N_FALLBACK_MODULE}`
 /** Sidecar file of the gate screen, relative to cms/Core. */
 export const FALLBACK_SIDECAR = 'database/seeders/exported/translates-admin-connect-hub.php'
 
-/** Only these dotted prefixes are bundled: the gate screen must stay small. */
-export const FALLBACK_PREFIXES = ['text.site_connect.', 'text.site_status.']
+/** The update screen's rows live in the shared Core sidecar (`$entry(null, 'group', 'name', 'en', 'vi', ...)`). */
+export const SHARED_FALLBACK_SIDECAR = 'database/seeders/sql/translate-admin-authored.php'
+
+/** Only these dotted prefixes are bundled: the fallback must stay small. */
+export const FALLBACK_PREFIXES = ['text.site_connect.', 'text.site_status.', 'text.site_update.']
 
 /** `$entry('name', 'en', 'vi')`, optionally with a fourth argument (the row's `updated_at`, ignored here). */
 const ENTRY_PATTERN = /\$entry\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*(?:,\s*'(?:[^'\\]|\\.)*'\s*)?\)/g
+
+/** A shared sidecar row; named arguments may follow the Vietnamese text. */
+const SHARED_ENTRY_PATTERN = /\$entry\(\s*null\s*,\s*'[a-z_]+'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'/g
 
 /** Undo PHP single-quote escapes (`\'` and `\\`). */
 const unescapePhp = (value) => value.replace(/\\(['\\])/g, '$1')
@@ -45,7 +52,9 @@ const unescapePhp = (value) => value.replace(/\\(['\\])/g, '$1')
 export const buildFallbackMessages = (phpSource) => {
     const messages = { en: {}, vi: {} }
 
-    for (const [, name, en, vi] of String(phpSource).matchAll(ENTRY_PATTERN)) {
+    const source = String(phpSource)
+
+    for (const [, name, en, vi] of [...source.matchAll(ENTRY_PATTERN), ...source.matchAll(SHARED_ENTRY_PATTERN)]) {
         const key = unescapePhp(name)
         if (!FALLBACK_PREFIXES.some((prefix) => key.startsWith(prefix))) {
             continue
@@ -71,7 +80,7 @@ export const buildFallbackMessages = (phpSource) => {
  * @returns {import('vite').Plugin}
  */
 export const adminI18nFallbackPlugin = (coreAdminPath) => {
-    const sidecar = path.resolve(coreAdminPath, '..', FALLBACK_SIDECAR)
+    const sidecars = [FALLBACK_SIDECAR, SHARED_FALLBACK_SIDECAR].map((file) => path.resolve(coreAdminPath, '..', file))
 
     return {
         name: 'admin-i18n-fallback',
@@ -82,16 +91,15 @@ export const adminI18nFallbackPlugin = (coreAdminPath) => {
             if (id !== RESOLVED_ID) {
                 return null
             }
-            // Rebuild the module when the sidecar changes (dev server and watch mode).
-            this.addWatchFile?.(sidecar)
-            let messages = { en: {}, vi: {} }
-            if (fs.existsSync(sidecar)) {
-                messages = buildFallbackMessages(fs.readFileSync(sidecar, 'utf8'))
-            } else {
-                this.warn?.(`admin i18n fallback: sidecar not found at ${sidecar}; the gate screen has no bundled wording.`)
-            }
+            const sources = sidecars.map((sidecar) => {
+                // Rebuild the module when a sidecar changes (dev server and watch mode).
+                this.addWatchFile?.(sidecar)
+                if (fs.existsSync(sidecar)) return fs.readFileSync(sidecar, 'utf8')
+                this.warn?.(`admin i18n fallback: sidecar not found at ${sidecar}; a screen has no bundled wording.`)
+                return ''
+            })
 
-            return `export default ${JSON.stringify(messages)}`
+            return `export default ${JSON.stringify(buildFallbackMessages(sources.join('\n')))}`
         },
     }
 }

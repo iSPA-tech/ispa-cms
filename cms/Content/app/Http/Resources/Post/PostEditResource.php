@@ -48,23 +48,24 @@ class PostEditResource extends JsonResource
     public function toArray(Request $request): array
     {
         $editableCategories = $this->whenLoaded('editableCategories', function () {
-            function getParentIds($categoryId, &$parentIds = [])
-            {
+            // A closure, not a named function: a named one is declared again on the second resource of a process
+            // (queue worker, Octane, a test run) and PHP stops with "Cannot redeclare".
+            $getParentIds = static function ($categoryId, array &$parentIds = []) use (&$getParentIds): array {
                 $parent = Category::query()->where('id', $categoryId)->first();
 
                 if ($parent) {
                     $parentIds[] = $parent->id;
-                    getParentIds($parent->parent_id, $parentIds);
+                    $getParentIds($parent->parent_id, $parentIds);
                 }
 
                 return $parentIds;
-            }
+            };
 
             $resultIds = [];
             // Assuming $yourArray contains your provided array
             $yourArray = $this->resource->editableCategories;
             foreach ($yourArray as $key => $category) {
-                $currentIds = getParentIds($category['id']);
+                $currentIds = $getParentIds($category['id']);
                 //  Reverse array to get parent first
                 $currentIds = array_reverse($currentIds);
                 $resultIds[] = $currentIds;

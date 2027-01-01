@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Modules;
 
 use Illuminate\Support\Str;
+use Nwidart\Modules\Contracts\ActivatorInterface;
 use Nwidart\Modules\Laravel\LaravelFileRepository;
 
 /**
@@ -25,14 +26,27 @@ class ReleaseFirstModuleRepository extends LaravelFileRepository
     private static array $resolved = [];
 
     /**
+     * The same for the one application of a test, which may use its own folders and its own activator: what the list was
+     * read with, and the list. Without it each lookup reads every module.json again, which was 36,000 opened files and
+     * most of the time of a test.
+     *
+     * @var array{0: array{0: array<int, string>, 1: ActivatorInterface}, 1: array<string, \Nwidart\Modules\Module>}|null
+     */
+    private ?array $resolvedInTest = null;
+
+    /**
      * Scan all module paths; a module found in the release folder is never replaced by another path.
      *
      * @return array<string, \Nwidart\Modules\Module>
      */
     public function scan(): array
     {
-        if (self::$resolved !== [] && ! $this->app->runningUnitTests()) {
+        $test = $this->app->runningUnitTests() ? [$this->getScanPaths(), $this->app->make(ActivatorInterface::class)] : null;
+        if ($test === null && self::$resolved !== []) {
             return self::$resolved;
+        }
+        if ($test !== null && $this->resolvedInTest !== null && $this->resolvedInTest[0] === $test) {
+            return $this->resolvedInTest[1];
         }
 
         // The parent's scan, except that a module.json that is not a JSON object with a name is skipped instead of
@@ -68,6 +82,10 @@ class ReleaseFirstModuleRepository extends LaravelFileRepository
             }
         }
 
+        if ($test !== null) {
+            $this->resolvedInTest = [$test, $modules];
+        }
+
         return self::$resolved = $modules;
     }
 
@@ -90,6 +108,7 @@ class ReleaseFirstModuleRepository extends LaravelFileRepository
     public function resetModules(): static
     {
         self::$resolved = [];
+        $this->resolvedInTest = null;
 
         return parent::resetModules();
     }

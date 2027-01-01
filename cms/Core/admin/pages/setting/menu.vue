@@ -59,7 +59,7 @@
     <i-spin v-else :spinning="loading">
         <i-alert v-if="loadError" variant="error" :message="loadError" show-icon
             ><template #action
-                ><i-button size="xs" :disabled="saving" @click="reload">{{
+                ><i-button variant="info" size="xs" :disabled="saving" @click="reload">{{
                     t('text.menu_editor.reload')
                 }}</i-button
                 ><i-button size="xs" :disabled="saving" @click="close">{{

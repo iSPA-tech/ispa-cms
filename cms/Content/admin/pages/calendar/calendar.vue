@@ -16,7 +16,7 @@
                 },
             ]"
         >
-            <i-button variant="primary" @click="createEvent">
+            <i-button size="sm" variant="primary" @click="createEvent">
                 <template #icon>
                     <i-icon class="size-3.5" icon="plus-thick" />
                 </template>

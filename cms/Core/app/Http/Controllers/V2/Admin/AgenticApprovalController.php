@@ -15,8 +15,12 @@ use Illuminate\Support\Facades\Validator;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Responses\AppResponse;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Agentic\ApprovedChange;
 use Cms\Core\Services\Agentic\EmergencyStop;
+use Cms\Core\Services\Agentic\Exceptions\ApprovalConflict;
+use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
 use Cms\Core\Services\Agentic\Exceptions\EmergencyStopActive;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
 use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Cms\Core\Workflows\Runtime\Runners\Human\ReviewMeta;
 use Cms\Core\Services\Agentic\AgenticAuthorization;
@@ -236,7 +240,7 @@ class AgenticApprovalController extends Controller
                 return ires()->forbidden(__('mgs.no.permission'));
             }
 
-            return ires()->error()->code(422)->errorCode('changes_not_allowed')->message($e->getMessage());
+            return ires()->error()->code(422)->errorCode('changes_not_allowed')->message(NoLongerPossible::textFor($e));
         }
 
         $fresh = $this->resolveApproval((string) $result['approval']->id, $request->user(), $approvalService) ?? $result['approval'];
@@ -330,7 +334,7 @@ class AgenticApprovalController extends Controller
         } catch (EmergencyStopActive) {
             return $this->stopped();
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         return ires()
@@ -371,6 +375,7 @@ class AgenticApprovalController extends Controller
         $validator = Validator::make($request->all(), [
             'reviewer_note' => ['nullable', 'string'],
             'reason' => ['nullable', 'string', 'max:40'],
+            'conflict_version' => ['nullable', 'string', 'max:64'],
         ]);
 
         if ($validator->fails()) {
@@ -390,15 +395,18 @@ class AgenticApprovalController extends Controller
                 $request->user(),
                 $request->string('reviewer_note')->toString() ?: null,
                 $reason !== '' ? $reason : null,
+                $this->conflictVersion($request),
             );
+        } catch (ApprovalStaleException $e) {
+            return ires()->error()->code(409)->errorCode(ApprovalConflict::CODE)->message($e->getMessage());
         } catch (\InvalidArgumentException $e) {
             if (str_starts_with($e->getMessage(), 'Reason [')) {
                 return ires()->error()->code(422)->errorCode('invalid_reason')->message($e->getMessage());
             }
 
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         return ires()
@@ -411,7 +419,9 @@ class AgenticApprovalController extends Controller
      *
      * Answers 404 when the approval subject is outside the caller's data scope.
      * The service re-checks the delegating user's and the caller's scope.
-     * A refused or failed apply answers 200 too: `apply_outcome` and `apply_error` say what happened.
+     * A refused or failed apply answers 200 too: `apply_outcome` and `apply_error` say what happened, and `conflict`
+     * what changed in the record since the proposal. `conflict_version` (the `conflict.version` the caller has seen)
+     * writes the proposal over exactly that state; it is a decision, so the caller must be allowed to decide the item.
      *
      * @param  Request                $request          The incoming HTTP request
      * @param  string                 $approval         Approval ID
@@ -435,12 +445,17 @@ class AgenticApprovalController extends Controller
             return ires()->notFound(__('mgs.agentic.approval-not-found'));
         }
 
+        $conflictVersion = $this->conflictVersion($request);
+        if ($conflictVersion !== null && ($refused = $this->decisionRefused($resolvedApproval, $request->user(), $approvalService))) {
+            return $refused;
+        }
+
         try {
-            $result = $approvalService->apply($resolvedApproval, $request->user());
+            $result = $approvalService->apply($resolvedApproval, $request->user(), $conflictVersion);
         } catch (EmergencyStopActive) {
             return $this->stopped();
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         return ires()
@@ -494,11 +509,12 @@ class AgenticApprovalController extends Controller
                 $request->user(),
                 $request->string('reviewer_note')->toString() ?: null,
                 $this->editedFields($request),
+                $this->conflictVersion($request),
             );
         } catch (EmergencyStopActive) {
             return $this->stopped();
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         $fresh = $this->resolveApproval((string) $result['approval']->id, $request->user(), $approvalService)
@@ -523,6 +539,14 @@ class AgenticApprovalController extends Controller
         $edits = $request->input('edited_fields');
 
         return is_array($edits) && $edits !== [] ? $edits : null;
+    }
+
+    /** The conflict the caller has seen and decides (`conflict_version`). */
+    protected function conflictVersion(Request $request): ?string
+    {
+        $version = $request->input('conflict_version');
+
+        return is_string($version) && $version !== '' ? $version : null;
     }
 
     /**
@@ -552,7 +576,7 @@ class AgenticApprovalController extends Controller
     /**
      * Serialize an approval for the admin API.
      *
-     * Record data (artifact `payload`, `original_data_snapshot`, `diff_data`)
+     * Record data (artifact `payload`, `original_data_snapshot`, `diff_data`, `conflict`)
      * and free text that can quote it (`run.input_goal`, `reviewer_note`,
      * `apply_error`) are returned only when $includeRecordData is true, i.e. the
      * caller passes AgenticAuthorization::canApprove. For view-only callers the
@@ -622,6 +646,7 @@ class AgenticApprovalController extends Controller
                 'original_data_snapshot' => $includeRecordData ? $approval->artifact?->original_data_snapshot : null,
             ],
             'diff_data' => $includeRecordData ? $approval->diff_data : null,
+            'conflict' => $includeRecordData ? ApprovedChange::openConflict($approval) : null,
             // Auto-publish after calibration: why a person decides, JEV's verdict {verdict, probability,
             // min_confidence} and who decided (`jev` marks an automatic approval).
             'held_reason' => is_string($held = data_get($approval->diff_data, 'workflow_node.held_reason')) ? $held : null,

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Helpers;
 
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Illuminate\Support\Facades\Session;
 use App\Helpers\CartHelper;
 
@@ -33,5 +34,17 @@ class CartHelperTest extends TestCase
             'sale_to_date' => now()->addDay()->toDateTimeString(),
         ];
         $this->assertEquals(50, $cart->getVariantPrice($variant));
+    }
+
+    /** The order stores this code and the buyer is charged in it: a symbol the shop does not know is no dollar. */
+    #[DataProvider('currencies')]
+    public function test_currency_code_of_a_language(string $currency, string $code): void
+    {
+        $this->assertSame($code, CartHelper::getCurrencyCodeBySymbol($currency));
+    }
+
+    public static function currencies(): array
+    {
+        return [['$', 'USD'], ['đ', 'VND'], ['Đ', 'VND'], ['₫', 'VND'], ['¥', 'JPY'], ['€', 'EUR'], ['VND', 'VND'], ['jpy', 'JPY'], ['CHF', 'CHF'], ['kr', 'XXX'], ['Fr.', 'XXX']];
     }
 }

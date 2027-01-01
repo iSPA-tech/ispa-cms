@@ -8,6 +8,8 @@ use Carbon\CarbonImmutable;
 use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Services\Agentic\AgentApprovalService;
 use Cms\Core\Services\Agentic\EmergencyStop;
+use Cms\Core\Services\Agentic\Exceptions\ApprovalConflict;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
 use Cms\Core\Services\Ai\Jev\JevJudgeResolver;
 use Cms\Core\Services\Ai\Jev\JevRequest;
 use Cms\Core\Services\Ai\Jev\JevVerdict;
@@ -15,6 +17,7 @@ use Cms\Core\Services\Workflow\AutoApproval\WorkflowAutoApproval;
 use Cms\Core\Workflows\Expression\TemplateRenderer;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\Runners\Util\NodeHelpers;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -93,7 +96,15 @@ class ApprovalRunner implements StepRunner
         }
 
         $waiting = $this->gate->waitingApproval($step, $context);
-        if ($waiting !== null) {
+        $interrupted = $waiting !== null && $this->gate->interrupted($step, $context);
+        // The request of a lost worker that nobody has decided: this execution goes on from there, it asks no second time.
+        $open = $interrupted && $waiting->status === 'pending' ? $waiting : null;
+        if ($interrupted && $waiting->status === 'approved' && data_get($waiting->diff_data, 'workflow_node.decided_by') !== 'human'
+            && in_array($waiting->apply_outcome, ['approval_stale', 'apply_failed'], true)) {
+            // An automatic decision that could not be applied fails the step, as it would have for the lost worker.
+            return $this->decided(['approval' => $waiting, 'outcome' => $waiting->apply_outcome], $context, $path);
+        }
+        if ($waiting !== null && $open === null) {
             return $this->afterDecision($waiting, $context, $path);
         }
 
@@ -103,7 +114,8 @@ class ApprovalRunner implements StepRunner
         }
 
         try {
-            $envelope = $this->envelope($config, $context);
+            $envelope = $open === null ? $this->envelope($config, $context)
+                : ['artifact_type' => (string) $open->artifact?->artifact_type, 'payload' => (array) $open->artifact?->payload];
             $expiresAfter = WorkflowApprovalGate::parseDuration($config['expires_after'] ?? null);
             $slaSeconds = ApprovalAssignment::slaSeconds($config['sla'] ?? null);
         } catch (Throwable $e) {
@@ -122,6 +134,19 @@ class ApprovalRunner implements StepRunner
 
         $expiresAt = $expiresAfter !== null ? CarbonImmutable::now()->addSeconds($expiresAfter) : null;
         $title = $this->title($config, $context, $envelope);
+        if ($open !== null) {
+            $meta = (array) data_get($open->diff_data, 'workflow_node', []);
+            $expiresAt = is_string($meta['expires_at'] ?? null) ? CarbonImmutable::parse($meta['expires_at']) : null;
+            $handed = ($meta['handed_to'] ?? null) === 'human';
+            if ($handed || ($mode === 'jev' && $stored === null)) {
+                // A judge that was reading may have been paid, and its verdict is lost: it is not asked again.
+                $open = $handed ? $open : $this->approvals->handToPerson($open, ['held_reason' => 'jev_missing']);
+
+                return $open->status === 'pending'
+                    ? $this->pause($open, $config, $title, $expiresAt, $slaSeconds)
+                    : $this->afterDecision($open, $context, $path);
+            }
+        }
         $previousRound = $this->previousRound($context, $path);
         $rounds = ReviewMeta::rounds($previousRound, $config['max_rounds'] ?? null);
         $meta = [
@@ -153,7 +178,7 @@ class ApprovalRunner implements StepRunner
         }
 
         try {
-            $approval = $this->gate->open($step, $context, $envelope, $meta, $title);
+            $approval = $open ?? $this->gate->open($step, $context, $envelope, $meta, $title);
         } catch (Throwable $e) {
             return StepRunResult::failed('approval: ' . $e->getMessage());
         }
@@ -161,11 +186,17 @@ class ApprovalRunner implements StepRunner
             ReviewMeta::linkNext($previousRound, $approval);
         }
 
-        // The emergency stop can come on while this step works (JEV is thinking): nothing is decided then, a person is.
+        // Decide without a person. The request is visible as soon as it is opened, so a person may be faster: then their
+        // decision stands and the step follows it. The emergency stop can come on, or somebody can edit the record, while
+        // this step works (JEV is thinking): nothing is decided then, a person decides.
         $decide = function (string $decision, string $by, array $facts = [], ?string $note = null) use ($approval, $config, $title, $expiresAt, $slaSeconds, $context, $path): StepRunResult {
-            $result = $this->approvals->decideAutomatically($approval, $decision, $by, $facts, $note);
+            try {
+                $result = $this->approvals->decideAutomatically($approval, $decision, $by, $facts, $note);
+            } catch (NoLongerPossible) {
+                return $this->afterDecision(AgentApproval::query()->with(['artifact', 'run'])->findOrFail($approval->id), $context, $path);
+            }
 
-            return $result['outcome'] === EmergencyStop::OUTCOME
+            return in_array($result['outcome'], [EmergencyStop::OUTCOME, ApprovalConflict::CODE], true)
                 ? $this->pause($result['approval'], $config, $title, $expiresAt, $slaSeconds)
                 : $this->decided($result, $context, $path);
         };
@@ -206,10 +237,11 @@ class ApprovalRunner implements StepRunner
                 return $this->withUsage($decide('rejected', 'jev', $jevMeta, $this->reasonNote($verdict)), $usage);
             }
             // Not sure enough: a person decides, with the verdict shown in the inbox.
-            $diff = (array) $approval->diff_data;
-            // `handed_at` starts the response clock of the person (AgentApprovalService::stopClock()).
-            $diff['workflow_node'] = array_merge((array) ($diff['workflow_node'] ?? []), $jevMeta + ['handed_to' => 'human', 'handed_at' => now()->toIso8601String()]);
-            $approval->forceFill(['diff_data' => $diff])->save();
+            $approval = $this->approvals->handToPerson($approval, $jevMeta);
+            if ($approval->status !== 'pending') {
+                // A person decided while the judge was reading.
+                return $this->withUsage($this->afterDecision($approval, $context, $path), $usage);
+            }
         }
 
         return $this->withUsage($this->pause($approval, $config, $title, $expiresAt, $slaSeconds), $usage);
@@ -223,6 +255,8 @@ class ApprovalRunner implements StepRunner
      */
     protected function pause(AgentApproval $approval, array $config, string $title, ?CarbonImmutable $expiresAt, ?int $slaSeconds = null): StepRunResult
     {
+        // Nobody is notified by a worker that lost the run.
+        RunOwnership::ensure(data_get($approval->diff_data, 'workflow_node.instance_id'));
         $notified = $this->assignment->open(
             $approval,
             ApprovalAssignment::assigneeUuids($config['assignees'] ?? null),

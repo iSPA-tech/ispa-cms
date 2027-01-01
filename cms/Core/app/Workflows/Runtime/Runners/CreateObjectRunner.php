@@ -95,6 +95,9 @@ class CreateObjectRunner implements StepRunner
             if (!$model->isFillable($field)) {
                 return StepRunResult::failed("create_object: field not fillable: {$field}", $logs);
             }
+            if (in_array($field, WorkflowCallableGuard::protectedFields($model::class), true)) {
+                return StepRunResult::failed("create_object: only its module writes this field: {$field}", $logs);
+            }
 
             try {
                 $value = $this->engine->evaluate($valueExpr, $context, true);

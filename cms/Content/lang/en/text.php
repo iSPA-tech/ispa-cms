@@ -36,6 +36,8 @@ return [
         'bulk_success' => 'Bulk action completed.',
         'bulk_unpublish_success' => 'Selected items unpublished.',
         'created_at' => 'Created at',
+        'draft_only' => 'This account saves a draft or hands the post in for review. Somebody who may update posts makes it public. After handing in, the post can be changed again when it comes back as a draft.',
+        'not_editable' => 'This account cannot change this post. A post handed in for review can be changed again when it comes back as a draft.',
         'no_content' => 'No content',
         'published_at' => 'Published at',
         'published_at_future' => 'Will become visible on',

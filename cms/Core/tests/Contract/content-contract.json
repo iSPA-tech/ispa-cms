@@ -614,6 +614,7 @@
             "table": "public $table"
         },
         "methods": {
+            "lockedFor": "public static function lockedFor(Illuminate\\Database\\Eloquent\\Model $target, int $languageId): self",
             "target": "public function target(): Illuminate\\Database\\Eloquent\\Relations\\MorphTo"
         }
     },
@@ -1309,6 +1310,7 @@
             "AGENT_TOOL_BINDING": "agent_tool_bindings",
             "AGENT_TOOL_CALL": "agent_tool_calls",
             "AGENT_TOOL_DEFINITION": "agent_tool_definitions",
+            "AI_BUDGET_COUNTERS": "core_ai_budget_counters",
             "AI_CALL_LOGS": "core_ai_call_logs",
             "AI_EXTRACTION_RUNS": "core_ai_extraction_runs",
             "AI_USAGE_DAILY": "core_ai_usage_daily",
@@ -1325,6 +1327,8 @@
             "CONFIG_PACKAGE_RUNS": "core_config_package_runs",
             "DATA_SCOPE_ASSIGNMENTS": "data_scope_assignments",
             "DATA_SCOPE_GRANTS": "data_scope_grants",
+            "EFFECTS": "core_effects",
+            "EFFECT_ATTEMPTS": "core_effect_attempts",
             "EMAILS": "emails",
             "EMAIL_LOGS": "email_logs",
             "EMAIL_TEMPLATES": "email_templates",
@@ -1349,6 +1353,7 @@
             "META_VALUES_STRING": "meta_values_string",
             "META_VALUES_TEXT": "meta_values_text",
             "META_VALUES_TINY_NUM": "meta_values_tiny_num",
+            "OUTBOX": "core_outbox",
             "PASSWORD_RESETS": "password_resets",
             "PERMISSIONS": "permissions",
             "PERMISSION_ROLE": "permission_role",
@@ -2333,6 +2338,7 @@
             "activeDelegate": "public function activeDelegate(): ?App\\Models\\User",
             "delegatedBy": "public function delegatedBy(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
             "project": "public function project(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
+            "save": "public function save(array $options = array ()): bool",
             "steps": "public function steps(): Illuminate\\Database\\Eloquent\\Relations\\HasMany",
             "version": "public function version(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo"
         }
@@ -2525,6 +2531,7 @@
             "Illuminate\\Contracts\\Support\\Responsable"
         ],
         "constants": {
+            "ERROR_NO_PERMISSION": "no_permission",
             "STATUS_ERROR": "error",
             "STATUS_INFO": "info",
             "STATUS_SUCCESS": "success",
@@ -2570,6 +2577,17 @@
             "register": "public function register(string $artifactType, callable $builder): void"
         }
     },
+    "Cms\\Core\\Services\\Agentic\\ApprovedChange": {
+        "kind": "final class",
+        "methods": {
+            "accepting": "public static function accepting(Cms\\Core\\Models\\Agents\\AgentApproval $approval, string $version, int $userId, Closure $apply): mixed",
+            "confirm": "public static function confirm(Cms\\Core\\Models\\Agents\\AgentApproval $approval, object $record, Closure $current, array $expected, string $message, Closure $then): array",
+            "normalized": "public static function normalized(mixed $value): mixed",
+            "openConflict": "public static function openConflict(Cms\\Core\\Models\\Agents\\AgentApproval $approval): ?array",
+            "remember": "public static function remember(Cms\\Core\\Models\\Agents\\AgentApproval $approval, Cms\\Core\\Services\\Agentic\\Exceptions\\ApprovalStaleException $refused): void",
+            "write": "public static function write(Cms\\Core\\Models\\Agents\\AgentApproval $approval, object $record, Closure $current, Closure|array $base, array $proposed, Closure $write, array $conditions = array (), bool $skipWhenSame = true): array"
+        }
+    },
     "Cms\\Core\\Services\\Agentic\\Exceptions\\ApprovalStaleException": {
         "kind": "class",
         "extends": "RuntimeException",
@@ -2603,8 +2621,12 @@
         "methods": {
             "applyProviderRuntimeOverrides": "public function applyProviderRuntimeOverrides(?string $driver): void",
             "budget": "public function budget(): array",
+            "budgetEnforced": "public function budgetEnforced(string $cap): bool",
             "defaultProvider": "public function defaultProvider(): ?string",
             "flushCache": "public function flushCache(): void",
+            "fresh": "public function fresh(array $keys): array",
+            "hold": "public function hold(array $caps, string $model): void",
+            "letGo": "public function letGo(): void",
             "parseModelList": "public static function parseModelList(string $value): array",
             "providerConfigKey": "public function providerConfigKey(string $driver): string",
             "runtimeFor": "public function runtimeFor(string $taskKey, ?string $fallbackProvider = NULL, ?string $fallbackModel = NULL, ?float $fallbackTemperature = NULL): array",
@@ -2803,6 +2825,12 @@
             "__construct": "public function __construct(Cms\\Core\\Models\\Workflows\\WorkflowProject $workflow, Illuminate\\Database\\Eloquent\\Model $target)",
             "run": "public function run(): void",
             "runGraph": "public function runGraph(Illuminate\\Support\\Collection $steps, Illuminate\\Support\\Collection $connections): void"
+        }
+    },
+    "Cms\\Core\\Support\\LocalPolicyBypass": {
+        "kind": "final class",
+        "methods": {
+            "active": "public static function active(): bool"
         }
     },
     "Cms\\Core\\Traits\\HasUuid": {

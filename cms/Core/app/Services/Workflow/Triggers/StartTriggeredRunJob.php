@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Starts a run for a model-event or app-event trigger, outside the request or transaction that raised the event.
+ * Since 2026-12-28 the starts are outbox messages ({@see WorkflowStartMessages}); this job is for starts queued before that
+ * and for a site whose migrations have not run yet.
  *
  * Debounce: the listener stores a fresh token under the trigger's debounce key and delays this job; when the job
  * runs and the key holds another token, a later event superseded it and the job does nothing (trailing debounce).

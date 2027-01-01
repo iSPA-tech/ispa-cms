@@ -201,3 +201,29 @@ test('the local environment no longer bypasses the workflow project policy', fun
     expect(Gate::forUser($stranger)->allows('update', $project))->toBeFalse()
         ->and(Gate::forUser($stranger)->allows('viewAny', WorkflowProject::class))->toBeFalse();
 });
+
+test('saving a workflow never takes the columns the system or another endpoint owns', function () {
+    $owned = ['scheduled_by_user_id', 'last_scheduled_run_at', 'schedule_cron', 'schedule_timezone', 'error_workflow_project_id'];
+    $editor = scheduleOwnershipUser('editor', ['workflow_project.create', 'workflow_project.update']);
+    $other = scheduleOwnershipUser('other', ['workflow_project.update']);
+    $project = scheduledProject($editor);
+    $before = $project->only($owned);
+    $sent = [
+        'scheduled_by_user_id' => $other->id,
+        'last_scheduled_run_at' => '2030-01-01 00:00:00',
+        'schedule_cron' => '5 5 * * *',
+        'schedule_timezone' => 'Asia/Tokyo',
+        'error_workflow_project_id' => $project->id,
+    ];
+    $this->actingAs($editor, 'sanctum')->withHeader('ISPA-ADMIN-AUTH-KEY', 'admin-test-key');
+
+    $this->putJson("https://localhost/api/v2/admin/workflows/{$project->uuid}", ['name' => 'Renamed'] + $sent)->assertOk();
+    expect($project->fresh()->name)->toBe('Renamed')
+        ->and($project->fresh()->only($owned))->toEqual($before);
+
+    $this->postJson('https://localhost/api/v2/admin/workflows', [
+        'name' => 'New one', 'slug' => 'new-one', 'trigger_event' => 'manual', 'target_entity_type' => 'none',
+    ] + $sent)->assertOk();
+    $created = WorkflowProject::query()->where('slug', 'new-one')->firstOrFail();
+    expect(array_filter($created->only($owned), static fn ($value): bool => $value !== null))->toBe([]);
+});

@@ -6,11 +6,11 @@
 -->
 
 <template>
-    <div v-if="rule('enumerate.viewAny')" class="px-2 md:px-1 py-4 mb-12">
+    <div v-if="rule('enumerates_type.viewAny')" class="px-2 md:px-1 py-4 mb-12">
         <h2 class="text-xl font-bold mb-4 md:mb-6">{{ $t('nav.a.enumerates_types') }}</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="col-span-1">
+            <div v-if="canSave" class="col-span-1">
                 <i-form :model="form" layout="vertical" @finish="submit">
                     <i-form-item :label="$t('validation.attributes.name')" required>
                         <i-input v-model="form.name" :placeholder="$t('validation.attributes.name')" />
@@ -36,7 +36,7 @@
                     </div>
                 </i-form>
             </div>
-            <div class="col-span-1 lg:col-span-2">
+            <div :class="canSave ? 'col-span-1 lg:col-span-2' : 'col-span-full'">
                 <i-table
                     :data-source="data"
                     :columns="columns"
@@ -51,16 +51,17 @@
                     </template>
                     <template #bodyCell="{ column: col, record: row }">
                         <template v-if="col.key === 'name'">
-                            <span class="is-primary" role="button" @click="editType(row)">
+                            <span v-if="rule('enumerates_type.update')" class="is-primary" role="button" @click="editType(row)">
                                 {{ row.name }}
                             </span>
+                            <span v-else>{{ row.name }}</span>
                             <span class="pl-3 text-green-600 dark:text-success-ink italic">{{ row.key_name }}</span>
                         </template>
                         <template v-else>
                             <span v-if="row.id > 0" class="float-right flex items-center space-x-3">
                                 <!-- View & Report -->
 
-                                <template v-if="rule('enumerate.update')">
+                                <template v-if="rule('enumerates_type.update')">
                                     <i-tooltip
                                         :title="$t('nav.b.edit')"
                                         placement="top"
@@ -73,7 +74,7 @@
                                         </span>
                                     </i-tooltip>
                                 </template>
-                                <template v-if="rule('enumerate.delete')">
+                                <template v-if="rule('enumerates_type.delete')">
                                     <i-popconfirm
                                         :title="$t('text.del-confirm')"
                                         @confirm="() => deleteType(row.id)"
@@ -94,7 +95,7 @@
 </template>
 
 <script setup>
-import { defineComponent, nextTick, ref } from 'vue'
+import { computed, defineComponent, nextTick, ref } from 'vue'
 import { iAlert, rule } from '@/mixins'
 import ajax from '@/ajax'
 import { useEnumerateTypes } from '@/hooks'
@@ -111,12 +112,17 @@ const columns = ref([
     },
     { key: 'action', align: 'right' },
 ])
-const { data, isFetching, isLoading, refetch } = useEnumerateTypes({})
+const { data, isFetching, isLoading, refetch } = useEnumerateTypes(
+    {},
+    { enabled: computed(() => rule('enumerates_type.viewAny')) }
+)
 const form = ref({
     id: 0,
     name: '',
     key_name: '',
 })
+/** The form creates a type, or updates the one picked from the list: each needs its own key. */
+const canSave = computed(() => rule(form.value.id > 0 ? 'enumerates_type.update' : 'enumerates_type.create'))
 
 const deleteType = (id) => {
     ajax.delete(`enumerate-type/${id}`)

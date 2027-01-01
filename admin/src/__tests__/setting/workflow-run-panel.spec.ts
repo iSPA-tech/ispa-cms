@@ -328,6 +328,25 @@ describe('Workflow run panel', () => {
         expect(items[2].find('[data-testid="step-skipped"]').exists()).toBe(false)
     })
 
+    it('explains a run that lost its worker instead of showing the code, and leaves every other message as it is', async () => {
+        api.getWorkflowRunSteps.mockResolvedValue([
+            { step_id: 901, status: 'failed', error_message: 'outcome_unknown' },
+            { step_id: 902, status: 'failed', error_message: 'effect_already_sent: 1234_99' },
+            { step_id: 903, status: 'failed', error_message: 'stale_running' },
+            { step_id: 904, status: 'failed', error_message: 'outcome_unknown: approved' },
+        ])
+        const wrapper = mount(WorkflowRunStepsDrawer, { props: { open: false, run: run(), workflow: null }, global: { stubs } })
+        await wrapper.setProps({ open: true })
+        await flushPromises()
+
+        const alerts = wrapper.findAll('[role="alert"]').map((alert) => alert.text())
+        expect(alerts[0]).toContain('runs.lost.outcome_unknown')
+        expect(alerts[1]).toContain('runs.lost.effect_already_sent')
+        expect(alerts[2]).toContain('runs.lost.stale_running')
+        // The step "End with a result" uses the same word for a result that the workflow does not have.
+        expect(alerts[3]).toContain('outcome_unknown: approved')
+    })
+
     it('links a run that waits for a person to its approval, and asks nothing when every run has finished', async () => {
         api.getWorkflowRuns.mockResolvedValue(page([run({ id: 41, status: 'paused' }), run({ id: 40 })]))
         api.getPendingApprovalsByRun.mockResolvedValue({ 41: 9201 })

@@ -99,7 +99,7 @@
                         {{ t('text.permission.editor.all_count', { count: modulePerms.length }) }}
                     </i-checkbox>
 
-                    <i-button size="xs" @click="clearModuleAll">
+                    <i-button size="base" @click="clearModuleAll">
                         {{ t('text.permission.overview.clear') }}
                     </i-button>
 

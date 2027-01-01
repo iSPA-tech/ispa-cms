@@ -16,7 +16,6 @@ use App\Constants\Tables;
 use App\Constants\UserType;
 use App\Enums\UserStatusEnum;
 use App\Models\User;
-use App\Support\TokenGate;
 use Cms\Core\Models\Role;
 use Cms\Core\Models\Upload;
 use Illuminate\Http\Request;
@@ -26,6 +25,8 @@ use Illuminate\Support\Facades\Hash;
 use Cms\Core\Traits\Controllers\SearchTrait;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Interfaces\UserInterface;
+use Cms\Core\Interfaces\MetaClassInterface;
+use Cms\Core\Http\Resources\Meta\MetaClassCollection;
 use Cms\Core\Services\MetaAssignmentService;
 use Cms\Core\Http\Resources\User\UserCollection;
 use Cms\Core\Http\Resources\User\UserDetailResource;
@@ -42,6 +43,8 @@ use Cms\Core\Http\Requests\User\PutSaveSettingRequest;
 use Cms\Core\Http\Requests\User\MultiDeleteUserRequest;
 use Cms\Core\Http\Requests\User\UsersTagAttachRequest;
 use Cms\Core\Services\UserTagService;
+use Cms\Core\Services\Security\AccountAdministration;
+use Cms\Core\Services\Security\AccountAdministrationRefusal;
 use Cms\Core\Services\Security\TokenRevoker;
 
 /**
@@ -72,6 +75,7 @@ class UserController extends AdminController
     public function __construct(
         protected UserInterface $model,
         protected UserAccountSettingsService $accountSettings,
+        protected AccountAdministration $administration,
     )
     {
         parent::__construct();
@@ -277,7 +281,7 @@ class UserController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
-        if (!user()?->can('user.update')) {
+        if (!user()?->can('user.update') || !$this->administration->mayAdminister(user(), $user)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -326,7 +330,7 @@ class UserController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
-        if (user('level', 99) > $model->level || !user()?->can('user.update')) {
+        if (!user()?->can('user.update') || !$this->administration->mayAdminister(user(), $model)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -362,7 +366,7 @@ class UserController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
         //  Check permission & user level
-        if (user('id', 0) === $model->id || user('level', 99) > $model->level || !user()?->can('user.password')) {
+        if (user('id', 0) === $model->id || !user()?->can('user.password') || !$this->administration->mayAdminister(user(), $model)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -458,6 +462,29 @@ class UserController extends AdminController
         ]);
     }
 
+    /**
+     * The extra-information fields (meta classes of target "User") that the user create and edit forms draw.
+     *
+     * Whoever may create or edit a user may read them: the form cannot be filled in without them. The target is fixed
+     * here and the answer is read-only, so this opens nothing of the Meta Class settings (other targets, create,
+     * update and delete keep their `meta_class.*` keys).
+     */
+    public function formMeta(MetaClassInterface $metaClasses): mixed
+    {
+        if (!user()?->can('user.create') && !user()?->can('user.update')) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
+        return ires()->data(new MetaClassCollection($metaClasses->get([
+            'where' => ['type' => 'class', 'target' => 'User'],
+            'with' => [
+                'group.options' => fn($query) => $query->orderBy('is_required', 'desc'),
+                'options' => fn($query) => $query->orderBy('is_required', 'desc'),
+            ],
+            'page' => 100,
+        ])));
+    }
+
     /** `POST users/tags/attach`: attach tags (source `manual`) to the given users or to every user a filter matches; answers `{affected}`. */
     public function attachTags(UsersTagAttachRequest $request, UserTagService $tags): mixed
     {
@@ -470,18 +497,25 @@ class UserController extends AdminController
         return $this->applyTags($request, $tags, false);
     }
 
-    /** Shared body of attachTags/detachTags: explicit uuids (any status or type, never above the admin's level) or a server-side filter run with the 5,000 cap. */
+    /**
+     * Shared body of attachTags/detachTags: explicit uuids (any status or type) or a server-side filter run with the 5,000 cap.
+     *
+     * An account of a stronger level is left out by the levels of the roles. A filter run also keeps the stored level the
+     * list shows accounts by, so it never reaches rows the person did not see.
+     */
     private function applyTags(UsersTagAttachRequest $request, UserTagService $tags, bool $attach): mixed
     {
         $data = $request->validated();
         $tagIds = $tags->tagIdsFor($data['tag_uuids']);
-        $scope = ['status' => 'all', 'types' => UserTagService::ALL_TYPES, 'min_level' => (int) user('level', 99)];
+        $scope = ['status' => 'all', 'types' => UserTagService::ALL_TYPES];
+        $actor = $request->user();
+        $mayTag = fn (User $target): bool => $this->administration->mayAdminister($actor, $target);
         if (!empty($data['user_uuids'])) {
-            $ids = $tags->filteredUsersQuery(['uuids' => $data['user_uuids']] + $scope)->pluck('users.id')->all();
+            $ids = $tags->filteredUsersQuery(['uuids' => $data['user_uuids']] + $scope)->with('roles')->get()->filter($mayTag)->pluck('id')->all();
             $affected = $attach ? $tags->attach($ids, $tagIds, UserTagService::SOURCE_MANUAL) : $tags->detach($ids, $tagIds);
         } else {
-            $filter = $data['filter'] + $scope; // a status or types sent by the client wins over the defaults
-            $affected = $attach ? $tags->attachToFilter($filter, $tagIds, UserTagService::SOURCE_MANUAL) : $tags->detachFromFilter($filter, $tagIds);
+            $filter = $data['filter'] + $scope + ['min_level' => (int) user('level', 99)]; // a status or types sent by the client wins over the defaults
+            $affected = $attach ? $tags->attachToFilter($filter, $tagIds, UserTagService::SOURCE_MANUAL, $mayTag) : $tags->detachFromFilter($filter, $tagIds, $mayTag);
         }
 
         return ires()->data(['affected' => $affected]);
@@ -498,30 +532,37 @@ class UserController extends AdminController
     public function store(StoreUserRequest $request): mixed
     {
         $model = $this->fill();
+        $actor = auth()->user();
 
-        if (!auth()->user()?->can('create', $model)) {
+        //  A user cannot exist without a role, so creating one needs the key that gives roles as well
+        if (!$actor?->can('create', $model) || !$actor->can('user.role')) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        DB::beginTransaction();
-
         try {
-            $model->save();
+            $this->administration->transaction(function () use ($model, $actor): void {
+                $actor = $this->administration->current($actor);
 
-            //  Call to Update info
-            $this->updateInfo($model);
+                if ($this->refusesRoleChange($model, $actor) || $this->refusesNewType($model, $actor)) {
+                    throw new AccountAdministrationRefusal();
+                }
 
-            //  Update level
-            $model->level = $model->roleLevel();
-            $model->save();
+                $model->save();
+
+                //  Call to Update info
+                $this->updateInfo($model);
+
+                //  Update level
+                $model->level = $model->unsetRelation('roles')->roleLevel();
+                $model->save();
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
         } catch (Exception $e) {
-            Db::rollBack();
             Log::debug($e);
 
             return ires()->error()->message(__('mgs.er.create', ['name' => __('nav.a.users')]));
         }
-
-        DB::commit();
 
         return ires()->message(__('mgs.ok.create', ['name' => __('nav.a.users')]));
     }
@@ -558,6 +599,89 @@ class UserController extends AdminController
     }
 
     /**
+     * True when the request would change the roles of the account and the actor must not make that change.
+     *
+     * Roles are given and taken only with `user.role`, the key the user forms hide the roles field behind; without it
+     * a request may repeat the roles the account already holds (a form that keeps them in its state) and nothing
+     * else. With it, `AccountAdministration` still refuses a change of one's own roles and a role of a stronger
+     * level than the actor's.
+     *
+     * @param mixed $model The account as stored (not yet filled from the request), or a new model.
+     * @param User $actor The signed-in account, read inside the transaction.
+     */
+    protected function refusesRoleChange(mixed $model, User $actor): bool
+    {
+        if (!request()->has('roles')) {
+            return false;
+        }
+
+        $wanted = $this->administration->ids((array) request('roles'));
+        $current = $model->exists ? $this->administration->ids($model->roles()->pluck('roles.id')->all()) : [];
+
+        if ($wanted === $current) {
+            return false;
+        }
+
+        return !$actor->can('user.role')
+            || $this->administration->refusesRoles($actor, $model->exists ? $model : null, $wanted);
+    }
+
+    /**
+     * True when the request would change the account type of an existing user and the actor must not make that
+     * change: the type is changed only with `user.type`, the key the forms hide that field behind, and never on one's
+     * own account. Called before the request is filled into the model.
+     *
+     * @param mixed $model The account as stored.
+     * @param User $actor The signed-in account, read inside the transaction.
+     */
+    protected function refusesTypeChange(mixed $model, User $actor): bool
+    {
+        $type = $this->requestedType();
+
+        if ($type === null || $type === (int) $model->type) {
+            return false;
+        }
+
+        return !$actor->can('user.type') || $this->administration->refusesType($actor, $model, $type);
+    }
+
+    /**
+     * Set the account type of a new user, and tell whether the actor must not choose the one the request asks for.
+     *
+     * Without a type in the request the user gets `AccountAdministration::DEFAULT_TYPE`, which may not open the
+     * admin. Any other type needs `user.type`.
+     *
+     * @param mixed $model The new model, already filled from the request.
+     * @param User $actor The signed-in account, read inside the transaction.
+     */
+    protected function refusesNewType(mixed $model, User $actor): bool
+    {
+        $type = $this->requestedType() ?? AccountAdministration::DEFAULT_TYPE;
+        $model->type = $type;
+
+        if ($type === AccountAdministration::DEFAULT_TYPE) {
+            return false;
+        }
+
+        return !$actor->can('user.type') || $this->administration->refusesType($actor, null, $type);
+    }
+
+    /**
+     * Account type the request asks for: null when it names none, -1 when the value is not a whole number (which no
+     * type equals, so it is refused instead of being read as type 0).
+     */
+    private function requestedType(): ?int
+    {
+        if (!request()->has('type') || request('type') === null || request('type') === '') {
+            return null;
+        }
+
+        $type = request('type');
+
+        return is_int($type) || (is_string($type) && preg_match('/^\d{1,3}$/', $type) === 1) ? (int) $type : -1;
+    }
+
+    /**
      * Update user information and related metadata.
      *
      * @param mixed $model User model being updated.
@@ -574,8 +698,9 @@ class UserController extends AdminController
         app(MetaAssignmentService::class)->syncNamed($model, (array)request('meta'));
         $this->syncAvatar($model);
 
-        if (request('roles')) {
-            $model->roles()->sync(request('roles'));
+        // An empty list takes every role away; the change was checked by refusesRoleChange()
+        if (request()->has('roles')) {
+            $model->roles()->sync($this->administration->ids((array) request('roles')));
         }
     }
 
@@ -633,34 +758,40 @@ class UserController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
-        if (!user()?->can(str(Tables::USERS)->singular() . '.update')) {
+        $actor = user();
+
+        if (!$actor?->can(str(Tables::USERS)->singular() . '.update')) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        $model = $this->fill($model);
-
-        // A locked account cannot sign in, so nobody locks the own account or the one of the first Webmaster.
-        if (($model->id === 1 || $model->id === user('id', 0)) && $model->isDirty('status') && !TokenGate::ownerIsActive($model)) {
-            return ires()->error()->message(__('mgs.no.permission'));
-        }
-
-        DB::beginTransaction();
         try {
-            //  Call to Update info
-            $this->updateInfo($model);
+            $this->administration->transaction(function () use ($model, $actor): void {
+                $actor = $this->administration->current($actor);
+                $model->refresh();
 
-            //  Update level
-            $model->level = $model->roleLevel();
+                if (!$this->administration->mayAdminister($actor, $model)
+                    || $this->refusesRoleChange($model, $actor)
+                    || $this->refusesTypeChange($model, $actor)) {
+                    throw new AccountAdministrationRefusal();
+                }
 
-            $model->save();
+                $this->fill($model);
+
+                //  Call to Update info
+                $this->updateInfo($model);
+
+                //  Update level
+                $model->level = $model->unsetRelation('roles')->roleLevel();
+
+                $model->save();
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
         } catch (Exception $e) {
-            Db::rollBack();
             Log::debug($e->getMessage(), [$e->getTraceAsString()]);
 
             return ires()->error()->message(__('mgs.er.update', ['name' => __('nav.a.users')]));
         }
-
-        DB::commit();
 
         return ires()->message(__('mgs.ok.update', ['name' => __('nav.a.users')]));
     }
@@ -686,11 +817,29 @@ class UserController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
-        if ($model->id === 1 || user('id', 0) === $model->id || $model->level < user('level', 99) || !user()?->can('user.delete')) {
+        $actor = user();
+
+        if (!$actor || $model->id === 1 || $actor->id === $model->id || !$actor->can('user.delete')) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        if (!$model->delete()) {
+        try {
+            $this->administration->transaction(function () use ($model, $actor): void {
+                $model->refresh();
+
+                if (!$this->administration->mayAdminister($this->administration->current($actor), $model)) {
+                    throw new AccountAdministrationRefusal();
+                }
+
+                if (!$model->delete()) {
+                    throw new Exception('The user could not be deleted.');
+                }
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
+        } catch (Exception $e) {
+            Log::debug($e->getMessage());
+
             return ires()->error()->message(__('mgs.er.delete', ['name' => __('nav.a.users')]));
         }
 

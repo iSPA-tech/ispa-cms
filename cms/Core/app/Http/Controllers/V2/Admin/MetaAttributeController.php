@@ -66,6 +66,11 @@ class MetaAttributeController extends AdminController
             ->where('name', 'like', '%' . request('keywords') . '%')
             ->get();
 
+        // The picker of the Meta Class form needs this search without `meta_attribute.viewAny`: then only what it reads.
+        if (!user()?->can('viewAny', $this->model->model())) {
+            $model = $model->map(static fn ($attribute): array => $attribute->only(['id', 'name', 'type', 'translated_label']));
+        }
+
         return ires()->data($model);
     }
 

@@ -43,6 +43,12 @@ class AppResponse implements Responsable
     public const STATUS_WARNING = 'warning';
     public const STATUS_INFO = 'info';
 
+    /**
+     * Machine-readable mark of a refusal for lack of permission. Clients recognise the refusal by it instead of by
+     * the translated sentence (the admin fetches its cached account again when it sees one).
+     */
+    public const ERROR_NO_PERMISSION = 'no_permission';
+
     /** @var string $iStatus */
     protected string $iStatus = self::STATUS_SUCCESS;
 
@@ -497,6 +503,19 @@ class AppResponse implements Responsable
     }
 
     /**
+     * An error answered with the shared "no permission" sentence, or as 403, and without an error code of its own.
+     */
+    protected function isPermissionRefusal(): bool
+    {
+        if ($this->iStatus !== self::STATUS_ERROR) {
+            return false;
+        }
+
+        return $this->code === Response::HTTP_FORBIDDEN
+            || ($this->iMessage !== null && $this->iMessage !== '' && $this->iMessage === __('mgs.no.permission'));
+    }
+
+    /**
      * Build the final JsonResponse with headers and optional server-error logging.
      *
      * @param Request $request
@@ -513,6 +532,8 @@ class AppResponse implements Responsable
         }
         if ($this->errorCode) {
             $json['error_code'] = $this->errorCode;
+        } elseif ($this->isPermissionRefusal()) {
+            $json['error_code'] = self::ERROR_NO_PERMISSION;
         }
         $json['status'] = $this->iStatus;
 

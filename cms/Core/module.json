@@ -3,7 +3,17 @@
     "edition": "open",
     "alias": "core",
     "description": "Core module, providing essential functionalities for the CMS.",
-    "version": "2026.12.29",
+    "version": "2027.01.01",
+    "migrations": {
+        "online": [
+            "2026_12_28_200100_add_claim_to_workflow_instances.php",
+            "2026_12_28_200200_create_core_effects_tables.php",
+            "2026_12_28_200300_create_core_outbox_table.php",
+            "2026_12_28_200400_add_ai_budget_reservations.php",
+            "2026_12_28_200710_add_recovery_to_agent_schedules.php",
+            "2026_12_31_100001_point_steps_of_workflow_runs_at_their_step.php"
+        ]
+    },
     "keywords": [],
     "admin": {
         "custom_code": true

@@ -436,7 +436,7 @@ class InstallCommand extends Command
 
         $this->line('Hub setup code (works once, valid '.HubCredentials::SETUP_CODE_TTL_DAYS.' days):');
         $this->line('  '.$code);
-        $this->line('Enter it on the connect screen of the admin with the secret code from '.$this->portalUrl().', or print a new one later: php artisan cms:hub-setup-code.');
+        $this->line('To connect from the admin (Settings, Modules) you do not need it: there you sign in to '.$this->portalUrl().'. It is for a script that connects the site; print a new one with: php artisan cms:hub-setup-code.');
     }
 
     /**

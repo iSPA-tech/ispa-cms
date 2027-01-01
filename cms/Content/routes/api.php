@@ -45,14 +45,12 @@ Route::group(['prefix' => 'v2', 'as' => 'v2.'], static function () {
             Route::controller(PostController::class)
                 ->prefix('post')->group(function () {
                     Route::get('search', 'search');
-                    Route::get('menu', 'getMenu');
                     Route::prefix('crawler')->group(static function () {
                         Route::post('/', 'crawlData');
                         Route::post('translate', 'translate');
                         Route::post('save', 'saveCrawlData');
                     });
                     Route::put('{uuid}/quick', 'quickUpdate')->where('uuid', '[a-zA-Z0-9-]+');
-                    Route::put('{id}/update', 'switch')->where('id', '\d+');
                     Route::put('{id}/restore', 'restore');
                 });
             // Drafts written field by field, for AI agents (Mcp/ContentToolProvider).

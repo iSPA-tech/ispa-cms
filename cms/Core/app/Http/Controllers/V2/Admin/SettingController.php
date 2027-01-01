@@ -74,6 +74,8 @@ use Cms\Core\Http\Requests\Setting\UpdateHomepageSettingRequest;
  */
 class SettingController extends AdminController
 {
+    private const ADS_GROUP = 'ads';
+
     /**
      * Setting keys the generic endpoints never write: each has its own endpoint with its own permission check and
      * audit. `modules.install_enabled` belongs to the Webmaster-only module install switch
@@ -147,6 +149,9 @@ class SettingController extends AdminController
             if (!$setting) {
                 return ires()->error()->message(__('mgs.id.404'));
             }
+            if ($this->refusesAdsGroup($setting->group_name)) {
+                return ires()->error()->message(__('mgs.no.permission'));
+            }
             if ($this->isProtectedKey($setting->setting_key)) {
                 return ires()->error()->code(403)->message(self::PROTECTED_MESSAGE);
             }
@@ -204,6 +209,15 @@ class SettingController extends AdminController
      *
      * @return mixed
      */
+    /**
+     * The advertising settings (group `ads`) are a business area of their own: on top of the settings key of the
+     * action (`setting.viewAny` to read, `setting.update` to change) the account needs `setting.ads`.
+     */
+    private function refusesAdsGroup(?string ...$groups): bool
+    {
+        return in_array(self::ADS_GROUP, $groups, true) && !user()?->can('setting.ads');
+    }
+
     private function clearSecret(int $id): mixed
     {
         $setting = $this->model->find($id);
@@ -323,6 +337,10 @@ class SettingController extends AdminController
                 $setting = $this->model->findBy(['setting_key' => $iKey]);
                 if (!$setting) {
                     continue;
+                }
+                // Refused before anything is written: a page of an account without `setting.ads` never holds these rows.
+                if ($this->refusesAdsGroup($setting->group_name)) {
+                    return ires()->error()->message(__('mgs.no.permission'));
                 }
                 $inputSetting = is_array($setting->input_setting)
                     ? $setting->input_setting
@@ -476,6 +494,12 @@ class SettingController extends AdminController
         $data = request()->all();
 
         $newKey = request('group_name') . '.' . request('name');
+        $currentGroups = $this->model->model()->newQuery()
+            ->whereIn('id', [$id, ...array_column((array)($data['list'] ?? []), 'id')])
+            ->pluck('group_name')->all();
+        if ($this->refusesAdsGroup((string)request('group_name'), ...$currentGroups)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
         $currentKeys = $this->model->model()->newQuery()
             ->whereIn('id', array_column((array)($data['list'] ?? []), 'id'))
             ->pluck('setting_key')->all();
@@ -517,6 +541,11 @@ class SettingController extends AdminController
      */
     public function updateHomePageSetting(UpdateHomepageSettingRequest $request, HomepageSetting $homepage): mixed
     {
+        // Same key as every other settings write. Before 2026-12-29 this action had no check at all.
+        if (!user()?->can('update', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $data = $request->validated();
 
         // A Default site keeps its home page in the database (setting homepage.page_uuid) and never writes .env: a
@@ -545,7 +574,7 @@ class SettingController extends AdminController
             ];
 
             //  Update env file
-            $envFilePath = base_path('.env');
+            $envFilePath = generated_settings_path(base_path('.env'), 'env');
             $envFileContent = file_get_contents($envFilePath);
             //  Replace the existing values with new ones, if it's not exists the key, it will be added
             foreach ($envData as $key => $value) {
@@ -577,6 +606,10 @@ class SettingController extends AdminController
      */
     public function getHomePageSetting(): mixed
     {
+        if (!user()?->can('viewAny', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         if (HomepageSetting::appliesToSite()) {
             $pageId = app(HomepageSetting::class)->pageId();
 
@@ -605,6 +638,10 @@ class SettingController extends AdminController
     public function store(StoreSettingRequest $request): mixed
     {
         if (!user()?->can('create', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
+        if ($this->refusesAdsGroup((string)request('group_name'))) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
@@ -723,6 +760,11 @@ class SettingController extends AdminController
 
                         return $q->whereIn('group_name', $keys);
                     },
+                ],
+                // The advertising settings are listed only for an account that also holds `setting.ads`.
+                [
+                    $this->refusesAdsGroup(self::ADS_GROUP),
+                    fn (Builder $q): Builder => $q->where('group_name', '!=', self::ADS_GROUP),
                 ],
             ],
         ]);

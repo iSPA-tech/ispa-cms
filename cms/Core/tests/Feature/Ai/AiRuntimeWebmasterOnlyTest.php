@@ -76,6 +76,9 @@ dataset('AI Runtime endpoints kept for Webmasters', [
     'providers' => ['PUT', '/providers', ['providers' => []]],
     'task models' => ['PUT', '/tasks', ['tasks' => []]],
     'budget' => ['PUT', '/budget', ['monthly_usd' => 1, 'kill_switch' => true]],
+    'uncertain calls' => ['GET', '/reservations', []],
+    'settle a call' => ['POST', '/reservations/1/settle', ['cost_usd' => 1, 'source' => 'invoice']],
+    'release a call' => ['POST', '/reservations/1/release', ['source' => 'invoice']],
     'connection test' => ['POST', '/test', ['provider' => 'openai']],
 ]);
 

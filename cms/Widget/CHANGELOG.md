@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027.01.01 - 2027-01-01
+- The area editor asks for each list only with its permission.
+
 ## 2026.12.10 - 2026-12-28
 - Comments in the source were shortened. Nothing works differently.
 

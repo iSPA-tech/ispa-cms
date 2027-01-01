@@ -11,6 +11,11 @@ return [
     'advanced_setting' => 'Changing these advanced settings can be harmful to the website display, or performance of this website. You should only continue if you are sure of what your are doing.',
     'agentic' => [
         'approval-applied' => 'Approval changes applied.',
+        'approval-already-approved' => 'This request was already approved. Nothing was changed.',
+        'approval-already-expired' => 'This request has expired, so it can no longer be decided.',
+        'approval-already-rejected' => 'This request was already rejected. Nothing was changed.',
+        'approval-already-sent-back' => 'This request was already sent back for a rewrite. Nothing was changed.',
+        'approval-already-withdrawn' => 'This request was withdrawn, so it can no longer be decided.',
         'approval-approved' => 'Approval approved.',
         'approval-not-found' => 'Approval request not found.',
         'approval-rejected' => 'Approval rejected.',
@@ -27,6 +32,11 @@ return [
         'profile-created' => 'Created agent profile [:name].',
         'profile-not-found' => 'Profile not found.',
         'profile-updated' => 'Updated agent profile [:name].',
+        'run-already-cancelled' => 'The run was already cancelled.',
+        'run-already-completed' => 'The run had already finished, so there was nothing left to cancel or stop.',
+        'run-already-ended' => 'The run has already ended, so nothing was changed.',
+        'run-already-failed' => 'The run had already ended with an error, so there was nothing left to cancel or stop.',
+        'run-rerun-in-progress' => 'This run is already being run again. Wait until that run has ended.',
         'run-cancelled' => 'Run cancelled.',
         'run-not-found' => 'Run not found.',
         'run-redispatched' => 'Run sent to the queue again.',
@@ -63,6 +73,7 @@ return [
         'invalid_code' => 'The verification code does not exist or the verification code is incorrect. Please try again or contact the administrator for assistance.',
         'invalid_method' => 'This verification method is not available. Choose another one.',
         'ip-not-allowed' => 'Your network address (:ip) is not allowed to open the admin. Give this address to the Webmaster to have it added to the list.',
+        'last_webmaster' => 'This change would leave the site without a Webmaster. Give the Webmaster role to another account first.',
         'level_not_meet' => 'Cannot set Admin Level to a value lower than your level. Your level is :level.',
         'login-limited' => 'You\'ve logged in incorrectly too many times. Please try again later after :time.',
         'success' => 'Signed in successfully!',
@@ -267,5 +278,8 @@ return [
     ],
     'content_status' => [
         'system_set' => 'The system sets this status itself while it translates. Choose another status.',
+    ],
+    'upload' => [
+        'in-use' => 'You sent this file, but a post or another record uses it and you may not change that record.',
     ],
 ];

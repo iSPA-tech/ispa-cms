@@ -32,7 +32,7 @@ beforeEach(function (): void {
     config()->set('ispa-cms.folder_name', 'TestProject');
 
     // The module gate reads App\Support\Modules\ModuleStatus::isEnabled('Content'), which asks the
-    // activator through the nwidart Module object (re-scanned per call under unit tests).
+    // activator through the nwidart Module object (scanned again when the activator is another one).
     agentAnswerModuleActivator(contentEnabled: true);
 });
 

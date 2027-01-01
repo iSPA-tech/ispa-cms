@@ -102,6 +102,18 @@ class CoreTableConstant
     /** Shared webhook inbox: one row per provider and event id, kept for retry and replay */
     public const WEBHOOK_RECEIPTS = 'core_webhook_receipts';
 
+    /** Effects outside our database (a mail, a post, a paid call): one row per intention */
+    public const EFFECTS = 'core_effects';
+
+    /** Every request of an effect that may have left the server, and what is known about it */
+    public const EFFECT_ATTEMPTS = 'core_effect_attempts';
+
+    /** Messages of Core and of modules without a delivery table, written in the transaction of the change they announce */
+    public const OUTBOX = 'core_outbox';
+
+    /** Confirmed, reserved and uncertain AI cost per budget scope */
+    public const AI_BUDGET_COUNTERS = 'core_ai_budget_counters';
+
     /** Shared source targets used to enrich existing domain rows */
     public const ENRICHMENT_SOURCES = 'enrichment_sources';
 

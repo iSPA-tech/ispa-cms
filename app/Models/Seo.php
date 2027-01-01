@@ -68,6 +68,22 @@ class Seo extends Model
     ];
 
     /**
+     * The SEO record of a target in one language, locked until the transaction ends. A missing one is created empty
+     * first: what does not exist cannot be locked, so a person could save one between the look and the write.
+     */
+    public static function lockedFor(Model $target, int $languageId): self
+    {
+        $key = ['target_type' => $target->getMorphClass(), 'target_id' => $target->getKey(), 'language_id' => $languageId];
+        $locked = self::query()->where($key)->lockForUpdate();
+        if (($seo = $locked->first()) === null) {
+            self::query()->insertOrIgnore($key + ['title' => '', 'description' => '', 'hashtag' => '', 'created_at' => now(), 'updated_at' => now()]);
+            $seo = $locked->firstOrFail();
+        }
+
+        return $seo;
+    }
+
+    /**
      * Morph to target
      *
      * @return MorphTo

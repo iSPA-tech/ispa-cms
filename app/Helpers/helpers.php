@@ -430,6 +430,40 @@ if (!function_exists('env_file_value')) {
     }
 }
 
+if (!function_exists('generated_settings_path')) {
+    /**
+     * Where a settings save writes a generated file (`config/setting.php`, `.env`).
+     *
+     * While the test suite runs, a file owned by the repo (the tracked config, the developer's .env or
+     * tests/Fixtures/testing.env) is never rewritten: the write goes to a per-process copy below
+     * storage/framework/testing. Files outside the repo are left alone. Outside of tests the path is unchanged.
+     *
+     * @param string $path Real target.
+     * @param string $folder Folder of the copy below storage/framework/testing.
+     *
+     * @return string
+     */
+    function generated_settings_path(string $path, string $folder): string
+    {
+        if (!app()->runningUnitTests()
+            || !str_starts_with($path, base_path() . DIRECTORY_SEPARATOR)
+            || str_starts_with($path, storage_path('framework/testing') . DIRECTORY_SEPARATOR)) {
+            return $path;
+        }
+
+        $copyDir = storage_path('framework/testing/' . $folder);
+        if (!is_dir($copyDir)) {
+            @mkdir($copyDir, 0775, true);
+        }
+        $copy = $copyDir . '/' . basename($path) . '.' . getmypid();
+        if (!is_file($copy) && is_file($path)) {
+            copy($path, $copy);
+        }
+
+        return $copy;
+    }
+}
+
 if (!function_exists('env_update')) {
     /**
      * Update .env file
@@ -444,21 +478,7 @@ if (!function_exists('env_update')) {
     {
         $path = app()->environmentFilePath();
 
-        // While the test suite runs, never rewrite an environment file owned by the repo
-        // (the developer's .env or tests/Fixtures/testing.env). Work on a per-process copy
-        // below storage/framework/testing instead; files outside the repo are left alone.
-        if (app()->runningUnitTests() && str_starts_with($path, base_path() . DIRECTORY_SEPARATOR)
-            && !str_starts_with($path, storage_path('framework/testing') . DIRECTORY_SEPARATOR)) {
-            $copyDir = storage_path('framework/testing/env');
-            if (!is_dir($copyDir)) {
-                @mkdir($copyDir, 0775, true);
-            }
-            $copy = $copyDir . '/' . basename($path) . '.' . getmypid();
-            if (!is_file($copy)) {
-                copy($path, $copy);
-            }
-            $path = $copy;
-        }
+        $path = generated_settings_path($path, 'env');
 
         $env = file_get_contents($path);
 
@@ -519,6 +539,11 @@ if (!function_exists('put_config')) {
     function put_config($data, string $file = 'setting'): void
     {
         $path = base_path('config/' . $file . '.php');
+        // Only a generated file of config/ itself is moved aside while tests run. A name that leaves that folder is
+        // written where it says, so the guard of protected files still sees the real target.
+        if (basename($file) === $file) {
+            $path = generated_settings_path($path, 'config');
+        }
 
         $export = var_export($data, true);
         $patterns = [

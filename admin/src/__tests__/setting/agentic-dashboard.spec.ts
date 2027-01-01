@@ -102,7 +102,7 @@ describe('agentic dashboard', () => {
         const w = await mountPage()
         const buttons = w.findAllComponents(IButton)
         expect(buttons.length).toBeGreaterThanOrEqual(3)
-        expect(buttons.every((b) => b.props('variant') === 'default' && b.props('size') === 'sm')).toBe(true)
+        expect(buttons.every((b) => ['default', 'info'].includes(b.props('variant')) && b.props('size') === 'sm')).toBe(true)
         await w.get('[data-testid="agentic-refresh"]').trigger('click')
         expect(refetchHealth).toHaveBeenCalled()
     })

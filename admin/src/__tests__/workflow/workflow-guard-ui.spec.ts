@@ -591,6 +591,17 @@ describe('buttons follow abilities', () => {
         expect(find(publisher, 'workflow-resume').exists()).toBe(true)
     })
 
+    it('version history is offered only with the right its API asks', () => {
+        const props = { workflow: row({ published_version_id: 3, published_version_number: 2 }) }
+        access.rules.add('workflow_project.viewAny')
+        expect(find(mount(DetailCard, { props, global: { stubs } }), 'detail-history').exists()).toBe(false)
+        expect(find(mount(BuilderHeader, { props: { hasSteps: true }, global: { stubs } }), 'builder-history').exists()).toBe(false)
+
+        access.rules.add('workflow_project.view')
+        expect(find(mount(DetailCard, { props, global: { stubs } }), 'detail-history').exists()).toBe(true)
+        expect(find(mount(BuilderHeader, { props: { hasSteps: true, canViewHistory: true }, global: { stubs } }), 'builder-history').exists()).toBe(true)
+    })
+
     it('detail card: a workflow that was never published says so and how to publish it', () => {
         const wrapper = mount(DetailCard, { props: { workflow: row({ published_version_id: null, draft_differs: true }) }, global: { stubs } })
         expect(find(wrapper, 'detail-version-text').text()).toBe('text.workflow.guard.draft.never_published')
@@ -656,7 +667,7 @@ describe('buttons follow abilities', () => {
         expect(find(viewer, 'builder-save').exists()).toBe(false)
         expect(find(viewer, 'builder-publish').exists()).toBe(false)
 
-        const publisher = mount(BuilderHeader, { props: { canEdit: true, canPublish: true, hasSteps: true }, global: { stubs } })
+        const publisher = mount(BuilderHeader, { props: { canEdit: true, canPublish: true, canViewHistory: true, hasSteps: true }, global: { stubs } })
         await find(publisher, 'builder-save').trigger('click')
         await find(publisher, 'builder-publish').trigger('click')
         await find(publisher, 'builder-review').trigger('click')

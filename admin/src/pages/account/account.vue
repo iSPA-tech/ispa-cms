@@ -20,13 +20,13 @@
             >
                 <!-- Every signed-in admin edits their own profile; user.update is about other users. -->
                 <template v-if="route.name === 'account-update'">
-                    <i-button :to="{ name: 'account-dashboard' }" as="router-link" variant="default">
+                    <i-button size="sm" :to="{ name: 'account-dashboard' }" as="router-link" variant="default">
                         <template #icon>
                             <i-icon class="size-3.5" icon="arrow-left" />
                         </template>
                         <span>{{ t('nav.b.back') }}</span>
                     </i-button>
-                    <i-button
+                    <i-button size="sm"
                         :disabled="btnState"
                         :loading="btnState"
                         form="accountForm"

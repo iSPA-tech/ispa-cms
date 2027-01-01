@@ -113,7 +113,7 @@
             data-testid="starter-packs-error"
         >
             <template #action>
-                <i-button
+                <i-button variant="info"
                     size="xs"
                     data-testid="starter-packs-retry"
                     @click="loadPacks"
@@ -199,7 +199,7 @@
                     data-testid="pack-detail-error"
                 >
                     <template #action>
-                        <i-button
+                        <i-button variant="info"
                             size="xs"
                             data-testid="pack-detail-retry"
                             @click="select(selected, true)"

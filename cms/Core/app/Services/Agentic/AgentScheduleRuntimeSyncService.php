@@ -148,7 +148,7 @@ class AgentScheduleRuntimeSyncService
             && is_numeric($run->trigger_reference_id);
     }
 
-    protected function isWorkflowTerminal(WorkflowInstance $instance): bool
+    public function isWorkflowTerminal(WorkflowInstance $instance): bool
     {
         return $instance->finished_at !== null
             || in_array($instance->status, ['completed', 'cancelled', 'failed'], true);

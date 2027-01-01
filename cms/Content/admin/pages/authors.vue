@@ -12,7 +12,7 @@
             { text: $t('nav.a.authors'), icon: 'account-tie' },
         ]"
     >
-        <i-button v-if="canEdit" variant="primary" data-author-add @click="openDrawer(null)">
+        <i-button size="sm" v-if="canEdit" variant="primary" data-author-add @click="openDrawer(null)">
             <template #icon><i-icon class="size-3.5" icon="plus-thick" /></template>
             <span>{{ t('text.authors.add') }}</span>
         </i-button>
@@ -42,7 +42,7 @@
 
         <div v-else-if="loadError" class="space-y-2" role="alert" data-authors-error>
             <i-alert :message="t('text.authors.load_failed')" variant="error" show-icon />
-            <i-button size="sm" @click="reload()">{{ t('text.authors.retry') }}</i-button>
+            <i-button variant="info" size="sm" @click="reload()">{{ t('text.authors.retry') }}</i-button>
         </div>
 
         <p v-else-if="!rows.length" class="m-0 py-6 text-center text-sm text-ink-faint" data-authors-empty>

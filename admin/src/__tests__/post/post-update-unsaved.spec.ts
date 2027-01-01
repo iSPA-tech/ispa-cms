@@ -38,6 +38,12 @@ vi.mock('@/mixins', async (importOriginal) => ({
     iAlert: vi.fn(),
     finishFailed: vi.fn(),
 }))
+// An account that may edit every post.
+vi.mock('@/hooks/useCan', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    can: () => true,
+    canRecord: () => true,
+}))
 vi.mock('@/hooks', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     useEnumerates: () => ({ data: ref([]) }),

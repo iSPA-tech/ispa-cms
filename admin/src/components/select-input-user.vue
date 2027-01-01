@@ -32,13 +32,14 @@
                     value: parseInt(e.id),
                 }))
             "
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full min-w-[150px]"
             show-search
             @dropdown-visible-change="onOpenChange"
             @update:model-value="(value) => (innerValue = value)"
-            @search="fetchUserDebounce"
+            @search="onSearch"
             :size="{ small: 'xs', large: 'lg' }[size] || 'base'"
         />
     </i-form-item>
@@ -46,7 +47,7 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { searchFilterUsers } from '@/libs'
 import { iAlert } from '@/mixins'
 import { usePickerRows } from '@/hooks/usePickerRows'
@@ -84,31 +85,32 @@ defineComponent({
 })
 
 const innerValue = ref(props.modelValue)
-const { rows: users, offerRows, showFound, onOpenChange, chosen } = usePickerRows(innerValue)
 const loadingState = ref(false)
-//  Process to update query and search
+//  Ask for users by text, by id or the first ones
 const fetchUser = async (value, type = 'keywords') => {
     const params = {
         [type]: value,
     }
     loadingState.value = true
-    //  Fetch user list
-    await searchFilterUsers(params)
-        .then((res) => {
-            if (res.status === 'success') {
-                type === 'keywords' ? showFound(res.data) : offerRows(res.data)
-            } else {
-                iAlert(res.message, true)
-            }
-        })
-        .catch((err) => {
-            iAlert(err, true)
-        })
-        .finally(() => {
-            loadingState.value = false
-        })
+    try {
+        const res = await searchFilterUsers(params)
+        if (res.status === 'success') return res.data || []
+        iAlert(res.message, true)
+    } catch (err) {
+        iAlert(err, true)
+    } finally {
+        loadingState.value = false
+    }
+    return []
 }
-const fetchUserDebounce = debounce(fetchUser, 500)
+const {
+    rows: users,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+    chosen,
+} = usePickerRows(innerValue, fetchUser)
 const isExistInList = (value) => {
     return users.value.some((e) => e.id === value)
 }
@@ -124,7 +126,7 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue.value && !isExistInList(val)) {
-            fetchUser(val, 'id')
+            fetchUser(val, 'id').then(offerRows)
         }
 
         innerValue.value = val
@@ -132,6 +134,6 @@ watch(
 )
 
 onMounted(() => {
-    fetchUser(10, 'pageSize')
+    fetchUser(10, 'pageSize').then(offerRows)
 })
 </script>

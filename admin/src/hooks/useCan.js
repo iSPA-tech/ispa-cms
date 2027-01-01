@@ -543,6 +543,32 @@ export const can = (a, b, c) => {
 }
 
 /**
+ * Permission on one record: the account holds the permission, or, only when the caller says so, the record belongs
+ * to the account.
+ *
+ * Ownership is not a general exception. Each server policy decides whether the owner of a record gets an ability and
+ * under which condition (PostPolicy: the author views their own post, and edits or deletes it only while it is a
+ * draft). A screen passes `owner` exactly as its policy answers; without it this is the plain permission check.
+ *
+ * @param {string|string[]} permission Permission key, or several keys (any of them).
+ * @param {object|null|undefined} record The record of the row or page.
+ * @param {{ owner?: boolean|((record: object) => boolean), ownerKey?: string }} [options] `owner`: true when the
+ *   policy lets the owner pass, or a condition on the record; `ownerKey`: field that holds the owner's user id.
+ * @returns {boolean}
+ */
+export const canRecord = (permission, record, { owner = false, ownerKey = 'user_id' } = {}) => {
+    if ([permission].flat().some((key) => can(String(key).trim()))) return true
+    if (!owner || !record) return false
+
+    usePermissionIndex()
+    const accountId = unref(_accountRef)?.id
+    const ownerId = record[ownerKey]
+    if (accountId == null || ownerId == null || String(ownerId) !== String(accountId)) return false
+
+    return typeof owner === 'function' ? owner(record) === true : true
+}
+
+/**
  * Check if user has ANY of the specified permissions (OR)
  * @param {...Object} specs
  * @returns {boolean}

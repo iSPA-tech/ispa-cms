@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+// jsdom has no cookieStore, so universal-cookie asks for the cookies every 300 ms. That timer outlives the page of a test
+// file, and on a busy machine the whole run fails with "document is not defined". Browsers have the store and no timer.
+if (typeof window !== 'undefined' && !('cookieStore' in window)) {
+    Object.defineProperty(window, 'cookieStore', { value: new EventTarget(), configurable: true })
+}
+
 const createStorageMock = () => {
     let store = new Map<string, string>()
 

@@ -14,7 +14,7 @@
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-sm font-medium">{{ t('text.workflow.pre_action.log_title') }}</div>
-                    <i-button size="xs" :loading="loading" data-testid="check-log-refresh" @click="load">
+                    <i-button variant="info" size="xs" :loading="loading" data-testid="check-log-refresh" @click="load">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.runs.refresh') }}
                     </i-button>

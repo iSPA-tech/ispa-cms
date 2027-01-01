@@ -146,6 +146,7 @@ class WorkflowSafetyTest extends TestCase
             $table->softDeletes();
             $table->timestamps();
         });
+        \Cms\Core\Tests\Support\WorkflowTestVersions::ensureClaims();
     }
 }
 

@@ -1,10 +1,22 @@
 <?php
 
+use App\Models\User;
 use Cms\Core\Models\Enumerate;
 use Cms\Core\Models\EnumerateType;
+use Cms\Core\Models\Permission;
+use Cms\Core\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(\Cms\Core\Tests\TestCase::class, RefreshDatabase::class);
+
+// These tests read the full rows, which need `enumerate.viewAny` (SharedLookupFieldsTest covers the reduced rows).
+beforeEach(function () {
+    $user = User::query()->create(['name' => 'Reader', 'email' => 'enumerate-reader@test.local', 'password' => 'password']);
+    $role = Role::query()->create(['name' => 'Enumerate reader', 'user_id' => $user->id]);
+    $role->permissions()->attach(Permission::query()->firstOrCreate(['group' => 'enumerate', 'name' => 'viewAny'], ['title' => 'enumerate.viewAny'])->id);
+    $user->roles()->attach($role->id);
+    $this->actingAs($user);
+});
 
 function makeEnumerateType(string $name, string $key): EnumerateType
 {

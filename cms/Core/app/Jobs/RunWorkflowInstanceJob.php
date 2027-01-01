@@ -13,8 +13,14 @@ use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
+use Cms\Core\Services\Execution\ClaimLost;
+use Cms\Core\Services\Execution\DatabaseClock;
+use Cms\Core\Services\Execution\WorkClaim;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Bus\Queueable;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -57,15 +63,15 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
 
     /**
      * Never retried by the queue: a retry could replay steps with side effects. The executor's own step retries and
-     * re-dispatches (delays, continuations) start a new job; a run whose worker died is failed as `stale_running` by
-     * cms:workflow-run-scheduled.
+     * re-dispatches (delays, continuations) start a new job; a run whose worker died is taken over once its lease has
+     * ended, by cms:workflow-run-scheduled (WorkflowGraphExecutor::recover()).
      *
      * @var int
      */
     public int $tries = 1;
 
     /**
-     * Seconds one execution may run before the worker kills it (below WORKFLOW_STALE_RUNNING_MINUTES).
+     * Seconds one execution may run before the worker kills it (below `core.workflow.lease_seconds` and WORKFLOW_STALE_RUNNING_MINUTES).
      *
      * @var int
      */
@@ -87,6 +93,18 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
      */
     public function __construct(protected int $instanceId)
     {
+        // Also on a sync queue: a run records its outside effects before they start, which an open transaction could undo.
+        $this->afterCommit();
+    }
+
+    /**
+     * Queue a run whose earlier job is lost. That job may have left its unique lock behind, which would swallow this
+     * dispatch until {@see $uniqueFor} has passed. A job that is still queued after all is harmless: one of them claims.
+     */
+    public static function dispatchAgain(int $instanceId): void
+    {
+        (new UniqueLock(app(Cache::class)))->release(new self($instanceId));
+        self::dispatch($instanceId);
     }
 
     /**
@@ -163,28 +181,46 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
     /**
      * Handle a job failure.
      *
-     * Marks the workflow instance as failed, creates a failed WorkflowInstanceStep record,
-     * and syncs the agent schedule runtime state. A second delivery of the job (the queue hands a job out again after
-     * `retry_after`, long before a long run ends) is refused by `$tries` and reported here too: it leaves the run to
-     * the execution that still owns it.
+     * When this process executed the run, its claim ends here: a killed execution (timeout) is settled as any run whose
+     * worker is lost, any other exception fails the run. Without the claim the run is failed only when nobody works on it
+     * and no other job will: never a successor, a paused run or a run that is being stopped. A second delivery of the job
+     * (the queue hands a job out again after `retry_after`, long before a long run ends) is refused by `$tries` and
+     * reported here too: it leaves the run alone.
      *
      * @param \Throwable $e The exception that caused the failure
      * @return void
      */
     public function failed(\Throwable $e): void
     {
-        $instance = DB::transaction(function () use ($e): ?WorkflowInstance {
+        $claim = RunOwnership::of($this->instanceId);
+        RunOwnership::release($this->instanceId);
+        if ($claim !== null && $e instanceof TimeoutExceededException) {
+            $this->settleKilled($claim);
+
+            return;
+        }
+
+        $instance = DB::transaction(function () use ($e, $claim): ?WorkflowInstance {
             $instance = WorkflowInstance::query()->lockForUpdate()->find($this->instanceId);
-            if (! $instance || in_array($instance->status, ['completed', 'cancelled', 'failed'], true)
-                || $this->anotherExecutionOwns($instance, $e)) {
+            $mine = $claim !== null && $instance?->status === 'running' && (int) $instance->claim_no === $claim->number;
+            if (! $instance || (! $mine && $this->anotherExecutionOwns($instance, $e))) {
                 return null;
             }
 
-            $instance->fill([
+            $instance->forceFill([
                 'status' => 'failed',
                 'resume_step_id' => null,
                 'finished_at' => now(),
+                'lease_until' => null,
             ])->save();
+            WorkflowInstanceStep::query()->create([
+                'instance_id' => $instance->id,
+                'step_id' => null,
+                'status' => 'failed',
+                'started_at' => now(),
+                'finished_at' => now(),
+                'error_message' => $e->getMessage(),
+            ]);
 
             return $instance;
         });
@@ -192,30 +228,43 @@ class RunWorkflowInstanceJob implements ShouldQueue, ShouldBeUniqueUntilProcessi
             return;
         }
 
-        WorkflowInstanceStep::query()->create([
-            'instance_id' => $instance->id,
-            'step_id' => null,
-            'status' => 'failed',
-            'started_at' => now(),
-            'finished_at' => now(),
-            'error_message' => $e->getMessage(),
-        ]);
-
         app(AgentScheduleRuntimeSyncService::class)->syncFromWorkflowInstance($instance->fresh());
     }
 
+    /** The worker kills this execution: give the lease up, so the run is settled now and not when the lease ends. */
+    private function settleKilled(WorkClaim $claim): void
+    {
+        $instance = WorkflowInstance::query()->find($this->instanceId);
+        if ($instance === null) {
+            return;
+        }
+        try {
+            $claim->update(['lease_until' => DatabaseClock::in($instance->getConnection(), -1)]);
+            app(WorkflowGraphExecutor::class)->recover($instance);
+        } catch (ClaimLost) {
+            // Taken over or ended meanwhile, or asked to stop: this execution is over, so the stop is complete.
+            RunOwnership::hold($this->instanceId, $claim);
+            app(AgentRunControlService::class)->acknowledgeRequestedStopForInstance($instance, 'Stop acknowledged; the execution was ended by its time limit.');
+            RunOwnership::release($this->instanceId);
+        }
+    }
+
     /**
-     * Whether this failure is only a second delivery of the job while the run is alive: executing within the job's
-     * timeout, or not `running` at all (it waits for a job, a person or a child of its own). A timeout is reported by
-     * the worker that executes the run, so it is never a second delivery.
+     * Whether the run is not this job's to fail: somebody else executes it, it waits for a person or a child of its own,
+     * it is being stopped, or it has ended.
      */
     private function anotherExecutionOwns(WorkflowInstance $instance, \Throwable $e): bool
     {
-        if (! $e instanceof MaxAttemptsExceededException || $e instanceof TimeoutExceededException) {
-            return false;
+        $secondDelivery = $e instanceof MaxAttemptsExceededException && ! $e instanceof TimeoutExceededException;
+        if ($instance->status !== 'running') {
+            return $secondDelivery || ! in_array($instance->status, WorkflowGraphExecutor::CLAIMABLE_STATUSES, true);
+        }
+        if ($instance->lease_until !== null) {
+            return true;
         }
 
-        // The claim touches updated_at, so an execution older than the timeout was killed.
-        return $instance->status !== 'running' || $instance->updated_at?->gt(now()->subSeconds($this->timeout)) === true;
+        // A run without a lease was started by an older release. Its claim touched updated_at, so an execution older than
+        // the timeout was killed.
+        return $secondDelivery && $instance->updated_at?->gt(now()->subSeconds($this->timeout)) === true;
     }
 }

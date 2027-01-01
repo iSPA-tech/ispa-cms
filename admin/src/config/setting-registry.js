@@ -121,7 +121,15 @@ const LEADING_GROUPS = [
                 text: 'setting.hub.entry.ads',
                 desc: 'setting.hub.desc.ads',
                 keywords: ['quảng cáo', 'banner', 'adsense', 'google ads', 'ads', 'advertising'],
-                rule: 'setting.ads',
+                // Both keys, as the API answers (2026-12-29): the advertising key and the right to read settings.
+                // Written as the plain spec that allOf(legacy(...), legacy(...)) of @/hooks/useCan builds.
+                rule: {
+                    t: 'allOf',
+                    items: [
+                        { t: 'legacy', r: 'setting', a: 'ads' },
+                        { t: 'legacy', r: 'setting', a: 'viewAny' },
+                    ],
+                },
             },
             {
                 name: 'setting-sitemap',
@@ -276,7 +284,7 @@ const TRAILING_GROUPS = [
                 text: 'nav.a.enumerates_types',
                 desc: 'setting.hub.desc.enumerate_type',
                 keywords: ['nhóm giá trị', 'phân loại', 'enum type', 'enumerate type'],
-                rule: 'enumerate.viewAny',
+                rule: 'enumerates_type.viewAny',
             },
             {
                 name: 'setting-meta-class',

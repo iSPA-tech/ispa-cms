@@ -45,6 +45,7 @@ class MediaImportRunner extends IntegrationRunner
         $cap = max(1024, (int) ($settings['max_bytes'] ?? 10 * 1024 * 1024));
         $maxBytes = max(1, min($cap, (int) ($config['max_bytes'] ?? $cap)));
 
+        $this->aboutToSend();
         $response = app(SafeHttpFetcher::class)->fetch($url, [
             'headers' => ['Accept' => 'image/webp,image/png,image/jpeg;q=0.9'],
             'max_bytes' => $maxBytes,

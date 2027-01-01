@@ -41,7 +41,7 @@
 
         <i-alert v-if="error" variant="error" show-icon :message="t(error.title)" :description="t(error.hint)" data-testid="import-error">
             <template #action>
-                <i-button v-if="file && !run" size="xs" :disabled="loading" data-testid="import-retry" @click="check">
+                <i-button variant="info" v-if="file && !run" size="xs" :disabled="loading" data-testid="import-retry" @click="check">
                     {{ t('text.config_package.export_retry') }}
                 </i-button>
             </template>

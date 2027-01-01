@@ -2,7 +2,7 @@
     <section v-if="!hidden" class="space-y-2" data-testid="saved-views-bar">
         <i-alert v-if="loadError" variant="error" show-icon :message="t('text.saved_views.load_failed')">
             <template #action>
-                <i-button variant="default" size="sm" data-testid="views-retry" @click="load">
+                <i-button variant="info" size="sm" data-testid="views-retry" @click="load">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>
@@ -81,7 +81,7 @@
                 {{ t('text.saved_views.share') }}
             </label>
             <i-popconfirm v-if="activeView.can_delete" :title="t('text.saved_views.delete_confirm')" @confirm="remove(activeView)">
-                <i-button variant="default" size="sm" data-testid="view-delete">{{ t('nav.b.delete') }}</i-button>
+                <i-button danger size="sm" data-testid="view-delete">{{ t('nav.b.delete') }}</i-button>
             </i-popconfirm>
         </div>
         <p v-if="actionError" class="m-0 text-sm text-red-700 dark:text-danger-ink" role="alert" data-testid="view-action-error">{{ actionError }}</p>

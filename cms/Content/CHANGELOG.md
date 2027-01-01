@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027.01.01 - 2027-01-01
+- An account that may only write drafts can no longer make a post public. It hands the post in for review and cannot change it while it waits.
+- A workflow publishes only what the reviewer was asked about. A post that a person saved in between has to be reviewed again.
+- An approved change to a post, its images or its SEO text never overwrites a later edit.
+- The buttons to answer and delete a mailbox message show only with the permission for it.
+- Lists and buttons follow the permissions of the account. Overwriting a translation needs the right to change that translation.
+- The post search of a select finds a part of the name, also on MySQL, where it answered with an error, and shows the name of a post that is already chosen.
+
 ## 2026.12.27 - 2026-12-28
 - The agent tools that summarize a post, suggest links or propose a change ask for the permission for posts of the person who started the agent.
 

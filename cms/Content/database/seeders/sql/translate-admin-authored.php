@@ -211,4 +211,6 @@ return [
     $entry(null, 'nav', 'nav.b.un-published', 'Unpublished', 'Ngừng xuất bản', createdAt: '2026-12-27 00:00:00'),
     $entry(null, 'text', 'text.dashboard.recents-posts', 'Recent posts', 'Bài viết gần đây', createdAt: '2026-12-27 00:00:00'),
     $entry(null, 'text', 'text.post.select-parent', 'Select Parent Article', 'Chọn bài viết cha', createdAt: '2026-12-27 00:00:00'),
+    $entry(null, 'text', 'text.post.draft_only', 'This account saves a draft or hands the post in for review. Somebody who may update posts makes it public. After handing in, the post can be changed again when it comes back as a draft.', 'Tài khoản này lưu được bản nháp hoặc gửi bài chờ duyệt. Người có quyền cập nhật bài viết sẽ công khai bài. Sau khi gửi duyệt, bài chỉ sửa lại được khi được trả về bản nháp.', createdAt: '2026-12-31 10:00:00'),
+    $entry(null, 'text', 'text.post.not_editable', 'This account cannot change this post. A post handed in for review can be changed again when it comes back as a draft.', 'Tài khoản này không sửa được bài viết này. Bài đã gửi duyệt chỉ sửa lại được khi được trả về bản nháp.', createdAt: '2026-12-31 10:00:00'),
 ];

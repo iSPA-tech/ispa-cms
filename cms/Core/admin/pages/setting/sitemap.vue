@@ -28,7 +28,7 @@
         <i-skeleton v-if="loading && !data" active :paragraph="{ rows: 4 }" data-testid="sitemap-loading" />
         <i-alert v-else-if="loadError" variant="error" show-icon :message="loadError" data-testid="sitemap-load-error">
             <template #action>
-                <i-button size="sm" variant="default" @click="load">{{ t('text.sitemap.retry') }}</i-button>
+                <i-button size="sm" variant="info" @click="load">{{ t('text.sitemap.retry') }}</i-button>
             </template>
         </i-alert>
 
@@ -64,17 +64,21 @@
                                     {{ group.last_built_at ? t('text.sitemap.built_at', { time: fromNow(group.last_built_at) }) : t('text.sitemap.never_built') }}
                                 </div>
                             </div>
-                            <label class="flex items-center gap-2 text-xs">
+                            <label v-if="canUpdate" class="flex items-center gap-2 text-xs">
                                 <i-switch
                                     size="small"
                                     :modelValue="!!group.enabled && group.source_available"
-                                    :disabled="!canUpdate || !!busy || !group.source_available"
+                                    :disabled="!!busy || !group.source_available"
                                     :loading="busy === `toggle:${group.uuid}`"
                                     :data-testid="`sitemap-toggle-${group.uuid}`"
                                     @change="(_, value) => toggle(group, value)"
                                 />
                                 <span>{{ t('text.sitemap.enabled_label') }}</span>
                             </label>
+                            <span v-else class="text-xs" :data-testid="`sitemap-state-${group.uuid}`">
+                                {{ t('text.sitemap.enabled_label') }}:
+                                {{ t(group.enabled && group.source_available ? 'text.acc.enabled' : 'text.acc.disabled') }}
+                            </span>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2" data-testid="sitemap-group-status">
@@ -168,14 +172,18 @@
             <!-- robots.txt: only a technical user needs it, so it stays folded -->
             <details class="i-box" data-testid="sitemap-advanced">
                 <summary class="cursor-pointer text-sm font-semibold">{{ t('text.sitemap.advanced') }}</summary>
-                <form class="space-y-2 pt-3" data-testid="sitemap-robots-form" @submit.prevent="saveRobotsLines">
+                <form v-if="canUpdate" class="space-y-2 pt-3" data-testid="sitemap-robots-form" @submit.prevent="saveRobotsLines">
                     <label for="sitemap-robots" class="block text-sm font-medium">{{ t('text.sitemap.robots_title') }}</label>
                     <p class="m-0 text-xs text-ink-muted">{{ t('text.sitemap.robots_help') }}</p>
-                    <i-textarea id="sitemap-robots" v-model="robots" :rows="6" maxlength="5000" :disabled="!canUpdate" class="font-mono" />
-                    <i-button v-if="canUpdate" variant="primary" native-type="submit" :disabled="!!busy" :loading="busy === 'robots'">
+                    <i-textarea id="sitemap-robots" v-model="robots" :rows="6" maxlength="5000" class="font-mono" />
+                    <i-button variant="primary" native-type="submit" :disabled="!!busy" :loading="busy === 'robots'">
                         {{ t('text.sitemap.robots_save') }}
                     </i-button>
                 </form>
+                <div v-else class="space-y-2 pt-3">
+                    <p class="m-0 text-sm font-medium">{{ t('text.sitemap.robots_title') }}</p>
+                    <p class="m-0 whitespace-pre-wrap break-all font-mono text-sm" data-testid="sitemap-robots-value">{{ robots || t('text.environment.status_not_set') }}</p>
+                </div>
             </details>
         </template>
 

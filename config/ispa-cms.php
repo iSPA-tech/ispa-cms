@@ -86,6 +86,12 @@ return [
         'extra_keywords' => [],
     ],
     'folder_name' => env('VITE_TEMPLATE_FOLDER', 'Default'),
+
+    /*
+     * In the `local` environment every policy passes, for developer convenience. Set CMS_LOCAL_POLICY_BYPASS=false to
+     * run a local or sandbox site with the real permission checks. It has no effect in any other environment.
+     */
+    'local_policy_bypass' => env('CMS_LOCAL_POLICY_BYPASS', true),
     'folder' => str(env('VITE_TEMPLATE_FOLDER', 'Default'))->lower() . '::',
     'folder_path' => env('VITE_TEMPLATE_VIEWS_PATH', ''),
     'template_tailwind_css' => env('VITE_TEMPLATE_TAILWIND_CSS'),

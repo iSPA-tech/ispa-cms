@@ -4,9 +4,11 @@ namespace Tests\Unit;
 
 use App\Clients\OpenAIClient;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
@@ -14,13 +16,13 @@ use Tests\TestCase;
 class OpenAIClientTest extends TestCase
 {
     /**
-     * OpenAI 5xx responses are transient upstream failures, so the client
-     * should retry before returning an empty response to callers.
+     * A rate limited request was not done, so the client sends it again
+     * before returning an empty response to callers.
      */
-    public function test_create_completion_retries_transient_openai_502(): void
+    public function test_create_completion_retries_a_rate_limited_request(): void
     {
         $mock = new MockHandler([
-            new Response(502, [], 'error code: 502'),
+            new Response(429, [], 'slow down'),
             new Response(200, [], json_encode([
                 'choices' => [
                     ['index' => 0, 'message' => ['content' => '{"segments":{"1":"Xin chao"}}']],
@@ -44,6 +46,21 @@ class OpenAIClientTest extends TestCase
 
         $this->assertSame('{"segments":{"1":"Xin chao"}}', $client->getContent($response));
         $this->assertSame(0, $mock->count());
+    }
+
+    /**
+     * After a 5xx or a timeout the work may be done and billed: it is not sent again.
+     */
+    public function test_create_completion_does_not_repeat_an_unknown_result(): void
+    {
+        $request = new Request('POST', 'chat/completions');
+        foreach ([new Response(502), new ConnectException('cURL error 28: Operation timed out', $request, null, ['errno' => 28])] as $unknown) {
+            $mock = new MockHandler([$unknown, new Response(200, [], '{"choices":[]}')]);
+            $client = new OpenAIClient(new Client(['base_uri' => 'https://api.openai.com/v1/', 'handler' => HandlerStack::create($mock)]), maxAttempts: 3, backoffMs: 0);
+
+            $this->assertSame([], $client->createCompletion(['model' => 'gpt-test', 'messages' => []]));
+            $this->assertSame(1, $mock->count());
+        }
     }
 
     /**
@@ -88,7 +105,7 @@ class OpenAIClientTest extends TestCase
             ->once()
             ->withArgs(function (string $message, array $context) use ($canary): bool {
                 return $message === 'Transient OpenAI request failure; retrying.'
-                    && ($context['status_code'] ?? null) === 502
+                    && ($context['status_code'] ?? null) === 429
                     && isset($context['error_type'])
                     && !str_contains($message, $canary)
                     && !str_contains(json_encode($context, JSON_THROW_ON_ERROR), $canary)
@@ -98,7 +115,7 @@ class OpenAIClientTest extends TestCase
             ->once()
             ->withArgs(function (string $message, array $context) use ($canary): bool {
                 return $message === 'OpenAI completion request failed.'
-                    && ($context['status_code'] ?? null) === 502
+                    && ($context['status_code'] ?? null) === 429
                     && isset($context['error_type'])
                     && isset($context['request'])
                     && ($context['request']['model'] ?? null) === 'gpt-test'
@@ -111,8 +128,8 @@ class OpenAIClientTest extends TestCase
             });
 
         $mock = new MockHandler([
-            new Response(502, [], $canary),
-            new Response(502, [], $canary),
+            new Response(429, [], $canary),
+            new Response(429, [], $canary),
         ]);
 
         $client = new OpenAIClient(

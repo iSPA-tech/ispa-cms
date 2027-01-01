@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Cms\Core\Workflows\Runtime\Runners\Integration;
 
 use Cms\Core\Models\Workflows\WorkflowPublishReceipt;
+use Cms\Core\Services\Execution\EffectLedger;
 use Cms\Core\Services\Workflow\Credentials\WorkflowCredentialStore;
+use Cms\Core\Workflows\Runtime\Contracts\KeepsPublishReceipt;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
 use Illuminate\Http\Client\Response;
@@ -25,8 +27,24 @@ use Throwable;
  * @package Cms\Core\Workflows\Runtime\Runners\Integration
  * @since   2026-11-24
  */
-class FacebookPagePostRunner extends IntegrationRunner
+class FacebookPagePostRunner extends IntegrationRunner implements KeepsPublishReceipt
 {
+    public function keepsReceipt(array $config): bool
+    {
+        return trim((string) ($config['receipt_key'] ?? '')) !== '';
+    }
+
+    public function interruptedReceipt(int $instanceId, \DateTimeInterface $since): ?array
+    {
+        $receipt = WorkflowPublishReceipt::query()->where('instance_id', $instanceId)->where('updated_at', '>=', $since)->latest('id')->first();
+
+        return $receipt === null ? null : [
+            'state' => $receipt->isPosted() ? EffectLedger::SENT : EffectLedger::UNKNOWN,
+            'reference' => $receipt->isPosted() ? $receipt->external_id : null,
+            'receipt_id' => (int) $receipt->id,
+        ];
+    }
+
     protected function type(): string
     {
         return 'facebook_page_post';

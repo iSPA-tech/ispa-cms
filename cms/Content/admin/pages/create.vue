@@ -20,13 +20,13 @@
                 },
             ]"
         >
-            <i-button v-if="can('post', 'create')" variant="info" @click="previewOpen = true">
+            <i-button size="sm" v-if="can('post', 'create')" variant="info" @click="previewOpen = true">
                 <template #icon>
                     <i-icon class="size-3.5" icon="eye" />
                 </template>
                 <span>{{ $t('nav.b.preview') }}</span>
             </i-button>
-            <i-button class="text-xs" @click="router.push({ name: 'post-dashboard' })">
+            <i-button size="sm" class="text-xs" @click="router.push({ name: 'post-dashboard' })">
                 <template #icon>
                     <i-icon icon="arrow-left" />
                 </template>
@@ -57,7 +57,7 @@
                         {{ t('text.form.un-save').replace(':name', t('nav.a.posts')) }}
                     </div>
 
-                    <i-button variant="default" @click="discardChange">
+                    <i-button variant="warning" @click="discardChange">
                         <template #icon>
                             <i-icon class="size-3.5" icon="close" />
                         </template>
@@ -154,16 +154,12 @@
                             <i-radio-group
                                 v-model="form.status"
                                 class="flex flex-wrap gap-2"
-                                :options="
-                                    (status || [])
-                                        .filter((s) => s.type === 'status')
-                                        .map((s) => ({
-                                            label: s.name,
-                                            value: s.enum_key,
-                                        }))
-                                "
+                                :options="postStatusOptions(status)"
                             />
                         </i-form-item>
+                        <p v-if="!mayPublishPosts()" class="mt-1 text-xs text-ink-faint" data-testid="post-draft-only">
+                            {{ $t('text.post.draft_only') }}
+                        </p>
 
                         <div
                             v-if="form.published_at"
@@ -313,6 +309,7 @@ import { adminPostEditorExtensions } from '@/config/admin-modules'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import PostPreviewModal from './post-preview-modal.vue'
 import PageStyleSelect from './page-style-select.vue'
+import { mayPublishPosts, postStatusOptions } from '../post-statuses'
 import PostAuthorsBox from '../authors/post-authors-box.vue'
 
 defineComponent({

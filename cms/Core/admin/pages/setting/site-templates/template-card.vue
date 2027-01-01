@@ -27,7 +27,7 @@
                 </i-button>
 
                 <div v-if="card.downloaded" class="flex flex-wrap gap-2">
-                    <i-button size="base" data-testid="card-preview" @click="$emit('preview', card)">{{ $t('setting.site_templates.action.preview') }}</i-button>
+                    <i-button variant="info" size="base" data-testid="card-preview" @click="$emit('preview', card)">{{ $t('setting.site_templates.action.preview') }}</i-button>
                     <i-button v-if="!card.active" size="base" variant="link" data-testid="card-remove" @click="$emit('remove', card)">{{ $t('setting.site_templates.action.remove') }}</i-button>
                 </div>
             </div>

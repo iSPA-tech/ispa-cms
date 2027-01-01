@@ -5,17 +5,24 @@ namespace Cms\Core\Services\CoreUpgrade;
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
 use App\Support\Modules\RuntimeModules;
 use App\Support\Modules\RuntimePrecedence;
+use App\Support\Updates\CoreMarker;
+use App\Support\Updates\UpdateBusyException;
+use App\Support\Updates\UpdateGate;
+use App\Support\Updates\UpdateRecord;
+use App\Support\Updates\UpdateRun;
+use Cms\Core\Console\Commands\UpdateMigrateCommand;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Models\Backup\Backup;
 use Cms\Core\Services\BackgroundTasks\BackgroundTaskRecorder;
 use Cms\Core\Services\Backup\BackupGate;
 use Cms\Core\Services\Backup\BackupRequiredException;
+use Cms\Core\Services\Modules\Install\MigrationPlan;
 use Cms\Core\Services\Modules\Install\ModuleInstaller;
 use Cms\Core\Services\Modules\Packages\PackageVerificationException;
 use Cms\Core\Services\Modules\Packages\PackageVerifier;
 use Cms\Core\Services\Modules\Packages\ReleaseManifest;
-use Cms\Core\Services\Modules\Packages\SafeExtractor;
+use Cms\Core\Services\Modules\Packages\SafeExtractor; use Cms\Core\Services\Scheduler\SchedulerHeartbeat;
 use Cms\Core\Services\Toolchain\ProcessRunner;
 use Nwidart\Modules\Facades\Module as ModuleFacade;
 use Symfony\Component\Process\PhpExecutableFinder;
@@ -25,11 +32,16 @@ use Throwable;
  * The core upgrade engine (spec 5.5), shared by `cms:core-upgrade` and the admin job.
  *
  * Every path it writes lies under the injected base path; nothing here reads `base_path()` except as the default
- * of that parameter. Flow of run(): preflight, DB backup (BackupGate, reason `pre_core_upgrade`), signed download,
- * safe unzip into `.ispa-runner/upgrade-staging/<to>`, tar backup of every core file that changes, state file,
- * swap, finish commands, health check, new manifest, cleanup. Any failure after the state file is written reverts
- * the files (the DB backup is kept; migrations are never reversed). A process killed during the swap leaves the state
- * file behind: the preflight then refuses to start and restore() puts the old files back.
+ * of that parameter. Flow of run(): preflight, update record ({@see UpdateRun}), signed download, safe unzip into
+ * `.ispa-runner/upgrade-staging/<to>`, DB backup (BackupGate, reason `pre_core_upgrade`), tar backup of every core file
+ * that changes, close the site, state file, swap, the new version's own steps (migrations first), open the site, health
+ * check, new manifest, cleanup.
+ *
+ * M7.7: from the first replaced file until the database fits the new code no request, worker, scheduler or command runs;
+ * the new version opens the site itself ({@see CoreUpgradeFinisher}). A failure puts the old files back when they are
+ * known to work with the migrations that ran; otherwise the site is held closed for a person. A process that died is
+ * carried on from its record by resume(), started by the upgrade runner; one killed in the middle of the swap leaves
+ * {@see CoreRescue}, which puts the files back without booting anything. Migrations are never reversed.
  *
  * Flat install: files replaced in place, `vendor/` swapped by rename. Release layout (a `current` symlink beside
  * or above the base): the base is copied to a new release folder (shared `storage`, `runtime`, `.env` stay linked),
@@ -51,7 +63,13 @@ use Throwable;
  */
 class CoreUpgrader
 {
+    /** Kind of the update record ({@see UpdateRun}) of a Core update. */
+    public const RUN_KIND = 'core';
+
     private readonly string $base;
+
+    /** The update at work; null until {@see self::run()} has the run lock. */
+    private ?UpdateRun $update = null;
 
     /** @var list<string> Non-fatal warnings of the last run() */
     private array $warnings = [];
@@ -75,7 +93,7 @@ class CoreUpgrader
 
     /** Runner-only folder under the base that holds staging, backups and the upgrade state. */
     /** Failure codes the new version's finishing steps may report; any other becomes CORE_UPGRADE_FAILED. */
-    private const FINISH_FAILURE_CODES = ['CORE_MIGRATE_FAILED', 'CORE_PERMISSIONS_FAILED', 'CORE_UPGRADE_FAILED'];
+    private const FINISH_FAILURE_CODES = ['CORE_MIGRATE_FAILED', 'CORE_PERMISSIONS_FAILED', 'CORE_UPGRADE_FAILED', UpdateBusyException::STILL_WORKING];
 
     public const RUNNER_DIR = '.ispa-runner';
 
@@ -179,7 +197,6 @@ class CoreUpgrader
         $staging = $this->stagingPath($targetVersion);
         $backupUuid = null;
         $state = null;
-        $complete = false;
 
         try {
             $this->assertCodeDir();
@@ -191,6 +208,8 @@ class CoreUpgrader
             if (! $repair && ModuleVersionConstraint::compare($targetVersion, $installed->version) <= 0) {
                 throw new CoreUpgradeException('CORE_NOT_NEWER', "Version {$targetVersion} is not newer than the installed {$installed->version}.");
             }
+
+            $this->update = $this->beginUpdate($installed->version, $targetVersion, $task, $userId);
 
             // The package and its refusals (modules, deploy packages) come before the safety backup: a refused package
             // never costs a database dump (2026-12-08: a CI-deployed site dumped 1.1 GB, then CORE_NEEDS_DEPLOY).
@@ -246,20 +265,32 @@ class CoreUpgrader
                 (new CoreFileSwapper($this->base))->backup($plan, $tar);
             }
 
+            // What the new version does to the database, read from its own files before anything of them runs.
+            $safety = MigrationPlan::ofSite($tree);
+            $this->update->remember(['pending' => $safety->pending]);
+            if ($layout === null || $safety->needsClosedSite()) {
+                $this->closeSite($task);
+            }
+
             $added = array_values(array_filter($plan['write'], fn (string $p): bool => ! is_file($this->base.'/'.$p)));
             $state = [
                 'from' => $from, 'to' => $new->version, 'layout' => $layout === null ? 'flat' : 'release',
                 'started_at' => date('c'), 'stamp' => $stamp, 'run' => $tar === null ? null : basename(dirname($tar)), 'backup_uuid' => $backupUuid,
-                'added' => $added, 'aside' => [], 'staging' => $staging, 'deploy' => $installed->fromDeploy(),
+                'added' => $added, 'staging' => $staging, 'deploy' => $installed->fromDeploy(),
+                // For the process that carries this update on when this one dies.
+                'written' => $installed->fromDeploy() ? $plan['write'] : [], 'custom_deps' => $customDeps, 'composer_sync' => $composerSync, 'composer_dev' => $this->composerDev,
                 'aside_planned' => array_map(static fn (string $p): array => ['path' => $p, 'old' => $p.'.old-'.$stamp], $plan['replace']),
             ];
 
             $this->progress($task, 55, 'replace');
             if ($layout === null) {
                 $this->writeState($state);
+                $this->update->phase(UpdateRun::PLACING);
+                CoreRescue::write($this->base, (string) $tar, $state['aside_planned'], $added);
             } else {
                 $state += ['previous_release' => $this->base, 'new_release' => $swapDir, 'link' => $layout['link']];
                 $this->writeState($state);
+                $this->update->phase(UpdateRun::PLACING);
                 CoreFileSwapper::copyRelease($this->base, $swapDir, $this->sharedNames(), [self::RUNNER_DIR]);
                 // Again, now into the new release too: after the switch the CLI and the runner run from there.
                 $this->writeState($state);
@@ -270,56 +301,313 @@ class CoreUpgrader
                 // In place, visitors would get PHP errors until finish() has a loadable vendor/ again.
                 (new CoreUpdatingPage($this->base))->show();
             }
-            $state['aside'] = $swapper->apply($plan, $tree, $stamp, $new->checked);
+            $swapper->apply($plan, $tree, $stamp, $new->checked);
+            CoreRescue::drop($this->base);
+            $this->update->phase(UpdateRun::PLACED);
 
-            $this->progress($task, 70, 'migrate');
-            $warnings = $this->warnings = $this->finish($swapDir, $customDeps || $composerSync, $installed->fromDeploy(), $composerSync);
+            $this->completeUpgrade($state, $installed, $new, $task, $userId, $started);
+        } catch (Throwable $e) {
+            throw $this->giveUp($state, $e instanceof CoreUpgradeException ? $e : $this->wrap($e, $backupUuid), $installed->version, $targetVersion, $task, $userId);
+        }
+    }
 
-            if ($layout !== null) {
-                $this->placeManifest($staging, $swapDir);
-                $this->switchLink($layout['link'], $swapDir);
+    /**
+     * Carry on an update whose process died, or a held one a person decided about ({@see UpdateRun}). Until the new
+     * version's migrations started the old files go back; from then on the way is forward, with the code on disk, which
+     * is the new version. Run by any other user than the code owner it leaves the update to the upgrade runner.
+     *
+     * @param bool $reopen a person chose the version before, although migrations of the new one ran
+     */
+    public function resume(UpdateRun $run, bool $reopen = false): void
+    {
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        try {
+            $this->assertCodeDir();
+            $state = $lock === null ? null : $this->readState();
+        } catch (CoreUpgradeException) {
+            CoreRunnerTick::releaseLock($lock);
+            $lock = null;
+        }
+        if ($lock === null) {
+            // Still held, when it was: a Webmaster can look at it until the code owner takes it.
+            $run->postpone();
+
+            return;
+        }
+        $run->shut();
+        try {
+            $this->carryOn($run, $state, $reopen);
+        } finally {
+            CoreRunnerTick::releaseLock($lock);
+        }
+    }
+
+    /**
+     * Finish the update of an updater that kept no record (every version up to 2026.12.23) and died after the new version
+     * had found its database ready ({@see CoreMarker}). The site runs the new version already, and only the last steps
+     * and the paperwork are missing: every step is repeated, as {@see self::resume()} does. The caller holds the runner
+     * lock.
+     *
+     * Such an updater put the old files back after any failure, also a late one. When the files are not all those of the
+     * new version, it died doing that, and this answers false with nothing changed.
+     *
+     * @param BackgroundTask|null $task the task of that update, when the admin started it
+     *
+     * @throws CoreUpgradeException
+     */
+    public function takeOver(?BackgroundTask $task): bool
+    {
+        $this->assertCodeDir();
+        $state = $this->readState();
+        $to = (string) ($state['to'] ?? '');
+        $tree = $this->treeOf($this->stagingPath($to));
+        if (! is_file($tree.'/'.CoreManifest::FILE)) {
+            return false;
+        }
+        $new = CoreManifest::fromFile($tree.'/'.CoreManifest::FILE);
+        $left = (new CoreFileSwapper($this->base))->plan($this->installed(), $new, $tree, true);
+        if ($new->version !== $to || $left['write'] !== [] || $left['remove'] !== []) {
+            return false;
+        }
+        $run = UpdateRun::begin(self::RUN_KIND, ReleaseManifest::CORE_NAME, (string) $state['from'], $to, [
+            'task' => $task?->uuid, 'user' => $task?->started_by, 'staging' => $this->stagingPath($to), 'taken_over' => true,
+        ], $this->base);
+        $this->carryOn($run, $state, false);
+
+        return true;
+    }
+
+    /**
+     * {@see self::resume()} once this process is known to be the code owner and holds the runner lock.
+     *
+     * @param array<string, mixed>|null $state
+     */
+    private function carryOn(UpdateRun $run, ?array $state, bool $reopen): void
+    {
+        $umask = umask(0022);
+        $this->update = $run;
+        [$from, $to] = [(string) $run->record()['from'], (string) $run->record()['to']];
+        $userId = $run->data('user');
+        $task = $run->data('task') === null ? null : BackgroundTask::query()->where('uuid', (string) $run->data('task'))->first();
+        try {
+            if ($state === null) {
+                // Not written yet, or gone already: the files are those of one version, and nothing is left to undo.
+                CoreRescue::drop($this->base);
+                $this->cleanStaging((string) $run->data('staging'));
+                if ($run->isPhase(UpdateRun::LIVE)) {
+                    $this->succeed($task, ['from' => $from, 'to' => $to]);
+                } else {
+                    $this->fail($task, new CoreUpgradeException('CORE_RUNNER_DIED', 'The updater stopped before the new version was in place; the site runs the version before.'));
+                }
+                $run->finish();
+
+                return;
             }
+            $interrupted = new CoreUpgradeException((string) ($run->goingBack() ?? $run->record()['held_code'] ?? 'CORE_RUNNER_DIED'), 'The update stopped halfway; the files of the version before were put back.', $state['backup_uuid'] ?? null);
+            if (! $run->isPhase(UpdateRun::LIVE) && ($reopen || $run->goingBack() !== null || $this->beforeMigrations())) {
+                $this->goBack($state, $interrupted, $from, $to, $task, $userId);
+
+                return;
+            }
+            try {
+                $this->composerDev = ($state['composer_dev'] ?? false) === true;
+                $this->completeUpgrade($state, $this->installed(), CoreManifest::fromFile($this->treeOf($this->stagingPath($to)).'/'.CoreManifest::FILE), $task, $userId, microtime(true));
+            } catch (Throwable $e) {
+                $this->giveUp($state, $e instanceof CoreUpgradeException ? $e : $this->wrap($e, $state['backup_uuid'] ?? null), $from, $to, $task, $userId);
+            }
+        } finally {
+            umask($umask);
+        }
+    }
+
+    /**
+     * One update of a site at a time, a Core update or a module's; the record is what another process carries on from.
+     *
+     * @throws CoreUpgradeException
+     */
+    private function beginUpdate(string $from, string $to, ?BackgroundTask $task, ?int $userId): UpdateRun
+    {
+        try {
+            $run = UpdateRun::begin(self::RUN_KIND, ReleaseManifest::CORE_NAME, $from, $to, ['task' => $task?->uuid, 'user' => $userId, 'staging' => $this->stagingPath($to)], $this->base);
+        } catch (UpdateBusyException $e) {
+            throw new CoreUpgradeException($e->errorCode, $e->getMessage());
+        }
+        // Loaded now: after the swap an unloaded class would come from the new version's files.
+        array_map('class_exists', [MigrationPlan::class, UpdateMigrateCommand::class, CoreMarker::class, ModuleInstaller::class, SchedulerHeartbeat::class]);
+
+        return $run;
+    }
+
+    /**
+     * Stop everything that runs the code about to be replaced, and keep it stopped until the new version's database is
+     * ready. Refused, with nothing changed, while a job or a request does not end.
+     *
+     * @throws CoreUpgradeException
+     */
+    private function closeSite(?BackgroundTask $task): void
+    {
+        $this->progress($task, 50, 'closing');
+        try {
+            $this->update->close();
+        } catch (UpdateBusyException $e) {
+            throw new CoreUpgradeException($e->errorCode, $e->getMessage());
+        }
+    }
+
+    /**
+     * From the new files in place to a finished update: the new version's steps, the health check, the manifest and the
+     * cleanup. Every step can be repeated, so this is also what {@see self::resume()} runs.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @throws CoreUpgradeException
+     */
+    private function completeUpgrade(array $state, CoreManifest $installed, CoreManifest $new, ?BackgroundTask $task, ?int $userId, float $started): void
+    {
+        $run = $this->update;
+        $staging = $this->stagingPath((string) $state['to']);
+        $release = ($state['layout'] ?? 'flat') === 'release';
+        [, $root, $link] = $release ? $this->validReleaseState($state) : ['', $this->base, ''];
+        $deploy = ! $release && ($state['deploy'] ?? false) === true;
+        $composerSync = ($state['composer_sync'] ?? false) === true;
+        $backupUuid = $state['backup_uuid'] ?? null;
+
+        if (! $run->isPhase(UpdateRun::LIVE)) {
+            $this->progress($task, 70, 'migrate');
+            if (! $run->isPhase(UpdateRun::SYNCED)) {
+                $run->phase(UpdateRun::MIGRATING);
+            }
+            $this->warnings = $this->finish($root, $composerSync || ($state['custom_deps'] ?? false) === true, $deploy, $composerSync);
+            // In place, the new version opened the site itself as soon as its database and caches were ready.
+            $run->reload();
+            $run->phase(UpdateRun::SYNCED);
+            if ($release) {
+                $this->placeManifest($staging, $root);
+                $run->activating();
+                $this->switchLink($link, $root);
+                $run->switched();
+            }
+            $run->open();
 
             $this->progress($task, 88, 'health');
-            $failures = $this->checkHealth($swapDir);
+            $failures = $this->checkHealth($root);
             if ($failures !== []) {
                 throw new CoreUpgradeException('CORE_HEALTH_FAILED', 'The upgraded site did not pass the health check ('.implode('; ', $failures).').', $backupUuid);
             }
 
-            if ($layout === null && $installed->fromDeploy()) {
+            if ($deploy) {
                 // Only now that the site answers: the admin source of this version and the admin rebuilt from it.
-                $warnings = $this->warnings = array_merge($warnings, $this->rebuildDeployAdmin($swapDir, $tree));
+                $this->warnings = array_merge($this->warnings, $this->rebuildDeployAdmin($root, $this->treeOf($staging)));
                 // The health check compiled views as the code owner; the web user cannot touch() those files (Blade
                 // sets their mtime), so pages answered 500 until they were cleared (seen on a CI-deployed site).
                 $this->runner()->run([(new PhpExecutableFinder())->find() ?: 'php', 'artisan', 'view:clear'], $this->base, [], true);
-                $this->placeDeployManifest($installed, $new, $plan, $composerSync);
-            } elseif ($layout === null) {
+                $this->placeDeployManifest($installed, $new, ['write' => array_map('strval', (array) ($state['written'] ?? $state['added'] ?? []))], $composerSync || $run->data('taken_over') === true, (string) $state['from']);
+            } elseif (! $release) {
                 $this->placeManifest($staging, $this->base);
             }
-            // The old folders go now, so from here on nothing can put the version before back.
-            $complete = true;
-            $this->writeState($state = ['done' => true] + $state);
-            $swapper->dropAside($state['aside']);
-            $this->clearState($state);
-            $this->cleanStaging($staging);
-            $seconds = (int) round(microtime(true) - $started);
-            $this->audit('core.upgraded', ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => count($warnings)], $userId, $task);
-            $this->succeed($task, ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => $warnings]);
-        } catch (Throwable $e) {
-            $error = $e instanceof CoreUpgradeException ? $e : $this->wrap($e, $backupUuid);
-            if ($state !== null && ! $complete) {
-                try {
-                    $this->revertState($state);
-                } catch (Throwable) {
-                    $error = new CoreUpgradeException('CORE_RESTORE_FAILED', 'The upgrade failed and the files could not be put back automatically. Run `./ispa upgrade --restore`.', $backupUuid);
-                }
-            }
-            $this->cleanStaging($staging);
-            $this->audit('core.upgrade_failed', ['from' => $installed->version, 'to' => $targetVersion, 'code' => $error->errorCode, 'backup_uuid' => $backupUuid], $userId, $task);
-            $this->fail($task, $error);
-
-            throw $error;
+            $run->phase(UpdateRun::LIVE);
         }
+
+        // The old folders go now, so from here on nothing can put the version before back.
+        $this->writeState($state = ['done' => true] + $state);
+        (new CoreFileSwapper($root))->dropAside((array) ($state['aside_planned'] ?? []));
+        $this->clearState($state);
+        $this->cleanStaging($staging);
+        $seconds = (int) round(microtime(true) - $started);
+        [$from, $to] = [(string) $state['from'], $new->version];
+        $this->audit('core.upgraded', ['from' => $from, 'to' => $to, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => count($this->warnings)], $userId, $task);
+        $this->succeed($task, ['from' => $from, 'to' => $to, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => $this->warnings]);
+        $run->finish();
+    }
+
+    /**
+     * The update failed. The files go back when the version before is known to work with what the migrations did;
+     * otherwise the site stays closed for a person ({@see UpdateRun::hold()}).
+     *
+     * @param array<string, mixed>|null $state null while nothing was changed
+     */
+    private function giveUp(?array $state, CoreUpgradeException $error, string $from, string $to, ?BackgroundTask $task, ?int $userId): CoreUpgradeException
+    {
+        $run = $this->update;
+        if ($state !== null && $run->isPhase(UpdateRun::LIVE)) {
+            // Only the cleanup or the paperwork did not end: the site stays open, and {@see self::resume()} ends it.
+            $run->leave();
+
+            return $error;
+        }
+        if ($state !== null && $run->isPhase(UpdateRun::MIGRATING) && $error->errorCode === UpdateBusyException::STILL_WORKING) {
+            // The migrations of an attempt before this one are still at work; nothing may be put back under them.
+            $run->postpone();
+
+            return $error;
+        }
+        if ($state !== null && ModuleInstaller::triesAgain($run)) {
+            $run->leave();
+
+            return new CoreUpgradeException($error->errorCode, 'The process that ran the migrations stopped without an answer. The site stays closed, and the update is carried on within a minute.', $state['backup_uuid'] ?? null);
+        }
+        if ($state === null || $this->mayGoBack()) {
+            return $this->goBack($state, $error, $from, $to, $task, $userId);
+        }
+        $this->hold($error, $from, $to, $task, $userId);
+
+        return $error;
+    }
+
+    /** Nothing of the new version touched the database yet. One that was taken over had its migrations run before. */
+    private function beforeMigrations(): bool
+    {
+        return $this->update->data('taken_over') !== true && $this->update->isPhase(UpdateRun::STARTED, UpdateRun::PLACING, UpdateRun::PLACED);
+    }
+
+    private function mayGoBack(): bool
+    {
+        if ($this->beforeMigrations() || config('core.module_packages.after_failed_migration', 'hold') === 'reopen') {
+            return true;
+        }
+
+        // Which migrations ran before it was taken over is not known.
+        return $this->update->data('taken_over') !== true && MigrationPlan::oldVersionFits(UpdateMigrateCommand::readResult($this->update->resultFile())['touched'], (array) $this->update->data('pending', []));
+    }
+
+    private function hold(CoreUpgradeException $error, string $from, string $to, ?BackgroundTask $task, ?int $userId): void
+    {
+        $result = UpdateMigrateCommand::readResult($this->update->resultFile());
+        $this->update->remember(['failed_migration' => $result['running'], 'failure' => $result['error'] ?? $error->getMessage()]);
+        $this->update->hold($error->errorCode);
+        logger()->critical('Core update stopped halfway; the site stays closed until a person decides.', ['from' => $from, 'to' => $to, 'code' => $error->errorCode]);
+        $this->audit('core.upgrade_held', ['from' => $from, 'to' => $to, 'code' => $error->errorCode], $userId, $task);
+        $this->fail($task, $error, true);
+    }
+
+    /**
+     * Put the old files back, open the site and record the failure.
+     *
+     * @param array<string, mixed>|null $state null while nothing was changed
+     */
+    private function goBack(?array $state, CoreUpgradeException $error, string $from, string $to, ?BackgroundTask $task, ?int $userId): CoreUpgradeException
+    {
+        if ($state !== null) {
+            $this->update->goBack($error->errorCode);
+            try {
+                // Open again since the database was ready: the code changes under it once more.
+                $this->update->close(30, 20, true);
+                $this->revertState($state);
+                $this->update->switched();
+            } catch (Throwable) {
+                $error = new CoreUpgradeException('CORE_RESTORE_FAILED', 'The upgrade failed and the files could not be put back automatically. Run `./ispa upgrade --restore`.', $error->backupUuid);
+                $this->hold($error, $from, $to, $task, $userId);
+
+                return $error;
+            }
+        }
+        CoreRescue::drop($this->base);
+        $this->cleanStaging($this->stagingPath($to));
+        $this->audit('core.upgrade_failed', ['from' => $from, 'to' => $to, 'code' => $error->errorCode, 'backup_uuid' => $error->backupUuid], $userId, $task);
+        $this->fail($task, $error);
+        $this->update?->finish();
+
+        return $error;
     }
 
     /**
@@ -332,6 +620,32 @@ class CoreUpgrader
     {
         $this->assertCodeDir();
         $state = $this->readState();
+        $complete = false;
+        if ((UpdateRecord::read($this->base)['kind'] ?? null) === self::RUN_KIND) {
+            UpdateRun::decide(UpdateRun::REOPEN, $this->base);
+            $run = UpdateRun::resume($this->base)
+                ?? throw new CoreUpgradeException(UpdateBusyException::ANOTHER_UPDATE, 'An update of this site is at work; there is nothing to put back.');
+            $run->shut();
+            $complete = $run->isPhase(UpdateRun::LIVE);
+            $this->carryOn($run, $state, true);
+            if (UpdateRecord::read($this->base) !== null) {
+                throw new CoreUpgradeException('CORE_RESTORE_FAILED', 'The files could not be put back; the site stays closed. See `php artisan cms:update-recover`.');
+            }
+            if (! $complete) {
+                return;
+            }
+            $state = $this->readState(); // still there when the cleanup did not end
+        }
+        if ($state !== null && $this->wasComplete($state)) {
+            [, $aside] = $this->validFlatState($state);
+            (new CoreFileSwapper($this->base))->dropAside($aside);
+            $this->clearState($state);
+            $this->cleanStaging((string) ($state['staging'] ?? ''));
+            $complete = true;
+        }
+        if ($complete) {
+            throw new CoreUpgradeException('CORE_NOTHING_TO_RESTORE', 'The update to '.$this->installed()->version.' was complete and only its last cleanup was missing, which is done now. The site runs that version; nothing was put back.');
+        }
         if ($state === null) {
             // A marker without a private state (a kill between the two unlinks, or an old-format file) would keep the
             // admin's restore button on for ever: remove it. unlink() never follows a link.
@@ -339,22 +653,14 @@ class CoreUpgrader
 
             throw new CoreUpgradeException('CORE_NOTHING_TO_RESTORE', 'There is no interrupted core upgrade to restore.');
         }
-        if ($this->wasComplete($state)) {
-            [, $aside] = $this->validFlatState($state);
-            (new CoreFileSwapper($this->base))->dropAside($aside);
-            $this->clearState($state);
-            $this->cleanStaging((string) ($state['staging'] ?? ''));
-
-            throw new CoreUpgradeException('CORE_NOTHING_TO_RESTORE', 'The update to '.$this->installed()->version.' was complete and only its last cleanup was missing, which is done now. The site runs that version; nothing was put back.');
-        }
         $this->revertState($state);
         $this->cleanStaging((string) ($state['staging'] ?? ''));
     }
 
     /**
-     * Whether the update of $state had written its new manifest, the last step before the old folders are deleted. A
-     * repair of the installed version by an updater up to 2026.12.23 cannot be told apart and counts as not complete.
-     * The release layout keeps its previous release whole, so there it can always go back.
+     * Whether an update without a record (an updater up to 2026.12.23) had written its new manifest, the last step
+     * before the old folders are deleted. Its repair of the installed version cannot be told apart and counts as not
+     * complete. The release layout keeps its previous release whole, so there it can always go back.
      *
      * @param array<string, mixed> $state
      */
@@ -995,9 +1301,9 @@ class CoreUpgrader
      * release's own composer.lock hash, no replaced folders, and `upgraded_from` so the next deploy can refuse an
      * older Core.
      *
-     * @param array{write: list<string>, remove: list<string>, replace: list<string>, skipped: list<string>} $plan
+     * @param array{write: list<string>} $plan
      */
-    private function placeDeployManifest(CoreManifest $installed, CoreManifest $new, array $plan, bool $composerSync = false): void
+    private function placeDeployManifest(CoreManifest $installed, CoreManifest $new, array $plan, bool $composerSync, string $from): void
     {
         $written = array_flip($plan['write']);
         $checked = [];
@@ -1010,7 +1316,7 @@ class CoreUpgrader
         }
         // After a Composer sync the release runs the package's composer.lock (plus its own packages).
         $lockSha = $composerSync ? (string) hash_file('sha256', $this->base.'/composer.lock') : $installed->composerLockSha256;
-        $manifest = new CoreManifest($new->version, $new->phpMin, $checked, [], $lockSha, CoreManifest::ORIGIN_DEPLOY, $installed->version);
+        $manifest = new CoreManifest($new->version, $new->phpMin, $checked, [], $lockSha, CoreManifest::ORIGIN_DEPLOY, $from);
         $json = json_encode($manifest->toArray(date('c')), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
         $this->writeAtomic($this->base.'/'.CoreManifest::FILE, $json, 0644);
     }
@@ -1088,7 +1394,8 @@ class CoreUpgrader
                 @unlink($root.'/bootstrap/cache/'.$cached);
             }
         }
-        // The new code can load from here on; the steps below may take minutes, so visitors do not wait for them.
+        // The new code can load from here on, so its own gate answers visitors now ({@see UpdateGate}); it stays closed
+        // until the new version's database is ready.
         (new CoreUpdatingPage($root))->hide();
         if (is_file($root.'/'.CoreUpgradeFinisher::COMMAND_FILE)) {
             return $this->finishWithNewVersion($root, $deploy);
@@ -1267,8 +1574,14 @@ class CoreUpgrader
             // Hidden only once the old files run again: a revert that fails leaves the page, which ends by itself.
             $page = new CoreUpdatingPage($this->base);
             $page->show();
+            try {
+                $tar === null || CoreRescue::write($this->base, $tar, $aside, $added);
+            } catch (CoreUpgradeException) {
+                // Only for the case that this process dies too; a full disk must not keep the old files away.
+            }
             (new CoreFileSwapper($this->base))->revert($tar, $aside, $added);
             $this->recacheRestored(($state['deploy'] ?? false) === true);
+            CoreRescue::drop($this->base);
             $page->hide();
         }
         $this->clearState($state);
@@ -1433,7 +1746,7 @@ class CoreUpgrader
         }
     }
 
-    private function fail(?BackgroundTask $task, CoreUpgradeException $e): void
+    private function fail(?BackgroundTask $task, CoreUpgradeException $e, bool $held = false): void
     {
         if ($task !== null) {
             // The task bar shows the message, so it is a translation key; the CLI prints the exception itself.
@@ -1450,7 +1763,7 @@ class CoreUpgrader
                     $params[$key] = $e->details[$key];
                 }
             }
-            $this->recorder()->fail($task, CoreUpgradeRequests::failureMessage($e->errorCode), $params);
+            $this->recorder()->fail($task, $held ? CoreUpgradeRequests::HELD_KEY : CoreUpgradeRequests::failureMessage($e->errorCode), $params);
         }
     }
 

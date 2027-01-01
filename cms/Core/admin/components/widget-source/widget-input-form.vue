@@ -54,7 +54,7 @@
                         <div class="flex flex-col w-full">
                             <div class="flex">
                                 <div class="flex-1">{{ $t('text.options') }}</div>
-                                <i-button class="btn-succes" size="xs" @click="addOption">
+                                <i-button variant="dashed" class="btn-succes" size="xs" @click="addOption">
                                     {{ $t('nav.b.add') }} {{ $t('text.option') }}
                                 </i-button>
                             </div>

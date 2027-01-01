@@ -44,7 +44,7 @@
             </div>
             <div v-else-if="status.error" role="alert" class="space-y-2" data-testid="backup-status-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ status.error }}</p>
-                <i-button size="sm" data-testid="backup-status-retry" @click="loadStatus">{{ $t('text.backup.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="backup-status-retry" @click="loadStatus">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <template v-else-if="status.data">
                 <i-alert
@@ -93,7 +93,7 @@
             </div>
             <div v-else-if="destinations.error" role="alert" class="space-y-2" data-testid="backup-destinations-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ destinations.error }}</p>
-                <i-button size="sm" data-testid="backup-destinations-retry" @click="loadDestinations">{{ $t('text.backup.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="backup-destinations-retry" @click="loadDestinations">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <p v-else-if="!destinations.data.length" class="m-0 text-sm text-ink-muted" data-testid="backup-destinations-empty">
                 {{ $t('text.backup.destinations_empty') }}
@@ -205,7 +205,7 @@
             </div>
             <div v-else-if="history.error" role="alert" class="space-y-2" data-testid="backup-history-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ history.error }}</p>
-                <i-button size="sm" data-testid="backup-history-retry" @click="loadHistory">{{ $t('text.backup.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="backup-history-retry" @click="loadHistory">{{ $t('text.backup.retry') }}</i-button>
             </div>
             <p v-else-if="!historyRows.length" class="m-0 text-sm text-ink-muted" data-testid="backup-history-empty">
                 {{ $t('text.backup.history_empty') }}

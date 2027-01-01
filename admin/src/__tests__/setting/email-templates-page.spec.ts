@@ -95,7 +95,7 @@ const openRow = async (wrapper: Awaited<ReturnType<typeof open>>, id: number) =>
 
 beforeEach(() => {
     Object.values(api).forEach((mock) => mock.mockReset())
-    access.rules = new Set(['email_template.viewAny', 'email_template.update'])
+    access.rules = new Set(['email_template.viewAny', 'email_template.view', 'email_template.update'])
     access.webmaster = false
     api.fetchEmailTemplates.mockResolvedValue({ rows, total: rows.length, page: 1 })
     api.fetchEmailTemplate.mockResolvedValue(detail())
@@ -272,7 +272,7 @@ describe('Email templates page', () => {
     })
 
     it('lets a viewer read and preview but not save, and words a template that cannot be opened', async () => {
-        access.rules = new Set(['email_template.viewAny'])
+        access.rules = new Set(['email_template.viewAny', 'email_template.view'])
         const wrapper = await open()
         expect(wrapper.get('[data-testid="et-open-11"]').text()).toBe('text.email_template.view')
         await openRow(wrapper, 11)
@@ -281,7 +281,7 @@ describe('Email templates page', () => {
         await wrapper.get('[data-testid="shared-form"]').trigger('submit')
         expect(api.saveEmailTemplate).not.toHaveBeenCalled()
 
-        access.rules = new Set(['email_template.viewAny', 'email_template.update'])
+        access.rules = new Set(['email_template.viewAny', 'email_template.view', 'email_template.update'])
         api.fetchEmailTemplate.mockRejectedValueOnce(new Error('gone'))
         const failed = await open()
         await openRow(failed, 12)
@@ -314,5 +314,18 @@ describe('system mail class (plan §7 item 21b)', () => {
         const error = { response: { status: 403, data: { error_code: 'mail_class_system_webmaster_only', message: 'Only a Webmaster can make a template system mail' } } }
         expect(refusal(error).code).toBe('system_webmaster_only')
         expect(refusal({ response: { status: 403, data: {} } }).code).toBe('forbidden')
+    })
+})
+
+// Finding F11 (2026-12-29): opening a template reads it, and the server asks email_template.view for that.
+describe('opening a template', () => {
+    it('is offered only with email_template.view', async () => {
+        access.rules = new Set(['email_template.viewAny', 'email_template.update'])
+        const listOnly = await open()
+        expect(listOnly.findAll('[data-testid="et-row"]')).toHaveLength(rows.length)
+        expect(listOnly.find('[data-testid="et-open-11"]').exists()).toBe(false)
+
+        access.rules = new Set(['email_template.viewAny', 'email_template.view'])
+        expect((await open()).find('[data-testid="et-open-11"]').exists()).toBe(true)
     })
 })

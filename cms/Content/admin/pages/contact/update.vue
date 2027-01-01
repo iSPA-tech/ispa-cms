@@ -24,13 +24,13 @@
             },
         ]"
     >
-        <i-button variant="default" @click="goBack">
+        <i-button size="sm" variant="default" @click="goBack">
             <template #icon>
                 <i-icon class="size-3.5" icon="arrow-left" />
             </template>
             <span>{{ $t('nav.b.back') }}</span>
         </i-button>
-        <i-button
+        <i-button size="sm"
             :disabled="btnState"
             :loading="btnState"
             form="contact-form"

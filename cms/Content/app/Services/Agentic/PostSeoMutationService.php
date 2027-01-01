@@ -10,6 +10,7 @@ namespace Cms\Content\Services\Agentic;
 
 use App\Models\Seo;
 use InvalidArgumentException;
+use Illuminate\Support\Facades\DB;
 use Cms\Content\Models\Post;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 
@@ -53,15 +54,14 @@ class PostSeoMutationService
         $invalidator = app(ContentPostCacheInvalidationService::class);
         $cacheBefore = $invalidator->snapshot($post);
 
-        $seoPayload = [[
+        $values = [
             'language_id' => $languageId,
             'title' => (string) ($attributes['title'] ?? ''),
             'description' => (string) ($attributes['description'] ?? ''),
             'hashtag' => (string) ($attributes['hashtag'] ?? ''),
-        ]];
-
-        $post->syncSeo($seoPayload);
-        $invalidator->invalidateSnapshots($cacheBefore, $invalidator->snapshot($post->fresh()));
+        ];
+        Seo::lockedFor($post, $languageId)->fill($values)->save();
+        DB::afterCommit(static fn () => $invalidator->invalidateSnapshots($cacheBefore, $invalidator->snapshot($post->fresh())));
 
         /** @var Seo|null $seo */
         $seo = $post->fresh(['seos'])?->seos?->firstWhere('language_id', $languageId);

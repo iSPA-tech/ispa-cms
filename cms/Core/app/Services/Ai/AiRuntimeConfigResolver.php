@@ -6,6 +6,7 @@ namespace Cms\Core\Services\Ai;
 
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Models\Setting;
+use Cms\Core\Services\Ai\Usage\AiUsageLedger;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -40,10 +41,15 @@ final class AiRuntimeConfigResolver
 
     public const DEFAULT_PROVIDER_KEY = 'core.ai_runtime.default_provider';
 
+    private const BUDGET_KEYS = [self::BUDGET_KEY_PREFIX . 'monthly_usd', self::BUDGET_KEY_PREFIX . 'warning_percent', self::BUDGET_KEY_PREFIX . 'kill_switch'];
+
     /** @var array<string, string> */
     private array $settingCache = [];
 
     private ?bool $tableReady = null;
+
+    /** @var array<string, string> Settings of the AI call that is being made. */
+    private array $held = [];
 
     /**
      * @return array{provider: ?string, model: ?string, temperature: ?float, reasoning_effort: ?string, fallback_models: list<string>}
@@ -81,18 +87,66 @@ final class AiRuntimeConfigResolver
      */
     public function budget(): array
     {
-        foreach (['monthly_usd', 'warning_percent', 'kill_switch'] as $field) {
-            unset($this->settingCache[self::BUDGET_KEY_PREFIX . $field]);
-        }
-
-        $monthly = $this->setting(self::BUDGET_KEY_PREFIX . 'monthly_usd');
-        $percent = $this->setting(self::BUDGET_KEY_PREFIX . 'warning_percent');
+        [$monthly, $percent, $kill] = array_values($this->fresh(self::BUDGET_KEYS));
 
         return [
             'monthly_usd' => is_numeric($monthly) ? max(0.0, (float) $monthly) : 0.0,
-            'kill_switch' => in_array(strtolower($this->setting(self::BUDGET_KEY_PREFIX . 'kill_switch')), ['1', 'true', 'yes', 'on'], true),
+            'kill_switch' => in_array(strtolower($kill), ['1', 'true', 'yes', 'on'], true),
             'warning_percent' => max(1, min(100, is_numeric($percent) ? (int) $percent : (int) config('core.ai_usage.warning_percent', 80))),
         ];
+    }
+
+    /**
+     * Read everything one AI call asks for (budget, the given caps, sampling, price) in one query and answer from it until
+     * {@see self::letGo()}. The caller must let go when the call ends: a kill switch has to reach a long-running worker.
+     *
+     * @param list<string> $caps
+     */
+    public function hold(array $caps, string $model): void
+    {
+        $this->held = [];
+        $this->held = $this->fresh([
+            ...self::BUDGET_KEYS, self::TRACE_SAMPLE_KEY,
+            ...array_map(static fn (string $cap): string => self::BUDGET_KEY_PREFIX . 'enforce.' . $cap, $caps),
+            ...array_map(static fn (string $field): string => self::PRICING_KEY_PREFIX . $model . '.' . $field, AiUsageLedger::PRICE_FIELDS),
+        ]);
+    }
+
+    public function letGo(): void
+    {
+        $this->held = [];
+    }
+
+    /**
+     * Current values, not from the cache of this object; an empty string for a setting that does not exist.
+     *
+     * @param list<string> $keys
+     * @return array<string, string> In the order of $keys.
+     */
+    public function fresh(array $keys): array
+    {
+        $values = array_fill_keys($keys, '');
+        $missing = array_values(array_diff($keys, array_keys($this->held)));
+        if ($missing !== [] && $this->settingsTableReady()) {
+            try {
+                foreach (Setting::query()->whereIn('setting_key', $missing)->get() as $setting) {
+                    $values[$setting->setting_key] = is_scalar($setting->value) ? trim((string) $setting->value) : '';
+                }
+            } catch (Throwable) {
+                // As for a single setting: unreadable means not set.
+            }
+        }
+
+        return array_replace($values, array_intersect_key($this->held, $values));
+    }
+
+    /** Whether a spending cap refuses calls (true) or only logs what it would refuse; read fresh. */
+    public function budgetEnforced(string $cap): bool
+    {
+        $key = self::BUDGET_KEY_PREFIX . 'enforce.' . $cap;
+        $stored = strtolower($this->fresh([$key])[$key]);
+
+        return $stored === '' ? (bool) config('core.ai_usage.budget.enforce', false) : in_array($stored, ['1', 'true', 'yes', 'on'], true);
     }
 
     /**
@@ -128,8 +182,7 @@ final class AiRuntimeConfigResolver
      */
     public function traceSamplePercent(): int
     {
-        unset($this->settingCache[self::TRACE_SAMPLE_KEY]);
-        $stored = $this->setting(self::TRACE_SAMPLE_KEY);
+        $stored = $this->fresh([self::TRACE_SAMPLE_KEY])[self::TRACE_SAMPLE_KEY];
         $value = is_numeric($stored) ? (int) $stored : (int) config('core.ai_usage.trace.sample_percent', 100);
 
         return max(0, min(100, $value));

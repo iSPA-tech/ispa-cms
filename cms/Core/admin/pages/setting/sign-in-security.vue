@@ -24,7 +24,7 @@
             variant="error"
         >
             <template #action>
-                <i-button data-testid="sis-retry" size="sm" @click="load">{{ t('text.sign_in_security.retry') }}</i-button>
+                <i-button variant="info" data-testid="sis-retry" size="sm" @click="load">{{ t('text.sign_in_security.retry') }}</i-button>
             </template>
         </i-alert>
         <form v-else-if="draft" autocomplete="off" novalidate @submit.prevent="save">
@@ -162,7 +162,7 @@
                                 <span v-if="currentListed" class="text-sm text-success-ink" data-testid="sis-current-listed">
                                     {{ t('text.sign_in_security.ip.current_listed') }}
                                 </span>
-                                <i-button v-else data-testid="sis-add-current" size="sm" @click="addCurrent">
+                                <i-button variant="dashed" v-else data-testid="sis-add-current" size="sm" @click="addCurrent">
                                     {{ t('text.sign_in_security.ip.add_current') }}
                                 </i-button>
                             </div>

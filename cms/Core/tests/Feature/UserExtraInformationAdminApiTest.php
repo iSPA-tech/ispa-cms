@@ -51,7 +51,8 @@ beforeEach(function () {
 
     $this->admin = userWithExtraInformation(['type' => 0, 'level' => 0]);
     $role = Role::query()->create(['name' => 'User editor']);
-    foreach (['create', 'update'] as $name) {
+    // `role`: the create form sends the roles of the new user, which only an account with user.role may give.
+    foreach (['create', 'update', 'role'] as $name) {
         $role->permissions()->attach(Permission::query()->create(['group' => 'user', 'name' => $name, 'title' => $name]));
     }
     $this->admin->roles()->attach($role);

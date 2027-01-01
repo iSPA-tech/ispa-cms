@@ -13,6 +13,8 @@
  * usual and connects later from Modules; only a site backend that does not answer shows the retry screen.
  */
 
+import { MODE_HELD, MODE_UPDATING, noteSiteUpdate, siteUpdate } from '@/runtime/siteUpdate'
+
 /** Views the shell can show before sign-in. */
 export const GATE_LOADING = 'loading'
 export const GATE_READY = 'ready'
@@ -43,7 +45,8 @@ export const siteGateView = (answer, failed = false) => {
  * @param {{get: Function}} http Axios-like client.
  * @param {string} baseUrl Site base URL ending with a slash.
  * @returns {Promise<{status: string, message_key: string, expires_at: string|null}|null>} The answer, or null when the
- *     request failed or the shape is wrong.
+ *     request failed or the shape is wrong. A site held by an update still lets an admin sign in (to decide), so it
+ *     answers with status `update_held` instead of failing.
  */
 export const loadSiteStatus = async (http, baseUrl) => {
     try {
@@ -51,7 +54,12 @@ export const loadSiteStatus = async (http, baseUrl) => {
         const data = res?.data?.data
 
         return data && typeof data.status === 'string' ? data : null
-    } catch {
+    } catch (error) {
+        if (noteSiteUpdate(error)) {
+            // Nothing was typed yet: load the admin again once a short update is over.
+            if (siteUpdate.mode === MODE_UPDATING) siteUpdate.reload = true
+            if (siteUpdate.mode === MODE_HELD) return { status: 'update_held', message_key: '', expires_at: null }
+        }
         return null
     }
 }

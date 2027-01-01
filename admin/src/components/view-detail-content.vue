@@ -145,7 +145,7 @@
         </div>
 
         <div :class="{ 'is-active': currentContent.is_confirmed }" class="pt-4 space-y-3 group">
-            <template v-if="currentContent.language_id === 1">
+            <template v-if="currentContent.language_id === 1 && rule('content.update')">
                 <div
                     :class="[
                         currentContent.status !== getContentStatus('PUBLISHED') ||
@@ -210,77 +210,79 @@
                 </div>
             </template>
 
-            <div
-                :class="[
-                    ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
-                        currentContent.status
-                    ) || currentContent.is_confirmed === false
-                        ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
-                        : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
-                ]"
-                class="p-3 rounded-sm border border-dashed space-y-2"
-            >
-                <i-button variant="solid-indigo" size="base"
-                    :disabled="
+            <template v-if="rule('content.confirm')">
+                <div
+                    :class="[
                         ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
                             currentContent.status
                         ) || currentContent.is_confirmed === false
-                    "
-                    :loading="confirmState"
-                    class="whitespace-nowrap"
-                    @click="cvAudio(false)"
+                            ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                            : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
+                    ]"
+                    class="p-3 rounded-sm border border-dashed space-y-2"
                 >
-                    <span><i-icon icon="volume-minus" class="size-4" /></span>
-                    <span>{{ $t('nav.b.audio-convert') }}</span>
-                </i-button>
+                    <i-button variant="solid-indigo" size="base"
+                        :disabled="
+                            ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
+                                currentContent.status
+                            ) || currentContent.is_confirmed === false
+                        "
+                        :loading="confirmState"
+                        class="whitespace-nowrap"
+                        @click="cvAudio(false)"
+                    >
+                        <span><i-icon icon="volume-minus" class="size-4" /></span>
+                        <span>{{ $t('nav.b.audio-convert') }}</span>
+                    </i-button>
 
-                <p class="m-0">
-                    {{
-                        currentContent.is_confirmed
-                            ? $t('mgs.content.convert-audio')
-                            : $t('mgs.content.audio-confirmed-required')
-                    }}
-                </p>
-            </div>
+                    <p class="m-0">
+                        {{
+                            currentContent.is_confirmed
+                                ? $t('mgs.content.convert-audio')
+                                : $t('mgs.content.audio-confirmed-required')
+                        }}
+                    </p>
+                </div>
 
-            <div
-                :class="[
-                    ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
-                        currentContent.status
-                    ) ||
-                    currentContent.is_confirmed === false ||
-                    !currentContent.audios ||
-                    currentContent.audios.length === 0
-                        ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
-                        : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
-                ]"
-                class="p-3 rounded-sm border border-dashed space-y-2"
-            >
-                <i-button variant="solid-indigo" size="base"
-                    :disabled="
+                <div
+                    :class="[
                         ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
                             currentContent.status
                         ) ||
                         currentContent.is_confirmed === false ||
                         !currentContent.audios ||
                         currentContent.audios.length === 0
-                    "
-                    :loading="confirmState"
-                    class="whitespace-nowrap"
-                    @click="cvAudio(true)"
+                            ? 'text-ink-faint/80 border-gray-500/30 cursor-not-allowed bg-surface-sunken/80'
+                            : 'text-ink-muted border-indigo-700/30 bg-indigo-50/70 dark:bg-info-soft',
+                    ]"
+                    class="p-3 rounded-sm border border-dashed space-y-2"
                 >
-                    <span><i-icon icon="volume-plus" class="size-4" /></span>
-                    <span>{{ $t('nav.b.audio-convert') }} {{ $t('text.override') }}</span>
-                </i-button>
+                    <i-button variant="solid-indigo" size="base"
+                        :disabled="
+                            ![getContentStatus('MODERATED'), getContentStatus('PUBLISHED')].includes(
+                                currentContent.status
+                            ) ||
+                            currentContent.is_confirmed === false ||
+                            !currentContent.audios ||
+                            currentContent.audios.length === 0
+                        "
+                        :loading="confirmState"
+                        class="whitespace-nowrap"
+                        @click="cvAudio(true)"
+                    >
+                        <span><i-icon icon="volume-plus" class="size-4" /></span>
+                        <span>{{ $t('nav.b.audio-convert') }} {{ $t('text.override') }}</span>
+                    </i-button>
 
-                <p class="m-0">
-                    {{
-                        currentContent.is_confirmed
-                            ? $t('mgs.content.convert-audio-override')
-                            : $t('mgs.content.audio-confirmed-required')
-                    }}
-                </p>
-            </div>
+                    <p class="m-0">
+                        {{
+                            currentContent.is_confirmed
+                                ? $t('mgs.content.convert-audio-override')
+                                : $t('mgs.content.audio-confirmed-required')
+                        }}
+                    </p>
+                </div>
+            </template>
         </div>
 
         <template
@@ -337,6 +339,8 @@ const currentContentState = ref(props.visible)
 const currentContent = ref(props.data)
 //  Process to confirm content
 const confirmState = ref(false)
+//  The buttons follow the rights the server asks: PUT content/{uuid}/translate takes content.update (being the author is
+//  not enough there), PUT content/{uuid}/convert takes content.confirm.
 //  Request to translate language manual
 const translateLanguage = async (override = false) => {
     try {

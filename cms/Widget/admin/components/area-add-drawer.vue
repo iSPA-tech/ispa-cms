@@ -207,6 +207,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as api from '../api'
+import { can } from '@/mixins'
 import { designLabel, widgetLabel } from '@/libs/widget-names'
 import { isScopeComplete } from '../area-format'
 import { resolveSlotLabel } from '../slot-label'
@@ -295,12 +296,21 @@ const scopeComplete = computed(() => isScopeComplete(scope.value))
  */
 async function loadWidgets() {
     listState.value = 'loading'
-    try {
-        widgets.value = await api.listPlaceableWidgets()
+    // Each list has its own key on the server; a list the account may not read is not asked for.
+    if (can('widget.viewAny')) {
+        try {
+            widgets.value = await api.listPlaceableWidgets()
+            listState.value = 'ready'
+            return
+        } catch {
+            // Fall through to the module's own catalog.
+        }
+    }
+
+    if (!can('widget_instance.viewAny')) {
+        widgets.value = []
         listState.value = 'ready'
         return
-    } catch {
-        // Fall through to the module's own catalog.
     }
 
     try {

@@ -12,6 +12,7 @@ use Cms\Core\Responses\AppResponse;
 
 use JsonException;
 use App\Http\Controllers\Controller;
+use Cms\Core\Models\Setting;
 use Cms\Core\Services\SystemInfoService;
 
 /**
@@ -37,6 +38,11 @@ class DashboardController extends Controller
      */
     public function server(): mixed
     {
+        //  Same key as the server dashboard screen: the answer names the database host, user and schema.
+        if (!user()?->can('viewAny', Setting::class)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $service = new SystemInfoService();
 
         return ires()->data($service->getFullServerInfo());

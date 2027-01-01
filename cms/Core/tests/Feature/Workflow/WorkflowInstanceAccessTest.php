@@ -91,6 +91,7 @@ beforeEach(function (): void {
         $table->softDeletes();
         $table->timestamps();
     });
+    \Cms\Core\Tests\Support\WorkflowTestVersions::ensureClaims();
 
     $this->project = WorkflowProject::query()->create(['name' => 'Other', 'slug' => 'other', 'target_entity_type' => 'X']);
     WorkflowProject::query()->whereKey($this->project->id)->update(['users_id' => 9999]);
@@ -125,6 +126,25 @@ it('shows run history to a user with workflow_project.viewAny', function (): voi
         ->assertOk()->assertJsonStructure(['data' => ['instance', 'project', 'summary']]);
     $this->getJson("/api/v2/admin/workflow/instances/{$this->instance->id}/steps")
         ->assertOk()->assertJsonFragment(['error_message' => 'secret detail']);
+});
+
+it('gives the outputs of the steps only to people who may edit the workflow, like the run itself', function (): void {
+    WorkflowInstanceStep::query()->where('instance_id', $this->instance->id)->update(['result_data' => json_encode([
+        'result' => ['email' => 'reader@example.test'], 'logs' => [['level' => 'info', 'message' => 'sent']], 'duration_ms' => 12,
+    ])]);
+    $url = "/api/v2/admin/workflow/instances/{$this->instance->id}/steps";
+
+    foreach (['workflow_project.viewAny', 'workflow_project.view'] as $key) {
+        Sanctum::actingAs(instanceAccessUser([$key]));
+        $this->getJson($url)->assertOk()->assertDontSee('reader@example.test')
+            ->assertJsonPath('data.0.result_data', null)
+            ->assertJsonPath('data.0.error_message', 'secret detail')
+            ->assertJsonPath('data.0.duration_ms', 12)
+            ->assertJsonPath('data.0.log_data.0.message', 'sent');
+    }
+
+    Sanctum::actingAs(instanceAccessUser(['workflow_project.viewAny', 'workflow_project.update']));
+    $this->getJson($url)->assertOk()->assertJsonPath('data.0.result_data.email', 'reader@example.test');
 });
 
 it('lets the owner of the project see its runs and nobody else without the permission', function (): void {

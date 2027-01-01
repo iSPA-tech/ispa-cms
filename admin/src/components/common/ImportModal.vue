@@ -130,7 +130,7 @@
                 <i-button size="base"
                     :disabled="!selectedFile || importing"
                     :loading="importing && isDryRun"
-                    variant="default"
+                    variant="info"
                     @click="handleImport(true)"
                 >
                     <i-icon class="size-4 mr-1" icon="eye-outline" />

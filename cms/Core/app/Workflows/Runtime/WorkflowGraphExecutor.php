@@ -8,7 +8,10 @@
 
 namespace Cms\Core\Workflows\Runtime;
 
+use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentRun;
+use Cms\Core\Services\Ai\Usage\AiBudgetReservations;
+use Cms\Core\Services\Ai\Usage\AiBudgetScopes;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentRunOperationsService;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
@@ -20,12 +23,21 @@ use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
 use Cms\Core\Workflows\Nodes\NodeDefinition;
+use Cms\Core\Workflows\Runtime\Contracts\FollowsOpenRequest;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
+use Cms\Core\Workflows\Runtime\Runners\Human\WorkflowApprovalGate;
 use Cms\Core\Workflows\Runtime\StepRunnerRegistry;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\RootModelLoader;
 use Cms\Core\Workflows\Upgrade\StepConfigUpgrader;
 use Cms\Core\Workflows\Logging\StepLogFormatter;
+use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Services\Execution\ClaimLost;
+use Cms\Core\Services\Execution\EffectLedger;
+use Cms\Core\Services\Execution\EffectPermit;
+use Cms\Core\Services\Execution\WorkClaim;
+use Cms\Core\Workflows\Runtime\Contracts\KeepsPublishReceipt;
+use Cms\Core\Services\Workflow\AutoApproval\WorkflowAutoApproval;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowIntegrityException;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotPublished;
 use Cms\Core\Services\Workflow\Guard\WorkflowCircuitBreaker;
@@ -34,6 +46,7 @@ use Cms\Core\Services\Workflow\Triggers\TriggerChain;
 use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\Versioning\WorkflowIntegrity;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -60,6 +73,20 @@ class WorkflowGraphExecutor
      * `awaiting_approval` / `awaiting_apply` resume only after apply sets `applied`.
      */
     public const CLAIMABLE_STATUSES = ['pending', 'queued', 'waiting', 'applied'];
+
+    /** `core_effects.owner_type` of an outside step of a run. */
+    public const EFFECT_OWNER = 'workflow_instance';
+
+    /** Machine-readable ends of a run whose worker was lost ({@see recover()}). */
+    public const STALE_RUNNING = 'stale_running';
+    public const OUTCOME_UNKNOWN = 'outcome_unknown';
+    public const EFFECT_ALREADY_SENT = 'effect_already_sent';
+
+    /** `error_message` of the step row of a lost worker whose step is run again. */
+    public const INTERRUPTED = 'interrupted';
+
+    /** Statuses in which the owner of a run still records the step it just ran, and nothing else. */
+    protected const STOPPED_STATUSES = ['cancelling', 'cancelled'];
 
     /** Output handle a failed step leaves from when it has an edge on it. */
     public const ERROR_OUTPUT = 'error';
@@ -156,12 +183,6 @@ class WorkflowGraphExecutor
             return;
         }
 
-        $project = $instance->project;
-        if (!$project) {
-            $this->markInstanceFailed($instance, 'Workflow project not found');
-            return;
-        }
-
         if ($this->runControlService->shouldStopWorkflowInstance($instance)) {
             $this->runControlService->acknowledgeRequestedStopForInstance(
                 $instance,
@@ -175,6 +196,8 @@ class WorkflowGraphExecutor
             return;
         }
 
+        // An execution of this run further up in this process (a child on a sync queue wakes its parent) keeps its claim.
+        $outer = RunOwnership::of((int) $instance->id);
         if (!$this->claimInstance($instance)) {
             Log::info('Workflow instance not claimable; another execution owns it or it is not resumable', [
                 'id' => $instance->id,
@@ -183,10 +206,26 @@ class WorkflowGraphExecutor
             return;
         }
 
+        try {
+            $this->executeClaimed($instance, $queued);
+        } catch (ClaimLost) {
+            $this->yieldRun($instance);
+        }
+        // Not after another exception: the claim stays known for RunWorkflowInstanceJob::failed().
+        $this->restoreOwnership((int) $instance->id, $outer);
+    }
+
+    /** The run belongs to this execution. Every write goes through its claim; ClaimLost ends the execution quietly. */
+    protected function executeClaimed(WorkflowInstance $instance, bool $queued): void
+    {
         // The instance was read before the claim; another execution may have advanced the cursor
         // and context since (e.g. it rescheduled the run to `waiting`). Continue from what is stored now.
         $instance->refresh();
-        $project = $instance->project ?? $project;
+        $project = $instance->project;
+        if (!$project) {
+            $this->markInstanceFailed($instance, 'Workflow project not found');
+            return;
+        }
 
         // Held after this job had read it, or due during a stop that is over and never looked at while it was on (the
         // workers were stopped too): a person lets it go on, not the job that comes late.
@@ -195,10 +234,21 @@ class WorkflowGraphExecutor
             return;
         }
 
+        // A safety limit switched the workflow off, not a person: what was started or decided before waits for the person
+        // who turns it back on (continueAfterLimit() then queues it). A decided request must not end without its last steps.
+        if (WorkflowCircuitBreaker::paused($project)) {
+            $this->waitWithoutJob($instance);
+            return;
+        }
+
         $rootModel = $this->loadRoot($instance);
         $context = $this->restoreContext($instance, $rootModel);
         $context->setRuntime('instance_id', $instance->id);
         $context->setRuntime('queued', $queued);
+        if (RecordsAskedAbout::resume($context)) {
+            // Stored with the start below, so that a run taken over later does not take its own writes for somebody else's.
+            $instance->context_snapshot = $context->toArray();
+        }
 
         if ($project->is_active === false) {
             $this->markInstanceTerminated($instance, 'cancelled', 'project_inactive');
@@ -225,11 +275,16 @@ class WorkflowGraphExecutor
         $project->budget_max_cost_per_chain = $graph['settings']['budget_max_cost_per_chain'] ?? null;
 
         $instance->started_at = $instance->started_at ?: now();
-        $instance->save();
+        if (!$this->saveClaimed($instance)) {
+            return;
+        }
 
         RunGraph::enter($graph);
         // Writes of this run see its trigger chain even outside its queued job (inline runs, finding 29).
         TriggerChain::enter((int) $instance->id);
+        // Writes the row of the step that just ran. It is stored in the same transaction as the cursor or status that
+        // follows from it, so a row of this claim that is still `running` always means an interrupted step.
+        $stepWrite = null;
         try {
             $steps = $graph['steps'];
             $connections = $graph['connections'];
@@ -252,20 +307,10 @@ class WorkflowGraphExecutor
                     return;
                 }
 
-                // This execution owns the run only while the stored status is the `running` it claimed. A cancel written by
-                // another process (a parent's cancel cascade, a stop) is acknowledged; a run ended meanwhile (failed as
-                // stale, deleted) just stops here.
-                $storedStatus = WorkflowInstance::query()->whereKey($instance->getKey())->value('status');
-                if ($storedStatus !== 'running' && !in_array($storedStatus, ['cancelling', 'cancelled'], true)) {
-                    Log::warning('Workflow execution stopped: the run is no longer running', ['id' => $instance->id, 'status' => $storedStatus]);
-                    return;
-                }
-                if ($storedStatus !== 'running') {
-                    $this->runControlService->acknowledgeRequestedStopForInstance(
-                        $instance,
-                        'Cancel acknowledged before next workflow step.'
-                    );
-                    return;
+                // Heartbeat. A cancel written by another process (a parent's cancel cascade, a stop) is acknowledged; a
+                // run taken over or ended meanwhile just stops here.
+                if (!RunOwnership::renew((int) $instance->id)) {
+                    throw new ClaimLost("Workflow run {$instance->id} no longer belongs to this execution.");
                 }
 
                 // The emergency stop holds the run here, and lifting it does not start it again: a person does.
@@ -277,7 +322,7 @@ class WorkflowGraphExecutor
                 // Pause-all also holds runs already in flight (delays, retries, continuations, approval resumes): the
                 // run goes back to `waiting` on this step and checks again later (review finding 11).
                 if (app(WorkflowGlobalPause::class)->active()) {
-                    $this->persistInstanceResumeState($instance, $context, $current->id);
+                    $this->setResumeState($instance, $context, $current->id, true);
                     $this->rescheduleInstance($instance, $this->pausedRecheckSeconds);
                     return;
                 }
@@ -291,7 +336,7 @@ class WorkflowGraphExecutor
                     }
 
                     $context->setRuntime('duration_continuations', $continuations + 1);
-                    $this->persistInstanceResumeState($instance, $context, $current->id);
+                    $this->setResumeState($instance, $context, $current->id, true);
                     $this->rescheduleInstance($instance, 0);
                     return;
                 }
@@ -305,7 +350,7 @@ class WorkflowGraphExecutor
                 if ($spendsAi) {
                     $budgetStop = $this->budgetStopReason($instance, $project, $current);
                     if ($budgetStop !== null) {
-                        $this->persistInstanceResumeState($instance, $context, $current->id);
+                        $this->setResumeState($instance, $context, $current->id, true);
                         $this->markInstanceTerminated($instance, 'budget_exceeded', $budgetStop);
                         return;
                     }
@@ -333,6 +378,10 @@ class WorkflowGraphExecutor
                 $visited++;
                 $instanceStep = $this->beginStepExecution($instance, $current);
                 $context->setRuntime('current_instance_step_id', $instanceStep->id);
+                [$result, $attempt] = [null, 0];
+                $stepWrite = function () use ($instanceStep, $current, &$result, &$attempt): void {
+                    $this->persistStepExecution(clone $instanceStep, $current, $result ?? StepRunResult::failed('The step did not start.'), $attempt);
+                };
 
                 if ($this->runControlService->shouldStopWorkflowInstance($instance)) {
                     $cancelledResult = StepRunResult::cancelled(
@@ -344,7 +393,10 @@ class WorkflowGraphExecutor
                             ['level' => 'warning', 'message' => 'Operator stop acknowledged before step execution started.'],
                         ]
                     );
-                    $this->persistStepExecution($instanceStep, $current, $cancelledResult);
+                    $this->claimOf($instance)->locked(
+                        fn () => $this->persistStepExecution(clone $instanceStep, $current, $cancelledResult),
+                        self::STOPPED_STATUSES,
+                    );
                     $this->runControlService->acknowledgeRequestedStopForInstance(
                         $instance,
                         'Operator stop acknowledged before step execution started.'
@@ -353,19 +405,7 @@ class WorkflowGraphExecutor
                     return;
                 }
 
-                $definition = StepDefinition::fromModel($current);
-                $upgradeResult = $this->upgrader->upgrade($definition->stepConfig, $definition->stepType);
-                $upgradeLog = $upgradeResult['_upgrade_log'] ?? [];
-                $definition = new StepDefinition(
-                    $definition->id,
-                    $definition->projectId,
-                    $definition->stepType,
-                    $definition->stepCode,
-                    $definition->stepKey,
-                    $definition->stepName,
-                    $upgradeResult['config'] ?? $definition->stepConfig,
-                    $definition->order,
-                );
+                [$definition, $upgradeLog] = $this->definitionOf($current);
 
                 $runner = $this->registry->get($definition->stepType);
 
@@ -380,17 +420,29 @@ class WorkflowGraphExecutor
                 // Run a step again only when that is harmless: a step that writes, publishes or sends may already have
                 // taken effect before it failed (P0-3).
                 $retrySafe = RetryPolicy::allows($this->nodeDefinition($definition->stepType), $definition->stepConfig, $runner);
-                $result = null;
                 $stepTimeout = isset($definition->stepConfig['timeoutSeconds']) ? (int) $definition->stepConfig['timeoutSeconds'] : null;
+
+                // An outside step that may not be repeated is recorded before it starts. Such a step has one attempt.
+                $permit = $retrySafe ? null : $this->openEffect($instance, $context, $current, $definition, $runner);
 
                 do {
                     $attempt++;
                     // AI calls made by the step are attributed to this run and step (AiCallLog reads hidden Context).
                     $previousAttribution = $this->enterStepAttribution((int) $instance->id, $this->resolveStepCode($current));
                     try {
-                        $result = $this->runStep($runner, $definition, $context, $attempt, $maxRetry);
+                        $result = $permit !== null && !$permit->allowed()
+                            ? StepRunResult::failed($permit->alreadySent()
+                                ? self::EFFECT_ALREADY_SENT . ': ' . ($permit->reference ?? $permit->effectId)
+                                : self::OUTCOME_UNKNOWN)
+                            : $this->runStep($runner, $definition, $context, $attempt, $maxRetry);
+                    } catch (ClaimLost $e) {
+                        $permit?->allowed() && app(EffectLedger::class)->uncertain($permit);
+                        throw $e;
                     } finally {
                         $this->leaveStepAttribution($previousAttribution);
+                    }
+                    if ($permit?->allowed()) {
+                        $this->settleEffect($permit, $result);
                     }
                     $timedOut = false;
 
@@ -442,9 +494,8 @@ class WorkflowGraphExecutor
                         // The resumed run passes the pre-step budget check before the next attempt.
                         $retryState[$retryCode] = $attempt;
                         $context->setRuntime('retry', $retryState);
-                        $this->persistStepExecution($instanceStep, $current, $result, $attempt);
-                        $this->persistInstanceResumeState($instance, $context, $current->id);
-                        $this->rescheduleInstance($instance, (int) $delay);
+                        $this->setResumeState($instance, $context, $current->id, true);
+                        $this->rescheduleInstance($instance, (int) $delay, $stepWrite);
                         return;
                     }
 
@@ -453,9 +504,8 @@ class WorkflowGraphExecutor
                         $budgetStop = $this->budgetStopReason($instance, $project, $current);
                         if ($budgetStop !== null) {
                             $result->logs[] = ['level' => 'error', 'message' => 'Not retried: ' . $budgetStop];
-                            $this->persistStepExecution($instanceStep, $current, $result, $attempt);
-                            $this->persistInstanceResumeState($instance, $context, $current->id);
-                            $this->markInstanceTerminated($instance, 'budget_exceeded', $budgetStop);
+                            $this->setResumeState($instance, $context, $current->id, true);
+                            $this->markInstanceTerminated($instance, 'budget_exceeded', $budgetStop, $stepWrite);
                             return;
                         }
                     }
@@ -466,8 +516,7 @@ class WorkflowGraphExecutor
 
                     if (app(EmergencyStop::class)->active()) {
                         $result->logs[] = ['level' => 'warning', 'message' => 'Not retried: the emergency stop is on.'];
-                        $this->persistStepExecution($instanceStep, $current, $result, $attempt);
-                        $this->holdBefore($instance, $context, $current->id);
+                        $this->holdBefore($instance, $context, $current->id, $stepWrite);
                         return;
                     }
                 } while ($result->status === 'failed' && $attempt < $maxRetry);
@@ -493,23 +542,12 @@ class WorkflowGraphExecutor
                     ];
                 }
                 $this->recordUsage($instance, $context, (string) $current->step_type, $result, $spendsAi);
-                $this->persistStepExecution($instanceStep, $current, $result, $attempt);
 
-                // Merge with the meta a runner already stored (e.g. loop progress) instead of replacing it.
                 $stepCode = $this->resolveStepCode($current);
-                $context->setStepResult(
-                    $stepCode,
-                    $result->resultData,
-                    $result->status,
-                    array_merge($context->getStep($stepCode)?->getMeta() ?? [], [
-                        'logs' => $result->logs,
-                        'error' => $result->error,
-                        'next_edge_hint' => $result->nextEdgeHint,
-                        'usage' => $result->usage(),
-                    ])
-                );
+                $this->endVisit($context, $stepCode, $result);
 
                 if ($result->status === 'cancelled') {
+                    $this->claimOf($instance)->locked($stepWrite, self::STOPPED_STATUSES);
                     $this->runControlService->acknowledgeRequestedStopForInstance(
                         $instance,
                         $result->error['message'] ?? 'Operator stop acknowledged during step execution.'
@@ -527,17 +565,21 @@ class WorkflowGraphExecutor
                         'message' => (string) ($result->error['message'] ?? 'Step failed'),
                     ]);
                     $nextId = $errorStepId;
-                    $this->persistInstanceResumeState($instance, $context, $nextId);
+                    $this->setResumeState($instance, $context, $nextId);
                     $current = $stepMap->get($nextId);
+                    if ($current && !$this->saveClaimed($instance, $stepWrite)) {
+                        return;
+                    }
+                    $stepWrite = $current ? null : $stepWrite;
                     continue;
                 }
 
                 if ($result->resumesAtSelf()) {
                     // The step runs again when the run wakes and routes then (execute_workflow waiting for its child).
-                    $this->persistInstanceResumeState($instance, $context, $current->id);
+                    $this->setResumeState($instance, $context, $current->id, true);
                 } elseif (!$this->isTermination($definition, $result) && $result->status !== 'failed') {
                     $nextId = $this->nextStepId($current->id, $connections, $result->nextEdgeHint);
-                    $this->persistInstanceResumeState($instance, $context, $nextId);
+                    $this->setResumeState($instance, $context, $nextId, $result->paused || $result->status === 'rescheduled', self::requestOf($result));
                 }
 
                 if ($this->isTermination($definition, $result)) {
@@ -546,38 +588,56 @@ class WorkflowGraphExecutor
                     $message = data_get($result->resultData, 'payload.message');
                     // `success` is the node's default and means a good end: store it as `completed`, the status a
                     // waiting parent and the run lists read as finished well.
-                    $this->markInstanceTerminated($instance, $status === 'success' ? 'completed' : $status, is_string($message) && $message !== '' ? $message : null);
+                    $this->markInstanceTerminated($instance, $status === 'success' ? 'completed' : $status, is_string($message) && $message !== '' ? $message : null, $stepWrite);
                     return;
                 }
 
                 if ($result->paused) {
-                    $this->markInstancePaused($instance, $result);
+                    $this->markInstancePaused($instance, $result, $stepWrite);
                     return;
                 }
 
                 if ($result->status === 'failed') {
-                    $this->markInstanceFailed($instance, $result->error['message'] ?? 'Step failed');
+                    $this->markInstanceFailed($instance, $result->error['message'] ?? 'Step failed', $stepWrite);
                     return;
                 }
 
                 if ($result->status === 'rescheduled' && $nextId) {
-                    $this->rescheduleInstance($instance, (int) ($result->delaySeconds ?? 0));
+                    $this->rescheduleInstance($instance, (int) ($result->delaySeconds ?? 0), $stepWrite);
                     return;
                 }
 
                 $current = $nextId && $stepMap->has($nextId) ? $stepMap->get($nextId) : null;
+                if ($current) {
+                    if (!$this->saveClaimed($instance, $stepWrite)) {
+                        return;
+                    }
+                    $stepWrite = null;
+                }
             }
 
             $instance->status = 'completed';
             $instance->resume_step_id = null;
             $instance->finished_at = now();
-            if (!$this->saveClaimed($instance)) {
+            if (!$this->saveClaimed($instance, $stepWrite)) {
                 return;
             }
             $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
             $this->afterTerminal($instance);
+        } catch (ClaimLost $e) {
+            throw $e;
         } catch (\Throwable $e) {
-            $this->markInstanceFailed($instance, $e->getMessage());
+            try {
+                $this->markInstanceFailed($instance, $e->getMessage(), $stepWrite);
+            } catch (ClaimLost $lost) {
+                throw $lost;
+            } catch (\Throwable $second) {
+                if ($stepWrite === null) {
+                    throw $second;
+                }
+                // The step's own row may be what cannot be written.
+                $this->markInstanceFailed($instance, $e->getMessage());
+            }
             Log::error('Workflow execution failed', [
                 'instance_id' => $instance->id,
                 'error' => $e->getMessage(),
@@ -651,6 +711,11 @@ class WorkflowGraphExecutor
         try {
             $result = $runner->run($definition, $context);
         } catch (\Throwable $e) {
+            // A runner may also lose a claim of its own (a job row of its module): that is an ordinary failure here.
+            if ($e instanceof ClaimLost && RunOwnership::of((int) $context->getVarPath('__runtime.instance_id'))?->stillMine() === false) {
+                throw $e;
+            }
+
             return StepRunResult::failed($e->getMessage(), [
                 ['level' => 'error', 'message' => $e->getMessage()],
             ], ['exception' => get_class($e)]);
@@ -675,12 +740,102 @@ class WorkflowGraphExecutor
 
     protected function beginStepExecution(WorkflowInstance $instance, WorkflowStep $step): WorkflowInstanceStep
     {
-        return WorkflowInstanceStep::create([
+        $claim = $this->claimOf($instance);
+
+        return $claim->locked(static fn (): WorkflowInstanceStep => WorkflowInstanceStep::create([
             'instance_id' => $instance->id,
             'step_id' => $step->id,
+            'claim_no' => $claim->number,
             'status' => 'running',
             'started_at' => now(),
-        ]);
+        ]));
+    }
+
+    /** @return array{0: StepDefinition, 1: array<int, mixed>} the step with its upgraded config, and the upgrade log */
+    protected function definitionOf(WorkflowStep $step): array
+    {
+        $definition = StepDefinition::fromModel($step);
+        $upgrade = $this->upgrader->upgrade($definition->stepConfig, $definition->stepType);
+
+        return [new StepDefinition(
+            $definition->id,
+            $definition->projectId,
+            $definition->stepType,
+            $definition->stepCode,
+            $definition->stepKey,
+            $definition->stepName,
+            $upgrade['config'] ?? $definition->stepConfig,
+            $definition->order,
+        ), $upgrade['_upgrade_log'] ?? []];
+    }
+
+    /** Which time the run is at this step: grows when a visit ends, so a retry or a recovery is the same visit. */
+    protected function visit(WorkflowContext $context, string $stepCode): int
+    {
+        return (int) (((array) $context->getVarPath('__runtime.visits', []))[$stepCode] ?? 0) + 1;
+    }
+
+    /** The result of a step in the context. Merged with the meta a runner already stored (e.g. loop progress). */
+    protected function endVisit(WorkflowContext $context, string $stepCode, StepRunResult $result): void
+    {
+        $context->setRuntime('visits', [$stepCode => $this->visit($context, $stepCode)] + (array) $context->getVarPath('__runtime.visits', []));
+        $context->setStepResult($stepCode, $result->resultData, $result->status, array_merge($context->getStep($stepCode)?->getMeta() ?? [], [
+            'logs' => $result->logs,
+            'error' => $result->error,
+            'next_edge_hint' => $result->nextEdgeHint,
+            'usage' => $result->usage(),
+        ]));
+    }
+
+    /** Names the intention "this step of this run, this time"; the same for every worker, never with a claim number. */
+    protected function effectKey(WorkflowInstance $instance, WorkflowContext $context, WorkflowStep $step): string
+    {
+        $code = $this->resolveStepCode($step);
+
+        return "run:{$instance->id}:step:" . (strlen($code) > 100 ? sha1($code) : $code) . ':' . $this->visit($context, $code);
+    }
+
+    /** Record an outside step before it starts (null: the step has no outside effect, or its runner keeps a receipt). */
+    protected function openEffect(WorkflowInstance $instance, WorkflowContext $context, WorkflowStep $step, StepDefinition $definition, StepRunner $runner): ?EffectPermit
+    {
+        if (!WorkflowCircuitBreaker::countsAsAction((string) $step->step_type, $definition->stepConfig)
+            || ($runner instanceof KeepsPublishReceipt && $runner->keepsReceipt($definition->stepConfig))) {
+            return null;
+        }
+        $claim = $this->claimOf($instance);
+        $permit = app(EffectLedger::class)->open(
+            $this->effectKey($instance, $context, $step),
+            'workflow_step',
+            mb_substr((string) $step->step_type, 0, 60),
+            self::EFFECT_OWNER,
+            $instance->id,
+            $claim->number,
+            (string) json_encode([$instance->version_id, $definition->stepConfig]),
+        );
+        if ($permit->allowed() && !$claim->renew()) {
+            app(EffectLedger::class)->refuse($permit);
+            throw new ClaimLost("Workflow run {$instance->id} was taken over before its outside step.");
+        }
+
+        return $permit;
+    }
+
+    /** The answer of an outside step. Recorded also when the claim is lost by now: it is a fact about the outside. */
+    protected function settleEffect(EffectPermit $permit, StepRunResult $result): void
+    {
+        $ledger = app(EffectLedger::class);
+        $data = (array) data_get($result->resultData, 'payload', []);
+        $status = $data['status'] ?? $result->error['status'] ?? null;
+        $http = is_int($status) ? $status : null;
+
+        if ($result->sentNothing() || $result->status === 'skipped' || ($data['sent'] ?? null) === false || ($data['posted'] ?? null) === false) {
+            $ledger->refuse($permit, $http);
+        } elseif (in_array($result->status, ['failed', 'cancelled'], true) || ($http !== null && $http >= 500)) {
+            $ledger->uncertain($permit, $http);
+        } else {
+            $reference = $data['message_id'] ?? $data['post_id'] ?? $data['external_id'] ?? $data['id'] ?? null;
+            $ledger->confirm($permit, is_scalar($reference) && (string) $reference !== '' ? mb_substr((string) $reference, 0, 191) : null, $http);
+        }
     }
 
     protected function persistStepExecution(
@@ -721,55 +876,108 @@ class WorkflowGraphExecutor
         if ($result->recordedInputs() !== null) {
             // Best effort: keeping the inputs for replay must never fail a step that already ran (and may have spent).
             try {
-                app(\Cms\Core\Services\Workflow\StepInputs\WorkflowStepInputStore::class)->store($instanceStep, (string) $context['step_code'], $result->recordedInputs());
+                // In its own savepoint: its failure must not take the step's row with it.
+                DB::transaction(static fn () => app(\Cms\Core\Services\Workflow\StepInputs\WorkflowStepInputStore::class)->store($instanceStep, (string) $context['step_code'], $result->recordedInputs()));
             } catch (\Throwable $e) {
                 report($e);
             }
         }
     }
 
-    protected function persistInstanceResumeState(
-        WorkflowInstance $instance,
-        WorkflowContext $context,
-        ?int $resumeStepId,
-    ): void {
+    /**
+     * Where the run goes on. Stored by the save that follows, together with the step's row and the run's status.
+     *
+     * @param bool $waits the run stops here, for however long
+     * @param int|null $approvalId the request it stops for
+     */
+    protected function setResumeState(WorkflowInstance $instance, WorkflowContext $context, ?int $resumeStepId, bool $waits = false, ?int $approvalId = null): void
+    {
+        // What a workflow writes that this run started belongs to the run, and nobody can tell it from the write of a person
+        // afterwards: while one is open, nothing is noted. A request is another matter: whoever writes meanwhile, the
+        // person decides about what was there before.
+        if ($waits && ($approvalId !== null || ($context->getVarPath('__runtime.' . RecordsAskedAbout::KEY) !== null && !$this->hasOpenChildren($instance)))) {
+            RecordsAskedAbout::hold($context, RunGraph::forInstance($instance)['steps']->map(fn (WorkflowStep $step): StepDefinition => $this->definitionOf($step)[0]), $approvalId);
+        }
         $instance->context_snapshot = $context->toArray();
         $instance->resume_step_id = $resumeStepId;
-        // Skipped once the run is being cancelled, so the cancel reason written into the snapshot stays.
-        $this->saveClaimed($instance);
+    }
+
+    private function hasOpenChildren(WorkflowInstance $instance): bool
+    {
+        return WorkflowInstance::query()->where('parent_instance_id', $instance->id)->whereIn('status', \Cms\Core\Services\Workflow\Triggers\SubWorkflowService::CANCELLABLE_STATUSES)->exists();
+    }
+
+    /** The request a step has put before a person and waits for. */
+    private static function requestOf(StepRunResult $result): ?int
+    {
+        $id = $result->status === 'awaiting_approval' ? data_get($result->resultData, 'payload.approval_id') : null;
+
+        return is_numeric($id) ? (int) $id : null;
+    }
+
+    /** @throws ClaimLost */
+    protected function claimOf(WorkflowInstance $instance): WorkClaim
+    {
+        return RunOwnership::of((int) $instance->id)
+            ?? throw new ClaimLost("Workflow run {$instance->id} is not claimed by this execution.");
     }
 
     /**
-     * Save a run this execution claimed only while it is still `running`, so a cancel written meanwhile (a parent's
-     * cascade sets `cancelling`) is never overwritten. When the save is refused and the run is `cancelling`, the stop
-     * is acknowledged (the run becomes `cancelled`). A run not claimed yet (its stored status before this execution
-     * is not `running`) saves as before.
+     * Save the changes of a run this execution claimed, in one transaction that has compared the claim. A cancel written
+     * meanwhile (`cancelling`) is never overwritten: then only the step's row is kept, and the stop is acknowledged.
+     * The current row is written, not the given model, so a transaction repeated after a deadlock writes again.
      *
-     * @return bool Whether the instance was saved.
+     * @param \Closure|null $stepWrite writes the row of the step that just ran
+     * @param (\Closure(WorkflowInstance): void)|null $with more rows that belong to the new status
+     * @return bool false when the run is being stopped
+     * @throws ClaimLost when the run was taken over or ended
      */
-    protected function saveClaimed(WorkflowInstance $instance): bool
+    protected function saveClaimed(WorkflowInstance $instance, ?\Closure $stepWrite = null, ?\Closure $with = null): bool
     {
-        if ($instance->getOriginal('status') !== 'running') {
-            $instance->save();
-
-            return true;
+        $changes = $instance->getDirty();
+        if (($changes['status'] ?? 'running') !== 'running') {
+            $changes['lease_until'] = null;
         }
 
-        $saved = DB::transaction(function () use ($instance): bool {
-            $stored = WorkflowInstance::query()->whereKey($instance->getKey())->lockForUpdate()->value('status');
-            if ($stored !== 'running') {
-                return false;
+        $row = $this->claimOf($instance)->locked(static function (WorkflowInstance $row) use ($changes, $stepWrite, $with): ?WorkflowInstance {
+            $stepWrite && $stepWrite();
+            if ($row->status !== 'running') {
+                return null;
             }
-            $instance->save();
+            $row->setRawAttributes(array_merge($row->getAttributes(), $changes))->save();
+            $with && $with($row);
 
-            return true;
-        });
+            return $row;
+        }, self::STOPPED_STATUSES);
 
-        if (!$saved && WorkflowInstance::query()->whereKey($instance->getKey())->value('status') === 'cancelling') {
+        if ($row === null) {
+            $this->yieldRun($instance);
+
+            return false;
+        }
+        $instance->setRawAttributes($row->getAttributes(), true);
+
+        return true;
+    }
+
+    /** The run no longer belongs to this execution. A requested stop is acknowledged; anything else is somebody else's. */
+    protected function yieldRun(WorkflowInstance $instance): void
+    {
+        try {
+            $status = $this->claimOf($instance)->locked(static fn (WorkflowInstance $row): string => $row->status, self::STOPPED_STATUSES);
+        } catch (ClaimLost) {
+            Log::warning('Workflow execution stopped: the run was taken over or has ended', ['id' => $instance->id]);
+
+            return;
+        }
+        if (in_array($status, self::STOPPED_STATUSES, true)) {
             $this->runControlService->acknowledgeRequestedStopForInstance($instance, 'Cancel acknowledged; the run was cancelled while it ran.');
         }
+    }
 
-        return $saved;
+    protected function restoreOwnership(int $instanceId, ?WorkClaim $outer): void
+    {
+        $outer === null ? RunOwnership::release($instanceId) : RunOwnership::hold($instanceId, $outer);
     }
 
     /**
@@ -971,7 +1179,7 @@ class WorkflowGraphExecutor
      * only its own steps' usage (nothing is rolled up into a parent), so summing runs counts every call once.
      * A cost cap stops the run when spent >= cap or spent + the step's estimate (`limits.usd_per_call`, else the
      * config default) > cap. Unknown spend (an ai_spend step that reported no cost) stops the run against the run and
-     * chain caps; it is never treated as free.
+     * chain caps; it is never treated as free. An enforced cap also counts what running and uncertain AI calls reserved.
      */
     protected function budgetStopReason(WorkflowInstance $instance, WorkflowProject $project, WorkflowStep $step): ?string
     {
@@ -1000,6 +1208,7 @@ class WorkflowGraphExecutor
             ? max(0.0, (float) $estimate)
             : max(0.0, (float) config('core.workflow_budget.default_usd_per_call', 0.01));
         $over = static fn(float $spent, float $cap): bool => $spent >= $cap || $spent + $estimate > $cap;
+        $reservations = app(AiBudgetReservations::class);
 
         if ($maxDay !== null && $maxDay !== '') {
             $maxDay = (float) $maxDay;
@@ -1007,6 +1216,7 @@ class WorkflowGraphExecutor
                 ->where('project_id', $project->id)
                 ->where(fn($q) => $q->where('started_at', '>=', now()->startOfDay())->orWhereKey($instance->id))
                 ->sum('usage_cost_usd');
+            $spentToday = $reservations->used(AiBudgetScopes::WORKFLOW_DAY, AiBudgetScopes::dayKey((int) $project->id), $spentToday);
 
             if ($over($spentToday, $maxDay)) {
                 return sprintf(
@@ -1031,7 +1241,7 @@ class WorkflowGraphExecutor
                     . "of {$maxChain} USD is unknown";
             }
 
-            $spentChain = (float) ($chain?->cost_usd ?? 0);
+            $spentChain = $reservations->used(AiBudgetScopes::WORKFLOW_CHAIN, AiBudgetScopes::chainKey($rootId), (float) ($chain?->cost_usd ?? 0));
             if ($over($spentChain, $maxChain)) {
                 return sprintf(
                     'budget_exceeded: run chain spent %.6f USD, next AI step may add %.6f, chain cap is %.6f',
@@ -1054,10 +1264,11 @@ class WorkflowGraphExecutor
                 . "of {$maxCost} USD is unknown";
         }
 
-        if ($over($totals['cost_usd'], $maxCost)) {
+        $spentRun = $reservations->used(AiBudgetScopes::WORKFLOW_RUN, AiBudgetScopes::runKey((int) $instance->id), $totals['cost_usd']);
+        if ($over($spentRun, $maxCost)) {
             return sprintf(
                 'budget_exceeded: run spent %.6f USD, next AI step may add %.6f, cap is %.6f',
-                $totals['cost_usd'],
+                $spentRun,
                 $estimate,
                 $maxCost
             );
@@ -1100,13 +1311,14 @@ class WorkflowGraphExecutor
             return;
         }
 
-        // Atomic increments: totals stay right even if the instance model in memory is stale.
-        WorkflowInstance::query()->whereKey($instance->getKey())->update([
+        // Atomic increments: totals stay right even if the instance model in memory is stale. In its own transaction: the
+        // money is spent, also when the step's row cannot be written.
+        $this->claimOf($instance)->locked(static fn () => WorkflowInstance::query()->whereKey($instance->getKey())->update([
             'usage_tokens_in' => DB::raw('usage_tokens_in + ' . $tokensIn),
             'usage_tokens_out' => DB::raw('usage_tokens_out + ' . $tokensOut),
             'usage_cost_usd' => DB::raw('usage_cost_usd + ' . sprintf('%.6F', (float) $cost)),
             'usage_unknown_calls' => DB::raw('usage_unknown_calls + ' . $unknown),
-        ]);
+        ]), self::STOPPED_STATUSES);
     }
 
     /**
@@ -1181,24 +1393,262 @@ class WorkflowGraphExecutor
     }
 
     /**
-     * Atomically move the instance to `running`. Only one execution can win: the UPDATE
-     * matches the row only while its status is claimable, and the affected-row count decides.
+     * Take the run for this execution: only one can win, and it owns the run until its lease ends without a heartbeat.
      */
     protected function claimInstance(WorkflowInstance $instance): bool
     {
-        $claimed = WorkflowInstance::query()
-            ->whereKey($instance->getKey())
-            ->whereIn('status', self::CLAIMABLE_STATUSES)
-            ->update(['status' => 'running']);
-
-        if ($claimed !== 1) {
+        $claim = WorkClaim::take($instance, self::CLAIMABLE_STATUSES, 'running', RunOwnership::lease());
+        if ($claim === null) {
             return false;
         }
-
-        $instance->status = 'running';
-        $instance->syncOriginalAttribute('status');
+        RunOwnership::hold((int) $instance->id, $claim);
 
         return true;
+    }
+
+    /**
+     * Take over a run whose worker is lost (its lease ended) and decide how it goes on:
+     *
+     * - the interrupted step had already asked a person: the run follows that request, whatever became of it meanwhile;
+     * - no step was interrupted, or the interrupted step may be repeated: the run is queued again at its cursor, at most
+     *   `core.workflow.max_recoveries` times at the same step;
+     * - the step's outside effect is unknown, or it was a paid AI call: `failed`, reason `outcome_unknown`;
+     * - its effect is known to have happened: `failed`, reason `effect_already_sent: <reference>`;
+     * - any other step: `failed`, reason `stale_running`.
+     *
+     * A run that could go on is held for a person instead while the emergency stop is on, and also after it when the stop
+     * was on at any time since the interrupted step began.
+     *
+     * @return string|null `resumed`, `held` or `failed`; null when the run is not free (alive, taken by another sweeper, ended)
+     */
+    public function recover(WorkflowInstance $instance): ?string
+    {
+        $lastWrite = $instance->updated_at;
+        $claim = WorkClaim::takeOver($instance, 'running', RunOwnership::lease());
+        if ($claim === null) {
+            return null;
+        }
+        $id = (int) $instance->id;
+        $outer = RunOwnership::of($id);
+        RunOwnership::hold($id, $claim);
+        try {
+            return $this->settleInterrupted($instance->refresh(), $claim, $lastWrite);
+        } catch (ClaimLost) {
+            $this->yieldRun($instance);
+
+            return null;
+        } finally {
+            $this->restoreOwnership($id, $outer);
+        }
+    }
+
+    protected function settleInterrupted(WorkflowInstance $instance, WorkClaim $claim, ?CarbonInterface $lastWrite): ?string
+    {
+        $effects = app(EffectLedger::class)->abandon(self::EFFECT_OWNER, $instance->id, $claim->number);
+        $row = $this->interruptedRow($instance);
+        $this->runControlService->closeRunsOfLostWorker((int) $instance->id, 'failed');
+        $context = $this->restoreContext($instance, $this->loadRoot($instance));
+
+        $reason = $instance->project_id === null ? self::STALE_RUNNING : null;
+        [$receiptId, $request] = [null, null];
+        if ($row !== null && $reason === null) {
+            try {
+                $step = RunGraph::forInstance($instance)['steps']->firstWhere('id', $row->step_id);
+            } catch (WorkflowIntegrityException|WorkflowProjectNotPublished) {
+                $step = null;
+            }
+            $request = $step === null ? null : $this->requestOpenedBy($instance, $step, $row);
+            [$reason, $receiptId] = match (true) {
+                $step === null => [self::STALE_RUNNING, null],
+                $request !== null => [null, null],
+                default => $this->interruptedReason($instance, $context, $step, $row, $effects),
+            };
+        }
+
+        $cursor = (int) ($instance->resume_step_id ?? 0);
+        $recoveries = (array) $context->getVarPath('__runtime.recoveries', []);
+        $count = (int) ($recoveries['step'] ?? 0) === $cursor ? (int) ($recoveries['count'] ?? 0) : 0;
+        if ($reason === null && $request === null && $count >= max(0, (int) config('core.workflow.max_recoveries', 3))) {
+            $reason = self::STALE_RUNNING;
+        }
+
+        $stepWrite = $row === null ? null : fn () => $this->closeInterruptedRow($row, 'failed', $reason ?? self::INTERRUPTED, $receiptId);
+
+        if ($reason !== null) {
+            $this->markInstanceFailed($instance, $reason, $stepWrite);
+            $this->cancelOpenApprovalsOfStoppedRun($instance);
+
+            return 'failed';
+        }
+
+        $context->setRuntime('recoveries', ['step' => $cursor, 'count' => $count + 1]);
+        $stop = app(EmergencyStop::class);
+        $held = $stop->active() || $stop->heldBack($row?->started_at ?? $lastWrite);
+        if ($request !== null) {
+            if (!app(AgentApprovalService::class)->isWorkflowNodeRun($request->run)) {
+                return $this->pauseForRequest($instance, $context, $step, $row, $request, $held);
+            }
+            $this->countSpend($instance, $context, $step, StepRunResult::failed(self::INTERRUPTED));
+            // The node finds its request in its last result, as after an ordinary pause, and goes on from there.
+            $code = $this->resolveStepCode($step);
+            $context->setStepResult($code, ['approval_id' => (int) $request->id, WorkflowApprovalGate::INTERRUPTED => true], WorkflowApprovalGate::PAUSED_STATUS, $context->getStep($code)?->getMeta() ?? []);
+        }
+        if ($held) {
+            $this->holdBefore($instance, $context, $instance->resume_step_id, $stepWrite);
+
+            return 'held';
+        }
+        $this->setResumeState($instance, $context, $instance->resume_step_id);
+        $instance->status = 'waiting';
+        $instance->resume_at = now();
+        if (!$this->saveClaimed($instance, $stepWrite)) {
+            return null;
+        }
+        RunWorkflowInstanceJob::dispatchAgain((int) $instance->id);
+
+        return 'resumed';
+    }
+
+    /**
+     * End a run that was asked to stop and whose worker is lost. What that worker left open is closed with what is known
+     * about it, so that a person sees an outside step with an unknown outcome; then the stop is acknowledged.
+     */
+    public function settleCancelled(WorkflowInstance $instance, ?string $note): ?AgentRun
+    {
+        $claim = WorkClaim::takeOver($instance, 'cancelling', RunOwnership::lease());
+        if ($claim === null) {
+            return null;
+        }
+        $id = (int) $instance->id;
+        $outer = RunOwnership::of($id);
+        RunOwnership::hold($id, $claim);
+        try {
+            $instance->refresh();
+            $effects = app(EffectLedger::class)->abandon(self::EFFECT_OWNER, $id, $claim->number);
+            $row = $this->interruptedRow($instance);
+            if ($row !== null) {
+                try {
+                    $step = $instance->project_id === null ? null : RunGraph::forInstance($instance)['steps']->firstWhere('id', $row->step_id);
+                } catch (WorkflowIntegrityException|WorkflowProjectNotPublished) {
+                    $step = null;
+                }
+                [$reason, $receiptId] = $step === null ? [null, null] : $this->interruptedReason($instance, $this->restoreContext($instance, $this->loadRoot($instance)), $step, $row, $effects);
+                // Only what a person has to look at counts as a failure; the rest ended because the run was cancelled.
+                $failure = $reason === self::STALE_RUNNING ? null : $reason;
+                $claim->locked(fn () => $this->closeInterruptedRow($row, $failure === null ? 'cancelled' : 'failed', $failure ?? self::INTERRUPTED, $receiptId));
+            }
+            $this->runControlService->closeRunsOfLostWorker($id, 'cancelled');
+            $run = $this->runControlService->acknowledgeRequestedStopForInstance($instance, $note);
+            $this->cancelOpenApprovalsOfStoppedRun($instance);
+
+            return $run;
+        } catch (ClaimLost) {
+            return null;
+        } finally {
+            $this->restoreOwnership($id, $outer);
+        }
+    }
+
+    protected function closeInterruptedRow(WorkflowInstanceStep $row, string $status, string $message, ?int $receiptId): void
+    {
+        $values = ['status' => $status, 'finished_at' => now(), 'error_message' => $message];
+        if ($receiptId !== null) {
+            // Where the run's page looks for the receipt a person may release.
+            $values['result_data'] = ['result' => ['payload' => ['receipt_id' => $receiptId]]];
+        }
+        (clone $row)->fill($values)->save();
+    }
+
+    /** The row of the step that a lost worker did not finish. */
+    protected function interruptedRow(WorkflowInstance $instance): ?WorkflowInstanceStep
+    {
+        return WorkflowInstanceStep::query()->where('instance_id', $instance->id)->where('status', 'running')
+            ->whereNotNull('claim_no')->latest('id')->first();
+    }
+
+    /**
+     * The request that the interrupted step had opened for a person: agent run and approval are stored together, with the
+     * row of the step that asked. Null when it opened none, or when its runner cannot go on from one.
+     */
+    protected function requestOpenedBy(WorkflowInstance $instance, WorkflowStep $step, WorkflowInstanceStep $row): ?AgentApproval
+    {
+        $request = AgentApproval::query()->with(['artifact', 'run'])->where('status', '!=', 'cancelled')
+            ->whereHas('run', static fn ($run) => $run->where('workflow_instance_id', $instance->id)->where('parent_workflow_step_id', $row->id))
+            ->latest('id')->first();
+        if ($request === null || app(AgentApprovalService::class)->isWorkflowNodeRun($request->run)) {
+            return $request;
+        }
+
+        return $this->registry->get($this->definitionOf($step)[0]->stepType) instanceof FollowsOpenRequest ? $request : null;
+    }
+
+    /** A paid step was lost with what it had spent: without usage in $result its cost counts as unknown, never as free. */
+    protected function countSpend(WorkflowInstance $instance, WorkflowContext $context, WorkflowStep $step, StepRunResult $result): void
+    {
+        [$definition] = $this->definitionOf($step);
+        if ($this->isAiSpendStep($definition->stepType, $definition->stepConfig) && WorkflowAutoApproval::verdictFrom($definition->stepConfig) === null) {
+            $this->recordUsage($instance, $context, $definition->stepType, $result, true);
+        }
+    }
+
+    /**
+     * Pause a run at the request that its lost worker had opened, as that worker would have done, and follow a decision
+     * that is stored by now.
+     */
+    protected function pauseForRequest(WorkflowInstance $instance, WorkflowContext $context, WorkflowStep $step, WorkflowInstanceStep $row, AgentApproval $request, bool $held): string
+    {
+        [$definition] = $this->definitionOf($step);
+        /** @var FollowsOpenRequest $runner */
+        $runner = $this->registry->get($definition->stepType);
+        $result = $runner->pausedFor($definition, $context, $request);
+        $this->countSpend($instance, $context, $step, $result);
+        $result->startedAt = $row->started_at?->toImmutable();
+        $result->resultData = ['payload' => $result->resultData, 'retry' => ['attempt' => 1, 'max' => 0]];
+        $result->logs[] = ['level' => 'warning', 'message' => 'The worker was lost after it had asked; the run goes on from its request.'];
+        $this->endVisit($context, $this->resolveStepCode($step), $result);
+        $this->setResumeState($instance, $context, $this->nextStepId((int) $step->id, RunGraph::forInstance($instance)['connections'], $result->nextEdgeHint), true, self::requestOf($result));
+        $this->markInstancePaused($instance, $result, fn () => $this->persistStepExecution(clone $row, $step, $result, 1), $held);
+
+        return 'resumed';
+    }
+
+    /**
+     * Why a run may not go on after its worker was lost in this step (null: the step may run again), and the receipt.
+     *
+     * @param \Illuminate\Support\Collection<int, object> $effects
+     * @return array{0: string|null, 1: int|null}
+     */
+    protected function interruptedReason(WorkflowInstance $instance, WorkflowContext $context, WorkflowStep $step, WorkflowInstanceStep $row, \Illuminate\Support\Collection $effects): array
+    {
+        [$definition] = $this->definitionOf($step);
+        $runner = $this->registry->get($definition->stepType);
+        $receiptId = null;
+
+        if ($runner instanceof KeepsPublishReceipt && $runner->keepsReceipt($definition->stepConfig)) {
+            $receipt = $runner->interruptedReceipt((int) $instance->id, $row->started_at ?? $row->created_at);
+            [$state, $reference, $receiptId] = [$receipt['state'] ?? null, $receipt['reference'] ?? null, $receipt['receipt_id'] ?? null];
+        } else {
+            $effect = $effects->firstWhere('effect_key', $this->effectKey($instance, $context, $step));
+            [$state, $reference] = [$effect?->state, $effect?->provider_ref];
+        }
+        if ($state === EffectLedger::SENT) {
+            return [self::EFFECT_ALREADY_SENT . ($reference !== null ? ': ' . $reference : ''), $receiptId];
+        }
+        if ($state === EffectLedger::UNKNOWN || $state === EffectLedger::SENDING) {
+            return [self::OUTCOME_UNKNOWN, $receiptId];
+        }
+
+        // Back at a step that waited for a person: it only reads the stored decision and routes it.
+        $resumesDecision = $context->getStep($this->resolveStepCode($step))?->getStatus() === 'awaiting_approval' && $step->step_type !== 'ai_action';
+        if ($resumesDecision) {
+            return [null, null];
+        }
+        if (!RetryPolicy::allows($this->nodeDefinition($definition->stepType), $definition->stepConfig, $runner)) {
+            return [self::STALE_RUNNING, null];
+        }
+
+        // A paid call may have been made and nobody knows its cost: not repeated without a person.
+        return [$this->isAiSpendStep($definition->stepType, $definition->stepConfig) ? self::OUTCOME_UNKNOWN : null, null];
     }
 
     /**
@@ -1207,17 +1657,11 @@ class WorkflowGraphExecutor
      * The resume cursor and context must already be saved. The instance is left `waiting`
      * so the next job can claim it.
      */
-    protected function rescheduleInstance(WorkflowInstance $instance, int $delaySeconds): void
+    protected function rescheduleInstance(WorkflowInstance $instance, int $delaySeconds, ?\Closure $stepWrite = null): void
     {
-        $instance->status = 'waiting';
-        $instance->finished_at = null;
-        if (Schema::hasColumn($instance->getTable(), 'resume_at')) {
-            $instance->resume_at = now()->addSeconds(max(0, $delaySeconds));
-        }
-        if (!$this->saveClaimed($instance)) {
+        if (!$this->waitWithoutJob($instance, $delaySeconds, $stepWrite)) {
             return;
         }
-        $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
 
         $pending = RunWorkflowInstanceJob::dispatch($instance->id);
         if ($delaySeconds > 0) {
@@ -1225,21 +1669,36 @@ class WorkflowGraphExecutor
         }
     }
 
+    /** Give a claimed run back as `waiting` with a due time. Without a job of its own, requeueOverdue() queues it. */
+    private function waitWithoutJob(WorkflowInstance $instance, int $delaySeconds = 0, ?\Closure $stepWrite = null): bool
+    {
+        $instance->status = 'waiting';
+        $instance->finished_at = null;
+        if (Schema::hasColumn($instance->getTable(), 'resume_at')) {
+            $instance->resume_at = now()->addSeconds(max(0, $delaySeconds));
+        }
+        if (!$this->saveClaimed($instance, $stepWrite)) {
+            return false;
+        }
+        $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
+
+        return true;
+    }
+
     /**
      * Hold the run before a step because the emergency stop is on.
      */
-    protected function holdBefore(WorkflowInstance $instance, WorkflowContext $context, int $stepId): void
+    protected function holdBefore(WorkflowInstance $instance, WorkflowContext $context, ?int $stepId, ?\Closure $stepWrite = null): void
     {
-        $instance->context_snapshot = $context->toArray();
-        $instance->resume_step_id = $stepId;
-        $this->hold($instance);
+        $this->setResumeState($instance, $context, $stepId, true);
+        $this->hold($instance, $stepWrite);
     }
 
     /**
      * Give a claimed run back as held by the emergency stop: `waiting`, without a due time and without a job, and marked
      * so that nothing but {@see HeldWorkflowRuns} moves it.
      */
-    protected function hold(WorkflowInstance $instance): void
+    protected function hold(WorkflowInstance $instance, ?\Closure $stepWrite = null): void
     {
         $instance->context_snapshot = HeldWorkflowRuns::mark((array) $instance->context_snapshot);
         $instance->status = 'waiting';
@@ -1247,12 +1706,12 @@ class WorkflowGraphExecutor
         if (Schema::hasColumn($instance->getTable(), 'resume_at')) {
             $instance->resume_at = null;
         }
-        if ($this->saveClaimed($instance)) {
+        if ($this->saveClaimed($instance, $stepWrite)) {
             $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
         }
     }
 
-    protected function markInstanceFailed(WorkflowInstance $instance, string $message): void
+    protected function markInstanceFailed(WorkflowInstance $instance, string $message, ?\Closure $stepWrite = null): void
     {
         // Record the error workflow of the run's version on the failed run; starting it belongs to lane N3.
         $errorWorkflowId = $instance->version_id
@@ -1265,19 +1724,10 @@ class WorkflowGraphExecutor
         $instance->status = 'failed';
         $instance->resume_step_id = null;
         $instance->finished_at = now();
-        if (!$this->saveClaimed($instance)) {
+        if (!$this->saveClaimed($instance, $stepWrite, $this->messageRow('failed', $message))) {
             return;
         }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
-
-        WorkflowInstanceStep::create([
-            'instance_id' => $instance->id,
-            'step_id' => null,
-            'status' => 'failed',
-            'started_at' => now(),
-            'finished_at' => now(),
-            'error_message' => $message,
-        ]);
         $this->afterTerminal($instance);
     }
 
@@ -1303,28 +1753,50 @@ class WorkflowGraphExecutor
         }
     }
 
-    protected function markInstancePaused(WorkflowInstance $instance, StepRunResult $result): void
+    /**
+     * A person may have decided while the step still ran (its request was visible, the run not paused yet). That decision
+     * is stored on the approval only; it is followed here, in the transaction that pauses the run, so whichever of the
+     * two comes first the run goes on with it.
+     *
+     * @param bool $held the emergency stop was on meanwhile: a run that could go on is held for a person
+     */
+    protected function markInstancePaused(WorkflowInstance $instance, StepRunResult $result, ?\Closure $stepWrite = null, bool $held = false): void
     {
         $instance->status = $result->status;
         $instance->finished_at = null;
-        if (!$this->saveClaimed($instance)) {
+        $goesOn = false;
+        $approvalId = data_get($result->resultData, 'payload.approval_id');
+        $follow = static function (WorkflowInstance $row) use ($approvalId, $held, &$goesOn): void {
+            $goesOn = app(AgentApprovalService::class)->followStoredDecision($row, $approvalId);
+            if ($goesOn && $held) {
+                $goesOn = false;
+                $row->context_snapshot = HeldWorkflowRuns::mark((array) $row->context_snapshot);
+                $row->status = 'waiting';
+                $row->resume_at = null;
+                $row->save();
+            }
+        };
+        if (!$this->saveClaimed($instance, $stepWrite, $result->status === 'awaiting_approval' ? $follow : null)) {
             $this->cancelOpenApprovalsOfStoppedRun($instance);
 
             return;
         }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
+        if ($goesOn) {
+            RunWorkflowInstanceJob::dispatch($instance->id);
+        }
     }
 
     /**
-     * The pause write of a run that was cancelled while its step ran was refused: an approval that step opened would
-     * stay pending on a cancelled run, so its agent run and approval are cancelled through the operator cancel path.
+     * A run was cancelled while its step ran, or failed because its worker was lost: an approval that step opened would
+     * stay pending on an ended run, so its agent run and approval are cancelled through the operator cancel path.
      * A failure is reported and never changes the run's status.
      */
     protected function cancelOpenApprovalsOfStoppedRun(WorkflowInstance $instance): void
     {
         try {
             $stored = WorkflowInstance::query()->whereKey($instance->getKey())->first(['id', 'status', 'context_snapshot']);
-            if (!$stored || $stored->status !== 'cancelled') {
+            if (!$stored || !in_array($stored->status, ['cancelled', 'failed'], true)) {
                 return;
             }
             $reason = data_get($stored->context_snapshot, 'vars.__runtime.cancel_reason');
@@ -1334,33 +1806,38 @@ class WorkflowGraphExecutor
                 ->whereIn('status', ['awaiting_approval', 'awaiting_apply'])
                 ->orderBy('id')
                 ->get()
-                ->each(fn (AgentRun $run) => $operations->cancel($run, null, is_string($reason) ? $reason : 'Run cancelled while its step ran.'));
+                ->each(fn (AgentRun $run) => $operations->cancel($run, null, is_string($reason) ? $reason : "The run ended ({$stored->status}) while its step ran."));
         } catch (\Throwable $e) {
             report($e);
         }
     }
 
-    protected function markInstanceTerminated(WorkflowInstance $instance, string $status, ?string $message = null): void
+    protected function markInstanceTerminated(WorkflowInstance $instance, string $status, ?string $message = null, ?\Closure $stepWrite = null): void
     {
         $instance->status = $status;
         $instance->resume_step_id = null;
         $instance->finished_at = now();
-        if (!$this->saveClaimed($instance)) {
+        if (!$this->saveClaimed($instance, $stepWrite, $message ? $this->messageRow($status, $message) : null)) {
             return;
         }
         $this->scheduleRuntimeSync->syncFromWorkflowInstance($instance->fresh());
+        $this->afterTerminal($instance);
+    }
 
-        if ($message) {
+    /** Why the run ended, as a step row without a step. */
+    protected function messageRow(string $status, string $message): \Closure
+    {
+        return static function (WorkflowInstance $row) use ($status, $message): void {
             WorkflowInstanceStep::create([
-                'instance_id' => $instance->id,
+                'instance_id' => $row->id,
                 'step_id' => null,
+                'claim_no' => $row->claim_no,
                 'status' => $status,
                 'started_at' => now(),
                 'finished_at' => now(),
                 'error_message' => $message,
             ]);
-        }
-        $this->afterTerminal($instance);
+        };
     }
 
     protected function isTermination(StepDefinition $definition, StepRunResult $result): bool

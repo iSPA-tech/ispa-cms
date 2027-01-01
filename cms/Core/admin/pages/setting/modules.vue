@@ -6,7 +6,7 @@
 -->
 
 <template>
-    <div class="max-w-5xl mx-auto" data-testid="modules-page">
+    <div v-if="canRead" class="max-w-5xl mx-auto" data-testid="modules-page">
         <div class="flex flex-wrap items-center pb-4 gap-2">
             <i-input
                 v-model="search"
@@ -19,7 +19,7 @@
                 <template #icon><i-icon icon="upload" class="size-4" /></template>
                 {{ $t('text.modules.install.action.upload') }}
             </i-button>
-            <i-button
+            <i-button variant="info"
                 v-if="webmaster"
                 :loading="integrity.checking"
                 data-testid="module-integrity-check"
@@ -295,7 +295,7 @@
             </div>
             <div v-else-if="catalog.error" role="alert" class="i-box space-y-2" data-testid="catalog-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ catalog.error }}</p>
-                <i-button size="sm" data-testid="catalog-retry" @click="loadCatalog">
+                <i-button variant="info" size="sm" data-testid="catalog-retry" @click="loadCatalog">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
             </div>
@@ -330,7 +330,7 @@
             </div>
             <div v-else-if="installs.error" role="alert" class="space-y-2" data-testid="history-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ installs.error }}</p>
-                <i-button size="sm" data-testid="history-retry" @click="loadInstalls()">
+                <i-button variant="info" size="sm" data-testid="history-retry" @click="loadInstalls()">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
             </div>
@@ -459,7 +459,7 @@
                 </div>
                 <div v-else-if="drawer.loadError" role="alert" class="space-y-2" data-testid="preflight-error">
                     <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ drawer.loadError }}</p>
-                    <i-button size="sm" data-testid="preflight-retry" @click="loadPreflight">
+                    <i-button variant="info" size="sm" data-testid="preflight-retry" @click="loadPreflight">
                         {{ $t('text.modules.install.retry') }}
                     </i-button>
                 </div>
@@ -653,7 +653,7 @@
                 </div>
                 <div v-else-if="uninstall.loadError" role="alert" class="space-y-2" data-testid="uninstall-load-error">
                     <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ uninstall.loadError }}</p>
-                    <i-button size="sm" data-testid="uninstall-retry" @click="loadUninstallInfo">
+                    <i-button variant="info" size="sm" data-testid="uninstall-retry" @click="loadUninstallInfo">
                         {{ $t('text.modules.install.retry') }}
                     </i-button>
                 </div>
@@ -847,6 +847,7 @@
             </form>
         </i-drawer>
     </div>
+    <no-permission-error v-else />
 </template>
 
 <script setup>
@@ -854,7 +855,7 @@ import { IIcon } from '@ispa-tech/element-vue'
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { iAlert as notifyAlert } from '@/mixins'
+import { iAlert as notifyAlert, rule } from '@/mixins'
 import { useModules } from '@/hooks'
 import { isWebmaster } from '@/hooks/useCan'
 import {
@@ -899,6 +900,8 @@ const INSTALL_POLL_MS = 5000
 const FINISHED_STATUSES = ['succeeded', 'failed']
 const WARN_IRREVERSIBLE = 'MODULE_WARN_IRREVERSIBLE_MIGRATIONS'
 const WARN_CUSTOM_CODE = 'MODULE_WARN_CUSTOM_CODE'
+/** Told before the person confirms only: the history is about an install that is over. */
+const WARN_SITE_MAY_CLOSE = 'MODULE_WARN_SITE_MAY_CLOSE'
 /** First install of a module that iSPA does not publish: shown as its own confirmation step. */
 const WARN_THIRD_PARTY = 'MODULE_WARN_THIRD_PARTY_FIRST_INSTALL'
 /** Folder name that marks a module installed at runtime (not shipped in the release). */
@@ -908,10 +911,12 @@ const { t, locale } = useI18n()
 const switching = ref({})
 const search = ref('')
 const tab = ref('installed')
-const { data, isLoading, isRefetching, refetch } = useModules()
 
-/** Only a Webmaster switches modules, installs or uploads packages; everyone else sees the list. */
+/** Only a Webmaster switches modules, installs or uploads packages; `setting.viewAny` sees the list. */
 const webmaster = computed(() => isWebmaster())
+/** The server gives anyone else only the names of the modules and whether they are on. */
+const canRead = computed(() => webmaster.value || rule('setting.viewAny'))
+const { data, isLoading, isRefetching, refetch } = useModules({ enabled: canRead })
 
 /** The "Connect to iSPA Hub" drawer. */
 const hubConnectOpen = ref(false)
@@ -2273,5 +2278,5 @@ const sourceText = (source) =>
 const warningCodes = (row) =>
     (Array.isArray(row?.warnings) ? row.warnings : [])
         .map((item) => (typeof item === 'string' ? item : item?.code))
-        .filter((code) => code && code !== WARN_IRREVERSIBLE && code !== WARN_CUSTOM_CODE && code !== 'MODULE_WARN_RESOURCE_ONLY' && code !== WARN_THIRD_PARTY)
+        .filter((code) => code && code !== WARN_IRREVERSIBLE && code !== WARN_CUSTOM_CODE && code !== 'MODULE_WARN_RESOURCE_ONLY' && code !== WARN_THIRD_PARTY && code !== WARN_SITE_MAY_CLOSE)
 </script>

@@ -48,7 +48,9 @@ class AskAndWaitRunner implements StepRunner
 
         $waiting = $this->gate->waitingApproval($step, $context);
         if ($waiting !== null) {
-            return $this->afterAnswer($waiting, $step, $context, $path);
+            return $waiting->status === 'pending' && $this->gate->interrupted($step, $context)
+                ? $this->ask($waiting, $config)
+                : $this->afterAnswer($waiting, $step, $context, $path);
         }
 
         try {
@@ -88,11 +90,22 @@ class AskAndWaitRunner implements StepRunner
             return StepRunResult::failed('ask_and_wait: ' . $e->getMessage());
         }
 
+        return $this->ask($approval, $config);
+    }
+
+    /**
+     * Tell the people who may answer, and pause.
+     *
+     * @param array<string, mixed> $config
+     */
+    protected function ask(AgentApproval $approval, array $config): StepRunResult
+    {
+        $meta = (array) data_get($approval->diff_data, 'workflow_node', []);
         $notified = ($config['notify'] ?? true) === false ? [] : $this->notifier->send('workflow.question.asked', [
             'approval_id' => (int) $approval->id,
-            'title' => mb_substr($question, 0, 200),
-        ], $permission);
-        $this->gate->scheduleExpiry($approval, $expiresAt);
+            'title' => mb_substr((string) $meta['title'], 0, 200),
+        ], (string) $meta['reviewer_permission']);
+        $this->gate->scheduleExpiry($approval, is_string($meta['expires_at'] ?? null) ? CarbonImmutable::parse($meta['expires_at']) : null);
 
         return StepRunResult::paused(WorkflowApprovalGate::PAUSED_STATUS, [
             'approval_id' => (int) $approval->id,

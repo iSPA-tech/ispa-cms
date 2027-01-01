@@ -106,5 +106,15 @@ final class WorkflowTestVersions
                 });
             }
         }
+
+        self::ensureClaims();
+    }
+
+    /** Start keys and claims of workflow runs, and records of outside effects: the real migrations, which skip what a schema already has. */
+    public static function ensureClaims(): void
+    {
+        foreach (['2026_12_27_000100', '2026_12_28_200100', '2026_12_28_200200'] as $migration) {
+            (require glob(dirname(__DIR__, 2) . "/database/migrations/{$migration}_*.php")[0])->up();
+        }
     }
 }

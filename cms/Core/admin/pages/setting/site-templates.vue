@@ -9,7 +9,7 @@
         <p v-else-if="loading && !library" class="m-0 text-sm text-ink-muted" role="status" data-testid="templates-loading">{{ $t('setting.site_templates.loading') }}</p>
         <div v-else-if="loadFailed" class="space-y-2" data-testid="templates-load-failed">
             <i-alert variant="error" show-icon :message="$t('setting.site_templates.load_failed')" />
-            <i-button size="base" @click="load">{{ $t('setting.site_templates.retry') }}</i-button>
+            <i-button variant="info" size="base" @click="load">{{ $t('setting.site_templates.retry') }}</i-button>
         </div>
         <i-alert v-else-if="library && !library.supported" variant="info" show-icon :message="$t('setting.site_templates.unsupported')" data-testid="templates-unsupported" />
 

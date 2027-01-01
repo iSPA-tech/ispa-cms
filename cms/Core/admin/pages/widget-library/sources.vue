@@ -28,11 +28,11 @@
                     },
                 ]"
             >
-                <i-button as="router-link" :to="{ name: 'widget-library' }" data-test="back-to-library">
+                <i-button size="sm" as="router-link" :to="{ name: 'widget-library' }" data-test="back-to-library">
                     <template #icon><i-icon class="size-3.5" icon="arrow-left" /></template>
                     <span>{{ $t('text.widget_library.back_to_library') }}</span>
                 </i-button>
-                <i-button
+                <i-button size="sm"
                     v-if="rule('widget.create')"
                     variant="primary"
                     native-type="button"

@@ -27,13 +27,15 @@
             :filter-option="false"
             :mode="multiple || undefined"
             :not-found-content="loadingState ? undefined : null"
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
             show-search
-            @search="fetchAttributeDebounce"
+            @dropdown-visible-change="onOpenChange"
+            @search="onSearch"
         >
-            <i-select-option v-for="(attr, ind) in attributes || []" :key="ind" :value="attr.id">
+            <i-select-option v-for="(attr, ind) in attributes" :key="ind" :value="attr.id">
                 <div class="flex">
                     <span class="flex-1">{{ attr.name }}</span>
                     <span>{{ ' ' }}[{{ attr.type }}]{{ ' ' }}</span>
@@ -46,9 +48,10 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { searchFilterMetaAttributes } from '@/libs'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 const props = defineProps({
     modelValue: {
@@ -92,10 +95,9 @@ defineComponent({
     name: 'SelectInputMetaAttribute',
 })
 
-const attributes = ref([])
 const innerValue = ref(props.modelValue || null)
 const loadingState = ref(false)
-//  Process to update query and search
+//  Ask by text, by id or for the first rows
 const fetchAttribute = async (value, type = 'keywords') => {
     const params = {
         [type]: value,
@@ -103,21 +105,24 @@ const fetchAttribute = async (value, type = 'keywords') => {
         pageSize: props.pageSize,
     }
     loadingState.value = true
-    //  Fetch user list
-    await searchFilterMetaAttributes(params)
-        .then((res) => {
-            attributes.value = res.data || []
-        })
-        .catch((err) => {
-            iAlert(err, true)
-        })
-        .finally(() => {
-            loadingState.value = false
-        })
+    try {
+        return (await searchFilterMetaAttributes(params)).data || []
+    } catch (err) {
+        iAlert(err, true)
+        return []
+    } finally {
+        loadingState.value = false
+    }
 }
-const fetchAttributeDebounce = debounce(fetchAttribute, 500)
+const {
+    rows: attributes,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+} = usePickerRows(innerValue, fetchAttribute)
 const isExistInList = (value) => {
-    return (attributes.value || []).some((e) => e.id === value)
+    return attributes.value.some((e) => e.id === value)
 }
 
 watch(
@@ -130,12 +135,12 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue && !isExistInList(val)) {
-            fetchAttribute(val, 'id')
+            fetchAttribute(val, 'id').then(offerRows)
         }
         innerValue.value = val
     }
 )
 onMounted(() => {
-    fetchAttribute(props.pageSize, 'pageSize')
+    fetchAttribute(props.pageSize, 'pageSize').then(offerRows)
 })
 </script>

@@ -51,8 +51,10 @@
             <!--
               One save button for the page: the server writes the settings and refreshes the site's settings file on
               every save. -bottom-3 covers the 0.75rem padding of the app's scroll area, so no row shows under the bar.
+              The server saves only for `setting.update`, so an account that may only read gets no button.
             -->
             <div
+                v-if="canSave"
                 class="sticky -bottom-3 z-10 mt-6 flex justify-end border-t border-border bg-surface py-3"
                 data-testid="setting-save-bar"
             >
@@ -74,7 +76,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { loadingSpinner, makeSlug, settingFormKey } from '@/mixins'
+import { loadingSpinner, makeSlug, rule, settingFormKey } from '@/mixins'
 import SettingItem from '@/pages/setting/setting-item.vue'
 import SettingItems from '@/pages/setting/setting-items.vue'
 import SettingSectionCard from '@/components/setting/setting-section-card.vue'
@@ -93,6 +95,9 @@ defineEmits(['save', 'edit'])
 
 /** Form state of the page (from `initForm`); rows write into it in place, the save payload is this object. */
 const form = defineModel('form', { type: Object, default: () => ({}) })
+
+/** `POST setting/save` is refused without this key. */
+const canSave = computed(() => rule('setting.update'))
 
 const groupKeys = computed(() => Object.keys(props.settingList || {}))
 

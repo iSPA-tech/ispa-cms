@@ -213,6 +213,14 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->tag([\Cms\Core\Services\Sitemap\ManualSitemapSource::class], \Cms\Core\Services\Sitemap\SitemapSources::TAG);
         // Recovery of lost work: modules tag their entries; `cms:recover` runs them.
         $this->app->singleton(\Cms\Core\Services\Recovery\RecoveryRegistry::class);
+        $this->app->tag([
+            \Cms\Core\Services\Execution\OutboxRecovery::class,
+            \Cms\Core\Services\Ai\Usage\AiReservationRecovery::class,
+            \Cms\Core\Services\Agentic\AgentScheduleRecovery::class,
+        ], \Cms\Core\Services\Recovery\RecoveryRegistry::TAG);
+        $this->app->tag([
+            \Cms\Core\Services\Workflow\Triggers\WorkflowStartMessages::class, \Cms\Core\Services\Workflow\Triggers\WorkflowFailedMessages::class,
+        ], \Cms\Core\Services\Execution\Outbox::HANDLERS);
         $this->app->singleton(AgenticPreflightChecker::class);
         $this->app->singleton(AgentToolProvisioner::class);
         // Scoped: one executor per request or queue job. The AgentToolRegistry it uses stays a singleton.
@@ -325,6 +333,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         \Cms\Core\Services\Modules\Install\RevocationAttentionProvider::register($this->app->make(AttentionRegistry::class));
         \Cms\Core\Services\Modules\Install\EntitlementAttentionProvider::register($this->app->make(AttentionRegistry::class));
         \Cms\Core\Services\Dashboard\TokenAttentionProvider::register($this->app->make(AttentionRegistry::class));
+        \Cms\Core\Services\Recovery\RecoveryAttentionProvider::register($this->app->make(AttentionRegistry::class));
         $this->registerTokenCleanupSchedule();
         $this->registerCoreUpgradeRunnerSchedule();
         $this->registerHubConnectPruneSchedule();
@@ -528,6 +537,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 ->everyMinute()->name(\Cms\Core\Console\Commands\RecoverCommand::NAME)
                 ->withoutOverlapping(10)->runInBackground()
                 ->when(static fn (): bool => \Cms\Core\Console\Commands\RecoverCommand::hasWork());
+            // An update of this site whose process died with the site still open. With the site closed `schedule:run` never
+            // gets this far; the update gate starts the same command instead (App\Support\Updates\UpdateGate).
+            $schedule->command(\Cms\Core\Console\Commands\UpdateRecoverCommand::NAME, ['--auto'])
+                ->everyMinute()->name(\Cms\Core\Console\Commands\UpdateRecoverCommand::NAME)->runInBackground()
+                ->when(static fn (): bool => \App\Support\Updates\UpdateRecord::read() !== null && ! \App\Support\Updates\UpdateLocks::runTaken());
+            $schedule->call(static fn (): int => app(\Cms\Core\Services\Execution\Outbox::class)->prune() + app(\Cms\Core\Services\Execution\EffectLedger::class)->prune())
+                ->dailyAt('03:40')->name('core:execution-records-prune')->withoutOverlapping()->onOneServer();
         });
     }
 
@@ -721,11 +737,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
             MetaNormalizeCommand::class,
             AiCostSpikeCheckCommand::class,
             AiCallLogPruneCommand::class,
+            \Cms\Core\Console\Commands\AiReservationsCommand::class,
             \Cms\Core\Console\Commands\TokensForgetCachedCommand::class,
             \Cms\Core\Console\Commands\AdminIpAllowListClearCommand::class,
             \Cms\Core\Console\Commands\TokensReportCommand::class,
             \Cms\Core\Console\Commands\TokensRevokeUnusedCommand::class,
             \Cms\Core\Console\Commands\TokensCutoverCommand::class,
+            \Cms\Core\Console\Commands\AccountsRefreshLevelsCommand::class,
             \Cms\Core\Console\Commands\BackgroundTaskPruneCommand::class,
             \Cms\Core\Console\Commands\NotificationsPruneCommand::class,
             \Cms\Core\Console\Commands\WorkflowStepInputsPruneCommand::class,
@@ -792,6 +810,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\SiteTemplateResumeCommand::class,
             \Cms\Core\Console\Commands\UpdateBatchAdvanceCommand::class,
             \Cms\Core\Console\Commands\RecoverCommand::class,
+            \Cms\Core\Console\Commands\UpdateMigrateCommand::class,
+            \Cms\Core\Console\Commands\UpdateRecoverCommand::class,
         ]);
     }
 

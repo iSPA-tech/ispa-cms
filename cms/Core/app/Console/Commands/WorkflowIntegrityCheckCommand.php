@@ -14,6 +14,7 @@ use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\Versioning\WorkflowIntegrity;
 use Cms\Core\Workflows\Nodes\NodeRegistry;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Re-verify every workflow version that can still run (guardrails B2): the published version of every active project
@@ -122,7 +123,18 @@ class WorkflowIntegrityCheckCommand extends Command
                 ->whereNotIn('status', array_merge(self::TERMINAL, ['running']))
                 ->get();
             foreach ($instances as $instance) {
-                $instance->forceFill(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => now()])->save();
+                $failed = DB::transaction(static function () use ($instance): bool {
+                    // Claimed or ended since the list was read: the executor checks the version itself.
+                    $locked = WorkflowInstance::query()->lockForUpdate()->find($instance->id);
+                    if ($locked === null || in_array($locked->status, array_merge(self::TERMINAL, ['running']), true)) {
+                        return false;
+                    }
+
+                    return $locked->forceFill(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => now()])->save();
+                });
+                if (! $failed) {
+                    continue;
+                }
                 WorkflowInstanceStep::query()->create([
                     'instance_id' => $instance->id,
                     'step_id' => null,

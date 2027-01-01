@@ -81,7 +81,7 @@
                 <p class="text-sm font-semibold text-ink-muted">
                     {{ t('text.workflow.editor.retrieve.where') }}
                 </p>
-                <i-button :disabled="readOnly" size="xs" @click="addWhere">
+                <i-button variant="dashed" :disabled="readOnly" size="xs" @click="addWhere">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.retrieve.add_filter') }}
                 </i-button>
@@ -142,7 +142,7 @@
                 <p class="text-sm font-semibold text-ink-muted">
                     {{ t('text.workflow.editor.retrieve.order_by') }}
                 </p>
-                <i-button :disabled="readOnly" size="xs" @click="addOrder">
+                <i-button variant="dashed" :disabled="readOnly" size="xs" @click="addOrder">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.retrieve.add_order') }}
                 </i-button>

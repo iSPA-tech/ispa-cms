@@ -13,7 +13,7 @@
             </p>
             <div v-else-if="sourcesError" class="form-option-source-full flex items-center gap-2 text-sm text-red-600 dark:text-danger-ink" role="alert">
                 <span>{{ $t('text.form_builder.option_sources_error') }}</span>
-                <i-button size="xs" @click="retrySources">
+                <i-button variant="info" size="xs" @click="retrySources">
                     {{ $t('text.form_builder.retry') }}
                 </i-button>
             </div>
@@ -151,7 +151,7 @@
             <div v-if="selectedSource" class="form-option-source-full rounded border border-border bg-surface p-3">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-sm font-medium">{{ $t('text.form_builder.option_sample') }}</span>
-                    <i-button size="xs" :loading="sampleLoading" @click="loadSample">
+                    <i-button variant="info" size="xs" :loading="sampleLoading" @click="loadSample">
                         {{ $t('text.form_builder.option_sample_refresh') }}
                     </i-button>
                 </div>

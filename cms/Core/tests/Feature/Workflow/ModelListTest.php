@@ -95,6 +95,16 @@ class ModelListTest extends TestCase
     public function test_the_editor_gets_the_models_of_this_installation(): void
     {
         $this->withoutMiddleware();
+        // The list asks the right of the page the editor opens from.
+        $editor = new class extends User {
+            public function permissionKeys(): array
+            {
+                return ['workflow_project.viewAny'];
+            }
+        };
+        $editor->forceFill(['id' => 2]);
+        $editor->exists = true;
+        $this->actingAs($editor, 'sanctum');
 
         $response = $this->getJson('/api/v2/admin/workflow/models')->assertOk();
 

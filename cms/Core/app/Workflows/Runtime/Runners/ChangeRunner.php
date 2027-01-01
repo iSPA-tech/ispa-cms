@@ -11,6 +11,7 @@ namespace Cms\Core\Workflows\Runtime\Runners;
 use Cms\Core\Services\Workflow\Guard\WorkflowAudit;
 use Cms\Core\Workflows\Expression\WorkflowExpressionEngine;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
+use Cms\Core\Workflows\Runtime\RecordsAskedAbout;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -92,6 +93,9 @@ class ChangeRunner implements StepRunner
             if (!$model->isFillable($field)) {
                 return StepRunResult::failed("change: field not fillable: {$field}", $logs);
             }
+            if (in_array($field, WorkflowCallableGuard::protectedFields($model::class), true)) {
+                return StepRunResult::failed("change: only its module writes this field: {$field}", $logs);
+            }
 
             try {
                 $value = $this->engine->evaluate($valueExpr, $context, true);
@@ -102,6 +106,13 @@ class ChangeRunner implements StepRunner
             $values[$field] = $value;
             $changedFields[] = $field;
             $logs[] = ['level' => 'info', 'message' => "set {$field}", 'value' => $value];
+        }
+
+        // A decision that is older than the value it changes is not carried out.
+        $old = array_values(array_filter(RecordsAskedAbout::changedFields($context, $model), (clone $model)->fill($values)->isDirty(...)));
+        $old = array_values(array_intersect($old, $changedFields));
+        if ($old !== []) {
+            return StepRunResult::failed('change: ' . RecordsAskedAbout::message($model, $old), $logs);
         }
 
         // Every field is checked before any is set, so a refused field leaves the model untouched.

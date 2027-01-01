@@ -103,6 +103,10 @@ class ProvinceController extends AdminController
      */
     public function getFolderTree(string $uuid): mixed
     {
+        if (!user()?->can('viewAny', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $keywords = trim((string) request('keywords', ''));
         if ($keywords !== '') {
             // Search every level by name; the parent name tells same-named wards apart.
@@ -192,6 +196,10 @@ class ProvinceController extends AdminController
      */
     public function getList(string $id)
     {
+        if (!user()?->can('viewAny', $this->model->model())) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $list = [];
         $expsId = [];
         //$model = $this->model->findBy([['parent_id','<>',$id]], ['id','name']);
@@ -398,8 +406,13 @@ class ProvinceController extends AdminController
             foreach ((array) request('contents', []) as $content) {
                 if (isset($content['name'], $content['content'][0]['value'])) {
                     if (isset($content['id']) && $content['id'] > 0) {
-                        $save = $this->content->find($content['id']);
-                        $save->fill(collect($content)->only($this->content->model()->getFillable())->toArray())->save();
+                        //  Only a block of this province: an id of another record stops the whole save.
+                        $save = $model->contents()->whereKey((int) $content['id'])->first();
+                        if (!$save) {
+                            throw new Exception(__('mgs.model.404'));
+                        }
+                        //  The request never moves a block to another record.
+                        $save->fill(collect($content)->only($this->content->model()->getFillable())->except(['target_type', 'target_id'])->toArray())->save();
                     } else {
                         $save = $this->content->reset()->model();
                         $save->fill(collect($content)->only($this->content->model()->getFillable())->toArray());
@@ -411,15 +424,7 @@ class ProvinceController extends AdminController
 
                         $save->save();
                     }
-                    $save->fresh();
-                    //  Save Audio
-                    if (!empty($content['audios']) && is_array($content['audios'])) {
-                        $this->upload->reset()->model()->whereIn('id', collect($content['audios'])->pluck('id'))->update(['target_id' => $save->id]);
-                    }
-                    //  Save image
-                    if (is_array(request('images')) && count(request('images')) > 0) {
-                        $this->upload->reset()->model()->whereIn('id', collect(request('images'))->pluck('id'))->update(['target_id' => $model->id]);
-                    }
+                    //  Audio files are linked by the text-to-speech job; a save of the province leaves them alone.
                 }
             }
         }

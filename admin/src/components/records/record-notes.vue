@@ -87,7 +87,7 @@
 
         <i-alert v-if="error" variant="error" show-icon :message="t('text.notes.load_failed')">
             <template #action>
-                <i-button variant="default" size="sm" data-testid="notes-retry" @click="retry">
+                <i-button variant="info" size="sm" data-testid="notes-retry" @click="retry">
                     {{ t('text.profile.retry') }}
                 </i-button>
             </template>
@@ -139,7 +139,7 @@
                         {{ t('text.notes.edit') }}
                     </i-button>
                     <i-popconfirm v-if="row.canDelete" :title="t('text.notes.delete_confirm')" @confirm="remove(row)">
-                        <i-button variant="default" data-testid="note-delete">{{ t('nav.b.delete') }}</i-button>
+                        <i-button danger data-testid="note-delete">{{ t('nav.b.delete') }}</i-button>
                     </i-popconfirm>
                 </div>
             </li>

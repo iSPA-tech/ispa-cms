@@ -18,9 +18,12 @@ use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Workflows\Blueprint\BlueprintNormalizer;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotPublished;
 use Cms\Core\Models\Workflows\WorkflowVersion;
+use Cms\Core\Services\Workflow\Guard\WorkflowAudit;
 use Cms\Core\Services\Workflow\Guard\WorkflowChangeAlerter;
+use Cms\Core\Services\Workflow\Guard\WorkflowCircuitBreaker;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishPolicy;
 use Cms\Core\Services\Workflow\Versioning\WorkflowPublishService;
+use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Workflows\Runtime\StepTypeCatalog;
 use Cms\Core\Interfaces\WorkflowProjectInterface;
 use Cms\Core\Http\Requests\WorkflowProject\StoreWorkflowProjectRequest;
@@ -43,6 +46,19 @@ use Cms\Core\Http\Requests\WorkflowProject\MultiDeleteWorkflowProjectRequest;
  */
 class WorkflowProjectController extends AdminController
 {
+    /**
+     * Fillable columns a workflow save never takes from the request: the scheduler writes the first two (runs act for
+     * `scheduled_by_user_id`), the others have endpoints of their own (WorkflowRunController::schedule(),
+     * WorkflowTriggerController::errorWorkflow()).
+     */
+    protected const NOT_FROM_REQUEST = [
+        'scheduled_by_user_id',
+        'last_scheduled_run_at',
+        'schedule_cron',
+        'schedule_timezone',
+        'error_workflow_project_id',
+    ];
+
     protected string $rulePrefix = '';
 
     /**
@@ -297,7 +313,7 @@ class WorkflowProjectController extends AdminController
             $model = $this->model->model();
         }
 
-        $fillable = $model->getFillable();
+        $fillable = array_diff($model->getFillable(), self::NOT_FROM_REQUEST);
         $fillable = array_values(array_filter($fillable, function ($column) use ($model) {
             return Schema::hasColumn($model->getTable(), $column);
         }));
@@ -671,7 +687,16 @@ class WorkflowProjectController extends AdminController
 
         // Turning a workflow on needs a published version: runs never execute the draft (B1).
         $wasActive = (bool) $model->is_active;
+        $liftedPause = null;
         if (request()->boolean('is_active') && !$wasActive) {
+            // Switching a workflow a safety limit paused back on is a resume (WorkflowGuardController::resume()): same right.
+            $reason = (string) $model->getAttribute('paused_reason');
+            if (str_starts_with($reason, WorkflowCircuitBreaker::REASON_PREFIX)) {
+                if (!user()?->can(WorkflowPublishService::PUBLISH_ABILITY, $model)) {
+                    return ires()->error()->message(__('mgs.no.permission'));
+                }
+                $liftedPause = $reason;
+            }
             try {
                 app(WorkflowPublishService::class)->assertCanActivate($model);
             } catch (WorkflowProjectNotPublished $e) {
@@ -682,6 +707,9 @@ class WorkflowProjectController extends AdminController
         DB::beginTransaction();
         try {
             $model = $this->fill($model);
+            if ($liftedPause !== null) {
+                $model->forceFill(['paused_reason' => null, 'paused_at' => null]);
+            }
 
             if (!$model->save()) {
                 DB::rollBack();
@@ -704,6 +732,10 @@ class WorkflowProjectController extends AdminController
         }
         DB::commit();
 
+        if ($liftedPause !== null) {
+            WorkflowAudit::project(WorkflowAudit::BREAKER_RESUMED, $model, ['reason' => $liftedPause], 'success', (int) user()?->getKey());
+            app(WorkflowProjectRunService::class)->continueAfterLimit($model);
+        }
         if ((bool) $model->is_active !== $wasActive) {
             try {
                 app(WorkflowChangeAlerter::class)->notify('activation_changed', $model, ['active' => (bool) $model->is_active], user());

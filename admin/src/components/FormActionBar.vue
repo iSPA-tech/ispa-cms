@@ -20,7 +20,7 @@
                 {{ message }}
             </div>
 
-            <i-button size="xs" class="text-xs rounded-xl space-x-1" @click="$emit('discard')">
+            <i-button variant="warning" size="xs" class="text-xs rounded-xl space-x-1" @click="$emit('discard')">
                 <i-icon icon="close" class="size-4" />
                 <span>{{ $t('nav.b.discard') }}</span>
             </i-button>

@@ -119,11 +119,12 @@ describe('Approve and apply on the approval detail', () => {
     it('says plainly that the content changed and nothing was published', () => {
         const w = mountDetail({ status: 'approved', apply_outcome: 'approval_stale' })
         const alert = w.get('[data-testid="approval-stale"]')
-        expect(alert.text()).toBe('text.agentic.inbox.stale_warning')
+        expect(alert.text()).toBe('text.agentic.conflict.old_item')
         expect(alert.attributes('data-type')).toBe('warning')
         expect(w.find('[data-testid="approval-apply-failed"]').exists()).toBe(false)
-        // The separate apply stays available for a retry.
-        expect(w.text()).toContain('text.agentic.inbox.apply')
+        // A plain apply would be refused again: the retry is "Check again", which records what differs.
+        expect(w.find('[data-testid="apply-button"]').exists()).toBe(false)
+        expect(w.find('[data-testid="check-again-button"]').exists()).toBe(true)
     })
 
     it('says plainly that the change could not be applied', () => {

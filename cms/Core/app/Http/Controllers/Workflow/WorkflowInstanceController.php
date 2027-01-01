@@ -96,12 +96,14 @@ class WorkflowInstanceController extends Controller
             ->whereIn('id', $rows->pluck('step_id')->filter()->unique()->values())
             ->get(['id', 'name', 'step_type'])
             ->keyBy('id');
+        // Step outputs follow the rule of show(): only people who may edit the workflow read them (the key stays, null).
+        $canEdit = $instance && $this->canEditProject($instance);
         // Posts of unknown outcome this person may let through again (see releaseReceipt()).
-        $receiptIds = $instance && $this->canEditProject($instance) ? $rows->map(fn ($step) => $this->receiptId($step))->filter()->unique()->values() : collect();
+        $receiptIds = $canEdit ? $rows->map(fn ($step) => $this->receiptId($step))->filter()->unique()->values() : collect();
         $heldReceipts = $receiptIds->isEmpty() ? [] : WorkflowPublishReceipt::query()->releasable()->whereKey($receiptIds->all())->pluck('id')->all();
 
         $steps = $rows
-            ->map(function ($step) use ($definitions, $heldReceipts) {
+            ->map(function ($step) use ($definitions, $heldReceipts, $canEdit) {
                 $result = $step->result_data ?? [];
                 $logs = $result['logs'] ?? [];
                 $duration = $result['duration_ms'] ?? null;
@@ -115,7 +117,7 @@ class WorkflowInstanceController extends Controller
                     'started_at' => $step->started_at,
                     'finished_at' => $step->finished_at,
                     'duration_ms' => $duration,
-                    'result_data' => $result['result'] ?? null,
+                    'result_data' => $canEdit ? ($result['result'] ?? null) : null,
                     'log_data' => $this->truncateLogs($logs),
                     'error_message' => $step->error_message,
                     'held_receipt_id' => in_array($this->receiptId($step), $heldReceipts, true) ? $this->receiptId($step) : null,

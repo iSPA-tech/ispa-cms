@@ -16,6 +16,11 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 
 define('LARAVEL_START', microtime(true));
 
+// Only there after a Core update was killed while it replaced files: it puts the old ones back before any is loaded.
+if (is_file(__DIR__.'/.ispa-runner/rescue.php')) {
+    require __DIR__.'/.ispa-runner/rescue.php';
+}
+
 require __DIR__.'/vendor/autoload.php';
 
 $commands = [

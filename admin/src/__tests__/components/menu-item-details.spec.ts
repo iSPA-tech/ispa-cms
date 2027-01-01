@@ -10,7 +10,7 @@ import {
 } from '@/pages/setting/menu-editor-state'
 
 vi.mock('@/mixins', () => ({ rule: () => true }))
-vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue([]) }))
+vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue({ data: [] }) }))
 vi.mock('vue-i18n', async (importOriginal) => {
     const actual = await importOriginal<any>()
     const { createMenuTestI18n } = await import('./menu-i18n-test-support')

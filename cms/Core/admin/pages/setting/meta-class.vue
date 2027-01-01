@@ -10,7 +10,7 @@
         <div class="flex items-center">
             <h2 class="text-xl font-bold mb-4 md:mb-6 flex-1">{{ $t('nav.a.meta_classes') }}</h2>
             <div>
-                <i-button variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="openModal">
+                <i-button v-if="rule('meta_class.create')" variant="outline-green" size="base" :icon="h(IIcon, { icon: 'plus', class: 'size-4' })"  @click="createClass">
                     {{ $t('nav.b.create') }} {{ $t('nav.a.meta_classes') }}
                 </i-button>
             </div>
@@ -41,7 +41,7 @@
                     </span>
                 </template>
                 <template v-if="col.key === 'action'">
-                    <i-tooltip v-if="rule('meta_class.edit')" :title="$t('nav.b.edit')">
+                    <i-tooltip v-if="rule('meta_class.update')" :title="$t('nav.b.edit')">
                         <i-button variant="link" size="base"
                             :icon="h(IIcon, { icon: 'pencil-outline', class: 'size-4' })"
                             @click="editClass(row.id)"
@@ -121,14 +121,13 @@
             <template #footer>
                 <div class="flex flex-nowrap items-center justify-end gap-2">
                     <i-button size="base"
-                        :disabled="!rule(['meta_class.create', 'meta_class.update'])"
                         :icon="h(IIcon, { icon: 'ban', class: 'size-4' })"
                         @click="closeModal"
                     >
                         {{ $t('nav.b.cancel') }}
                     </i-button>
-                    <i-button size="base"
-                        :disabled="!rule(['meta_class.create', 'meta_class.update']) || btnState"
+                    <i-button v-if="canSave" size="base"
+                        :disabled="btnState"
                         :icon="h(IIcon, { icon: 'content-save-outline', class: 'size-4' })"
                         :loading="btnState"
                         danger
@@ -147,7 +146,7 @@
 
 <script setup>
 import { IIcon } from '@ispa-tech/element-vue'
-import { defineComponent, h, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, h, onMounted, ref, watch } from 'vue'
 import { finishFailed, iAlert, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import ajax from '@/ajax'
 import { useMetaClasses } from '@/hooks'
@@ -179,7 +178,10 @@ defineComponent({
 })
 
 const dataRef = ref([])
-const { data: dataResponse, refetch } = useMetaClasses({})
+const { data: dataResponse, refetch } = useMetaClasses(
+    {},
+    { enabled: computed(() => rule('meta_class.viewAny')) }
+)
 const columns = [
     {
         key: 'name',
@@ -202,6 +204,13 @@ const modalState = ref(false)
 const editClass = async (id) => {
     const data = await getMetaClass(id, true)
     setForm(data)
+    openModal()
+}
+const createClass = () => {
+    // The form keeps the class edited last; an unsaved new class stays as it was typed.
+    if (form.value.id > 0) {
+        resetForm()
+    }
     openModal()
 }
 const setForm = (data) => {
@@ -227,6 +236,7 @@ const formDefault = () => {
     }
 }
 const form = ref(formDefault())
+const canSave = computed(() => rule(form.value.id > 0 ? 'meta_class.update' : 'meta_class.create'))
 const formRule = ref({})
 const { resetFields, clearValidate } = useForm(form, formRule)
 const selectedList = ref([])

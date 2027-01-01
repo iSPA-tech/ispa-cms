@@ -14,6 +14,7 @@ use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Content\Models\Post;
 use Cms\Core\Agents\Contracts\ArtifactApplierInterface;
+use Cms\Core\Services\Agentic\ApprovedChange;
 use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
 
 /**
@@ -30,6 +31,8 @@ use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
  */
 class PostSeoArtifactApplier implements ArtifactApplierInterface
 {
+    private const FIELDS = ['title', 'description', 'hashtag'];
+
     /**
      * Inject the SEO mutation service for applying approved post SEO changes.
      *
@@ -65,38 +68,39 @@ class PostSeoArtifactApplier implements ArtifactApplierInterface
             throw new InvalidArgumentException('Artifact proposed_change.language_id is required.');
         }
 
-        $post = Post::query()->with('seos')->find($postId);
-        if (! $post) {
-            throw new InvalidArgumentException("Post [{$postId}] not found.");
+        $snapshot = (array) $artifact->original_data_snapshot;
+        $base = array_filter(['updated_at' => $snapshot['updated_at'] ?? null], static fn (mixed $value): bool => $value !== null);
+        $seo = (array) ($snapshot['seo'] ?? []);
+        if ((int) ($seo['language_id'] ?? 0) === $languageId) {
+            $base += self::seoFields(array_intersect_key($seo, array_flip(self::FIELDS)));
         }
 
-        $baselineUpdatedAt = data_get($artifact->original_data_snapshot, 'updated_at');
-        $currentUpdatedAt = optional($post->updated_at)->toJSON();
-        if ($baselineUpdatedAt !== null && (string) $baselineUpdatedAt !== (string) $currentUpdatedAt) {
-            throw new ApprovalStaleException("Post [{$postId}] changed after the SEO proposal was generated.");
+        $proposed = array_replace(array_fill_keys(self::FIELDS, ''), array_intersect_key((array) data_get($artifact->payload, 'proposed_change', []), array_flip(self::FIELDS)));
+
+        return ApprovedChange::write(
+            $approval,
+            Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)->whereKey($postId),
+            static fn (Post $post): array => ['updated_at' => optional($post->updated_at)->toJSON()]
+                // A post without an SEO record has empty values, as the proposal says.
+                + self::seoFields(Seo::lockedFor($post, $languageId)->only(self::FIELDS)),
+            $base,
+            self::seoFields($proposed),
+            fn (): array => $this->mutations->updateSeo($postId, ['language_id' => $languageId, ...$proposed]) + ['approval_id' => $approval->id],
+            ['updated_at'],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $seo
+     * @return array<string, string>
+     */
+    private static function seoFields(array $seo): array
+    {
+        $fields = [];
+        foreach ($seo as $field => $value) {
+            $fields['seo.' . $field] = (string) $value;
         }
 
-        /** @var Seo|null $currentSeo */
-        $currentSeo = $post->seos->firstWhere('language_id', $languageId);
-        $baselineSeo = (array) data_get($artifact->original_data_snapshot, 'seo', []);
-
-        foreach (['title', 'description', 'hashtag'] as $field) {
-            $baselineValue = array_key_exists($field, $baselineSeo) ? (string) ($baselineSeo[$field] ?? '') : '';
-            $currentValue = (string) ($currentSeo?->{$field} ?? '');
-
-            if ($baselineValue !== $currentValue) {
-                throw new ApprovalStaleException("Post [{$postId}] SEO {$field} changed after the proposal was generated.");
-            }
-        }
-
-        return $this->mutations->updateSeo($postId, [
-            'language_id' => $languageId,
-            'title' => data_get($artifact->payload, 'proposed_change.title'),
-            'description' => data_get($artifact->payload, 'proposed_change.description'),
-            'hashtag' => data_get($artifact->payload, 'proposed_change.hashtag'),
-            'approval_id' => $approval->id,
-        ]) + [
-            'approval_id' => $approval->id,
-        ];
+        return $fields;
     }
 }

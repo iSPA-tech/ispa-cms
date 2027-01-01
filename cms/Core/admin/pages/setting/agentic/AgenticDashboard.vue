@@ -16,7 +16,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <AgenticHealthBadge :health="health" />
-                    <i-button variant="default" size="sm" :loading="isHealthFetching" data-testid="agentic-refresh" @click="refetchHealth">
+                    <i-button variant="info" size="sm" :loading="isHealthFetching" data-testid="agentic-refresh" @click="refetchHealth">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.agentic.refresh_health') }}
                     </i-button>
@@ -57,7 +57,7 @@
                         <div class="text-xs text-ink-muted">{{ t('text.agentic.operator_controls_desc') }}</div>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <i-button variant="default" size="sm" :loading="isSyncPending" @click="handleSyncTools">
+                        <i-button variant="info" size="sm" :loading="isSyncPending" @click="handleSyncTools">
                             {{ t('text.agentic.sync_tools') }}
                         </i-button>
                         <i-popconfirm :title="t('text.agentic.dashboard.confirm_seed')" @confirm="handleSeedTemplates">

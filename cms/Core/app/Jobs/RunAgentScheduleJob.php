@@ -9,6 +9,7 @@
 
 namespace Cms\Core\Jobs;
 
+use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -63,14 +64,18 @@ class RunAgentScheduleJob implements ShouldQueue
      *
      * @param int    $scheduleId              Primary key of the AgentSchedule to execute
      * @param string $steadyStateAfterTerminal Status to set after the run completes ('active' or 'paused')
+     * @param string|null $runKey              Key of the queued run (AgentSchedule::$run_key); a job sent again carries the same one
+     * @param CarbonInterface|null $askedAt    When the run was asked for, for a job that is sent again; null: now
      */
     public function __construct(
         protected int $scheduleId,
         protected string $steadyStateAfterTerminal = 'active',
+        ?string $runKey = null,
+        ?CarbonInterface $askedAt = null,
     )
     {
-        $this->runKey = (string) Str::uuid();
-        $this->askedAt = now()->getTimestamp();
+        $this->runKey = $runKey ?? (string) Str::uuid();
+        $this->askedAt = ($askedAt ?? now())->getTimestamp();
     }
 
     /**
@@ -105,7 +110,8 @@ class RunAgentScheduleJob implements ShouldQueue
     public function handle(AgentScheduleService $scheduleService): void
     {
         $schedule = AgentSchedule::query()->find($this->scheduleId);
-        if (! $schedule) {
+        // A job that was delayed until another run was queued has nothing to do any more.
+        if (! $schedule || ! $scheduleService->isCurrentRun($schedule, $this->runKey())) {
             return;
         }
 
@@ -138,11 +144,12 @@ class RunAgentScheduleJob implements ShouldQueue
     public function failed(\Throwable $e): void
     {
         $schedule = AgentSchedule::query()->find($this->scheduleId);
-        if (! $schedule || $schedule->status !== 'running') {
+        $service = app(AgentScheduleService::class);
+        if (! $schedule || $schedule->status !== 'running' || ! $service->isCurrentRun($schedule, $this->runKey())) {
             return;
         }
 
-        $instance = app(AgentScheduleService::class)->startedInstance($schedule, $this->runKey());
+        $instance = $service->startedInstance($schedule, $this->runKey());
         if ($instance) {
             if ($instance->status === 'pending') {
                 (new RunWorkflowInstanceJob($instance->id))->failed($e);

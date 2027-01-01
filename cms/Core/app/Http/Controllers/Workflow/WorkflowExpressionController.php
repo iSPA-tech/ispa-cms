@@ -11,6 +11,7 @@ namespace Cms\Core\Http\Controllers\Workflow;
 use Throwable;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Model;
+use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Workflows\Runtime\RootModelLoader;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
 use Cms\Core\Workflows\Expression\TemplateRenderer;
@@ -25,6 +26,7 @@ use Cms\Core\Workflows\Expression\Exceptions\TemplateRenderException;
  * Provides endpoints for the workflow builder to validate expression syntax,
  * optionally evaluate against real database records, and preview rendered
  * template output. Supports both dry-run and database-backed evaluation modes.
+ * Both ask `workflow_project.viewAny`, the right of the page the builder opens from.
  *
  * @see WorkflowExpressionEngine
  * @see TemplateRenderer
@@ -58,6 +60,10 @@ class WorkflowExpressionController extends Controller
      */
     public function validateExpression(ValidateExpressionRequest $request)
     {
+        if (!user()?->can('viewAny', WorkflowProject::class)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
         $expression = $request->string('expression')->toString();
         $errors = $this->engine->validate($expression);
 
@@ -141,6 +147,10 @@ class WorkflowExpressionController extends Controller
      */
     public function previewTemplate(PreviewTemplateRequest $request)
     {
+        if (!user()?->can('viewAny', WorkflowProject::class)) {
+            return ires()->forbidden(__('mgs.no.permission'));
+        }
+
         $allowDb = (bool)$request->boolean('allowDb', false);
         $targetType = $request->input('targetType');
         $targetId = $request->has('targetId') ? (int)$request->input('targetId') : null;

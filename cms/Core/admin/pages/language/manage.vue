@@ -17,7 +17,7 @@
             ]"
         >
             <template #description>{{ $t('text.language.description') }}</template>
-            <i-button
+            <i-button size="sm"
                 v-if="rule('language.create')"
                 :to="{ name: 'language-create' }"
                 as="router-link"
@@ -134,7 +134,7 @@
                                 <i-icon class="size-4" icon="edit" />
                             </i-button>
                             <i-popconfirm
-                                v-if="isDeleted(row)"
+                                v-if="isDeleted(row) && rule(['language.restore', 'language.delete'])"
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.restore')"
                                 :title="$t('text.restore-confirm')"
@@ -151,7 +151,7 @@
                                 </i-button>
                             </i-popconfirm>
                             <i-popconfirm
-                                v-else
+                                v-if="!isDeleted(row) && rule('language.delete')"
                                 :cancel-text="$t('nav.b.cancel')"
                                 :ok-text="$t('nav.b.delete')"
                                 :title="$t('text.del-confirm')"

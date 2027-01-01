@@ -2,6 +2,10 @@
 
 namespace Cms\Core\Services\CoreUpgrade;
 
+use App\Support\Updates\CoreMarker;
+use App\Support\Updates\UpdateLocks;
+use App\Support\Updates\UpdateRecord;
+
 use InvalidArgumentException;
 
 /**
@@ -262,7 +266,32 @@ final class CoreRunnerTick
         }
         $this->writeHeartbeat($now);
 
-        return $this->hasRequestFile() ? 'run' : 'idle';
+        return $this->hasRequestFile() || self::unfinished($this->base) !== null ? 'run' : 'idle';
+    }
+
+    /**
+     * A Core update that stopped halfway and that the runner can end now. Null when there is none, its updater is alive,
+     * or a person has to decide first.
+     *
+     * - `record`: the update left a record ({@see UpdateRecord});
+     * - `marker`: an updater from before that was killed between the swap and the moment the new code found its database
+     *   ready, so the new code keeps the site closed ({@see CoreMarker});
+     * - `ready`: such an updater was killed after that moment. The site runs the new version, and nobody finished the
+     *   update. The processes it had started hold its lock too, so none of them is at work any more.
+     */
+    public static function unfinished(string $base): ?string
+    {
+        $record = UpdateRecord::read($base);
+        if ($record === null) {
+            if (! is_file($base.'/'.CoreUpgradePreflight::STATE_FILE) || ! is_file($base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE) || self::lockHeld($base)) {
+                return null;
+            }
+
+            return CoreMarker::record($base) !== null ? 'marker' : 'ready';
+        }
+
+        return ($record['kind'] ?? null) === CoreUpgrader::RUN_KIND && ! UpdateLocks::runTaken($base)
+            && ($record['gate'] !== UpdateRecord::GATE_HELD || ($record['decision'] ?? null) !== null) ? 'record' : null;
     }
 
     public function writeHeartbeat(?int $now = null): void

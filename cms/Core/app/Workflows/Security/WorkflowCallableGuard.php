@@ -73,6 +73,8 @@ class WorkflowCallableGuard
         // Audit trail and inbound webhooks.
         'Cms\\Core\\Models\\AuditLog',
         'Cms\\Core\\Models\\WebhookReceipt',
+        // Messages that wait for their delivery: writing one starts a workflow or sends a mail.
+        'Cms\\Core\\Models\\OutboxMessage',
         // Workflow and agent internals (projects, steps, instances, approvals, policies, profiles, grants, bindings,
         // schedules), backups and data scopes.
         'Cms\\Core\\Models\\Workflows\\',
@@ -99,6 +101,13 @@ class WorkflowCallableGuard
     protected static array $modelPermissions = [];
 
     /**
+     * Fields modules keep to their own services ({@see protectFields()}).
+     *
+     * @var array<class-string, list<string>>
+     */
+    protected static array $protectedFields = [];
+
+    /**
      * Add models no workflow step may read or write (exact classes, or namespace prefixes ending in `\`).
      *
      * Modules call this from their provider's register() for their credential, grant, mail and secret models. Kept
@@ -112,6 +121,29 @@ class WorkflowCallableGuard
                 static::$moduleDenied[$pattern] = true;
             }
         }
+    }
+
+    /**
+     * Keep fields of a model to the services of its module: a payment that was booked, the stock of an article. Workflow
+     * steps read them and write the other fields of the model, but never these, whatever the user the run acts for may do.
+     * Modules call this from their provider's register().
+     *
+     * @param class-string $modelClass Also counts for its subclasses.
+     * @param list<string> $fields
+     */
+    public static function protectFields(string $modelClass, array $fields): void
+    {
+        static::$protectedFields[$modelClass] = $fields;
+    }
+
+    /** @return list<string> Fields of the model that no workflow step writes. */
+    public static function protectedFields(string $modelClass): array
+    {
+        return array_merge([], ...array_values(array_filter(
+            static::$protectedFields,
+            static fn (string $protected): bool => is_a($modelClass, $protected, true),
+            ARRAY_FILTER_USE_KEY,
+        )));
     }
 
     /**

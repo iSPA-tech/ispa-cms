@@ -20,13 +20,13 @@
                 },
             ]"
         >
-            <i-button :to="{ name: 'user-manage' }" as="router-link" variant="default">
+            <i-button size="sm" :to="{ name: 'user-manage' }" as="router-link" variant="default">
                 <template #icon>
                     <i-icon class="size-3.5" icon="arrow-left" />
                 </template>
                 <span>{{ $t('nav.b.back') }}</span>
             </i-button>
-            <i-button
+            <i-button size="sm"
                 :disabled="btnState"
                 :loading="btnState"
                 form="user-form"
@@ -189,7 +189,7 @@
                                 />
 
                                 <select-input-user-role
-                                    v-if="rule('user.role')"
+                                    v-if="rule('user.role') && accountData.id !== form.id"
                                     v-model="form.roles"
                                     :label="$t('nav.a.roles')"
                                     class="border-0"
@@ -198,7 +198,7 @@
                                 />
 
                                 <i-form-item
-                                    v-if="rule('user.type')"
+                                    v-if="rule('user.type') && accountData.id !== form.id"
                                     :label="$t('text.u.type')"
                                     name="type"
                                 >
@@ -253,7 +253,7 @@ import { computed, defineComponent, inject, nextTick, onMounted, watch } from 'v
 import { objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import { useStorage } from '@vueuse/core'
 import { CACHE_KEY_ACCOUNT_DATA } from '@/config'
-import { useEnumerates, useMetaClasses } from '@/hooks'
+import { useEnumerates, useUserFormMeta } from '@/hooks'
 import { useRoute } from 'vue-router'
 import { getUser } from '@/libs'
 import dayjs from 'dayjs'
@@ -263,14 +263,13 @@ defineComponent({
     name: 'UserUpdate',
 })
 
+// The form's own fields endpoint (user.create or user.update), shared with the shell of the user screens.
 const {
     data: attributesData,
     refetch,
     isPending,
     isFetching,
-} = useMetaClasses({
-    target: 'User',
-})
+} = useUserFormMeta()
 const route = useRoute()
 const accountData = useStorage(CACHE_KEY_ACCOUNT_DATA, {})
 // Only the user statuses are needed here (the endpoint filters by type and returns every row of it).

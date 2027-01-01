@@ -34,11 +34,13 @@
                     }
                 })
             "
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
             show-search
-            @search="fetchPostDebounce"
+            @dropdown-visible-change="onOpenChange"
+            @search="onSearch"
             :disabled="disabled"
         />
     </i-form-item>
@@ -46,9 +48,10 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { searchFilterPosts } from '@/libs'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 const props = defineProps({
     modelValue: {
@@ -88,11 +91,10 @@ defineComponent({
     name: 'SelectInputPost',
 })
 
-const posts = ref([])
 const innerValue = ref(props.modelValue || null)
 const loadingState = ref(false)
-//  Process to update query and search
-const fetchPost = async (value, type = 'keywords') => {
+//  Ask for posts by text or for the newest ones. The post search reads the text from `query`, not from `keywords`
+const fetchPost = async (value, type = 'query') => {
     const params = {
         [type]: value,
         category_id: 0,
@@ -100,27 +102,29 @@ const fetchPost = async (value, type = 'keywords') => {
     }
 
     loadingState.value = true
-    //  Fetch user list
-    await searchFilterPosts(params)
-        .then((res) => {
-            if (res.data) {
-                posts.value = res.data
-            }
-        })
-        .catch((err) => {
-            iAlert(err, true)
-        })
-        .finally(() => {
-            loadingState.value = false
-        })
+    try {
+        return (await searchFilterPosts(params)).data || []
+    } catch (err) {
+        iAlert(err, true)
+        return []
+    } finally {
+        loadingState.value = false
+    }
 }
-const fetchPostDebounce = debounce(fetchPost, 500)
+const {
+    rows: posts,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+    rowOf,
+} = usePickerRows(innerValue, fetchPost)
 const isExistInList = (value) => {
     return posts.value.some((e) => e.id === value)
 }
 const onSelect = () => {
     //  Get post by id
-    const post = posts.value.find((e) => e.id === innerValue.value)
+    const post = rowOf(innerValue.value)
 
     if (post) {
         emit('update:slug', post.slug)
@@ -141,12 +145,13 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue && !isExistInList(val)) {
-            fetchPost(val, 'id')
+            fetchPost(val, 'id').then(offerRows)
         }
         innerValue.value = val
     }
 )
 onMounted(() => {
-    fetchPost(10, 'pageSize')
+    fetchPost(10, 'pageSize').then(offerRows)
+    if (Number(props.modelValue) > 0) fetchPost(props.modelValue, 'id').then(offerRows)
 })
 </script>

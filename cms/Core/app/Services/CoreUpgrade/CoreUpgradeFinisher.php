@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\CoreUpgrade;
 
+use App\Support\Updates\CoreMarker;
+use App\Support\Updates\UpdateBusyException;
+use App\Support\Updates\UpdateGate;
+use App\Support\Updates\UpdateRecord;
+use App\Support\Updates\UpdateRun;
+use Cms\Core\Console\Commands\UpdateMigrateCommand;
 use Cms\Core\Services\Toolchain\ProcessRunner;
 use Symfony\Component\Process\PhpExecutableFinder;
 
@@ -52,8 +58,15 @@ final class CoreUpgradeFinisher
         $php = (new PhpExecutableFinder())->find() ?: 'php';
         $artisan = fn (array $args, array $env = []): int => $this->runner->run(array_merge([$php, 'artisan'], $args), $root, $env, true);
 
-        if ($artisan(['migrate', '--force']) !== 0) {
-            throw new CoreUpgradeException('CORE_MIGRATE_FAILED', '`php artisan migrate --force` failed.');
+        // The updater's record, when it has one, keeps which migrations ran: whether the old files may go back depends on it.
+        $record = UpdateRecord::read($root);
+        $result = $record === null ? [] : ['--result='.UpdateRecord::dir($root).'/ispa-update-'.$record['id'].'.json'];
+        $migrated = $artisan([UpdateMigrateCommand::NAME, ...$result]);
+        if ($migrated === UpdateGate::EXIT_REFUSED) {
+            throw new CoreUpgradeException(UpdateBusyException::STILL_WORKING, 'The migrations of an earlier attempt are still running.');
+        }
+        if ($migrated !== 0) {
+            throw new CoreUpgradeException('CORE_MIGRATE_FAILED', 'The migrations of the new version did not finish.');
         }
         if ($artisan(['cms:modules-sync-permissions']) !== 0) {
             throw new CoreUpgradeException('CORE_PERMISSIONS_FAILED', 'Syncing module permissions failed.');
@@ -72,6 +85,7 @@ final class CoreUpgradeFinisher
                 $artisan(['route:clear']);
                 $warnings[] = 'Could not cache the routes; the site runs with uncached routes.';
             }
+            $this->letIn($artisan, $root);
             if ($artisan(['cms:translation-sync', '--all']) !== 0) {
                 $warnings[] = 'Could not import the new translations; run `php artisan cms:translation-sync --all`.';
             }
@@ -81,6 +95,7 @@ final class CoreUpgradeFinisher
                 $warnings[] = 'Could not rebuild the language packs; run `php artisan cms:translation-generate`.';
             }
         } else {
+            $this->letIn($artisan, $root);
             // The admin loads its packs from storage/app/public/i18n/<VERSION>/adm, and VERSION just changed: without
             // packs under the new version every pack request is a 404 and the admin shows humanized keys. Only the
             // packs are written (--public-only), as a module install does: lang/* and the module seeders are core files
@@ -109,6 +124,24 @@ final class CoreUpgradeFinisher
         }
 
         return $warnings;
+    }
+
+    /**
+     * The database, the permissions and the caches fit this version: visitors, workers and the scheduler may run it.
+     * Texts and builds follow with the site open. Workers that still run the code before are told to stop. In a release
+     * layout the live link still points at the old release, so the updater opens the site itself after the switch.
+     *
+     * @param callable(list<string>): int $artisan
+     */
+    private function letIn(callable $artisan, string $root): void
+    {
+        $artisan(['queue:restart']);
+        $artisan(['horizon:terminate']);
+        CoreMarker::ready($root);
+        if (is_file($root.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE)
+            && (self::readJson($root.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE)['layout'] ?? 'flat') === 'flat') {
+            UpdateRun::openFromChild($root);
+        }
     }
 
     /**

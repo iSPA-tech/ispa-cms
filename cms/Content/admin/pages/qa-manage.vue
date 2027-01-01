@@ -19,7 +19,7 @@
                 },
             ]"
         >
-            <i-button v-if="can('post', 'create')" @click="goToCreate">
+            <i-button variant="primary" size="sm" v-if="can('post', 'create')" @click="goToCreate">
                 <template #icon>
                     <i-icon class="size-3.5" icon="plus-thick" />
                 </template>
@@ -207,9 +207,12 @@ const {
     enabled: route.name === 'post-qa',
 })
 
-const { data: categories } = useCategories({
-    type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST],
-})
+// The category filter is loaded only for an account that may read categories: a refused call would show a
+// "no permission" message on a list the person is allowed to open.
+const { data: categories } = useCategories(
+    { type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST] },
+    { enabled: computed(() => can('category', 'viewAny')) }
+)
 
 const findBlockByType = (content, blockType) => {
     if (Array.isArray(content)) {
@@ -358,17 +361,22 @@ const filterSchema = computed(() => [
         valueType: 'string',
         widthClass: 'w-56',
     },
-    {
-        key: 'categoryId',
-        type: 'cascader',
-        placeholderKey: 'text.select',
-        options: categoryOptions,
-        allowClear: true,
-        changeOnSelect: true,
-        valueType: 'array',
-        arrayItemType: 'number',
-        widthClass: 'w-48',
-    },
+    // Without the categories there is nothing to choose, so the field is left out.
+    ...(can('category', 'viewAny')
+        ? [
+              {
+                  key: 'categoryId',
+                  type: 'cascader',
+                  placeholderKey: 'text.select',
+                  options: categoryOptions,
+                  allowClear: true,
+                  changeOnSelect: true,
+                  valueType: 'array',
+                  arrayItemType: 'number',
+                  widthClass: 'w-48',
+              },
+          ]
+        : []),
     {
         key: 'status',
         type: 'status',

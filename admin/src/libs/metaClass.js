@@ -25,6 +25,17 @@ export const getMetaClasses = async (params) => {
     return data
 }
 
+/**
+ * Extra-information fields of the user create and edit forms. Needs `user.create` or `user.update`, not the Meta
+ * Class settings key; the server fixes the target to "User".
+ */
+export const getUserFormMeta = async () => {
+    const { data } = await ajax.get('/users/form-meta').then((res) => {
+        return res.data.data || []
+    })
+    return data?.data ?? data
+}
+
 export const getMetaClass = async (id, edit = false) => {
     return await ajax.get(`/meta-class/${id}${edit ? '/edit' : ''}`).then((res) => {
         return res.data.data || []

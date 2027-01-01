@@ -23,7 +23,7 @@
             </div>
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.pending.load_failed')" data-testid="pending-load-error">
                 <template #action>
-                    <i-button size="xs" @click="$emit('reload')">
+                    <i-button variant="info" size="xs" @click="$emit('reload')">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.guard.retry') }}
                     </i-button>

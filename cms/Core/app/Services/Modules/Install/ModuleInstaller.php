@@ -17,8 +17,13 @@ use App\Support\Modules\DatabaseActivator;
 use App\Support\Modules\ModuleStatusService;
 use App\Support\Modules\RuntimeModules;
 use App\Support\Modules\RuntimePrecedence;
+use App\Support\Updates\UpdateBusyException;
+use App\Support\Updates\UpdateGate;
+use App\Support\Updates\UpdateRecord;
+use App\Support\Updates\UpdateRun;
 use Closure;
 use Cms\Core\Console\Commands\ModuleInstallCommandRunCommand;
+use Cms\Core\Console\Commands\UpdateMigrateCommand;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Models\Backup\Backup;
@@ -36,10 +41,12 @@ use Cms\Core\Services\Platform\HubCredentials;
 use Cms\Core\Services\Platform\PlatformHubClient;
 use Cms\Core\Services\Platform\PlatformHubException;
 use Cms\Core\Services\Platform\PlatformSignature;
+use Cms\Core\Services\Scheduler\SchedulerHeartbeat;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -48,7 +55,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Runs one runtime module install from the platform hub: placement, then enabling.
+ * Installs, upgrades or removes one runtime module of the site.
  *
  * Steps, each recorded on the install row (`status`, `step_message`) and on its background task:
  *  1. backing_up  — BackupGate::ensure('pre_install'); a failure stops before anything is downloaded. Skipped when the
@@ -74,42 +81,34 @@ use Throwable;
  *                   (allowlisted files only, the Vite manifest the signed `frontend` names, every file it names); the
  *                   signed module.json `install.artisan` list must hold only `cms:<module-kebab>:<name>` commands
  *                   without arguments ({@see self::installCommands()}), else MODULE_RUNTIME_INVALID.
- * 4. placing — RuntimePlacement::place; then publishing_assets: a signed manifest with `frontend`
- *                   copies `frontend-build/` to RuntimeAssets `<Name>/<version>/`; a failure (MODULE_ASSETS_PUBLISH_FAILED)
- *                   removes the placed folder and link again, so the runtime folder is as before. The row keeps
- *                   status `placing` during this sub-step (no new status label). Then DatabaseActivator::setVersion
- *                   (new row starts disabled).
- *  5. enable step — the collaborator given as `$enableStep` (default: {@see self::enable()}):
- *     6. enabling   — ModuleStatusService::change(name, true, requester, 'install').
- *     7. migrating  — fresh artisan processes (ArtisanSubprocess; a queue worker's nwidart static module list does not
- *                     know the new module): `module:migrate <Name> --force`, `cms:modules-sync <Name>
- * --skip-translations`, the module's `install.artisan` commands in their declared order (;
- *                     each re-checked against the namespace rule just before it runs, and run through
- * `cms:module-install-command`, which refuses a name not registered exactly (F2); a
- *                     failure is MODULE_INSTALL_COMMAND_FAILED), `cms:translation-sync <Name>`, `cms:translation-generate --public-only` (only the admin language packs; the code tree stays read-only); then
- *                     the cache refresh of RefreshRuntimeCachesJob run inline (config/route/event caches, `queue:restart`).
- *     8. building_admin — a signed manifest with `custom_code` rebuilds the admin through {@see AdminRebuilder}; a
- *                     failure (or a site that is not a deployed release) only adds warning MODULE_ADMIN_BUILD_FAILED or
- *                     MODULE_ADMIN_BUILD_NOT_DEPLOYED: the install still succeeds and the Webmaster can retry the rebuild.
- *     9. audit `module.installed` (with `asset_files`, the published file count, when assets were published);
- *        status `succeeded`; the task succeeds with the warning codes.
- *     A failure in 6–7 disables the module again through the service, leaves the placed files in place, sets status
- *     `failed` naming the pre-install backup (or, when it was skipped, the site's own backups), fails the task and writes audit `module.install_failed`.
- * Upgrade (`kind = upgrade`,): same steps 1–3, then {@see self::placeUpgrade} publishes the new version's
- * front-end assets next to the old ones (before anything moves), swaps the module link to the new version folder and
- * moves the old folder to `<runtime>/.previous/<Name>-<old version>`; the module keeps the enabled state it had;
- * `module:migrate` runs only the new migrations, then `cms:modules-sync` and the new version's `install.artisan`
- * commands (idempotent sync commands such as permission syncs, which a deploy also reruns), both only while the module
- * is switched on (a switched-off module is not booted; switching it on syncs it); audit `module.upgraded`;
- * older `.previous/<Name>-*` folders and the other published asset versions are removed only after that success. A failure after placement restores the old
- * folder and link and the stored version, removes the new asset version, disables nothing and writes audit
- * `module.upgrade_failed`.
+ *  4. placing     — the files go beside the live ones, where nothing loads them. First install: RuntimePlacement::place,
+ * the module is switched off. Upgrade: the new version folder under `.versions`, the link
+ *                   still on the old one, and a candidate view ({@see ModuleCandidate}) through which only this
+ *                   update's own child processes see the new version. A signed manifest with `frontend` has its assets
+ * published to RuntimeAssets `<Name>/<version>/`, next to those of the old version.
+ *  5. migrating   — M7.7: before any request, worker, scheduler or agent can run the new code. {@see MigrationPlan} says
+ *                   what the pending migrations do to the live version. Only when one of an upgrade is not known to be
+ *                   harmless is the site closed ({@see UpdateRun::close()}); a first install never closes it, because no
+ *                   live code changes. `cms:update-migrate <Name>` runs and verifies them in a child process.
+ *  6. syncing     — `cms:modules-sync <Name> --skip-translations` and the module's `install.artisan` commands in their
+ * declared order (; each re-checked against the namespace rule just before it runs, and run
+ * through `cms:module-install-command`, which refuses a name not registered exactly, F2), only
+ *                   while the module is switched on: a switched-off module is synced when it is switched on.
+ *  7. switching   — the link moves to the new version, the stored version follows, a first install is switched on through
+ *                   ModuleStatusService; requests wait for these milliseconds, workers restart, caches are rebuilt.
+ *  8. finishing   — with the site open: `cms:translation-sync <Name>`, `cms:translation-generate --public-only` (only the
+ *                   admin language packs; the code tree stays read-only), and for a signed manifest with `custom_code` the
+ *                   admin rebuild ({@see AdminRebuilder}; a failure only adds a warning, the Webmaster can retry).
+ *                   Audit `module.installed` / `module.upgraded`, status `succeeded`, older versions removed.
+ *
+ * Failure: before step 5 touched the database everything goes back and the old version was live all the time. After it,
+ * the old version stays or comes back when every migration that ran is known to fit it; otherwise the site is held closed
+ * for a person ({@see UpdateRun::hold()}, audit `module.install_held`). A dead process is carried on from its record by
+ * {@see self::resume()}: back before the migrations, forward from then on.
+ *
  * Handover: an upgrade of a release module listed in the project's `runtime_modules.json`. With no runtime
- * copy yet, the old version is the release copy's: the new version is placed under `.versions` and linked as for a
- * first install, and the release copy stays untouched as the fallback. RuntimeModules::validate skips its release-name
- * rule for it. After placement RuntimePrecedence must prefer the new copy (else MODULE_HANDOVER_NOT_PREFERRED and the
- * placement is undone), so the following artisan steps run against it. A failure removes the new link and folder; the
- * module stays enabled on its release copy.
+ * copy yet, the old version is the release copy's, which stays untouched as the fallback. RuntimeModules::validate skips
+ * its release-name rule for it, and RuntimePrecedence must prefer the new copy (else MODULE_HANDOVER_NOT_PREFERRED).
  * Uninstall (`kind = uninstall`,): handed to {@see ModuleUninstaller}.
  * Any failure before the enable step sets status `failed` with its error code, fails the background task and removes
  * the staging folder.
@@ -163,6 +162,18 @@ class ModuleInstaller
     public const ERROR_INSTALL_COMMAND = 'MODULE_INSTALL_COMMAND_FAILED';
     public const ERROR_THIRD_PARTY_UNCONFIRMED = InstallPreflight::THIRD_PARTY_CONFIRMATION_REQUIRED;
 
+    /** The process that ran this stopped before anything of the site was changed for good. */
+    public const ERROR_INTERRUPTED = 'MODULE_INSTALL_INTERRUPTED';
+
+    /** The site has to be closed for this update, and nothing would open it again if the update died. */
+    public const ERROR_NO_SCHEDULER = 'SITE_UPDATE_NO_SCHEDULER';
+
+    /** Warning: the new version is live, but its permissions, settings or texts were not all brought up to date. */
+    public const WARN_SYNC_INCOMPLETE = 'MODULE_SYNC_INCOMPLETE';
+
+    /** Kind of the update record ({@see UpdateRun}) of an install or upgrade. */
+    public const RUN_KIND = 'module';
+
     /** Most bytes a per-grant premium copy may add to the signed zip (two small licensee files and their headers). */
     public const LICENSEE_EXTRA_BYTES = 65536;
 
@@ -174,9 +185,6 @@ class ModuleInstaller
 
     /** @deprecated No longer added: the install now runs the admin rebuild and warns with its own codes. */
     public const WARN_ADMIN_BUILD_PENDING = 'MODULE_ADMIN_BUILD_PENDING';
-
-    /** Seconds allowed for `module:migrate`. */
-    private const MIGRATE_TIMEOUT = 900;
 
     /** Seconds allowed for each sync or translation command. */
     private const STEP_TIMEOUT = 300;
@@ -273,13 +281,15 @@ class ModuleInstaller
         $runtimeRoot = RuntimeModules::path();
         $stagingRoot = $runtimeRoot !== null ? $runtimeRoot . DIRECTORY_SEPARATOR . self::STAGING_FOLDER : null;
         $staging = $stagingRoot !== null ? $stagingRoot . DIRECTORY_SEPARATOR . $install->uuid : null;
-        $upgrade = null;
+        $run = null;
         $manifest = null;
 
         try {
             if ($runtimeRoot === null || $staging === null || $stagingRoot === null) {
                 throw new PackageVerificationException(self::ERROR_NO_RUNTIME_FOLDER, 'runtime modules folder is missing');
             }
+            // One update of a site at a time, whoever started it. From here on another process can finish or undo this one.
+            $run = UpdateRun::begin(self::RUN_KIND, $install->name, null, $install->version, ['install' => $install->uuid]);
 
             // 1. Safety backup, unless the person skipped it. The task is not passed on: the backup runner would close
             //    it as its own.
@@ -311,6 +321,10 @@ class ModuleInstaller
             if ($ticket !== null) {
                 self::prepareStaging($stagingRoot, $staging);
                 $this->download($ticket['download_url'], $zipPath, $copy['zip_size'] ?? $manifest->zipSize);
+                // Whoever carries this install on after a crash verifies the signed manifest again.
+                if (@file_put_contents($staging . DIRECTORY_SEPARATOR . self::UPLOAD_SIGNATURE, $sigJson) === false) {
+                    throw new PackageVerificationException(self::ERROR_STAGING, 'cannot store the package signature');
+                }
             }
 
             // 3. Hash and size, safe unzip, module rules.
@@ -338,43 +352,97 @@ class ModuleInstaller
             $this->step($install, $task, ModuleInstall::STATUS_PLACING, 60, $manifest->frontend !== null
                 ? 'Placing the module files and publishing its front-end assets.'
                 : 'Placing the module files.');
-            if ($install->isUpgrade()) {
-                $upgrade = $this->placeUpgrade($moduleDir, $manifest, $runtimeRoot);
-                $this->activator()->setVersion($manifest->name, $manifest->version);
-                // Keep the signed hashes for the integrity report (best effort, information only).
-                ModuleIntegrity::record($runtimeRoot, $manifest->name, $sigJson);
-                $install->forceFill(['previous_version' => $upgrade['old_version'], 'step_message' => 'Module files placed.'])->save();
-                $this->recorder->progress($task, 65, 'text.background_tasks.step.module_install.placed');
-                $this->upgradeActivate($install, $manifest, $task, $upgrade);
-                $upgrade = null;
-
-                return;
-            }
-            $placed = $this->placement->place($moduleDir, $manifest, $runtimeRoot);
-            $this->publishInstallAssets($manifest, $placed, $runtimeRoot);
-            $this->activator()->setVersion($manifest->name, $manifest->version);
-            // Keep the signed hashes for the integrity report (best effort, information only).
-            ModuleIntegrity::record($runtimeRoot, $manifest->name, $sigJson);
+            $folder = $install->isUpgrade()
+                ? $this->placeUpgrade($run, $install, $manifest, $moduleDir, $runtimeRoot)
+                : $this->placeInstall($run, $manifest, $moduleDir, $runtimeRoot, $sigJson);
             $install->forceFill(['step_message' => 'Module files placed.'])->save();
             $this->recorder->progress($task, 65, 'text.background_tasks.step.module_install.placed');
 
-            // 5. Enable, migrate, sync, caches and audit (steps 6–9).
-            $this->enableStep !== null
-                ? ($this->enableStep)($install, $manifest, $task, $placed)
-                : $this->enable($install, $manifest, $task, $placed);
+            if ($this->enableStep !== null && ! $install->isUpgrade()) {
+                ($this->enableStep)($install, $manifest, $task, $folder);
+                $this->closeAfterPlacement($install->refresh(), $task->refresh(), $manifest);
+                $run->finish();
 
-            $this->closeAfterPlacement($install->refresh(), $task->refresh(), $manifest);
+                return;
+            }
+
+            // 5. Migrate and sync beside the live version, then switch.
+            $plan = MigrationPlan::of($folder, ! $this->isPartner($install, $manifest));
+            $run->remember(['pending' => $plan->pending]);
+            // A first install replaces no code: what runs now runs on afterwards, and the module stays off until its
+            // tables are there. Only a new version can need the old one to stop.
+            if ($install->isUpgrade() && $plan->needsClosedSite()) {
+                $this->closeSite($run, $install, $task);
+            }
+            $this->carryOn($run, $install, $manifest, $task);
         } catch (Throwable $e) {
-            if ($upgrade !== null && $manifest !== null) {
-                $this->failUpgrade($install, $manifest, $task, $upgrade, $this->codeOf($e));
-            } else {
-                $this->markFailed($install, $this->codeOf($e), $task);
-            }
+            $this->giveUp($run, $install, $manifest, $task, $e);
         } finally {
-            if ($staging !== null && $stagingRoot !== null) {
-                SafeExtractor::removeTree($staging, $stagingRoot);
-            }
+            $this->letGo($run, $staging, $stagingRoot);
         }
+    }
+
+    /**
+     * Carry on an install or upgrade whose process died, from the step its record names. Before the database was
+     * touched there is nothing worth saving, so the site goes back to how it was; from then on the way is forward.
+     *
+     * @param bool $reopen a person chose to go back to the version before, although migrations of the new one ran
+     */
+    public function resume(UpdateRun $run, bool $reopen = false): void
+    {
+        $runtimeRoot = RuntimeModules::path();
+        $stagingRoot = $runtimeRoot !== null ? $runtimeRoot . DIRECTORY_SEPARATOR . self::STAGING_FOLDER : null;
+        $install = ModuleInstall::query()->where('uuid', (string) $run->data('install'))->first();
+        $staging = $stagingRoot !== null && $install !== null ? $stagingRoot . DIRECTORY_SEPARATOR . $install->uuid : null;
+        if ($install === null || $staging === null) {
+            // The row went with a restored database, for instance. The files are all that is left to put right.
+            $this->undoFiles($run);
+            $run->finish();
+
+            return;
+        }
+
+        if (! $install->isUnfinished()) {
+            // Closed already: the process died between that and removing the record, or somebody closed the row by hand.
+            $run->isPhase(UpdateRun::LIVE) ? $this->cleanFiles($run) : $this->undoFiles($run);
+            $run->finish();
+            $this->letGo($run, $staging, $stagingRoot);
+
+            return;
+        }
+
+        $task = $this->task($install);
+        $this->assetFiles = is_int($run->data('asset_files')) ? $run->data('asset_files') : null;
+        RuntimePrecedence::forget();
+        $manifest = null;
+        try {
+            $back = $run->goingBack();
+            if ($back !== null || $run->isPhase(UpdateRun::STARTED, UpdateRun::PLACING, UpdateRun::PLACED) || ($reopen && ! $run->isPhase(UpdateRun::LIVE))) {
+                $this->undo($run, $install, $task, $back ?? ($reopen ? (string) ($run->record()['held_code'] ?? self::ERROR_INTERRUPTED) : self::ERROR_INTERRUPTED));
+
+                return;
+            }
+            $manifest = $this->verifier->verify($this->stagedSignature($staging));
+            if ($manifest->name !== $install->name || $manifest->version !== $install->version) {
+                throw new PackageVerificationException(self::ERROR_PACKAGE_MISMATCH, 'signed manifest names another module or version');
+            }
+            $this->installCommands = self::installCommands($this->placedFolder($run), $manifest->name);
+            $this->carryOn($run, $install, $manifest, $task);
+        } catch (Throwable $e) {
+            $this->giveUp($run, $install, $manifest, $task, $e);
+        } finally {
+            $this->letGo($run, $staging, $stagingRoot);
+        }
+    }
+
+    /**
+     * Whether the record of an unfinished update names this install, so {@see self::resume()} will end it.
+     */
+    public static function isCarriedOn(ModuleInstall $install): bool
+    {
+        $record = UpdateRecord::read();
+
+        return in_array($record['kind'] ?? '', [self::RUN_KIND, ModuleUninstaller::RUN_KIND], true) && ($record['data']['install'] ?? null) === $install->uuid;
     }
 
     /**
@@ -535,102 +603,136 @@ class ModuleInstaller
     }
 
     /**
-     * Enable step after placement (steps 6–9): enable, migrate and sync in fresh processes, refresh caches, audit.
+     * First install: place the files, switched off. Nothing of the site loads them before {@see self::carryOn()}.
      *
-     * Contract: called once the files are placed and the version row exists. It finishes the install itself, either
-     * `succeeded` or `failed`; a failure in steps 6–7 disables the module again and leaves the placed files in place.
+     * @return string the version folder
      */
-    protected function enable(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, string $placedPath): void
+    private function placeInstall(UpdateRun $run, ReleaseManifest $manifest, string $moduleDir, string $runtimeRoot, string $sigJson): string
     {
-        $user = $this->requester($install);
-        $code = self::ERROR_ENABLE;
+        $runtime = rtrim($runtimeRoot, '/');
+        $folder = $runtime . '/' . RuntimePlacement::VERSIONS_FOLDER . '/' . $manifest->name . '-' . $manifest->version;
+        $run->phase(UpdateRun::PLACING, [
+            'folder' => $folder,
+            // Only what this install made may be removed when it dies halfway.
+            'fresh' => @lstat($folder) === false && @lstat($runtime . '/' . $manifest->name) === false,
+        ]);
+        $placed = $this->placement->place($moduleDir, $manifest, $runtimeRoot);
+        $this->publishInstallAssets($manifest, $placed, $runtimeRoot);
+        $this->activator()->setVersion($manifest->name, $manifest->version);
+        // Keep the signed hashes for the integrity report (best effort, information only).
+        ModuleIntegrity::record($runtimeRoot, $manifest->name, $sigJson);
+        $run->phase(UpdateRun::PLACED, ['asset_files' => $this->assetFiles]);
 
-        try {
-            // 6. Status through the single write path. The worker's nwidart list predates the placement: rescan it.
-            $this->step($install, $task, ModuleInstall::STATUS_ENABLING, 70, 'Enabling the module.');
-            ModuleFacade::resetModules();
-            $this->statuses->change($manifest->name, true, $user, 'install', false);
+        return $placed;
+    }
 
-            // 7. Migrate and sync in fresh processes.
-            $code = self::ERROR_MIGRATE;
-            $this->step($install, $task, ModuleInstall::STATUS_MIGRATING, 75, 'Running the module migrations.');
-            $this->artisanStep(['module:migrate', $manifest->name, '--force'], self::MIGRATE_TIMEOUT);
-
-            $code = self::ERROR_ACTIVATION;
-            $this->recorder->progress($task, 85, 'text.background_tasks.step.module_install.syncing');
-            $this->artisanStep(['cms:modules-sync', $manifest->name, '--skip-translations'], self::STEP_TIMEOUT);
-            $code = self::ERROR_INSTALL_COMMAND;
-            $this->runInstallCommands($manifest->name);
-            $code = self::ERROR_ACTIVATION;
-            $this->artisanStep(['cms:translation-sync', $manifest->name], self::STEP_TIMEOUT);
-            $this->artisanStep(['cms:translation-generate', '--public-only'], self::STEP_TIMEOUT);
-        } catch (Throwable $e) {
-            $this->failActivation($install, $manifest, $task, $user, $code, $e);
-
-            return;
+    /**
+     * Upgrade: put the new version beside the live one ({@see ModuleCandidate}). The site goes on with the old one.
+     *
+     * @return string the new version folder
+     *
+     * @throws PackageVerificationException MODULE_UPGRADE_NOT_INSTALLED, MODULE_DOWNGRADE, MODULE_SAME_VERSION,
+     *                                      MODULE_HANDOVER_NOT_PREFERRED, MODULE_ASSETS_PUBLISH_FAILED or
+     *                                      MODULE_UPGRADE_PLACE_FAILED
+     */
+    private function placeUpgrade(UpdateRun $run, ModuleInstall $install, ReleaseManifest $manifest, string $moduleDir, string $runtimeRoot): string
+    {
+        $name = $manifest->name;
+        $live = rtrim($runtimeRoot, '/') . '/' . $name;
+        $handover = $this->isHandover($name);
+        $releaseVersion = $handover ? $this->folderVersion($this->releasePath() . '/' . $name) : null;
+        if ($handover && ($releaseVersion === null || ModuleVersionConstraint::compare($manifest->version, $releaseVersion) <= 0)) {
+            throw new PackageVerificationException(InstallPreflight::DOWNGRADE, 'package is not newer than the release copy');
+        }
+        $installed = @lstat($live) !== false;
+        $oldVersion = $installed && is_dir($live) ? $this->folderVersion($live) : ($handover && ! $installed ? $releaseVersion : null);
+        if ($oldVersion === null) {
+            throw new PackageVerificationException(self::ERROR_UPGRADE_NOT_INSTALLED, 'module is not installed in the runtime folder, or its version can not be read');
+        }
+        $order = ModuleVersionConstraint::compare($manifest->version, $oldVersion);
+        if ($order <= 0) {
+            throw new PackageVerificationException($order === 0 ? InstallPreflight::SAME_VERSION : InstallPreflight::DOWNGRADE, 'package is not newer than the installed module');
         }
 
-        // Caches and worker restart, non-fatal per step (the job logs and falls back to `<name>:clear`).
+        $candidate = ModuleCandidate::describe($manifest, $runtimeRoot, $oldVersion, $installed ? null : $releaseVersion, (string) $run->record()['id']);
+        $run->phase(UpdateRun::PLACING, ['candidate' => $candidate]);
+        $this->assetFiles = ModuleCandidate::place($candidate, $moduleDir);
+        if ($handover) {
+            ModuleCandidate::assertPreferred($candidate, dirname($this->releasePath()));
+        }
+        $install->forceFill(['previous_version' => $candidate['old_version']])->save();
+        $run->phase(UpdateRun::PLACED, ['asset_files' => $this->assetFiles]);
+
+        return ModuleCandidate::newFolder($candidate);
+    }
+
+    /**
+     * Close the site for migrations the live version cannot run beside. Refused when nothing would open it again: a
+     * dead updater is picked up by the scheduler.
+     *
+     * @throws PackageVerificationException SITE_UPDATE_NO_SCHEDULER
+     * @throws UpdateBusyException
+     */
+    private function closeSite(UpdateRun $run, ModuleInstall $install, BackgroundTask $task): void
+    {
+        if (! app(SchedulerHeartbeat::class)->isFresh()) {
+            throw new PackageVerificationException(self::ERROR_NO_SCHEDULER, 'the site can only be closed for an update while its scheduler runs');
+        }
+        $install->forceFill(['step_message' => 'Waiting for running work to end, then closing the site for the migrations.'])->save();
+        $this->recorder->progress($task, 70, 'text.background_tasks.step.module_install.closing');
+        $run->close();
+    }
+
+    /**
+     * From placed files to a finished install or upgrade. Every step can be repeated, and the record says where to
+     * start, so this is also what {@see self::resume()} runs.
+     *
+     * The live site keeps running the version it had (or, for a first install, no such module) until the database is
+     * verified; only then {@see self::switchLive()} changes the code, behind a gate that lets requests wait.
+     */
+    private function carryOn(UpdateRun $run, ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task): void
+    {
+        $candidate = $run->data('candidate');
+        $enabled = $candidate === null || $this->activator()->hasStatus($manifest->name, true);
+
+        if ($run->isPhase(UpdateRun::PLACED, UpdateRun::MIGRATING)) {
+            $this->step($install, $task, ModuleInstall::STATUS_MIGRATING, 75, $candidate === null ? 'Running the module migrations.' : 'Running the new module migrations.');
+            $run->phase(UpdateRun::MIGRATING);
+            $this->failingAs(self::ERROR_MIGRATE, fn () => $this->migrate($run, $manifest));
+            $run->phase(UpdateRun::MIGRATED);
+        }
+
+        if ($run->isPhase(UpdateRun::MIGRATED)) {
+            $this->recorder->progress($task, 85, 'text.background_tasks.step.module_install.syncing');
+            try {
+                $this->beside($run, fn () => $this->sync($manifest->name, $enabled));
+            } catch (PackageVerificationException $e) {
+                if ($this->oldVersionFits($run)) {
+                    throw $e;
+                }
+                // The database fits the new version and not the old one, so staying here would be the worse choice.
+                $run->remember(['sync_failed' => $e->errorCode]);
+            }
+            $run->phase(UpdateRun::SYNCED);
+        }
+
+        if ($run->isPhase(UpdateRun::SYNCED)) {
+            if ($candidate === null) {
+                $this->step($install, $task, ModuleInstall::STATUS_ENABLING, 90, 'Enabling the module.');
+            }
+            $this->switchLive($run, $install, $manifest);
+        }
+
         $this->recorder->progress($task, 92, 'text.background_tasks.step.module_install.refreshing');
         try {
             (new RefreshRuntimeCachesJob())->handle($this->artisan, app(Kernel::class));
         } catch (Throwable $e) {
             Log::warning('Module install: cache refresh did not finish.', ['install' => $install->uuid, 'exception' => $e::class]);
         }
+        $run->open();
 
-        // 8. Custom admin code needs the admin rebuilt; a failure is a warning, never an install failure.
-        $warnings = is_array($install->warnings) ? $install->warnings : [];
-        if ($manifest->customCode) {
-            $this->step($install, $task, ModuleInstall::STATUS_BUILDING_ADMIN, 95, 'Rebuilding the admin.');
-            try {
-                $built = $this->adminRebuilder->rebuild();
-            } catch (Throwable $e) {
-                Log::warning('Module install: admin rebuild threw.', ['install' => $install->uuid, 'exception' => $e::class]);
-                $built = ['ok' => false, 'errorCode' => AdminRebuilder::ERROR_FAILED];
-            }
-            if (! $built['ok']) {
-                $notDeployed = ($built['errorCode'] ?? null) === AdminRebuilder::ERROR_NOT_DEPLOYED;
-                $warnings[] = [
-                    'code' => $notDeployed ? AdminRebuilder::ERROR_NOT_DEPLOYED : AdminRebuilder::ERROR_FAILED,
-                    'message' => 'The module is installed, but the admin could not be rebuilt. A Webmaster can retry the admin rebuild before its screens appear.',
-                    'details' => [],
-                ];
-            }
-        }
-
-        // 9. Audit, row and task.
-        event(new AuditLogEvent('module.installed', [
-            'name' => $manifest->name,
-            'version' => $manifest->version,
-            'zip_sha256' => $install->zip_sha256,
-            'key_id' => $install->key_id,
-            'backup_uuid' => $install->backup_uuid,
-            'backup_skipped' => (bool) $install->backup_skipped,
-            'source' => $install->source,
-        ] + $this->assetAudit() + $this->thirdPartyAudit($install), ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
-
-        $install->forceFill([
-            'status' => ModuleInstall::STATUS_SUCCEEDED,
-            'step_message' => 'Module installed and enabled.',
-            'warnings' => $warnings,
-            'error_code' => null,
-            'finished_at' => Carbon::now(),
-        ])->save();
-
-        if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
-            $this->recorder->succeed($task, [
-                'install_uuid' => $install->uuid,
-                'name' => $manifest->name,
-                'version' => $manifest->version,
-                'placed' => true,
-                'enabled' => true,
-                'backup_uuid' => $install->backup_uuid,
-                'warnings' => array_values(array_filter(array_map(
-                    static fn (mixed $w): ?string => is_array($w) && is_string($w['code'] ?? null) ? $w['code'] : null,
-                    $warnings,
-                ))),
-            ]);
-        }
+        $this->complete($run, $install, $manifest, $task, $enabled);
+        $run->finish();
 
         // Best effort: tell the platform hub what runs here now. Never fails the install.
         try {
@@ -641,177 +743,394 @@ class ModuleInstaller
     }
 
     /**
-     * Swap the runtime module link to the new version folder and keep the old one in `.previous`.
+     * Run the migrations in a process that sees the new version, and believe only the database about the outcome.
      *
-     * Order keeps the module readable at every moment: the new version's front-end assets are published beside the old
-     * ones, the new folder is renamed into `.versions`, the link is replaced atomically, then the old version folder
-     * moves to `.previous/<Name>-<old version>`. A module that is a plain folder (not a link) is moved to `.previous`
-     * first and the link created after.
-     *
-     * @return array{name: string, old_version: string, new_version: string, new_target: string, relative: string, link: string, link_target: ?string, previous: string, old_path: string, runtime: string, moved_old: bool, assets: bool}
-     *
-     * @throws PackageVerificationException MODULE_UPGRADE_NOT_INSTALLED, MODULE_DOWNGRADE, MODULE_SAME_VERSION,
-     *                                      MODULE_PLACE_TARGET_EXISTS, MODULE_ASSETS_PUBLISH_FAILED or
-     *                                      MODULE_UPGRADE_PLACE_FAILED
+     * @throws UpdateBusyException when migrations of an earlier attempt are still at work
      */
-    private function placeUpgrade(string $stagedDir, ReleaseManifest $manifest, string $runtimeRoot): array
+    private function migrate(UpdateRun $run, ReleaseManifest $manifest): void
     {
-        $runtimeRoot = rtrim($runtimeRoot, '/');
-        $name = $manifest->name;
-        $link = $runtimeRoot . '/' . $name;
-        $staged = rtrim($stagedDir, '/');
-        $stagingRoot = dirname($staged);
-
-        $handover = $this->isHandover($name);
-        $releaseVersion = $handover ? $this->folderVersion($this->releasePath() . '/' . $name) : null;
-        if ($handover && ($releaseVersion === null || ModuleVersionConstraint::compare($manifest->version, $releaseVersion) <= 0)) {
-            throw new PackageVerificationException(InstallPreflight::DOWNGRADE, 'package is not newer than the release copy');
+        // A migration that is cut off leaves a change nobody knows the state of, so this process gets no deadline from
+        // here on; when it is killed anyway, its child and the database finish and the next attempt waits for them.
+        if (function_exists('pcntl_alarm')) {
+            pcntl_alarm(0);
         }
-        if ($handover && @lstat($link) === false) {
-            return $this->placeHandover($staged, $manifest, $runtimeRoot, (string) $releaseVersion);
-        }
-        if (@lstat($link) === false || ! is_dir($link)) {
-            throw new PackageVerificationException(self::ERROR_UPGRADE_NOT_INSTALLED, 'module is not installed in the runtime folder');
-        }
-        $oldVersion = $this->folderVersion($link);
-        if ($oldVersion === null) {
-            throw new PackageVerificationException(self::ERROR_UPGRADE_NOT_INSTALLED, 'installed module version can not be read');
-        }
-        $order = ModuleVersionConstraint::compare($manifest->version, $oldVersion);
-        if ($order === 0) {
-            throw new PackageVerificationException(InstallPreflight::SAME_VERSION, 'module already has this version');
-        }
-        if ($order < 0) {
-            throw new PackageVerificationException(InstallPreflight::DOWNGRADE, 'package is older than the installed module');
-        }
-
-        $versions = $runtimeRoot . '/' . RuntimePlacement::VERSIONS_FOLDER;
-        $previousRoot = $runtimeRoot . '/' . self::PREVIOUS_FOLDER;
-        $relative = RuntimePlacement::VERSIONS_FOLDER . '/' . $name . '-' . $manifest->version;
-        $newTarget = $runtimeRoot . '/' . $relative;
-        $previous = $previousRoot . '/' . $name . '-' . $oldVersion;
-        $linkTarget = is_link($link) ? (string) readlink($link) : null;
-        $oldPath = $linkTarget !== null
-            ? ($linkTarget !== '' && $linkTarget[0] === '/' ? $linkTarget : $runtimeRoot . '/' . $linkTarget)
-            : $link;
-
-        if (@lstat($newTarget) !== false || @lstat($previous) !== false) {
-            throw new PackageVerificationException(RuntimePlacement::TARGET_EXISTS, 'version or previous folder already exists');
-        }
-        foreach ([$versions, $previousRoot] as $dir) {
-            if (@lstat($dir) !== false ? (is_link($dir) || ! is_dir($dir)) : (! @mkdir($dir, 0755) && ! is_dir($dir))) {
-                throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot prepare the versions or previous folder');
+        $this->beside($run, function () use ($run, $manifest): void {
+            $result = $this->artisanStep([
+                UpdateMigrateCommand::NAME, $manifest->name, '--expect=' . $manifest->version, '--result=' . $run->resultFile(),
+            ], 0, [UpdateGate::EXIT_REFUSED]);
+            if ($result === UpdateGate::EXIT_REFUSED) {
+                throw new UpdateBusyException(UpdateBusyException::STILL_WORKING, 'The migrations of an earlier attempt are still running.');
             }
-        }
-
-        $state = [
-            'name' => $name, 'old_version' => $oldVersion, 'new_version' => $manifest->version, 'new_target' => $newTarget, 'relative' => $relative, 'link' => $link,
-            'link_target' => $linkTarget, 'previous' => $previous, 'old_path' => $oldPath, 'runtime' => $runtimeRoot, 'moved_old' => false, 'assets' => false,
-        ];
-
-        // Publish the new assets while the old version is still live; a failure here has changed nothing else.
-        if ($manifest->frontend !== null) {
-            $this->assetFiles = RuntimeAssets::publish($name, $manifest->version, $staged . '/' . ReleaseManifest::FRONTEND_BUILD_DIR);
-            $state['assets'] = true;
-        }
-
-        try {
-            if (! @rename($staged, $newTarget)) {
-                throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot move the new version into the versions folder');
-            }
-            if ($linkTarget !== null) {
-                self::swapLink($runtimeRoot, $name, $relative);
-                if (! @rename($oldPath, $previous)) {
-                    throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot move the old version to the previous folder');
-                }
-                $state['moved_old'] = true;
-                // PHP keeps resolved real paths for ~2 minutes (realpath cache). A link at the old place that points to
-                // the moved folder keeps the cached path of long-lived PHP workers valid until they refresh it.
-                @symlink('../' . self::PREVIOUS_FOLDER . '/' . $name . '-' . $oldVersion, $oldPath);
-            } else {
-                if (! @rename($link, $previous)) {
-                    throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot move the old version to the previous folder');
-                }
-                $state['moved_old'] = true;
-                self::swapLink($runtimeRoot, $name, $relative);
-            }
-            if ($handover) {
-                $this->assertPreferred($name);
-            }
-        } catch (Throwable $e) {
-            $this->restorePrevious($state);
-            SafeExtractor::removeTree($staged, $stagingRoot);
-            throw $e instanceof PackageVerificationException ? $e : new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'upgrade placement failed unexpectedly');
-        }
-        SafeExtractor::removeTree($staged, $stagingRoot);
-
-        return $state;
+        });
     }
 
     /**
-     * First runtime copy of a listed release module: place the new version under `.versions`, link it, and
-     * check RuntimePrecedence now prefers it. The release copy is not touched. Any failure removes what was placed.
-     *
-     * @return array<string, mixed> the same state shape as {@see self::placeUpgrade()}, with `handover` true
-     *
-     * @throws PackageVerificationException
+     * Permissions, settings, the module's own commands and texts. A module that is switched off is not booted, so
+     * `cms:modules-sync` refuses it and its commands are not registered; switching it on runs them.
      */
-    private function placeHandover(string $staged, ReleaseManifest $manifest, string $runtimeRoot, string $releaseVersion): array
+    private function sync(string $name, bool $enabled): void
     {
-        $name = $manifest->name;
-        $stagingRoot = dirname($staged);
-        $versions = $runtimeRoot . '/' . RuntimePlacement::VERSIONS_FOLDER;
-        $relative = RuntimePlacement::VERSIONS_FOLDER . '/' . $name . '-' . $manifest->version;
-        $newTarget = $runtimeRoot . '/' . $relative;
-        $link = $runtimeRoot . '/' . $name;
-
-        if (@lstat($newTarget) !== false) {
-            throw new PackageVerificationException(RuntimePlacement::TARGET_EXISTS, 'version folder already exists');
+        if ($enabled) {
+            $this->failingAs(self::ERROR_ACTIVATION, fn () => $this->artisanStep(['cms:modules-sync', $name, '--skip-translations'], self::STEP_TIMEOUT));
+            $this->failingAs(self::ERROR_INSTALL_COMMAND, fn () => $this->runInstallCommands($name));
         }
-        if (@lstat($versions) !== false ? (is_link($versions) || ! is_dir($versions)) : (! @mkdir($versions, 0755) && ! is_dir($versions))) {
-            throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot prepare the versions folder');
-        }
-
-        $state = [
-            'name' => $name, 'old_version' => $releaseVersion, 'new_version' => $manifest->version, 'new_target' => $newTarget, 'relative' => $relative, 'link' => $link,
-            'link_target' => null, 'previous' => '', 'old_path' => $link, 'runtime' => $runtimeRoot, 'moved_old' => false, 'assets' => false, 'handover' => true,
-        ];
-
-        if ($manifest->frontend !== null) {
-            $this->assetFiles = RuntimeAssets::publish($name, $manifest->version, $staged . '/' . ReleaseManifest::FRONTEND_BUILD_DIR);
-            $state['assets'] = true;
-        }
-
-        try {
-            if (! @rename($staged, $newTarget)) {
-                throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot move the new version into the versions folder');
-            }
-            self::swapLink($runtimeRoot, $name, $relative);
-            $this->assertPreferred($name);
-        } catch (Throwable $e) {
-            $this->restorePrevious($state);
-            SafeExtractor::removeTree($staged, $stagingRoot);
-            throw $e instanceof PackageVerificationException ? $e : new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'handover placement failed unexpectedly');
-        }
-        SafeExtractor::removeTree($staged, $stagingRoot);
-
-        return $state;
+        $this->failingAs(self::ERROR_ACTIVATION, function () use ($name): void {
+            $this->artisanStep(['cms:translation-sync', $name], self::STEP_TIMEOUT);
+            $this->artisanStep(['cms:translation-generate', '--public-only'], self::STEP_TIMEOUT);
+        });
     }
 
     /**
-     * After a handover placement the site must prefer the new runtime copy, or the next steps would run the release copy.
-     *
-     * @throws PackageVerificationException MODULE_HANDOVER_NOT_PREFERRED
+     * Run $work with child processes that see the new version while the site does not.
      */
-    private function assertPreferred(string $name): void
+    private function beside(UpdateRun $run, Closure $work): void
     {
-        RuntimePrecedence::forget();
-        $decision = RuntimePrecedence::decide(dirname($this->releasePath()), $name);
-        RuntimePrecedence::forget();
-        if (! $decision['runtime']) {
-            Log::warning('Module handover: the placed runtime copy would not run.', ['module' => $name, 'reason' => $decision['reason']]);
-            throw new PackageVerificationException(self::ERROR_HANDOVER_NOT_PREFERRED, 'the placed runtime copy is not preferred: ' . $decision['reason']);
+        $candidate = $run->data('candidate');
+        if ($candidate !== null) {
+            $environment = ModuleCandidate::environment($candidate);
+        } else {
+            $cache = (string) RuntimeModules::path() . '/' . self::STAGING_FOLDER . '/' . $run->data('install') . '/cache';
+            if (! is_dir($cache) && ! @mkdir($cache, 0700, true)) {
+                throw new PackageVerificationException(self::ERROR_STAGING, 'cannot create a cache folder for the install');
+            }
+            $environment = ModuleCandidate::enabledEnvironment((string) $run->record()['name'], $cache);
         }
+        $this->artisan->setExtraEnvironment($environment);
+        try {
+            $work();
+        } finally {
+            $this->artisan->setExtraEnvironment([]);
+        }
+    }
+
+    /**
+     * Make the new code live: the one moment in which the site changes versions.
+     */
+    private function switchLive(UpdateRun $run, ModuleInstall $install, ReleaseManifest $manifest): void
+    {
+        $candidate = $run->data('candidate');
+        $run->activating();
+        $this->failingAs(self::ERROR_ENABLE, function () use ($candidate, $install, $manifest): void {
+            // The worker's nwidart list predates the placement: rescan it.
+            ModuleFacade::resetModules();
+            if ($candidate === null) {
+                $this->statuses->change($manifest->name, true, $this->requester($install), 'install', false);
+
+                return;
+            }
+            ModuleCandidate::activate($candidate);
+            $this->activator()->setVersion($manifest->name, $manifest->version);
+            RuntimePrecedence::forget();
+            ModuleFacade::resetModules();
+        });
+        $run->switched();
+        $run->phase(UpdateRun::LIVE);
+    }
+
+    /**
+     * After the switch: rebuild the admin, clean up, and say so in the row, its task and the audit log. Nothing here
+     * can bring the old version back, so nothing here fails the install.
+     */
+    private function complete(UpdateRun $run, ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, bool $enabled): void
+    {
+        $candidate = $run->data('candidate');
+        $warnings = array_values(array_filter(is_array($install->warnings) ? $install->warnings : [],
+            static fn (mixed $w): bool => ! is_array($w) || ! in_array($w['code'] ?? null, [self::WARN_SYNC_INCOMPLETE, AdminRebuilder::ERROR_FAILED, AdminRebuilder::ERROR_NOT_DEPLOYED], true)));
+        if ($run->data('sync_failed') !== null) {
+            $warnings[] = [
+                'code' => self::WARN_SYNC_INCOMPLETE,
+                'message' => 'The new version is running, but its permissions, settings or texts could not all be brought up to date. Switch the module off and on again to repeat that step.',
+                'details' => [(string) $run->data('sync_failed')],
+            ];
+        }
+        if ($manifest->customCode) {
+            $this->step($install, $task, ModuleInstall::STATUS_BUILDING_ADMIN, 95, 'Rebuilding the admin.');
+            try {
+                $built = $this->adminRebuilder->rebuild();
+            } catch (Throwable $e) {
+                Log::warning('Module install: admin rebuild threw.', ['install' => $install->uuid, 'exception' => $e::class]);
+                $built = ['ok' => false, 'errorCode' => AdminRebuilder::ERROR_FAILED];
+            }
+            if (! $built['ok']) {
+                $warnings[] = [
+                    'code' => ($built['errorCode'] ?? null) === AdminRebuilder::ERROR_NOT_DEPLOYED ? AdminRebuilder::ERROR_NOT_DEPLOYED : AdminRebuilder::ERROR_FAILED,
+                    'message' => 'The module is ' . ($candidate === null ? 'installed' : 'upgraded') . ', but the admin could not be rebuilt. A Webmaster can retry the admin rebuild before its screens appear.',
+                    'details' => [],
+                ];
+            }
+        }
+        if ($candidate !== null) {
+            $runtimeRoot = $candidate['runtime'];
+            // Keep the signed hashes for the integrity report (best effort, information only).
+            try {
+                ModuleIntegrity::record($runtimeRoot, $manifest->name, $this->stagedSignature($runtimeRoot . '/' . self::STAGING_FOLDER . '/' . $install->uuid));
+            } catch (Throwable $e) {
+                Log::warning('Module upgrade: the integrity record was not written.', ['install' => $install->uuid, 'exception' => $e::class]);
+            }
+        }
+        $this->cleanFiles($run);
+
+        // Together, so an attempt that repeats this step does not report it twice.
+        DB::transaction(function () use ($candidate, $install, $manifest, $warnings, $enabled): void {
+            event(new AuditLogEvent($candidate === null ? 'module.installed' : 'module.upgraded', [
+                'name' => $manifest->name,
+                'version' => $manifest->version,
+            ] + ($candidate === null ? [] : ['previous_version' => $candidate['old_version']]) + $this->auditFacts($install) + $this->assetAudit() + $this->thirdPartyAudit($install),
+                ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
+
+            $install->forceFill([
+                'status' => ModuleInstall::STATUS_SUCCEEDED,
+                'step_message' => $candidate === null
+                    ? 'Module installed and enabled.'
+                    : ($enabled ? 'Module upgraded.' : 'Module upgraded. It is still switched off; its data is synced when it is switched on.'),
+                'warnings' => $warnings,
+                'error_code' => null,
+                'finished_at' => Carbon::now(),
+            ])->save();
+        });
+
+        if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
+            $this->recorder->succeed($task, [
+                'install_uuid' => $install->uuid,
+                'name' => $manifest->name,
+                'version' => $manifest->version,
+            ] + ($candidate === null ? ['enabled' => true] : ['previous_version' => $candidate['old_version']]) + [
+                'placed' => true,
+                'backup_uuid' => $install->backup_uuid,
+                'warnings' => array_values(array_filter(array_map(
+                    static fn (mixed $w): ?string => is_array($w) && is_string($w['code'] ?? null) ? $w['code'] : null,
+                    $warnings,
+                ))),
+            ]);
+        }
+    }
+
+    /**
+     * A step failed. Whatever the database allows decides what happens: go back, or keep the site closed and ask.
+     */
+    private function giveUp(?UpdateRun $run, ModuleInstall $install, ?ReleaseManifest $manifest, BackgroundTask $task, Throwable $e): void
+    {
+        $code = $this->codeOf($e);
+        if ($run === null) {
+            $this->markFailed($install, $code, $task);
+
+            return;
+        }
+        if ($e instanceof UpdateBusyException && $run->isPhase(UpdateRun::MIGRATING)) {
+            // An attempt before this one is not over yet: not a failure, and nothing may be undone under it.
+            $run->postpone();
+
+            return;
+        }
+        if (self::triesAgain($run)) {
+            Log::warning('Module install: the migrating process stopped without an answer; the scheduler tries again.', ['install' => $install->uuid, 'attempt' => $run->record()['attempts']]);
+            $run->leave();
+
+            return;
+        }
+        if ($run->isPhase(UpdateRun::LIVE)) {
+            // The new version runs; only the paperwork is missing. The record stays, and the next attempt finishes it.
+            Log::error('Module install: the new version is live, but its record could not be closed yet.', ['install' => $install->uuid, 'code' => $code]);
+            $run->open();
+            $run->leave();
+
+            return;
+        }
+        if (! $this->oldVersionFits($run) && config('core.module_packages.after_failed_migration', 'hold') !== 'reopen') {
+            $this->hold($run, $install, $task, $code);
+
+            return;
+        }
+        $this->undo($run, $install, $task, $code);
+    }
+
+    /**
+     * The migrating process was killed, and the site is closed with a scheduler that carries on: the same as when the
+     * updater itself had been killed, so it gets the same {@see UpdateRun::MAX_ATTEMPTS} before a person is asked.
+     */
+    public static function triesAgain(UpdateRun $run): bool
+    {
+        return $run->isPhase(UpdateRun::MIGRATING) && $run->gate() === UpdateRecord::GATE_CLOSED
+            && UpdateMigrateCommand::died($run->resultFile()) && app(SchedulerHeartbeat::class)->isFresh();
+    }
+
+    /**
+     * Neither version is known to fit the database: keep the site closed for a person ({@see UpdateGate::HELD_PATHS}).
+     */
+    private function hold(UpdateRun $run, ModuleInstall $install, BackgroundTask $task, string $code): void
+    {
+        $result = UpdateMigrateCommand::readResult($run->resultFile());
+        $run->remember(['failed_migration' => $result['running'], 'failure' => $result['error']]);
+        $run->hold($code);
+        Log::critical('Module install stopped halfway through its migrations; the site stays closed until a person decides.', ['install' => $install->uuid, 'module' => $install->name, 'code' => $code]);
+
+        $install->forceFill([
+            'error_code' => mb_substr($code, 0, 100),
+            'step_message' => mb_substr('Stopped while migrating (' . $code . ')' . ($result['running'] !== null ? ' at ' . $result['running'] : '')
+                . '. The site stays closed: neither version is known to fit the database as it is now. Try again, or go back to the version before.', 0, 500),
+        ])->save();
+        $this->recorder->progress($task, 80, 'text.background_tasks.step.module_install.held');
+        event(new AuditLogEvent('module.install_held', ['name' => $install->name, 'version' => $install->version, 'error_code' => $code]
+            + $this->auditFacts($install), ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
+    }
+
+    /**
+     * Put the site back to how it was before the install or upgrade, open it, and fail the row, its task and the audit.
+     */
+    private function undo(UpdateRun $run, ModuleInstall $install, BackgroundTask $task, string $code): void
+    {
+        $candidate = $run->data('candidate');
+        $placed = ! $run->isPhase(UpdateRun::STARTED, UpdateRun::PLACING);
+        $run->goBack($code);
+        $this->undoFiles($run);
+        try {
+            $status = str_replace('_', ' ', $install->status);
+            if (! $placed) {
+                $this->markFailed($install, $code, $task);
+
+                return;
+            }
+
+            $install->forceFill([
+                'status' => ModuleInstall::STATUS_FAILED,
+                'error_code' => mb_substr($code, 0, 100),
+                'step_message' => mb_substr($candidate !== null
+                    ? 'Upgrade failed while ' . $status . ' (' . $code . '). The previous version ' . $candidate['old_version'] . ' stayed in use and the module state is unchanged. ' . $this->restoreHint($install, 'upgrade')
+                    : 'Install failed while ' . $status . ' (' . $code . '). The module stays switched off; its files stay in place. ' . $this->restoreHint($install, 'install'), 0, 500),
+                'finished_at' => Carbon::now(),
+            ])->save();
+
+            if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
+                $this->recorder->fail($task, 'text.background_tasks.step.module_install.' . match (true) {
+                    $candidate !== null => 'failed',
+                    (bool) $install->backup_skipped => 'failed_disabled_no_backup',
+                    default => 'failed_disabled',
+                }, ['code' => $code] + ($candidate !== null ? [] : ['backup' => (string) $install->backup_uuid]));
+            }
+
+            event(new AuditLogEvent($candidate !== null ? 'module.upgrade_failed' : 'module.install_failed', [
+                'name' => $install->name,
+                'version' => $install->version,
+            ] + ($candidate === null ? [] : ['previous_version' => $candidate['old_version']]) + ['error_code' => $code] + $this->auditFacts($install),
+                ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
+            Log::warning('Module install failed.', ['install' => $install->uuid, 'module' => $install->name, 'code' => $code]);
+        } finally {
+            // Whatever could not be written down, the site runs its old code on a database that fits it.
+            $run->finish();
+        }
+    }
+
+    /** Older versions go only once the new one is live. */
+    private function cleanFiles(UpdateRun $run): void
+    {
+        $candidate = $run->data('candidate');
+        if ($candidate !== null) {
+            ModuleCandidate::clean($candidate);
+        }
+    }
+
+    /**
+     * Drop the files of an update that did not become live. A first install that was fully placed keeps them, switched
+     * off, as it always did; one that died while placing leaves nothing.
+     */
+    private function undoFiles(UpdateRun $run): void
+    {
+        $candidate = $run->data('candidate');
+        if ($candidate !== null) {
+            ModuleCandidate::discard($candidate);
+            try {
+                $this->activator()->setVersion($candidate['name'], $candidate['old_version']);
+                RuntimePrecedence::forget();
+                ModuleFacade::resetModules();
+            } catch (Throwable $e) {
+                Log::error('Module upgrade could not restore the stored version.', ['module' => $candidate['name'], 'exception' => $e::class]);
+            }
+
+            return;
+        }
+        $name = (string) $run->record()['name'];
+        if ($run->isPhase(UpdateRun::SYNCED) && $this->activator()->hasStatus($name, true)) {
+            try {
+                $this->statuses->change($name, false, null, 'install_failed', false);
+            } catch (Throwable $e) {
+                Log::error('Module install could not switch the module off after a failure.', ['module' => $name, 'exception' => $e::class]);
+            }
+        }
+        if ($run->isPhase(UpdateRun::PLACING) && $run->data('fresh') === true) {
+            $folder = (string) $run->data('folder');
+            $link = dirname($folder, 2) . '/' . $name;
+            if (is_link($link)) {
+                @unlink($link);
+            }
+            SafeExtractor::removeTree($folder, dirname($folder));
+            RuntimeAssets::remove($name, (string) $run->record()['to']);
+            clearstatcache(true);
+        }
+    }
+
+    /**
+     * Whether the version before this one can go on with what the migrations have done so far. Before a first install
+     * there was none: the module just stays off.
+     */
+    private function oldVersionFits(UpdateRun $run): bool
+    {
+        return $run->data('candidate') === null || MigrationPlan::oldVersionFits(UpdateMigrateCommand::readResult($run->resultFile())['touched'], (array) $run->data('pending', []));
+    }
+
+    /** The folder of the version this run placed. */
+    private function placedFolder(UpdateRun $run): string
+    {
+        $candidate = $run->data('candidate');
+
+        return $candidate !== null ? ModuleCandidate::newFolder($candidate) : (string) $run->data('folder');
+    }
+
+    /**
+     * The staged package goes with the end of its update; one that is held or carried on later still needs it.
+     */
+    private function letGo(?UpdateRun $run, ?string $staging, ?string $stagingRoot): void
+    {
+        $over = $run === null || (UpdateRecord::read()['id'] ?? null) !== $run->record()['id'];
+        if ($over && $staging !== null && $stagingRoot !== null) {
+            SafeExtractor::removeTree($staging, $stagingRoot);
+        }
+    }
+
+    /**
+     * Run $work; whatever it throws becomes a failure with this code (a busy database keeps its own).
+     */
+    private function failingAs(string $code, Closure $work): void
+    {
+        try {
+            $work();
+        } catch (UpdateBusyException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Log::warning('Module install step failed.', ['code' => $code, 'exception' => $e::class, 'message' => mb_substr($e->getMessage(), 0, 300)]);
+            throw new PackageVerificationException($code, $e->getMessage());
+        }
+    }
+
+    /** Whether the package is a partner's, not iSPA's own. */
+    private function isPartner(ModuleInstall $install, ReleaseManifest $manifest): bool
+    {
+        return $install->third_party_publisher !== null || in_array($manifest->keyId, InstallPreflight::countersignKeyIds(), true);
+    }
+
+    /**
+     * Audit fields every entry about this install carries.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditFacts(ModuleInstall $install): array
+    {
+        return [
+            'zip_sha256' => $install->zip_sha256,
+            'key_id' => $install->key_id,
+            'backup_uuid' => $install->backup_uuid,
+            'backup_skipped' => (bool) $install->backup_skipped,
+            'source' => $install->source,
+        ];
     }
 
     /**
@@ -821,62 +1140,6 @@ class ModuleInstaller
     {
         return is_dir($this->releasePath() . '/' . $name)
             && in_array($name, RuntimePrecedence::listed(dirname($this->releasePath())), true);
-    }
-
-    /**
-     * Atomically point `<runtime>/<name>` at $relative through a temporary link.
-     *
-     * @throws PackageVerificationException MODULE_UPGRADE_PLACE_FAILED
-     */
-    private static function swapLink(string $runtimeRoot, string $name, string $relative): void
-    {
-        $temp = $runtimeRoot . '/.' . $name . '.link-' . bin2hex(random_bytes(6));
-        if (! @symlink($relative, $temp)) {
-            throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot create the module link');
-        }
-        if (! @rename($temp, $runtimeRoot . '/' . $name)) {
-            @unlink($temp);
-            throw new PackageVerificationException(self::ERROR_UPGRADE_PLACE, 'cannot publish the module link');
-        }
-    }
-
-    /**
-     * Put the old version back (best effort; each step is logged on failure) and drop the new version folder.
-     *
-     * @param array<string, mixed> $state from {@see self::placeUpgrade()}
-     */
-    private function restorePrevious(array $state): void
-    {
-        try {
-            if (($state['handover'] ?? false) === true && $state['link_target'] === null && ! $state['moved_old']) {
-                // First runtime copy of a release module: drop the link so the release copy runs again.
-                if (is_link($state['link'])) {
-                    @unlink($state['link']);
-                }
-            }
-            if ($state['moved_old']) {
-                if ($state['link_target'] !== null && is_link($state['old_path'])) {
-                    @unlink($state['old_path']);
-                }
-                if ($state['link_target'] === null) {
-                    if (is_link($state['link'])) {
-                        @unlink($state['link']);
-                    }
-                    @rename($state['previous'], $state['link']);
-                } else {
-                    @rename($state['previous'], $state['old_path']);
-                }
-            }
-            if ($state['link_target'] !== null) {
-                self::swapLink($state['runtime'], $state['name'], $state['link_target']);
-            }
-            SafeExtractor::removeTree($state['new_target'], $state['runtime'] . '/' . RuntimePlacement::VERSIONS_FOLDER);
-        } catch (Throwable $e) {
-            Log::error('Module upgrade could not restore the previous version.', ['module' => $state['name'], 'exception' => $e::class]);
-        }
-        if (($state['assets'] ?? false) && ! RuntimeAssets::remove($state['name'], $state['new_version'])) {
-            Log::error('Module upgrade could not remove the new front-end asset version.', ['module' => $state['name'], 'version' => $state['new_version']]);
-        }
     }
 
     /**
@@ -893,171 +1156,6 @@ class ModuleInstaller
         }
 
         return null;
-    }
-
-    /**
-     * Upgrade steps after placement: migrate (new migrations only), sync, caches, admin rebuild, audit.
-     *
-     * The module keeps the enabled state it had; nothing is enabled or disabled. A failure restores the old version.
-     * A switched-off module is not booted, so `cms:modules-sync` refuses it and its own commands are not registered:
-     * both are left out here. Switching the module on runs its migrations and `cms:modules-sync` again.
-     *
-     * @param array<string, mixed> $upgrade from {@see self::placeUpgrade()}
-     */
-    private function upgradeActivate(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, array $upgrade): void
-    {
-        $enabled = $this->activator()->hasStatus($manifest->name, true);
-        $code = self::ERROR_MIGRATE;
-        try {
-            ModuleFacade::resetModules();
-            $this->step($install, $task, ModuleInstall::STATUS_MIGRATING, 75, 'Running the new module migrations.');
-            $this->artisanStep(['module:migrate', $manifest->name, '--force'], self::MIGRATE_TIMEOUT);
-
-            $code = self::ERROR_ACTIVATION;
-            $this->recorder->progress($task, 85, 'text.background_tasks.step.module_install.syncing');
-            if ($enabled) {
-                $this->artisanStep(['cms:modules-sync', $manifest->name, '--skip-translations'], self::STEP_TIMEOUT);
-                $code = self::ERROR_INSTALL_COMMAND;
-                $this->runInstallCommands($manifest->name);
-                $code = self::ERROR_ACTIVATION;
-            }
-            $this->artisanStep(['cms:translation-sync', $manifest->name], self::STEP_TIMEOUT);
-            $this->artisanStep(['cms:translation-generate', '--public-only'], self::STEP_TIMEOUT);
-        } catch (Throwable $e) {
-            Log::warning('Module upgrade activation failed.', ['install' => $install->uuid, 'module' => $manifest->name, 'code' => $code, 'exception' => $e::class]);
-            $this->failUpgrade($install, $manifest, $task, $upgrade, $code);
-
-            return;
-        }
-
-        $this->recorder->progress($task, 92, 'text.background_tasks.step.module_install.refreshing');
-        try {
-            (new RefreshRuntimeCachesJob())->handle($this->artisan, app(Kernel::class));
-        } catch (Throwable $e) {
-            Log::warning('Module upgrade: cache refresh did not finish.', ['install' => $install->uuid, 'exception' => $e::class]);
-        }
-
-        $warnings = is_array($install->warnings) ? $install->warnings : [];
-        if ($manifest->customCode) {
-            $this->step($install, $task, ModuleInstall::STATUS_BUILDING_ADMIN, 95, 'Rebuilding the admin.');
-            try {
-                $built = $this->adminRebuilder->rebuild();
-            } catch (Throwable $e) {
-                Log::warning('Module upgrade: admin rebuild threw.', ['install' => $install->uuid, 'exception' => $e::class]);
-                $built = ['ok' => false, 'errorCode' => AdminRebuilder::ERROR_FAILED];
-            }
-            if (! $built['ok']) {
-                $notDeployed = ($built['errorCode'] ?? null) === AdminRebuilder::ERROR_NOT_DEPLOYED;
-                $warnings[] = [
-                    'code' => $notDeployed ? AdminRebuilder::ERROR_NOT_DEPLOYED : AdminRebuilder::ERROR_FAILED,
-                    'message' => 'The module is upgraded, but the admin could not be rebuilt. A Webmaster can retry the admin rebuild before its screens appear.',
-                    'details' => [],
-                ];
-            }
-        }
-
-        // Older previous folders go only now, after this upgrade succeeded.
-        $previousRoot = $upgrade['runtime'] . '/' . self::PREVIOUS_FOLDER;
-        foreach (@scandir($previousRoot) ?: [] as $entry) {
-            if (str_starts_with($entry, $manifest->name . '-') && $previousRoot . '/' . $entry !== $upgrade['previous']) {
-                SafeExtractor::removeTree($previousRoot . '/' . $entry, $previousRoot);
-                $stub = $upgrade['runtime'] . '/' . RuntimePlacement::VERSIONS_FOLDER . '/' . $entry;
-                if (is_link($stub)) {
-                    @unlink($stub);
-                }
-            }
-        }
-        // Published asset versions other than the new one (the old one included) go only now, too.
-        foreach (RuntimeAssets::versions($manifest->name) as $assetVersion) {
-            if ($assetVersion !== $manifest->version && ! RuntimeAssets::remove($manifest->name, $assetVersion)) {
-                Log::warning('Module upgrade could not remove an old front-end asset version.', ['module' => $manifest->name, 'version' => $assetVersion]);
-            }
-        }
-
-        event(new AuditLogEvent('module.upgraded', [
-            'name' => $manifest->name,
-            'version' => $manifest->version,
-            'previous_version' => $upgrade['old_version'],
-            'zip_sha256' => $install->zip_sha256,
-            'key_id' => $install->key_id,
-            'backup_uuid' => $install->backup_uuid,
-            'backup_skipped' => (bool) $install->backup_skipped,
-            'source' => $install->source,
-        ] + $this->assetAudit() + $this->thirdPartyAudit($install), ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
-
-        $install->forceFill([
-            'status' => ModuleInstall::STATUS_SUCCEEDED,
-            'step_message' => $enabled ? 'Module upgraded.' : 'Module upgraded. It is still switched off; its data is synced when it is switched on.',
-            'warnings' => $warnings,
-            'error_code' => null,
-            'finished_at' => Carbon::now(),
-        ])->save();
-
-        if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
-            $this->recorder->succeed($task, [
-                'install_uuid' => $install->uuid,
-                'name' => $manifest->name,
-                'version' => $manifest->version,
-                'previous_version' => $upgrade['old_version'],
-                'placed' => true,
-                'backup_uuid' => $install->backup_uuid,
-                'warnings' => array_values(array_filter(array_map(
-                    static fn (mixed $w): ?string => is_array($w) && is_string($w['code'] ?? null) ? $w['code'] : null,
-                    $warnings,
-                ))),
-            ]);
-        }
-
-        try {
-            Artisan::call('cms:platform-report');
-        } catch (Throwable $e) {
-            Log::warning('Module upgrade: platform status report failed.', ['install' => $install->uuid, 'exception' => $e::class]);
-        }
-    }
-
-    /**
-     * Failure after placement: restore the old folder, link and stored version; disable nothing; fail row and task; audit.
-     *
-     * @param array<string, mixed> $upgrade from {@see self::placeUpgrade()}
-     */
-    private function failUpgrade(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, array $upgrade, string $code): void
-    {
-        $this->restorePrevious($upgrade);
-        try {
-            $this->activator()->setVersion($manifest->name, $upgrade['old_version']);
-        } catch (Throwable $e) {
-            Log::error('Module upgrade could not restore the stored version.', ['install' => $install->uuid, 'exception' => $e::class]);
-        }
-        try {
-            ModuleFacade::resetModules();
-        } catch (Throwable) {
-            // Best effort.
-        }
-
-        $status = $install->status;
-        $install->forceFill([
-            'status' => ModuleInstall::STATUS_FAILED,
-            'error_code' => mb_substr($code, 0, 100),
-            'step_message' => mb_substr('Upgrade failed while ' . str_replace('_', ' ', $status) . ' (' . $code . '). The previous version ' . $upgrade['old_version']
-                . ' was restored and the module state is unchanged. ' . $this->restoreHint($install, 'upgrade'), 0, 500),
-            'finished_at' => Carbon::now(),
-        ])->save();
-
-        if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
-            $this->recorder->fail($task, 'text.background_tasks.step.module_install.failed', ['code' => $code]);
-        }
-
-        event(new AuditLogEvent('module.upgrade_failed', [
-            'name' => $manifest->name,
-            'version' => $manifest->version,
-            'previous_version' => $upgrade['old_version'],
-            'error_code' => $code,
-            'zip_sha256' => $install->zip_sha256,
-            'key_id' => $install->key_id,
-            'backup_uuid' => $install->backup_uuid,
-            'backup_skipped' => (bool) $install->backup_skipped,
-            'source' => $install->source,
-        ], ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
     }
 
     /**
@@ -1088,50 +1186,6 @@ class ModuleInstaller
         }
 
         return 'The database was backed up before the ' . $kind . ' (backup ' . (string) $install->backup_uuid . '): restore it if data changed.';
-    }
-
-    /**
-     * Failure in steps 6–7: disable the module again, keep its files, fail the row and task, audit the failure.
-     */
-    private function failActivation(ModuleInstall $install, ReleaseManifest $manifest, BackgroundTask $task, ?User $user, string $code, Throwable $e): void
-    {
-        Log::warning('Module install activation failed.', ['install' => $install->uuid, 'module' => $manifest->name, 'code' => $code, 'exception' => $e::class]);
-
-        try {
-            $this->statuses->change($manifest->name, false, $user, 'install_failed');
-        } catch (Throwable $disable) {
-            Log::error('Module install could not disable the module after a failure.', ['install' => $install->uuid, 'module' => $manifest->name, 'exception' => $disable::class]);
-        }
-
-        $status = $install->status;
-        $backup = (string) $install->backup_uuid;
-        $install->forceFill([
-            'status' => ModuleInstall::STATUS_FAILED,
-            'error_code' => $code,
-            'step_message' => mb_substr('Install failed while ' . str_replace('_', ' ', $status) . ' (' . $code . '). The module was disabled again; its files stay in place. '
-                . $this->restoreHint($install, 'install'), 0, 500),
-            'finished_at' => Carbon::now(),
-        ])->save();
-
-        if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
-            $this->recorder->fail($task, $install->backup_skipped
-                ? 'text.background_tasks.step.module_install.failed_disabled_no_backup'
-                : 'text.background_tasks.step.module_install.failed_disabled', [
-                'code' => $code,
-                'backup' => $backup,
-            ]);
-        }
-
-        event(new AuditLogEvent('module.install_failed', [
-            'name' => $manifest->name,
-            'version' => $manifest->version,
-            'error_code' => $code,
-            'zip_sha256' => $install->zip_sha256,
-            'key_id' => $install->key_id,
-            'backup_uuid' => $install->backup_uuid,
-            'backup_skipped' => (bool) $install->backup_skipped,
-            'source' => $install->source,
-        ], ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
     }
 
     /**
@@ -1241,21 +1295,24 @@ class ModuleInstaller
      * Run one artisan command in a fresh process; a non-zero exit is a failure (its truncated error output is logged).
      *
      * @param list<string> $args
+     * @param int          $timeout seconds; 0 waits as long as it takes
+     * @param list<int>    $expected exit codes besides 0 the caller deals with
      */
-    private function artisanStep(array $args, int $timeout): void
+    private function artisanStep(array $args, int $timeout, array $expected = []): int
     {
         $result = $this->artisan->run($args, $timeout);
-        if ($result->successful()) {
-            return;
+        $code = (int) $result->exitCode();
+        if ($result->successful() || in_array($code, $expected, true)) {
+            return $code;
         }
 
         Log::warning('Module install: artisan step failed.', [
             'command' => implode(' ', array_slice($args, 0, ($args[0] ?? '') === ModuleInstallCommandRunCommand::NAME ? 3 : 1)),
-            'exit_code' => $result->exitCode(),
+            'exit_code' => $code,
             'error_output' => ArtisanSubprocess::truncate((string) $result->errorOutput()),
         ]);
 
-        throw new RuntimeException('artisan ' . ($args[0] ?? '') . ' exited with code ' . (string) $result->exitCode());
+        throw new RuntimeException('artisan ' . ($args[0] ?? '') . ' exited with code ' . $code);
     }
 
     /**
@@ -1532,8 +1589,11 @@ class ModuleInstaller
         if ($e instanceof PlatformHubException) {
             return self::ERROR_HUB;
         }
+        if ($e instanceof UpdateBusyException) {
+            return $e->errorCode;
+        }
 
-        Log::error('Module install hit an unexpected error.', ['exception' => $e::class]);
+        Log::error('Module install hit an unexpected error.', ['exception' => $e::class, 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
 
         return self::ERROR_UNEXPECTED;
     }

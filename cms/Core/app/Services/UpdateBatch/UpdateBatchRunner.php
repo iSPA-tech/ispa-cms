@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Cms\Core\Services\UpdateBatch;
 
 use App\Models\User;
+use App\Support\Updates\UpdateBusyException;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Models\ModuleInstall;
@@ -66,6 +67,11 @@ final class UpdateBatchRunner
         InstallPreflight::NO_TRUSTED_KEY,
         InstallPreflight::QUEUE_SYNC,
         InstallPreflight::QUEUE_TIMEOUT,
+        UpdateBusyException::ANOTHER_UPDATE,
+        UpdateBusyException::STILL_WORKING,
+        UpdateBusyException::NOT_POSSIBLE,
+        ModuleInstaller::ERROR_NO_SCHEDULER,
+        ModuleInstaller::ERROR_INTERRUPTED,
         WidgetHubUnreachable::ERROR_CODE,
         WidgetBundleUntrusted::ERROR_CODE,
         WorkflowHubException::UNREACHABLE,

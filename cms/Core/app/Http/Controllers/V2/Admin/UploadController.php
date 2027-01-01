@@ -55,6 +55,8 @@ use Cms\Core\Http\Requests\Upload\MultiDeleteUploadRequest;
  */
 class UploadController extends AdminController
 {
+    private const SET_BY_THE_UPLOAD = ['disk', 'path', 'type', 'mime_type', 'file_size', 'user_id', 'target_type', 'target_id'];
+
     /**
      * Controller constructor
      *
@@ -560,8 +562,9 @@ class UploadController extends AdminController
             $model = $this->model->model();
         }
 
-        //  Todo: Set up your model information here
-        $model->fill(request()->all());
+        // Which file this is, who sent it and where it hangs are decided by the upload and by the record that uses it, never
+        // by this form: another `path` or `target_id` would change a public post without the permission for it.
+        $model->fill(request()->except(self::SET_BY_THE_UPLOAD));
 
         try {
             $model->config = request()->get('config', []);
@@ -875,7 +878,7 @@ class UploadController extends AdminController
         }
 
         if (!user()?->can('delete', $model)) {
-            return ires()->error()->message(__('mgs.no.permission'));
+            return ires()->error()->message(__((int) $model->user_id === (int) user('id') ? 'mgs.upload.in-use' : 'mgs.no.permission'));
         }
 
         if (!$model->delete()) {

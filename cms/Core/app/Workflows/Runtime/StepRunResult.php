@@ -133,6 +133,19 @@ class StepRunResult
         return is_array($inputs) ? $inputs : null;
     }
 
+    /** A failed step that ended before any request left the server, so nothing can have happened outside. */
+    public function nothingSent(): static
+    {
+        $this->meta['nothing_sent'] = true;
+
+        return $this;
+    }
+
+    public function sentNothing(): bool
+    {
+        return ($this->meta['nothing_sent'] ?? false) === true;
+    }
+
     /**
      * Reported usage, or null when the runner reported none.
      *

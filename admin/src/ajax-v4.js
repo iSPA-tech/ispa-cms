@@ -10,6 +10,8 @@ import { apiBase, defaultLocale, COOKIE_KEY_LOCALE, COOKIE_KEY_TOKEN } from './c
 import { iAlert } from '@/mixins'
 import { cookie } from '@/config/cookies'
 import { runtimeConfig } from '@/config/runtime'
+import { noteSiteUpdate } from '@/runtime/siteUpdate'
+import { notePermissionRefusal } from '@/utils/permissionSync'
 
 const axiosConfig = {
     baseURL: apiBase.replace('v2', 'v4').toString(),
@@ -44,6 +46,9 @@ ajaxV4.interceptors.response.use(
         return response
     },
     (err) => {
+        notePermissionRefusal(err)
+        // Closed for an update (see ajax.js).
+        if (noteSiteUpdate(err)) return Promise.reject(err)
         //  If 401 => remove cookie token and reload the page
         if (err.response?.status === 401) {
             //  Clear all storage & cookie

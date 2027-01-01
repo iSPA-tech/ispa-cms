@@ -22,7 +22,7 @@
         </p>
         <div v-else-if="failed" class="flex flex-col items-start gap-2" data-test="usage-failed">
             <p class="m-0 text-sm text-ink-muted">{{ $t('text.widget_library.usage_load_failed') }}</p>
-            <i-button native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
+            <i-button variant="info" native-type="button" @click="load">{{ $t('text.widget_library.retry') }}</i-button>
         </div>
         <p v-else-if="pages.length === 0 && areas === 0" class="m-0 text-sm text-ink-faint" data-test="usage-none">
             {{ $t('text.widget_library.usage_none') }}

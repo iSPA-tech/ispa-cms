@@ -2,6 +2,7 @@
 
 namespace Cms\Core\Services\Workflow\Triggers;
 
+use Cms\Core\Services\Execution\TransactionError;
 use Cms\Core\Workflows\Security\WorkflowCallableGuard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -44,7 +45,10 @@ class ModelEventTriggerListener
         try {
             self::dispatchFor($match[1], $model, $entries);
         } catch (\Throwable $e) {
-            // A trigger problem never breaks the write that raised the event.
+            if (TransactionError::mustReachCaller($e)) {
+                throw $e;
+            }
+            // Any other trigger problem never breaks the write that raised the event.
             Log::warning('Workflow model-event trigger failed', ['event' => $eventName, 'error' => $e->getMessage()]);
         }
     }
@@ -88,6 +92,9 @@ class ModelEventTriggerListener
             );
 
             if ($debounce > 0) {
+                if (WorkflowStartMessages::put($entry['project_id'], $entry['step_id'], 'model_event', $meta, $chain, null, $class . '#' . $model->getKey(), $debounce)) {
+                    continue;
+                }
                 $key = 'core:workflow:debounce:' . $entry['project_id'] . ':' . md5($class . '#' . $model->getKey());
                 $token = Str::random(16);
                 TriggerIndex::cache()->put($key, $token, $debounce + 60);
@@ -96,7 +103,8 @@ class ModelEventTriggerListener
                 continue;
             }
 
-            StartTriggeredRunJob::dispatch($entry['project_id'], $entry['step_id'], 'model_event', $meta, $chain);
+            WorkflowStartMessages::put($entry['project_id'], $entry['step_id'], 'model_event', $meta, $chain)
+                || StartTriggeredRunJob::dispatch($entry['project_id'], $entry['step_id'], 'model_event', $meta, $chain);
         }
     }
 

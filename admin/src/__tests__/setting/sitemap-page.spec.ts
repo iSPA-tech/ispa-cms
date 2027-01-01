@@ -360,7 +360,10 @@ describe('sitemap page', () => {
         expect(wrapper.find('[data-testid="sitemap-add-group"]').exists()).toBe(false)
         expect(wrapper.find(`[data-testid="sitemap-rebuild-${AUTO}"]`).exists()).toBe(false)
         expect(wrapper.find('[data-testid="sitemap-include-form"]').exists()).toBe(false)
-        expect(wrapper.get(`[data-testid="sitemap-toggle-${AUTO}"]`).attributes('disabled')).toBeDefined()
+        expect(wrapper.find(`[data-testid="sitemap-toggle-${AUTO}"]`).exists()).toBe(false)
+        expect(wrapper.get(`[data-testid="sitemap-state-${AUTO}"]`).text()).toMatch(/text\.acc\.(enabled|disabled)/)
+        expect(wrapper.find('textarea').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="sitemap-robots-value"]').exists()).toBe(true)
     })
 
     it('shows the server refusal and a retry when loading fails', async () => {

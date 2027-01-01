@@ -49,6 +49,18 @@ describe('virtual:admin-i18n-fallback (built from the Core sidecar)', () => {
         }
     })
 
+    it('carries a vi and an en text for every key of the screen shown while the site is closed by an update', () => {
+        const component = readFileSync(resolve(__dirname, '../../components/site-update-screen.vue'), 'utf8')
+        const keys = [...new Set([...component.matchAll(/'(text\.site_update\.[a-z_]+)'/g)].map((m) => m[1]))]
+
+        expect(keys.length).toBeGreaterThan(20)
+        for (const key of keys) {
+            for (const locale of ['vi', 'en']) {
+                expect(String(read((fallback as any)[locale], key) ?? '').trim(), `${locale} ${key}`).not.toBe('')
+            }
+        }
+    })
+
     it('has the status messages the screen turns into notices', () => {
         for (const locale of ['vi', 'en']) {
             expect(read((fallback as any)[locale], 'text.site_status.not_connected')).toBeTruthy()

@@ -165,6 +165,28 @@ final class WorkflowModelRefs
     }
 
     /**
+     * Class and key of every saved record that $value refers to and this run produced, at any depth.
+     *
+     * @return list<array{0: string, 1: int|string}>
+     */
+    public static function savedIn(mixed $value, WorkflowContext $context): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+        $found = [];
+        if (is_string($value['__class'] ?? null) && is_string($value['__sig'] ?? null) && isset($value['__id']) && !isset($value['__pending'])
+            && is_scalar($value['__id']) && hash_equals(self::sign(['__class' => $value['__class'], '__id' => $value['__id']], $context), $value['__sig'])) {
+            $found[] = [$value['__class'], $value['__id']];
+        }
+        foreach ($value as $item) {
+            array_push($found, ...self::savedIn($item, $context));
+        }
+
+        return $found;
+    }
+
+    /**
      * @return array{0: Model|null, 1: string|null}
      */
     private static function resolveOne(WorkflowContext $context, mixed $ref): array

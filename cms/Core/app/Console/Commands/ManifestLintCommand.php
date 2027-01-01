@@ -8,7 +8,9 @@ use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\ConfigPackage\ConfigExportRegistry;
 use Cms\Core\Services\ConfigPackage\ConfigTableRegistry;
 use Cms\Core\Services\Modules\Packages\ReleaseManifest;
+use Cms\Core\Services\Modules\Install\MigrationPlan;
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
+use Cms\Core\Services\Modules\Packages\DestructiveMigrationScanner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Nwidart\Modules\Contracts\RepositoryInterface;
@@ -188,10 +190,16 @@ class ManifestLintCommand extends Command
             }
         }
 
-        foreach ((array) ($manifest['migrations']['irreversible'] ?? []) as $name) {
-            $base = is_string($name) ? preg_replace('/\.php$/', '', $name) : '';
-            if ($base === '' || ! is_file($dir.'/database/migrations/'.$base.'.php')) {
-                $errors[] = "migrations.irreversible names a missing file: ".(is_string($name) ? $name : json_encode($name));
+        foreach (['irreversible', MigrationPlan::ONLINE, MigrationPlan::COMPATIBLE] as $list) {
+            foreach ((array) ($manifest['migrations'][$list] ?? []) as $name) {
+                $base = is_string($name) ? preg_replace('/\.php$/', '', $name) : '';
+                $file = $dir.'/database/migrations/'.$base.'.php';
+                if ($base === '' || ! is_file($file)) {
+                    $errors[] = "migrations.{$list} names a missing file: ".(is_string($name) ? $name : json_encode($name));
+                } elseif ($list !== 'irreversible' && DestructiveMigrationScanner::scan($file) !== []) {
+                    // An upgrade ignores such a promise and closes the site anyway; the author should know.
+                    $errors[] = "migrations.{$list} names a migration that drops or renames something: {$base}";
+                }
             }
         }
 

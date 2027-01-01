@@ -8,7 +8,7 @@
 <template>
     <div v-if="rule('enumerate.viewAny')" class="px-2 md:px-1 py-4 mb-12">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="col-span-1">
+            <div v-if="canSave" class="col-span-1">
                 <i-form :model="form" layout="vertical" @finish="submit">
                     <i-form-item :label="$t('validation.attributes.name')" name="name" required>
                         <i-input v-model="form.name" :placeholder="$t('validation.attributes.name')" />
@@ -30,6 +30,7 @@
                     </i-form-item>
 
                     <select-input-enumerate-type
+                        v-if="canReadTypes"
                         v-model="form.type_id"
                         :label="$t('validation.attributes.type')"
                         name="type_id"
@@ -64,9 +65,10 @@
                     </i-button>
                 </div>
             </div>
-            <div class="col-span-1 lg:col-span-2">
+            <div :class="canSave ? 'col-span-1 lg:col-span-2' : 'col-span-full'">
                 <div class="mb-3 flex flex-wrap items-start gap-2">
                     <select-input-enumerate-type
+                        v-if="canReadTypes"
                         v-model="filters.type_id"
                         class="m-0"
                         :label="$t('validation.attributes.type')"
@@ -79,7 +81,7 @@
                         :placeholder="$t('text.f.search')"
                     />
                     <i-button size="base" @click="clearFilters">{{ $t('nav.b.clear') }}</i-button>
-                    <div class="ml-auto">
+                    <div v-if="rule('enumerate.update')" class="ml-auto">
                         <i-popconfirm
                             :cancel-text="$t('nav.b.cancel')"
                             :ok-text="$t('nav.b.generate')"
@@ -112,9 +114,10 @@
                     </template>
                     <template #bodyCell="{ column: col, record: row }">
                         <template v-if="col.key === 'name'">
-                            <span class="is-primary" role="button" @click="editEnum(row)">
+                            <span v-if="rule('enumerate.update')" class="is-primary" role="button" @click="editEnum(row)">
                                 {{ row.name }}
                             </span>
+                            <span v-else>{{ row.name }}</span>
                             <span class="block text-green-600 dark:text-success-ink italic"
                                 >({{ row.enum_key }}) / {{ row.name_alias }}</span
                             >
@@ -142,7 +145,13 @@
                                     </i-tooltip>
                                 </template>
                                 <template v-if="rule('enumerate.delete')">
-                                    <i-popconfirm :title="$t('text.del-confirm')">
+                                    <i-popconfirm
+                                        :title="$t('text.del-confirm')"
+                                        :ok-text="$t('nav.b.delete')"
+                                        :cancel-text="$t('nav.b.cancel')"
+                                        ok-type="danger"
+                                        @confirm="() => deleteEnum(row.id)"
+                                    >
                                         <span class="cursor-pointer text-rose-500">
                                             <i-icon class="size-4" icon="delete" />
                                         </span>
@@ -204,6 +213,7 @@ syncRequestParams()
 
 const { data, isLoading, isFetching, refetch } = useEnumerates(requestParams, {
     refetchOnWindowFocus: false,
+    enabled: computed(() => rule('enumerate.viewAny')),
 })
 const columns = ref([
     {
@@ -323,6 +333,15 @@ const formDefault = () => {
     }
 }
 const form = ref(formDefault())
+/** The type pickers read the enumerate types as soon as they are drawn. */
+const canReadTypes = computed(() => rule('enumerates_type.viewAny'))
+/**
+ * The form creates a value, or updates the one picked from the list: each needs its own key. The server refuses a new
+ * value without a type, and only the type picker can give one, so creating also needs the types.
+ */
+const canSave = computed(() =>
+    form.value.id > 0 ? rule('enumerate.update') : rule('enumerate.create') && canReadTypes.value
+)
 /** Load the selected enum into the form. */
 const editEnum = (item) => {
     form.value = Object.assign(formDefault(), item)
@@ -369,6 +388,24 @@ const submit = async () => {
                 btnState.value = false
             })
     }
+}
+/** Delete a value after the confirmation. */
+const deleteEnum = (id) => {
+    ajax.delete(`enumerate/${id}`)
+        .then((res) => {
+            if (res.data.status === 'success') {
+                if (form.value.id === id) {
+                    resetForm()
+                }
+                refetch()
+            }
+            if (res.data.message) {
+                iAlert(res.data)
+            }
+        })
+        .catch((err) => {
+            iAlert(err, true)
+        })
 }
 /** Reset the form. */
 const resetForm = () => {

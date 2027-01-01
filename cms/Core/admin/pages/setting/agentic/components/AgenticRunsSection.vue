@@ -98,40 +98,37 @@
                             {{ t('text.agentic.runs.btn_detail') }}
                         </i-button>
                         <i-popconfirm
-                            v-if="record.actions?.can_stop"
+                            v-if="canOperate && record.actions?.can_stop"
                             :title="t('text.agentic.runs.confirm_stop')"
                             @confirm="onStopRun(record)"
                         >
-                            <i-button
+                            <i-button variant="warning"
                                 size="xs"
-                                :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'stop' && isStopPending"
                             >
                                 {{ t('text.agentic.runs.btn_stop') }}
                             </i-button>
                         </i-popconfirm>
                         <i-popconfirm
-                            v-if="record.actions?.can_cancel"
+                            v-if="canOperate && record.actions?.can_cancel"
                             :title="t('text.agentic.runs.confirm_cancel')"
                             @confirm="onCancelRun(record)"
                         >
                             <i-button
                                 size="xs"
                                 danger
-                                :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'cancel' && isCancelPending"
                             >
                                 {{ t('text.agentic.runs.btn_cancel') }}
                             </i-button>
                         </i-popconfirm>
                         <i-popconfirm
-                            v-if="record.actions?.can_rerun"
+                            v-if="canOperate && record.actions?.can_rerun"
                             :title="t('text.agentic.runs.confirm_rerun')"
                             @confirm="onRerunRun(record)"
                         >
-                            <i-button
+                            <i-button variant="info"
                                 size="xs"
-                                :disabled="!canOperate"
                                 :loading="activeRunId === record.id && runActionMode === 'rerun' && isRerunPending"
                             >
                                 {{ t('text.agentic.runs.btn_rerun') }}

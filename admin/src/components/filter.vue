@@ -175,7 +175,8 @@
                 <div
                     v-if="
                         !disableFields.includes('categoryId') &&
-                        innerAllowedFields.includes('categoryId')
+                        innerAllowedFields.includes('categoryId') &&
+                        rule('category.viewAny')
                     "
                     class="relative"
                 >
@@ -901,7 +902,8 @@ const { data: categories } = useCategories(
         type: CATEGORY_TYPE[props.categoryType],
     },
     {
-        enabled: computed(() => innerAllowedFields.value.includes('categoryId')),
+        // Only for an account that may read categories: a refused call shows a "no permission" message on the list.
+        enabled: computed(() => innerAllowedFields.value.includes('categoryId') && rule('category.viewAny')),
     }
 )
 //  Languages

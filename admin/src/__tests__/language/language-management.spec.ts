@@ -71,7 +71,7 @@ const languageRows = [
 ]
 
 const renderLanguageManage = (permissions = ['language.viewAny', 'language.update', 'language.create']) => {
-    vi.mocked(rule).mockImplementation((code: string) => permissions.includes(code))
+    vi.mocked(rule).mockImplementation((code: string | string[]) => [code].flat().some((key) => permissions.includes(key)))
     return renderWithApp(LanguageManage, {
     permissions,
     routes: [
@@ -231,7 +231,7 @@ describe('language management defaults', () => {
 
     it('confirms before deleting a live row and refetches on success', async () => {
         deleteLanguage.mockImplementation((_id, options) => options.onSuccess({}))
-        const { wrapper } = await renderLanguageManage()
+        const { wrapper } = await renderLanguageManage(['language.viewAny', 'language.update', 'language.delete'])
 
         const confirms = wrapper.findAllComponents({ name: 'APopconfirm' })
         // Rows 1 and 2 are live (delete confirm), row 3 is deleted (restore confirm).
@@ -244,7 +244,7 @@ describe('language management defaults', () => {
 
     it('offers only restore for a soft-deleted row and dims it', async () => {
         restoreLanguage.mockImplementation((_id, options) => options.onSuccess({}))
-        const { wrapper } = await renderLanguageManage()
+        const { wrapper } = await renderLanguageManage(['language.viewAny', 'language.update', 'language.delete'])
 
         const confirms = wrapper.findAllComponents({ name: 'APopconfirm' })
         confirms[2].vm.$emit('confirm')
@@ -254,6 +254,14 @@ describe('language management defaults', () => {
         expect(
             wrapper.find('[data-language-id="3"][data-column="for_web"]').attributes('disabled'),
         ).toBeDefined()
+    })
+
+    // The server asks language.delete for a delete, and language.restore or language.delete for undoing one
+    // (LanguagePolicy). The list drew both buttons for every account that could open it.
+    it('draws no delete and no restore button without language.delete: update does not include it', async () => {
+        const { wrapper } = await renderLanguageManage(['language.viewAny', 'language.update', 'language.create'])
+
+        expect(wrapper.findAllComponents({ name: 'APopconfirm' })).toHaveLength(0)
     })
 
     it('hides the Add action without language.create', async () => {

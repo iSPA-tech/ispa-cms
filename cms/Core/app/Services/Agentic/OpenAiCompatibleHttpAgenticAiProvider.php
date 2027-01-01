@@ -3,8 +3,9 @@
 namespace Cms\Core\Services\Agentic;
 
 use Cms\Core\Agents\Contracts\AgenticAiProviderInterface;
+use Cms\Core\Services\Ai\Usage\AiCallOutcome;
+use Cms\Core\Services\Ai\Usage\AiProviderPolicy;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -50,6 +51,7 @@ class OpenAiCompatibleHttpAgenticAiProvider implements AgenticAiProviderInterfac
                         'status_code' => $response->getStatusCode(),
                         'request' => $this->safePayloadSummary($payload),
                     ]);
+                    AiCallOutcome::note(null, $response->getStatusCode());
 
                     return [];
                 }
@@ -71,8 +73,8 @@ class OpenAiCompatibleHttpAgenticAiProvider implements AgenticAiProviderInterfac
                     continue;
                 }
 
-                $retryable = $exception instanceof ConnectException || $status === 429 || ($status !== null && $status >= 500);
-                if ($retryable && $attempt < $maxAttempts) {
+                // After a timeout, a cut connection or a 5xx the work may be done and billed; it is not sent again.
+                if (AiProviderPolicy::mayRepeat($exception, $status) && $attempt < $maxAttempts) {
                     usleep(500_000 * $attempt);
                     continue;
                 }
@@ -85,6 +87,7 @@ class OpenAiCompatibleHttpAgenticAiProvider implements AgenticAiProviderInterfac
                     'attempts' => $attempt,
                     'request' => $this->safePayloadSummary($payload),
                 ]);
+                AiCallOutcome::note($exception, $status);
 
                 return [];
             }

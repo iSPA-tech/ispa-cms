@@ -18,7 +18,7 @@
         </div>
         <div v-else-if="error" role="alert" class="space-y-2" data-testid="store-error">
             <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ error }}</p>
-            <i-button size="sm" data-testid="store-retry" @click="load">
+            <i-button variant="info" size="sm" data-testid="store-retry" @click="load">
                 {{ $t('text.modules.install.retry') }}
             </i-button>
         </div>

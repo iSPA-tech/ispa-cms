@@ -23,17 +23,18 @@ const mountInputPublishedDate = (props = {}) =>
                 'i-date-picker': asElementField({ template: '<input />' }, 'a-date-picker'),
                 'a-button': { template: '<button type="button"><slot /></button>' },
                 'i-button': asElementButton({ template: '<button type="button"><slot /></button>' }),
+                'i-form': { template: '<form><slot /></form>', methods: { validate: () => Promise.resolve() } },
                 'i-icon': { template: '<span />' },
             },
         },
     })
 
 describe('InputPublishedDate', () => {
-    it('emits a local datetime string instead of a raw dayjs object', () => {
+    it('emits a local datetime string instead of a raw dayjs object', async () => {
         const wrapper = mountInputPublishedDate()
 
         ;(wrapper.vm as any).innerValue = dayjs('2026-06-26 23:23:25')
-        ;(wrapper.vm as any).updateValue()
+        await (wrapper.vm as any).updateValue()
 
         expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['2026-06-26 23:23:25'])
     })

@@ -12,7 +12,7 @@
                         @change="rt.loadUsage"
                     />
                 </div>
-                <i-button size="base" :loading="rt.usageLoading.value" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.reload') }}</i-button>
+                <i-button variant="info" size="base" :loading="rt.usageLoading.value" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.reload') }}</i-button>
             </div>
             <p class="text-[11px] text-ink-faint">{{ $t('text.ai_runtime.usage.note') }}</p>
 
@@ -25,7 +25,7 @@
                 role="alert"
             >
                 <span>{{ rt.usageError.value }}</span>
-                <i-button size="xs" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.retry') }}</i-button>
+                <i-button variant="info" size="xs" @click="rt.loadUsage">{{ $t('text.ai_runtime.common.retry') }}</i-button>
             </div>
             <template v-else-if="usage">
                 <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">

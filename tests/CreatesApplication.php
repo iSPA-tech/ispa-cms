@@ -13,6 +13,7 @@ trait CreatesApplication
     public function createApplication(): Application
     {
         self::isolateModulesStatusesFile();
+        self::isolateUpdateState();
         self::silenceAlertChannels();
 
         $app = require __DIR__.'/../bootstrap/app.php';
@@ -47,6 +48,26 @@ trait CreatesApplication
             putenv($key.'=');
             $_ENV[$key] = $_SERVER[$key] = '';
         }
+    }
+
+    /**
+     * The state of an update is one file per site: tests of two processes would take each other's update for theirs,
+     * and a test that closes the gate would close the developer's own site.
+     */
+    private static function isolateUpdateState(): void
+    {
+        static $dir = null;
+        if ($dir === null) {
+            $dir = sys_get_temp_dir().'/ispa-update-state-'.getmypid();
+            @mkdir($dir, 0700);
+            register_shutdown_function(static function () use ($dir): void {
+                array_map('unlink', glob($dir.'/*') ?: []);
+                @rmdir($dir);
+            });
+        }
+        // A test that leaves an update unfinished must not leave it to the next one.
+        array_map('unlink', glob($dir.'/*.json') ?: []);
+        \App\Support\Updates\UpdateRecord::useDir($dir);
     }
 
     /**

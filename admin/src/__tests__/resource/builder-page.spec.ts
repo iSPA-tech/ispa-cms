@@ -54,4 +54,12 @@ describe('ResourcePage abilities', () => {
         expect((await mountPage({ abilities: { view: true, manage: true }, form: { create: form } })).find('[data-test="create"]').exists()).toBe(true)
         expect((await mountPage({ form: { create: form } })).find('[data-test="create"]').exists()).toBe(true)
     })
+
+    // The server leaves a form out of the schema when the account lacks its ability (permission pass 2026-12-29):
+    // holding `manage`, or the update form, does not bring the create button back.
+    it('hides create when the schema carries no create form, whatever else it grants', async () => {
+        expect((await mountPage({ abilities: { view: true, manage: true }, form: { update: form } })).find('[data-test="create"]').exists()).toBe(false)
+        expect((await mountPage({ abilities: { view: true, manage: true } })).find('[data-test="create"]').exists()).toBe(false)
+        expect((await mountPage({})).find('[data-test="create"]').exists()).toBe(false)
+    })
 })

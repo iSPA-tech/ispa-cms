@@ -44,59 +44,66 @@ export const coreUserNavigationConfig = {
  * Languages menu group (languages, translations, provinces). Core is always on, so no `module` tag. The sidebar slot
  * comes from `NAV_ORDER` (`language-manage`).
  */
+/** Entries of the Languages group. Each rule is the permission of the API its screen reads. */
+const coreLanguageNavigationChildren = [
+    {
+        name: 'language-create',
+        text: ['nav.b.add', 'nav.a.languages'],
+        rule: 'language.create',
+        icon: 'translate-variant',
+    },
+    {
+        name: 'language-manage',
+        text: ['nav.a.manage', 'nav.a.languages'],
+        rule: 'language.viewAny',
+        icon: 'translate-variant',
+    },
+    {
+        name: 'language-translate-admin',
+        text: ['nav.a.translates'],
+        rule: 'translate.viewAny',
+        group: 'language-translate',
+        icon: 'translate-variant',
+        children: [
+            {
+                name: 'language-translate-web',
+                text: ['nav.a.translates', 'nav.a.trans-web'],
+                rule: 'translate.viewAny',
+                icon: 'translate-variant',
+            },
+            {
+                name: 'language-translate-app',
+                text: ['nav.a.translates', 'nav.a.trans-app'],
+                rule: 'translate.viewAny',
+                icon: 'translate-variant',
+            },
+        ],
+    },
+    {
+        name: 'language-translate-email',
+        text: ['nav.a.trans-email'],
+        rule: 'email.viewAny',
+        icon: 'translate-variant',
+    },
+    {
+        name: 'province-manage',
+        text: ['nav.a.provinces-manage'],
+        rule: 'province.viewAny',
+        icon: 'translate-variant',
+    },
+]
+
+/** Every permission named by a list of menu entries, nested entries included. */
+const menuRules = (items = []) => [...new Set(items.flatMap((item) => [item.rule, ...menuRules(item.children)]).flat().filter(Boolean))]
+
 export const coreLanguageNavigationConfig = {
     name: 'language-manage',
     group: 'language',
     text: 'nav.a.languages',
-    rule: 'contact.viewAny',
+    // The group shows for any permission of its own entries. Before 2026-12-29 it asked for `contact.viewAny`.
+    rule: menuRules(coreLanguageNavigationChildren),
     icon: 'translate-variant',
-    children: [
-        {
-            name: 'language-create',
-            text: ['nav.b.add', 'nav.a.languages'],
-            rule: 'language.create',
-            icon: 'translate-variant',
-        },
-        {
-            name: 'language-manage',
-            text: ['nav.a.manage', 'nav.a.languages'],
-            rule: 'language.viewAny',
-            icon: 'translate-variant',
-        },
-        {
-            name: 'language-translate-admin',
-            text: ['nav.a.translates'],
-            rule: 'translate.viewAny',
-            group: 'language-translate',
-            icon: 'translate-variant',
-            children: [
-                {
-                    name: 'language-translate-web',
-                    text: ['nav.a.translates', 'nav.a.trans-web'],
-                    rule: '',
-                    icon: 'translate-variant',
-                },
-                {
-                    name: 'language-translate-app',
-                    text: ['nav.a.translates', 'nav.a.trans-app'],
-                    rule: '',
-                    icon: 'translate-variant',
-                },
-            ],
-        },
-        {
-            name: 'language-translate-email',
-            text: ['nav.a.trans-email'],
-            rule: 'email.viewAny',
-            icon: 'translate-variant',
-        },
-        {
-            name: 'province-manage',
-            text: ['nav.a.provinces-manage'],
-            rule: 'language.viewAny',
-            icon: 'translate-variant',
-        },
-    ],
+    children: coreLanguageNavigationChildren,
 }
 
 /**

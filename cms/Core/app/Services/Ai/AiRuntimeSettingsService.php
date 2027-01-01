@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\Ai;
 
+use Cms\Core\Services\Ai\Usage\AiBudgetScopes;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Models\AiExtractionRun;
 use Cms\Core\Models\Setting;
@@ -76,9 +77,21 @@ final class AiRuntimeSettingsService
             'global_default_model' => (string) config('core.ai_structured_extraction.model', 'gpt-5.6-luna'),
             'providers' => $this->providerRows(),
             'tasks' => $this->taskRows(),
-            'budget' => $this->resolver->budget() + ['spike' => $this->resolver->spike()],
+            'budget' => $this->resolver->budget() + ['spike' => $this->resolver->spike(), 'enforce' => $this->enforcedCaps()],
             'pricing' => $this->pricing(),
         ];
+    }
+
+    /**
+     * Every spending cap and whether it refuses calls (true) or only logs them.
+     *
+     * @return array<string, bool>
+     */
+    private function enforcedCaps(): array
+    {
+        $caps = app(AiBudgetScopes::class)->caps();
+
+        return array_combine($caps, array_map($this->resolver->budgetEnforced(...), $caps));
     }
 
     /**
@@ -190,7 +203,7 @@ final class AiRuntimeSettingsService
     /**
      * Save the monthly LLM budget settings.
      *
-     * @param array<string, mixed> $data monthly_usd, kill_switch, warning_percent, spike_enabled, spike_multiplier, spike_min_usd.
+     * @param array<string, mixed> $data monthly_usd, kill_switch, warning_percent, spike_enabled, spike_multiplier, spike_min_usd, enforce (cap => bool).
      */
     public function saveBudget(array $data): void
     {
@@ -216,6 +229,10 @@ final class AiRuntimeSettingsService
         }
         if (array_key_exists('spike_min_usd', $data) && is_numeric($data['spike_min_usd'])) {
             $this->putSetting($spike . 'min_usd', (string) max(0.0, (float) $data['spike_min_usd']));
+        }
+        foreach (array_intersect_key((array) ($data['enforce'] ?? []), $this->enforcedCaps()) as $cap => $enforced) {
+            // Stored explicitly, like spike_enabled: an empty value would fall back to the config default.
+            $this->putSetting($prefix . 'enforce.' . $cap, filter_var($enforced, FILTER_VALIDATE_BOOLEAN) ? '1' : '0');
         }
 
         $this->resolver->flushCache();

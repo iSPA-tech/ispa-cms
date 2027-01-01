@@ -174,4 +174,17 @@ describe('view-only schema', () => {
         expect(w.find('[data-test="edit"]').exists()).toBe(true)
         expect(w.find('[data-action="toggle"]').exists()).toBe(true)
     })
+
+    // Permission pass 2026-12-29: each control follows its own part of the schema. Without the update form there is
+    // no edit button even for a manager, and the actions the server left out are not drawn.
+    it('detail draws no edit button without an update form, and only the actions the schema lists', async () => {
+        ajax.get.mockResolvedValue({ data: { data: rows[0] } })
+        const { default: Detail } = await import('@/components/resource/resource-detail.vue')
+        const manager = { ...schema({ abilities: { view: true, manage: true } }), form: {}, actions: actions.filter((a) => a.name !== 'toggle') }
+        const w = mount(Detail, { props: { schema: manager, uuid: 'u1' }, global: { stubs } })
+        await flushPromises()
+        expect(w.find('[data-section="name"]').exists()).toBe(true)
+        expect(w.find('[data-test="edit"]').exists()).toBe(false)
+        expect(w.find('[data-action="toggle"]').exists()).toBe(false)
+    })
 })

@@ -10,10 +10,12 @@ namespace Cms\Core\Services\Agentic;
 
 use App\Models\User;
 use App\Support\TokenGate;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Cms\Core\Events\AgentApprovalRejected;
@@ -26,8 +28,13 @@ use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Core\Services\DataScope\DataScope;
 use Cms\Core\Services\DataScope\ScopedResource;
 use Cms\Core\Services\DataScope\ScopedResourceRegistry;
+use Cms\Core\Services\Agentic\Exceptions\ApprovalConflict;
 use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
 use Cms\Core\Services\Agentic\Exceptions\EmergencyStopActive;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
+use Cms\Core\Models\Workflows\WorkflowInstance;
+use Cms\Core\Workflows\Runtime\RecordsAskedAbout;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Constants\CoreTableConstant;
 use Cms\Core\Workflows\Runtime\Runners\Human\ApprovalAssignment;
 use Cms\Core\Workflows\Runtime\Runners\Human\HumanNotifier;
@@ -74,8 +81,11 @@ class AgentApprovalService
     /** Change of declared reversible fields on one record (ReversibleFields); applied and undone here. */
     public const WORKFLOW_FIELD_PATCH_TYPE = 'workflow.field_patch';
 
-    /** Workflow instance statuses after which a decision never resumes the run. */
-    protected const WORKFLOW_TERMINAL_STATUSES = ['completed', 'cancelled', 'failed', 'running'];
+    /**
+     * Workflow instance statuses in which a decision never changes or resumes the run: it has ended, is being stopped, or
+     * a worker executes it (then the worker follows the stored decision, {@see followStoredDecision()}).
+     */
+    protected const WORKFLOW_TERMINAL_STATUSES = ['completed', 'cancelled', 'failed', 'running', 'cancelling'];
 
     /**
      * Initialize the approval service with artifact apply, feedback, and sync dependencies.
@@ -126,6 +136,7 @@ class AgentApprovalService
             $this->ensurePending($approval);
             $this->ensureNotStopped();
             $approval->loadMissing(['artifact', 'run.steps']);
+            $this->lockWorkflowRun($approval->run);
             $this->applyReviewerEdits($approval, $editedFields ?? []);
             $this->stopClock($approval, $reviewer);
 
@@ -154,7 +165,7 @@ class AgentApprovalService
                 'run' => $approval->run->fresh(['profile']),
                 'artifact' => $approval->artifact->fresh(),
             ];
-        }));
+        }, 3));
     }
 
     /**
@@ -172,17 +183,21 @@ class AgentApprovalService
      * @param User|null     $reviewer    The user performing the review.
      * @param string|null   $reviewerNote Optional rejection note.
      * @param string|null   $reason      Optional declared reject reason key.
+     * @param string|null   $conflictVersion Closes an approved change that met a conflict: the version of the conflict the
+     *                                       reviewer has seen ({@see ApprovedChange::openConflict()}).
      * @return array<string, mixed> Contains the refreshed approval, run, and artifact.
      *
      * @throws \InvalidArgumentException When the approval is not pending or the reason is not declared.
+     * @throws ApprovalStaleException    When the conflict is no longer the one the reviewer has seen.
      */
-    public function reject(AgentApproval $approval, ?User $reviewer = null, ?string $reviewerNote = null, ?string $reason = null): array
+    public function reject(AgentApproval $approval, ?User $reviewer = null, ?string $reviewerNote = null, ?string $reason = null, ?string $conflictVersion = null): array
     {
         $reason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
-        $result = DB::transaction(function () use ($approval, $reviewer, $reviewerNote, $reason) {
+        $result = DB::transaction(function () use ($approval, $reviewer, $reviewerNote, $reason, $conflictVersion) {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
-            $this->ensurePending($approval);
+            $this->ensureRejectable($approval, $conflictVersion);
             $approval->loadMissing(['artifact', 'run.steps']);
+            $this->lockWorkflowRun($approval->run);
             $meta = (array) data_get($approval->diff_data, 'workflow_node', []);
             if ($reason !== null && !in_array($reason, array_column(ReviewMeta::rejectReasons($meta['reject_reasons'] ?? []), 'key'), true)) {
                 throw new \InvalidArgumentException("Reason [{$reason}] is not offered for approval [{$approval->id}].");
@@ -222,7 +237,7 @@ class AgentApprovalService
                 'artifact' => $approval->artifact->fresh(),
                 'resume_workflow_instance_id' => $resumable ? $this->pointWorkflowNodeResume($approval->run, 'queued') : null,
             ];
-        });
+        }, 3);
 
         if ($reason !== null) {
             event(new AgentApprovalRejected((int) $result['approval']->id, $reason));
@@ -263,6 +278,7 @@ class AgentApprovalService
             $this->ensureNotStopped();
             $this->ensurePending($approval);
             $approval->loadMissing(['artifact', 'run.steps']);
+            $this->lockWorkflowRun($approval->run);
 
             $meta = (array) data_get($approval->diff_data, 'workflow_node', []);
             if (($meta['revisable'] ?? false) !== true) {
@@ -279,7 +295,8 @@ class AgentApprovalService
 
             $proposal = ($meta['kind'] ?? null) === 'proposal';
             $resumable = $this->workflowNodeResumable($approval->run, $proposal);
-            if (!$resumable) {
+            // `running`: the worker that opened the request has not paused yet and goes on with this decision itself.
+            if (!$resumable && $approval->run?->workflowInstance?->status !== 'running') {
                 // Nothing would write the next draft: refuse instead of leaving the row "waiting for a rewrite" forever.
                 throw new \InvalidArgumentException("Approval [{$approval->id}] cannot be sent back: its workflow is no longer waiting for it.");
             }
@@ -307,7 +324,7 @@ class AgentApprovalService
                 'approval' => $approval,
                 'resume_workflow_instance_id' => $resumable ? $this->pointWorkflowNodeResume($approval->run, 'queued') : null,
             ];
-        }));
+        }, 3));
 
         $resumeId = $result['resume_workflow_instance_id'];
         $this->audit('agentic-approval.request-changes', $result['approval'], [
@@ -424,18 +441,24 @@ class AgentApprovalService
      *
      * @param AgentApproval $approval The approved approval to apply.
      * @param User|null     $applier  The user running the apply; null for system applies.
+     * @param string|null   $acceptedConflict Version of the conflict that the applier has seen and overwrites
+     *                                        ({@see ApprovedChange::openConflict()}); any other state is a conflict again.
      * @return array<string, mixed> Contains the refreshed approval, run, artifact, and apply result.
      *
      * @throws \InvalidArgumentException When the approval is not approved or not ready for apply.
      * @throws EmergencyStopActive       While the emergency stop is on; nothing is changed.
      */
-    public function apply(AgentApproval $approval, ?User $applier = null): array
+    public function apply(AgentApproval $approval, ?User $applier = null, ?string $acceptedConflict = null): array
     {
         // The apply writes for the run that asked: its model events carry the run's trigger chain (loop guard).
         $instanceId = (int) AgentRun::query()->whereKey($approval->run_id)->value('workflow_instance_id');
 
+        $apply = fn (): array => \Cms\Core\Services\Workflow\Triggers\TriggerChain::within($instanceId ?: null, fn (): array => $this->applyInRunChain($approval, $applier));
+
         try {
-            return \Cms\Core\Services\Workflow\Triggers\TriggerChain::within($instanceId ?: null, fn (): array => $this->applyInRunChain($approval, $applier));
+            return $acceptedConflict !== null && $applier !== null
+                ? ApprovedChange::accepting($approval, $acceptedConflict, (int) $applier->getKey(), $apply)
+                : $apply();
         } catch (EmergencyStopActive $e) {
             $this->auditApply($approval->refresh(), $applier, EmergencyStop::OUTCOME);
 
@@ -458,8 +481,12 @@ class AgentApprovalService
             // Read here, at the moment of the write: the stop may have come on after the approval.
             $this->ensureNotStopped();
             $approval->loadMissing(['artifact', 'run.steps']);
+            $this->lockWorkflowRun($approval->run);
             $resumable = $this->workflowNodeResumable($approval->run);
 
+            if ($approval->status === 'cancelled') {
+                throw NoLongerPossible::approval((int) $approval->id, 'cancelled');
+            }
             if ($approval->status !== 'approved') {
                 throw new \InvalidArgumentException("Approval [{$approval->id}] is not approved.");
             }
@@ -514,7 +541,7 @@ class AgentApprovalService
             try {
                 // The applier runs in its own savepoint: if it throws midway, its writes roll back before the outer
                 // transaction records the failure, so nothing is half-written and a retry starts clean.
-                $applyResult = DB::transaction(fn () => $this->applyArtifact($approval));
+                $applyResult = DB::transaction(fn () => RecordsAskedAbout::whileApplying($approval->run?->workflowInstance, fn (): array => $this->applyArtifact($approval)));
                 $resumeWorkflowInstanceId = $this->resumeWorkflowInstanceId($approval->run);
                 $workflowStatus = $resumeWorkflowInstanceId ? 'applied' : 'completed';
 
@@ -537,8 +564,12 @@ class AgentApprovalService
                     // A workflow node routes its `approved` output: the run continues from the node itself.
                     $resumeWorkflowInstanceId = $resumable ? $this->pointWorkflowNodeResume($approval->run, 'applied') : null;
                 }
+            } catch (DeadlockException $e) {
+                // The database rolled everything back, the lock of the approval too: start again.
+                throw $e;
             } catch (ApprovalStaleException $e) {
                 $resumeWorkflowInstanceId = null;
+                ApprovedChange::remember($approval, $e);
                 $approval->fill([
                     'status' => 'approved',
                     'apply_outcome' => 'approval_stale',
@@ -568,7 +599,7 @@ class AgentApprovalService
                 'apply_result' => $applyResult,
                 'resume_workflow_instance_id' => $resumeWorkflowInstanceId,
             ];
-        });
+        }, 3);
 
         $resumeWorkflowInstanceId = $result['resume_workflow_instance_id'] ?? null;
         $refused = $result['refused'] ?? null;
@@ -604,12 +635,14 @@ class AgentApprovalService
      * @param AgentApproval $approval The pending approval.
      * @param User          $user     The reviewer, who is also the applier.
      * @param string|null   $note     Optional reviewer note.
+     * @param array<string, mixed>|null $editedFields Payload path => new value.
+     * @param string|null   $acceptedConflict See apply().
      * @return array{approval: AgentApproval, outcome: string} outcome is applied, approval_stale or apply_failed.
      *
      * @throws \InvalidArgumentException When the approval is not pending.
      * @throws EmergencyStopActive       While the emergency stop is on; the approval stays pending.
      */
-    public function approveAndApply(AgentApproval $approval, User $user, ?string $note = null, ?array $editedFields = null): array
+    public function approveAndApply(AgentApproval $approval, User $user, ?string $note = null, ?array $editedFields = null, ?string $acceptedConflict = null): array
     {
         if ($editedFields === null || $editedFields === []) {
             $this->approve($approval, $user, $note);
@@ -618,8 +651,11 @@ class AgentApprovalService
         }
 
         try {
-            $result = $this->apply($approval, $user);
+            $result = $this->apply($approval, $user, $acceptedConflict);
             $fresh = $result['approval'];
+        } catch (NoLongerPossible $e) {
+            // Withdrawn between the two steps.
+            throw $e;
         } catch (\Throwable $e) {
             // apply() refused before touching the record. When another reviewer applied it in between, report that
             // real state; otherwise keep the approval approved and say why.
@@ -862,11 +898,13 @@ class AgentApprovalService
      * workflow instance: the node that called it is still running and routes its output itself.
      *
      * While the emergency stop is on it decides nothing, neither way: the approval stays pending with
-     * `held_reason = emergency_stop` and is handed to a person.
+     * `held_reason = emergency_stop` and is handed to a person. The same happens, with `held_reason = approval_conflict`,
+     * when the record changed since the proposal: only a person may decide a conflict.
      *
      * @param array<string, mixed> $meta Extra facts merged into `diff_data.workflow_node` (e.g. the JEV verdict).
      * @return array{approval: AgentApproval, outcome: string, apply_result: array<string, mixed>|null}
-     *         outcome: applied | approval_rejected | approval_stale | apply_failed | scope_denied | emergency_stop
+     *         outcome: applied | approval_rejected | approval_stale | approval_conflict | apply_failed | scope_denied | emergency_stop
+     * @throws NoLongerPossible When a person decided or withdrew the request meanwhile: their decision stands.
      */
     public function decideAutomatically(AgentApproval $approval, string $decision, string $decidedBy, array $meta = [], ?string $note = null): array
     {
@@ -877,12 +915,14 @@ class AgentApprovalService
         $result = DB::transaction(function () use ($approval, $decision, $decidedBy, $meta, $note): array {
             $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
             $this->ensurePending($approval);
+            $approval->loadMissing(['artifact', 'run']);
+            $this->lockAgentRun($approval->run);
+            RunOwnership::check($approval->run?->workflow_instance_id);
             if (app(EmergencyStop::class)->active()) {
                 $this->mergeWorkflowMeta($approval, $meta + ['held_reason' => EmergencyStop::OUTCOME, 'handed_to' => 'human', 'handed_at' => now()->toIso8601String()]);
 
                 return ['approval' => $approval, 'outcome' => EmergencyStop::OUTCOME, 'apply_result' => null];
             }
-            $approval->loadMissing(['artifact', 'run']);
             $this->mergeWorkflowMeta($approval, $meta + ['decided_by' => $decidedBy, 'decision' => $decision, 'decided_at' => now()->toIso8601String()]);
 
             $applyResult = null;
@@ -908,6 +948,12 @@ class AgentApprovalService
                 $outcome = 'applied';
                 $approval->fill(['apply_outcome' => 'applied', 'apply_error' => null, 'apply_finished_at' => now()])->save();
                 $this->closeRun($approval->run, 'completed', 'applied', null);
+            } catch (DeadlockException $e) {
+                throw $e;
+            } catch (ApprovalConflict $e) {
+                $this->handConflictToPerson($approval, $e);
+
+                return ['approval' => $approval, 'outcome' => ApprovalConflict::CODE, 'apply_result' => null];
             } catch (ApprovalStaleException $e) {
                 $outcome = 'approval_stale';
                 $approval->fill(['apply_outcome' => 'approval_stale', 'apply_error' => $e->getMessage(), 'apply_finished_at' => now()])->save();
@@ -919,7 +965,7 @@ class AgentApprovalService
             }
 
             return ['approval' => $approval, 'outcome' => $outcome, 'apply_result' => $applyResult];
-        });
+        }, 3);
 
         $result['approval'] = $result['approval']->fresh(['artifact', 'run']);
         $this->audit('agentic-approval.auto-decide', $result['approval'], [
@@ -929,6 +975,25 @@ class AgentApprovalService
         ], null, $result['outcome'] === 'applied' || $result['outcome'] === 'approval_rejected');
 
         return $result;
+    }
+
+    /**
+     * Give a request that no automatic rule decided to a person, with the facts for the inbox.
+     *
+     * @param array<string, mixed> $meta merged into `diff_data.workflow_node`
+     * @return AgentApproval the current row; no longer pending when a person was faster
+     */
+    public function handToPerson(AgentApproval $approval, array $meta): AgentApproval
+    {
+        return DB::transaction(function () use ($approval, $meta): AgentApproval {
+            $approval = AgentApproval::query()->lockForUpdate()->findOrFail($approval->id);
+            if ($approval->status === 'pending') {
+                // `handed_at` starts the response clock of the person (stopClock()).
+                $this->mergeWorkflowMeta($approval, $meta + ['handed_to' => 'human', 'handed_at' => now()->toIso8601String()]);
+            }
+
+            return $approval->load(['artifact', 'run']);
+        });
     }
 
     /**
@@ -982,6 +1047,7 @@ class AgentApprovalService
                 return null;
             }
 
+            $this->lockWorkflowRun($approval->run);
             $resumable = $this->workflowNodeResumable($approval->run);
             $approval->fill(['status' => 'expired', 'reviewed_at' => now(), 'apply_outcome' => 'approval_expired', 'apply_finished_at' => now()]);
             if ($approval->sla_seconds !== null) {
@@ -993,7 +1059,7 @@ class AgentApprovalService
             $this->recordRunOutcome($approval->run, 'expired', 'approval_expired', 'approval_expired', 'expired', 'Approval expired.');
 
             return ['resume' => $resumable ? $this->pointWorkflowNodeResume($approval->run, 'queued') : null, 'approval' => $approval];
-        });
+        }, 3);
 
         if ($result === null) {
             return false;
@@ -1298,15 +1364,24 @@ class AgentApprovalService
                 throw new \InvalidArgumentException(self::SCOPE_DENIED);
             }
 
-            [$record, $changes] = $this->fieldPatchTarget($artifact);
-            $original = (array) $artifact->original_data_snapshot;
+            [$query, $changes] = $this->fieldPatchTarget($artifact);
+            $record = $query->lockForUpdate()->first() ?? throw new \InvalidArgumentException('The record of this change no longer exists.');
+            // The values the apply replaced. A change applied before they were kept has none: at that time a conflict
+            // could not be overwritten, so what was replaced is what the proposal had seen.
+            $original = (array) (data_get($approval->diff_data, 'workflow_node.replaced') ?? $artifact->original_data_snapshot);
+            if (data_get($approval->diff_data, 'workflow_node.replaced') === []) {
+                throw new \InvalidArgumentException('This change wrote nothing, because the record already had the new values; there is nothing to undo.');
+            }
             foreach ($changes as $field => $value) {
+                if (!array_key_exists($field, $original)) {
+                    throw new ApprovalStaleException("The value of field {$field} before the change is not known; nothing was undone.");
+                }
                 if (self::normalized($record->getAttribute($field)) !== self::normalized($value)) {
                     throw new ApprovalStaleException("Field {$field} changed after the workflow wrote it; nothing was undone.");
                 }
             }
             foreach (array_keys($changes) as $field) {
-                $record->setAttribute($field, $original[$field] ?? null);
+                $record->setAttribute($field, $original[$field]);
             }
             $record->save();
 
@@ -1331,7 +1406,7 @@ class AgentApprovalService
 
         return match ($artifact?->artifact_type) {
             self::WORKFLOW_APPROVAL_TYPE, self::WORKFLOW_QUESTION_TYPE => ['message' => 'Nothing to apply; the decision continues the workflow.'],
-            self::WORKFLOW_FIELD_PATCH_TYPE => $this->applyFieldPatch($artifact),
+            self::WORKFLOW_FIELD_PATCH_TYPE => $this->applyFieldPatch($artifact, $approval),
             default => $this->artifactApplyService->apply($artifact, $approval),
         };
     }
@@ -1342,26 +1417,37 @@ class AgentApprovalService
      *
      * @return array<string, mixed>
      */
-    protected function applyFieldPatch(AgentArtifact $artifact): array
+    protected function applyFieldPatch(AgentArtifact $artifact, AgentApproval $approval): array
     {
-        [$record, $changes] = $this->fieldPatchTarget($artifact);
-        $original = (array) $artifact->original_data_snapshot;
+        [$query, $changes] = $this->fieldPatchTarget($artifact);
+        $replaced = [];
 
-        foreach (array_keys($changes) as $field) {
-            if (self::normalized($record->getAttribute($field)) !== self::normalized($original[$field] ?? null)) {
-                throw new ApprovalStaleException("Field {$field} changed since the proposal.");
-            }
-        }
-        foreach ($changes as $field => $value) {
-            $record->setAttribute($field, $value);
-        }
-        $record->save();
+        $result = ApprovedChange::write(
+            $approval,
+            $query,
+            static fn (Model $record): array => array_combine(array_keys($changes), array_map($record->getAttribute(...), array_keys($changes))),
+            (array) $artifact->original_data_snapshot,
+            $changes,
+            static function (Model $record) use ($changes, &$replaced): array {
+                foreach ($changes as $field => $value) {
+                    $replaced[$field] = $record->getAttribute($field);
+                    $record->setAttribute($field, $value);
+                }
+                $record->save();
 
-        return ['changed' => array_keys($changes)];
+                return ['changed' => array_keys($changes)];
+            },
+        );
+        // For the undo; empty when nothing was written. Saved with the outcome of the apply.
+        $diff = (array) $approval->diff_data;
+        data_set($diff, 'workflow_node.replaced', json_decode((string) json_encode($replaced), true));
+        $approval->diff_data = $diff;
+
+        return $result;
     }
 
     /**
-     * @return array{0: \Illuminate\Database\Eloquent\Model, 1: array<string, mixed>}
+     * @return array{0: Builder<Model>, 1: array<string, mixed>} The query of the one record and its changes.
      */
     protected function fieldPatchTarget(AgentArtifact $artifact): array
     {
@@ -1371,12 +1457,7 @@ class AgentApprovalService
             throw new \InvalidArgumentException('Only fields on the reversible-fields list can be changed this way.');
         }
 
-        $record = $class::query()->find($artifact->subject_id);
-        if ($record === null) {
-            throw new \InvalidArgumentException('The record of this change no longer exists.');
-        }
-
-        return [$record, $changes];
+        return [$class::query()->whereKey($artifact->subject_id), $changes];
     }
 
     /**
@@ -1601,11 +1682,96 @@ class AgentApprovalService
         }
     }
 
+    /**
+     * An automatic decision met a conflict: take the decision back and leave the item to a person, conflict included.
+     */
+    protected function handConflictToPerson(AgentApproval $approval, ApprovalConflict $conflict): void
+    {
+        ApprovedChange::remember($approval, $conflict);
+        $approval->fill(['status' => 'pending', 'reviewer_note' => null, 'reviewed_at' => null, 'apply_started_at' => null]);
+        $this->mergeWorkflowMeta($approval, [
+            'decided_by' => null, 'decision' => null, 'decided_at' => null,
+            'held_reason' => ApprovalConflict::CODE, 'handed_to' => 'human', 'handed_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * A pending item can be rejected. An approved change that met a conflict can be closed the same way, by somebody who
+     * has seen that conflict.
+     */
+    protected function ensureRejectable(AgentApproval $approval, ?string $conflictVersion): void
+    {
+        $conflict = $approval->status === 'approved' ? ApprovedChange::openConflict($approval) : null;
+        if ($conflict === null) {
+            $this->ensurePending($approval);
+        } elseif ($conflictVersion === null || !hash_equals((string) $conflict['version'], $conflictVersion)) {
+            throw new ApprovalStaleException('The record changed again. Look at the current conflict before you close it.');
+        }
+    }
+
     protected function ensurePending(AgentApproval $approval): void
     {
         if ($approval->status !== 'pending') {
-            throw new \InvalidArgumentException("Approval [{$approval->id}] is not pending.");
+            throw NoLongerPossible::approval((int) $approval->id, (string) $approval->status);
         }
+    }
+
+    /**
+     * Lock the agent run and the workflow run behind an approval and read the latter again: what a decision does to it
+     * depends on its state now. Always after the lock of the approval ({@see RunOwnership}).
+     */
+    protected function lockWorkflowRun(?AgentRun $run): void
+    {
+        $this->lockAgentRun($run);
+        if ($run?->workflow_instance_id) {
+            $run->setRelation('workflowInstance', WorkflowInstance::query()->lockForUpdate()->find($run->workflow_instance_id));
+        }
+    }
+
+    protected function lockAgentRun(?AgentRun $run): void
+    {
+        $run === null || AgentRun::query()->whereKey($run->getKey())->lockForUpdate()->first(['id']);
+    }
+
+    /**
+     * Follow a decision that was stored while the worker still ran the step that asked for it. The executor calls this in
+     * the transaction that pauses the run, with the locked row that has just become `awaiting_approval`. The approval is
+     * read without a lock: a decision that is not committed yet waits for that row and then finds the run paused.
+     *
+     * @param mixed $approvalId the approval the step paused for (its result's `approval_id`)
+     * @return bool whether the run goes on now and has to be queued after the commit
+     */
+    public function followStoredDecision(WorkflowInstance $instance, mixed $approvalId): bool
+    {
+        $approval = is_numeric($approvalId) ? AgentApproval::query()->with('run')->find((int) $approvalId) : null;
+        $run = $approval?->run;
+        if ($run === null || (int) $run->workflow_instance_id !== (int) $instance->id || !in_array($approval->status, ['approved', 'rejected', 'expired', 'changes_requested'], true)) {
+            return false;
+        }
+        $run->setRelation('workflowInstance', $instance);
+        $isNode = $this->isWorkflowNodeRun($run);
+        $outcome = (string) ($approval->apply_outcome ?: 'awaiting_apply');
+
+        if ($outcome === 'awaiting_apply' || $outcome === 'applying') {
+            $this->recordWorkflowProgress($run, 'awaiting_apply');
+
+            return false;
+        }
+        if ($outcome === 'applied') {
+            $resumes = $this->resumeWorkflowInstanceId($run) !== null;
+            $this->recordWorkflowOutcome($run, $resumes ? 'applied' : 'completed');
+
+            return $isNode ? $this->pointWorkflowNodeResume($run, 'applied') !== null : $resumes;
+        }
+
+        $resumes = match ($approval->status) {
+            'rejected' => $isNode || (data_get($approval->diff_data, 'workflow_node.kind') === 'proposal' && $this->hasRejectedEdge($run)),
+            'expired', 'changes_requested' => true,
+            default => false,
+        };
+        $this->recordWorkflowOutcome($run, $outcome === 'changes_requested' ? 'awaiting_approval' : $outcome, $run->terminal_reason);
+
+        return $resumes && $this->pointWorkflowNodeResume($run, 'queued') !== null;
     }
 
     protected function recordRunProgress(
@@ -1668,6 +1834,9 @@ class AgentApprovalService
     {
         $run->loadMissing(['workflowInstance', 'parentWorkflowStep']);
 
+        if (in_array($run->workflowInstance?->status, self::WORKFLOW_TERMINAL_STATUSES, true)) {
+            return;
+        }
         if ($run->workflowInstance) {
             $run->workflowInstance->fill([
                 'status' => $workflowStatus,
@@ -1688,6 +1857,9 @@ class AgentApprovalService
     {
         $run->loadMissing(['workflowInstance', 'parentWorkflowStep']);
 
+        if (in_array($run->workflowInstance?->status, self::WORKFLOW_TERMINAL_STATUSES, true)) {
+            return;
+        }
         if ($run->workflowInstance) {
             $run->workflowInstance->fill([
                 'status' => $workflowStatus,

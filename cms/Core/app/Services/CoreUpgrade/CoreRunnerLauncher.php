@@ -76,6 +76,17 @@ final class CoreRunnerLauncher
         return $answer;
     }
 
+    /**
+     * Carry on, now, an update a person just decided about; else the scheduler or the runner does it within a minute.
+     * Both are started because either user may own the files: whoever may not write them leaves the update alone.
+     */
+    public function startRecovery(?int $now = null): void
+    {
+        if ($this->startRunner($now) !== 'run' && is_file($this->base.'/artisan')) {
+            ($this->spawn)([self::php(), $this->base.'/artisan', \Cms\Core\Console\Commands\UpdateRecoverCommand::NAME, '--auto']);
+        }
+    }
+
     /** The PHP command line binary (under PHP-FPM, PHP_BINARY is the FPM daemon, so it is never used then). */
     private static function php(): string
     {

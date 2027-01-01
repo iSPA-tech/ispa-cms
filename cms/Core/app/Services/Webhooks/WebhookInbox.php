@@ -27,6 +27,8 @@ class WebhookInbox
     /** @var array<string, class-string<WebhookHandler>> */
     private array $handlers = [];
 
+    private ?WebhookReceipt $current = null;
+
     /**
      * Register the handler class for a provider (module service providers call this).
      *
@@ -36,6 +38,15 @@ class WebhookInbox
     public function registerHandler(string $provider, string $handlerClass): void
     {
         $this->handlers[$provider] = $handlerClass;
+    }
+
+    /**
+     * Whether the event that is handled right now was tried before and never finished: the attempt failed or its process
+     * died. A handler can have done a part of its work then.
+     */
+    public function repeatsUnfinished(): bool
+    {
+        return $this->current !== null && $this->current->attempts > 1 && $this->current->processed_at === null;
     }
 
     /**
@@ -142,6 +153,7 @@ class WebhookInbox
 
         $receipt->refresh();
 
+        $this->current = $receipt;
         try {
             $this->resolveHandler((string) $receipt->provider)->handle((array) $receipt->payload);
         } catch (Throwable $e) {
@@ -151,6 +163,8 @@ class WebhookInbox
             ])->save();
 
             throw $e;
+        } finally {
+            $this->current = null;
         }
 
         $receipt->forceFill([

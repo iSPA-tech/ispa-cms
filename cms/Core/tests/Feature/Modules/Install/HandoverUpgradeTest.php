@@ -179,7 +179,8 @@ function hoArtisan(array $failing = []): ArtisanSubprocess
 
         public function run(array $args, int $timeout): ProcessResult
         {
-            $this->calls[] = $args;
+            // The progress file is named after the run; the rest of the command line is what the tests compare.
+            $this->calls[] = array_values(array_filter($args, static fn (string $a): bool => ! str_starts_with($a, '--result=')));
             $failed = in_array($args[0], $this->failing, true);
 
             return new FakeProcessResult(command: implode(' ', $args), exitCode: $failed ? 1 : 0, errorOutput: $failed ? 'boom' : '');
@@ -404,7 +405,7 @@ test('handover upload: the new copy is linked beside the release copy, wins, and
     $row = DB::table('module_statuses')->where('name', HO_NAME)->first();
     expect((bool) $row->enabled)->toBeTrue()->and($row->version)->toBe('1.1.0');
     $commands = array_map(fn (array $a): string => implode(' ', $a), $this->artisan->calls);
-    expect($commands[0])->toBe('module:migrate '.HO_NAME.' --force');
+    expect($commands[0])->toBe('cms:update-migrate '.HO_NAME.' --expect=1.1.0');
     expect(AuditLog::query()->where('action', 'action.module.upgraded')->sole()->changed)->toMatchArray(['version' => '1.1.0', 'previous_version' => '1.0.0']);
 });
 
@@ -426,7 +427,7 @@ test('a second handover upgrade replaces the runtime copy as a normal upgrade', 
 test('a failing migration removes the new copy, keeps the module enabled on the release copy', function () {
     (new DatabaseActivator(app()))->setVersion(HO_NAME, '1.0.0');
     (new DatabaseActivator(app()))->setActiveByName(HO_NAME, true);
-    $this->artisan = hoArtisan(['module:migrate']);
+    $this->artisan = hoArtisan(['cms:update-migrate']);
     $this->app->instance(ArtisanSubprocess::class, $this->artisan);
     Sanctum::actingAs(hoAdmin('ho-wm3@test.local', true));
     [$zip, $sig] = hoPackage($this, '1.1.0');

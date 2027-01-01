@@ -429,6 +429,17 @@ describe('error code mapping', () => {
         expect(moduleErrorKey('WEBMASTER_ONLY')).toBe('text.modules.error.webmaster_only')
     })
 
+    it('knows the codes of an update that closes the site', () => {
+        const codes = ['SITE_UPDATE_BUSY', 'SITE_UPDATE_NOT_QUIET', 'SITE_UPDATE_LOCKS_UNAVAILABLE', 'SITE_UPDATE_NO_SCHEDULER',
+            'SITE_UPDATE_UNKNOWN', 'MODULE_INSTALL_INTERRUPTED', 'MODULE_SYNC_INCOMPLETE', 'MODULE_WARN_SITE_MAY_CLOSE']
+
+        for (const code of codes) {
+            expect(MODULE_ERROR_CODES).toContain(code)
+        }
+        expect(moduleErrorKey('SITE_UPDATE_BUSY')).toBe('text.modules.error.site_update_busy')
+        expect(moduleErrorKey('MODULE_WARN_SITE_MAY_CLOSE')).toBe('text.modules.error.warn_site_may_close')
+    })
+
     it('falls back to the generic key for unknown codes and null for none', () => {
         expect(moduleErrorKey('NOPE')).toBe('text.modules.error.unknown')
         expect(moduleErrorKey(null)).toBeNull()
@@ -468,6 +479,19 @@ describe('upgrade of an installed runtime module', () => {
             return Promise.reject(new Error('unexpected ' + url))
         })
     }
+
+    it('keeps the "site may close" warning out of the history, where the install is over, and keeps an incomplete sync', async () => {
+        answerWithUpgrade([
+            { uuid: 'u3', name: 'Extra', version: '0.2.0', kind: 'upgrade', previous_version: '0.1', source: 'hub', status: 'succeeded', error_code: null, backup_uuid: null, warnings: [{ code: 'MODULE_WARN_SITE_MAY_CLOSE' }, { code: 'MODULE_SYNC_INCOMPLETE' }], started_at: '2026-12-29T10:00:00+07:00' },
+        ])
+        const wrapper = await mountPage()
+        await wrapper.find('[data-testid=tab-history]').trigger('click')
+        await flushPromises()
+
+        const row = wrapper.get('[data-testid=history-row]').text()
+        expect(row).toContain('text.modules.error.sync_incomplete')
+        expect(row).not.toContain('warn_site_may_close')
+    })
 
     it('shows "new version" and an upgrade action on the installed runtime row only', async () => {
         answerWithUpgrade()
@@ -1042,6 +1066,25 @@ describe('backup choice and requirements', () => {
         await flushPromises()
         expect(ajaxMock.get).toHaveBeenCalledWith('utilities/modules/catalog/Extra/0.2.0/preflight', expect.anything())
         expect(wrapper.find('[data-testid=upgrade-heading]').text()).toContain('{"from":"0.1","to":"0.2.0"}')
+    })
+
+    it('says that a module on this site is of another API generation, with the generations the package knows', async () => {
+        answerWith([extra])
+        preflightBody = preflight({
+            can_install: false,
+            blocking: [{ code: 'MODULE_REQUIRES_UNMET', message: 'x', details: { unmet: [
+                { module: 'Content', constraint: '>=2027.01.01,api:1|2', reason: 'api', installed_version: '2028.03.01' },
+                { module: 'Widget', constraint: '*', reason: 'api', installed_version: '2028.03.01' },
+            ] } }],
+        })
+        const wrapper = await mountPage()
+        await openInstall(wrapper, 0)
+
+        const rows = wrapper.findAll('[data-testid=preflight-requirement]')
+        expect(rows[0].text()).toContain('requirement.api|')
+        expect(rows[0].text()).toContain('constraint.api|{\\"version\\":\\"1, 2\\"}')
+        expect(rows[1].text()).toContain('requirement.api|')
+        expect(rows[1].text()).not.toContain('api_any')
     })
 
     it('names an installed module that pins an older range and offers its upgrade', async () => {

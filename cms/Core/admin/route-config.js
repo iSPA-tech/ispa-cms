@@ -74,6 +74,18 @@ import {
 } from './page-loaders'
 
 /**
+ * Rule of the user create screen (its buttons ask the same two keys): a user cannot exist without a role, so the
+ * server asks `user.create` and `user.role` together (UserController::store).
+ */
+const USER_CREATE_RULE = {
+    t: 'allOf',
+    items: [
+        { t: 'legacy', r: 'user', a: 'create' },
+        { t: 'legacy', r: 'user', a: 'role' },
+    ],
+}
+
+/**
  * Users route group (`/user/*`). Names and paths are frozen by the route parity fixture: route rules come from the
  * Users menu (`navigation-config.js`) through the shell's `applyPermissionRules`, so a renamed route changes who can
  * open it. The detail, create and update pages carry their own `meta.rule` (`user.view`, `user.create`,
@@ -112,7 +124,8 @@ export const coreUserRouteConfig = {
             path: 'create',
             name: 'user-create',
             load: UserCreate,
-            meta: { rule: 'user.create' },
+            // A user cannot exist without a role, so the server asks both keys (UserController::store)
+            meta: { rule: USER_CREATE_RULE },
         },
         {
             text: 'nav.b.update',
@@ -165,6 +178,7 @@ export const coreLanguageRouteConfig = {
             path: 'update/:id',
             name: 'language-update',
             load: LanguageUpdate,
+            meta: { rule: 'language.update' },
         },
         {
             text: 'nav.a.provinces',
@@ -177,6 +191,7 @@ export const coreLanguageRouteConfig = {
             path: 'province/update/:id',
             name: 'province-update',
             load: LanguageProvinceUpdate,
+            meta: { rule: 'province.update' },
         },
         {
             text: 'nav.a.translates',
@@ -303,7 +318,7 @@ export const coreWorkflowsRouteConfig = {
             path: 'setup/:project',
             name: 'workflows-setup',
             load: SettingWorkflowSetup,
-            meta: { rule: 'workflow_project.viewAny', activeNav: 'workflows' },
+            meta: { rule: 'workflow_project.view', activeNav: 'workflows' },
         },
         {
             text: 'text.workflow_credential.title',
@@ -550,7 +565,8 @@ export const coreSettingRouteContributions = [
                 name: 'setting-agentic-approval-detail',
                 redirect: (to) => ({ name: 'approval-detail', params: { id: to.params.id } }),
             },
-            { path: 'agentic/admin', name: 'setting-agentic-admin', load: AgenticAdminConfig },
+            // A tab of Agentic CMS: same key as that screen (its Settings hub entry).
+            { path: 'agentic/admin', name: 'setting-agentic-admin', load: AgenticAdminConfig, meta: { rule: 'agentic.viewAny' } },
         ],
         navigation: [],
     },

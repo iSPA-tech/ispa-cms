@@ -295,9 +295,9 @@ test('anthropic provider maps reasoning effort to output_config.effort', functio
     'nothing to send' => [null, '', null],
 ]);
 
-test('anthropic provider retries a 529 overload and then succeeds', function (): void {
+test('anthropic provider retries a rate limit and then succeeds', function (): void {
     Http::fake(['api.anthropic.com/*' => Http::sequence()
-        ->push(['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']], 529, ['retry-after' => '0'])
+        ->push(['type' => 'error', 'error' => ['type' => 'rate_limit_error', 'message' => 'Slow down']], 429, ['retry-after' => '0'])
         ->push(anthropicMessage())]);
 
     $response = (new AnthropicAgenticAiProvider())->createCompletion(anthropicChatPayload(['model' => 'claude-sonnet-5-5']));
@@ -306,18 +306,25 @@ test('anthropic provider retries a 529 overload and then succeeds', function ():
     expect($response['content'][0]['text'])->toBe('{"ok":true}');
 });
 
-test('anthropic provider retries connection errors, 429 and 5xx, then gives up after max_attempts', function (): void {
+test('anthropic provider does not repeat a request that may have been done and billed', function (int $status): void {
+    Http::fake(['api.anthropic.com/*' => Http::sequence()->push([], $status, ['retry-after' => '0'])->push(anthropicMessage())]);
+
+    expect((new AnthropicAgenticAiProvider())->createCompletion(anthropicChatPayload(['model' => 'claude-sonnet-5-5'])))->toBe([]);
+    Http::assertSentCount(1);
+})->with([500, 503, 529]);
+
+test('anthropic provider retries an unsent request and 429, then gives up after max_attempts', function (): void {
     Log::spy();
     Http::fake(['api.anthropic.com/*' => Http::sequence()
-        ->pushFailedConnection()
+        ->pushFailedConnection('cURL error 7: Failed to connect')
         ->push([], 429, ['retry-after' => '0'])
-        ->push([], 503)
+        ->push([], 429)
         ->push(anthropicMessage())]);
     $provider = new AnthropicAgenticAiProvider();
 
     $result = $provider->createCompletion(anthropicChatPayload(['model' => 'claude-sonnet-5-5']));
 
-    // Three attempts are allowed: connection error (never recorded: no response), 429, 503 -> failure.
+    // Three attempts are allowed: connection refused (never recorded: no response), 429, 429 -> failure.
     // The fourth, successful response in the sequence is never requested.
     Http::assertSentCount(2);
     expect($result)->toBe([]);

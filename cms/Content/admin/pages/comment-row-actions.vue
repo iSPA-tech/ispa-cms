@@ -43,7 +43,7 @@
                     </template>
                     <span>{{ $t('nav.b.confirm') }}</span>
                 </i-button>
-                <i-button
+                <i-button variant="warning"
                     v-if="canReject"
                     :disabled="busy"
                     data-testid="comment-reject"

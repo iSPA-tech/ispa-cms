@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import SettingFormSections from '@/components/setting/setting-form-sections.vue'
 import { asElementEmpty } from '@/__tests__/helpers/element-stubs'
 
+const granted = vi.hoisted(() => ({ keys: null as null | string[] }))
+
 vi.mock('@/mixins', () => ({
     loadingSpinner: () => null,
     makeSlug: (text: string) => text.replaceAll('.', '-'),
-    rule: () => true,
+    // null = every permission (the older tests); a list = exactly these keys.
+    rule: (key: string) => granted.keys === null || granted.keys.includes(key),
     settingFormKey: (item: { input_setting: { title: string } }) => item.input_setting.title.replaceAll('.', '-'),
 }))
 
@@ -101,5 +104,40 @@ describe('SettingFormSections', () => {
 
         const empty = mountForm({ settingList: {} })
         expect(empty.find('[data-testid="empty"]').text()).toBe('text.no-data')
+    })
+})
+
+/**
+ * Defect D2 (2026-12-29): the shared settings form drew its Save button for an account that may only read settings.
+ * The server refuses `POST setting/save` without `setting.update` (SettingSaveAndUploadPermissionTest), so the button
+ * is drawn for that key only. Reading the page needs `setting.viewAny` and does not include saving.
+ */
+describe('SettingFormSections save button follows setting.update (D2)', () => {
+    const saveButton = (keys: string[] | null) => {
+        granted.keys = keys
+        try {
+            return mountForm().find('[data-testid="setting-save"]').exists()
+        } finally {
+            granted.keys = null
+        }
+    }
+
+    it('draws no Save button for an account that only has setting.viewAny', () => {
+        expect(saveButton(['setting.viewAny'])).toBe(false)
+    })
+
+    it('draws no Save button for an account with another settings key only', () => {
+        expect(saveButton(['setting.viewAny', 'setting.ads', 'setting.create'])).toBe(false)
+    })
+
+    it('draws the Save button with setting.update', () => {
+        expect(saveButton(['setting.viewAny', 'setting.update'])).toBe(true)
+    })
+
+    it('still shows the settings rows to a read-only account', () => {
+        granted.keys = ['setting.viewAny']
+        const wrapper = mountForm()
+        granted.keys = null
+        expect(wrapper.findAll('[data-testid="row"]').length).toBeGreaterThan(0)
     })
 })

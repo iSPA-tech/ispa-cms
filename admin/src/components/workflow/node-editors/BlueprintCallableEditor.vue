@@ -58,7 +58,7 @@
         <div>
             <div class="flex items-center justify-between mb-1">
                 <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.blueprint.arguments_mapping') }}</p>
-                <i-button size="xs" @click="addArg">
+                <i-button variant="dashed" size="xs" @click="addArg">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.blueprint.add_argument') }}
                 </i-button>

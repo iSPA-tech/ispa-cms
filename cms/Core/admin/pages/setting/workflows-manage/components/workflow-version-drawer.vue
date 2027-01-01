@@ -20,7 +20,7 @@
             </div>
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.workflow.guard.history.load_failed')" data-testid="version-load-error">
                 <template #action>
-                    <i-button size="xs" @click="load">
+                    <i-button variant="info" size="xs" @click="load">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.guard.retry') }}
                     </i-button>
@@ -57,7 +57,7 @@
                                 <template #icon><i-icon :icon="compare.uuid === version.uuid ? 'eye-off-outline' : 'eye-outline'" class="size-3.5" /></template>
                                 {{ compare.uuid === version.uuid ? t('text.workflow.guard.history.hide_changes') : t('text.workflow.guard.history.show_changes') }}
                             </i-button>
-                            <i-button
+                            <i-button variant="warning"
                                 v-if="canPublish && canRollbackTo(version)"
                                 size="xs"
                                 :loading="rollingBack === version.uuid"

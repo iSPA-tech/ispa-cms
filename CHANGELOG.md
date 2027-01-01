@@ -2,6 +2,60 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2027.01.02
+
+- **Ships Core module 2027.01.01, Content 2027.01.01 and Widget 2027.01.01.** A site has to run iSPA CMS 2027.01.01 before it
+  can take this version. An existing site gets Content and Widget from the module list, after this update.
+- **Agents and workflows survive a lost worker**:
+  - One worker owns each run. A run that lost its worker is found and goes on, or it waits for a person and says why.
+  - A paid AI call with an unknown result is not sent again by itself.
+  - An event starts its workflow once, also when the job was lost.
+  - The largest possible cost of an AI call is reserved in the budget before the call is sent, so calls that run at the same
+    time stay within the limit.
+- **Posts are reviewed as intended**: an account that may only write drafts can no longer make a post public. It hands the post
+  in for review and cannot change it while it waits. A workflow publishes only what the reviewer was asked about: when a
+  person saved the post in between, it is not published and has to be reviewed again.
+- **Workflows run on SQLite**: a workflow no longer stops at its first step. The update repairs the database of a site that
+  has the fault and keeps its workflow runs.
+- **A workflow does not carry out an old decision**: the general steps "change" and "delete" stop, and say so, when the record
+  changed after the approval was asked for.
+- **A workflow that a safety limit paused** keeps what was decided in the meantime. Turning it on again continues what waited.
+- **An approved change never overwrites an edit**: when somebody changed the text after the proposal was made, the approval
+  shows both versions and asks which one counts.
+- **Safer updates**, from the update after this one (this version is still installed by the updater of 2027.01.01):
+  - The site updates its database before new code can run. For an update that needs it, the site closes for a short time and
+    shows visitors a page that says so.
+  - An update that is cut off goes on or goes back by itself. When only a person can decide, a Webmaster gets the question in
+    the admin.
+  - Only one update runs at a time.
+- **Files of a post**: a person who may only write drafts cannot take a file off a post that waits for approval or is public.
+- **Permissions**: the admin shows a screen, list or button only to accounts that have the permission the server asks for.
+  Accounts and roles are managed within one's own level, nobody changes the own role, and the last Webmaster stays.
+- **Admin**: buttons take their colour from what they do. A person whose sign-in has ended gets the sign-in page.
+- **iSPA Element 2026.12.28** in the admin and on public pages:
+  - A list that searches on the server offers only what belongs to the text typed last.
+  - Enter that only ends a word, as when Vietnamese is typed, no longer chooses, searches or saves.
+  - A date that cannot be read is refused. Before, the earlier date was saved without a word.
+  - A click on Cancel is no longer lost when a field shows its message at the same moment.
+  - On public pages a question before something is deleted starts on Cancel.
+- **Dates and times**: the date range of a banner keeps the time that was picked. It moved by seven hours at each save on a
+  site in Vietnam. A banner that was saved before keeps its moved time until somebody sets the range again.
+- **Searching posts**: the post search of a select finds a part of the name, also on MySQL, where it answered with an error.
+- **Shop modules**, from the module list (Product, Inventory and Ecommerce 2027.01.01):
+  - A paid order takes all of its goods or none, and never what another order holds.
+  - An order counts as paid only with the exact amount and currency that was open. Money that does not match waits for a person.
+  - A changed order gets a new Stripe page, and the old one is closed. A page that is paid already is never replaced.
+  - Cancelling gives back what was taken, to the same storage, batch and unit.
+- **Before you update**:
+  - Make a backup of the files and the database.
+  - A site with a module of its own that has a `composer.json` updates with `./ispa upgrade`, not with the button.
+  - Look at the roles of your staff. An account can lose a screen or a button for which it never had the permission. The
+    update gives no role a new permission.
+  - Update iSPA CMS first, then Content and Widget, then Product, Inventory and Ecommerce in this order, then the other
+    modules.
+  - Do not go back to an older version by replacing files alone. An older version does not read the new records of what was
+    already sent, paid or taken from stock, and could do it twice.
+
 ## 2027.01.01
 
 - **Ships Core module 2026.12.29.** Content 2026.12.27 and Widget 2026.12.10 are unchanged. The database is not changed.

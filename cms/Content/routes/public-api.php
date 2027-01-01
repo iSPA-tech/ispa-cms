@@ -57,7 +57,8 @@ Route::group(['prefix' => 'v3', 'as' => 'v3.'], static function () {
     Route::group(['prefix' => 'admin'], static function () {
         Route::group(['middleware' => ['auth:sanctum', 'api.admin:admin,service']], static function () {
             Route::prefix('post')->controller(V3AdminPostController::class)->group(function () {
-                Route::get('/', 'index');
+                // Same rule as the v2 list (PostPolicy::viewAny): the list returns posts of every status.
+                Route::get('/', 'index')->middleware('can:viewAny,' . \Cms\Content\Models\Post::class);
             });
         });
     });

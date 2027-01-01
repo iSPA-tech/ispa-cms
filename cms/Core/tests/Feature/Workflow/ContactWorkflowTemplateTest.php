@@ -385,6 +385,11 @@ test('every stored message fires one clean event: no e-mail, phone or message te
 
 test('a site on the first template version updates in place to 2026.11.02, then 2026.11.03, and keeps its setup answers', function () {
     $webmaster = User::query()->findOrFail(1);
+    // Updating an install in place asks the update right on it, of a Webmaster too (the policy has no shortcut).
+    $role = \Cms\Core\Models\Role::query()->create(['name' => 'Workflow editor', 'custom' => ['level' => 0]]);
+    $role->permissions()->attach(\Cms\Core\Models\Permission::query()->firstOrCreate(['group' => 'workflow_project', 'name' => 'update'], ['title' => 'workflow_project.update']));
+    $webmaster->roles()->attach($role);
+    $webmaster->refresh();
     contactUser('staff', ['contacts.viewAny']);
     test()->actingAs($webmaster);
     $build = app(WorkflowBundleBuilder::class);

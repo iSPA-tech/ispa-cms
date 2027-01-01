@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Core\Workflows\Runtime\Runners\Human;
 
+use Cms\Core\Workflows\Security\WorkflowCallableGuard;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Config `core.workflow_nodes.human.reversible_fields`: `[ModelClass => ['field', ...]]`. Empty by default (deny by
  * default); a module adds its own rows from its provider (for example a feedback post's `is_hidden`, a ticket's
- * `priority`). Hidden model attributes never count, even when listed.
+ * `priority`). Hidden model attributes and the fields a module keeps to its own services never count, even when listed.
  *
  * @package Cms\Core\Workflows\Runtime\Runners\Human
  * @since   2026-11-24
@@ -53,7 +54,8 @@ final class ReversibleFields
 
         $hidden = (new $modelClass())->getHidden();
         foreach ($fields as $field) {
-            if (!is_string($field) || !in_array($field, $declared, true) || in_array($field, $hidden, true)) {
+            if (!is_string($field) || !in_array($field, $declared, true) || in_array($field, $hidden, true)
+                || in_array($field, WorkflowCallableGuard::protectedFields($modelClass), true)) {
                 return false;
             }
         }

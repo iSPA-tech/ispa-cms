@@ -11,10 +11,12 @@ namespace Cms\Core\Workflows\Runtime\Runners;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentRunStep;
+use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Core\Agents\Runtime\AgentRunner;
 use Cms\Core\Agents\Tools\AgentToolRegistry;
@@ -23,9 +25,11 @@ use Cms\Core\Services\Agentic\AgentApprovalDiffBuilder;
 use Cms\Core\Services\Agentic\AgentToolCallRecorder;
 use Cms\Core\Agents\Contracts\ReasoningEngineInterface;
 use Cms\Core\Workflows\Runtime\Runners\Ai\AiUsageMeter;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
+use Cms\Core\Workflows\Runtime\Contracts\FollowsOpenRequest;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 
 /**
@@ -43,7 +47,7 @@ use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
  * @author  iSPA Team
  * @since   8.0.0
  */
-class ReasoningStepRunner implements StepRunner
+class ReasoningStepRunner implements StepRunner, FollowsOpenRequest
 {
     protected const MAX_ITERATIONS = 20;
 
@@ -140,18 +144,21 @@ class ReasoningStepRunner implements StepRunner
                 ]);
             }
 
+            // Heartbeat: a loop that lost its run asks no model and calls no tool any more.
+            RunOwnership::ensure($workflowInstanceId);
+
             // Plan: ask the reasoning engine what to do next
             $decision = $this->agentRunner->plan($run, $iteration);
 
             // Terminal decision — the agent wants to stop
             if ($decision->type === 'terminal') {
-                $run->fill([
+                RunOwnership::write($run, static fn (): bool => $run->fill([
                     'status' => $decision->name === 'complete' ? 'completed' : 'failed',
                     'terminal_reason' => $decision->terminalReason,
                     'reasoning_summary' => "Reasoning loop terminated after {$iteration} iteration(s): {$decision->terminalReason}",
                     'last_checkpoint_at' => now(),
                     'finished_at' => now(),
-                ])->save();
+                ])->save());
 
                 $status = $decision->name === 'complete' ? 'success' : 'failed';
                 return new StepRunResult($status, [
@@ -216,6 +223,7 @@ class ReasoningStepRunner implements StepRunner
             $callStartedAt = CarbonImmutable::now();
 
             try {
+                RunOwnership::ensure($run->workflow_instance_id);
                 $callable = $this->toolRegistry->resolveCallable($bindingData);
                 $safeToolInput = array_diff_key($toolInput, array_flip([
                     'input', 'state', 'context', 'run', 'workflowStep', 'root', 'goal', 'actor',
@@ -281,13 +289,13 @@ class ReasoningStepRunner implements StepRunner
         }
 
         // Max iterations reached
-        $run->fill([
+        RunOwnership::write($run, static fn (): bool => $run->fill([
             'status' => 'completed',
             'terminal_reason' => 'max_iterations_reached',
             'reasoning_summary' => "Reasoning loop completed after {$maxIterations} iterations (limit reached).",
             'last_checkpoint_at' => now(),
             'finished_at' => now(),
-        ])->save();
+        ])->save());
 
         return StepRunResult::success([
             'agent_run_id' => $run->id,
@@ -329,6 +337,7 @@ class ReasoningStepRunner implements StepRunner
         $toolCall = $this->toolCalls->start($run, $agentStep, $toolInput, $bindingData);
 
         try {
+            RunOwnership::ensure($run->workflow_instance_id);
             $callable = $this->toolRegistry->resolveCallable($bindingData);
             $safeToolInput = array_diff_key($toolInput, array_flip([
                 'input', 'state', 'context', 'run', 'workflowStep', 'root', 'goal', 'actor',
@@ -360,62 +369,84 @@ class ReasoningStepRunner implements StepRunner
             return $this->failRun($run, 'invalid_approval_artifact', $message, $logs);
         }
 
-        $artifact = AgentArtifact::create([
-            'run_id' => $run->id,
-            'artifact_type' => (string) $output['artifact_type'],
-            'subject_type' => data_get($output, 'subject_type', $run->target_type),
-            'subject_id' => data_get($output, 'subject_id', $run->target_id),
-            'source_snapshot_ref' => 'reasoning-loop-step:' . $iteration,
-            'original_data_snapshot' => data_get($output, 'original_data_snapshot'),
-            'payload' => (array) data_get($output, 'payload', []),
-            'storage_driver' => 'database',
-            'version' => 1,
-            'render_hint' => data_get($output, 'render_hint', $cfg['renderHint'] ?? 'json_view'),
-            'apply_contract_version' => 'v1',
-            'checksum' => hash('sha256', (string) json_encode($output)),
-            'size_bytes' => strlen((string) json_encode($output)),
-        ]);
+        // The request becomes visible together with the state it belongs to, so a decision made at once is not overwritten.
+        $approval = DB::transaction(function () use ($run, $agentStep, $toolCall, $toolName, $output, $cfg, $iteration): AgentApproval {
+            AgentRun::query()->whereKey($run->id)->lockForUpdate()->first(['id']);
+            RunOwnership::check($run->workflow_instance_id);
+            $artifact = AgentArtifact::create([
+                'run_id' => $run->id,
+                'artifact_type' => (string) $output['artifact_type'],
+                'subject_type' => data_get($output, 'subject_type', $run->target_type),
+                'subject_id' => data_get($output, 'subject_id', $run->target_id),
+                'source_snapshot_ref' => 'reasoning-loop-step:' . $iteration,
+                'original_data_snapshot' => data_get($output, 'original_data_snapshot'),
+                'payload' => (array) data_get($output, 'payload', []),
+                'storage_driver' => 'database',
+                'version' => 1,
+                'render_hint' => data_get($output, 'render_hint', $cfg['renderHint'] ?? 'json_view'),
+                'apply_contract_version' => 'v1',
+                'checksum' => hash('sha256', (string) json_encode($output)),
+                'size_bytes' => strlen((string) json_encode($output)),
+            ]);
 
-        $approval = $run->approvals()->create([
-            'artifact_id' => $artifact->id,
-            'status' => 'pending',
-            'diff_data' => $this->approvalDiffBuilder->build($artifact),
-        ]);
-        $this->toolCalls->finish($toolCall, 'completed', ['output_payload' => $output, 'output_artifact_id' => $artifact->id]);
+            $approval = $run->approvals()->create([
+                'artifact_id' => $artifact->id,
+                'status' => 'pending',
+                'diff_data' => $this->approvalDiffBuilder->build($artifact),
+            ]);
+            $this->toolCalls->finish($toolCall, 'completed', ['output_payload' => $output, 'output_artifact_id' => $artifact->id]);
 
-        $agentStep->fill([
-            'status' => 'awaiting_approval',
-            'observation_summary' => "Tool [{$toolName}] produced staged proposal. Awaiting approval.",
-            'observation_artifact_id' => $artifact->id,
-        ])->save();
+            $agentStep->fill([
+                'status' => 'awaiting_approval',
+                'observation_summary' => "Tool [{$toolName}] produced staged proposal. Awaiting approval.",
+                'observation_artifact_id' => $artifact->id,
+            ])->save();
 
-        $run->fill([
-            'status' => 'awaiting_approval',
-            'reasoning_summary' => "Reasoning loop paused at iteration {$iteration} for approval on [{$toolName}].",
-            'budget_usage' => $run->budget_usage,
-            'last_checkpoint_at' => now(),
-        ])->save();
+            $run->fill([
+                'status' => 'awaiting_approval',
+                'reasoning_summary' => "Reasoning loop paused at iteration {$iteration} for approval on [{$toolName}].",
+                'budget_usage' => $run->budget_usage,
+                'last_checkpoint_at' => now(),
+            ])->save();
+
+            return $approval;
+        });
 
         $this->incrementBudget($run, 'steps');
         $this->incrementBudget($run, 'tool_calls');
 
+        return $this->paused($approval, $iteration, $toolName, $logs);
+    }
+
+    public function pausedFor(StepDefinition $step, WorkflowContext $context, AgentApproval $request): StepRunResult
+    {
+        $agentStep = $request->run->steps()->latest('step_index')->firstOrFail();
+
+        return $this->paused($request, (int) $agentStep->step_index, (string) $agentStep->action_name, []);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $logs
+     */
+    protected function paused(AgentApproval $approval, int $iteration, string $toolName, array $logs): StepRunResult
+    {
         return StepRunResult::paused('awaiting_approval', [
-            'agent_run_id' => $run->id,
+            'agent_run_id' => $approval->run_id,
             'iteration' => $iteration,
             'tool_name' => $toolName,
-            'artifact_id' => $artifact->id,
+            'artifact_id' => $approval->artifact_id,
             'approval_id' => $approval->id,
         ], $logs);
     }
 
     protected function failRun(AgentRun $run, string $reason, string $message, array $logs): StepRunResult
     {
-        $run->fill([
+        RunOwnership::write($run, static fn (): bool => $run->fill([
             'status' => 'failed',
             'terminal_reason' => $reason,
             'last_checkpoint_at' => now(),
             'finished_at' => now(),
-        ])->save();
+        ])->save());
 
         return StepRunResult::failed($message, array_merge($logs, [
             ['level' => 'error', 'message' => $message],

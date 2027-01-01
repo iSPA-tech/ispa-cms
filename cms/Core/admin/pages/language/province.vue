@@ -187,7 +187,7 @@ const ProvinceActions = {
         }
         return () => {
             const RouterLink = resolveComponent('router-link')
-            const Popconfirm = resolveComponent('a-popconfirm')
+            const Popconfirm = resolveComponent('i-popconfirm')
             const IIcon = resolveComponent('i-icon')
             const items = []
             if (rule('province.update')) {
@@ -209,7 +209,13 @@ const ProvinceActions = {
                 items.push(
                     h(
                         Popconfirm,
-                        { title: t('text.del-confirm'), onConfirm: remove },
+                        {
+                            title: t('text.del-confirm'),
+                            okText: t('nav.b.delete'),
+                            cancelText: t('nav.b.cancel'),
+                            okType: 'danger',
+                            onConfirm: remove,
+                        },
                         () =>
                             h(
                                 'button',
@@ -231,5 +237,8 @@ const ProvinceActions = {
     },
 }
 
-onMounted(reloadTree)
+// The page shows "no permission" without this key: asking for the tree anyway would add a refusal message.
+onMounted(() => {
+    if (rule('province.viewAny')) reloadTree()
+})
 </script>

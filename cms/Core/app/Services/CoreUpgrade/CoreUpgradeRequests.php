@@ -44,7 +44,11 @@ final class CoreUpgradeRequests
      * Codes with their own result key; every other code uses `failed` or `restore_failed`. The backup codes say why
      * the safety backup failed and that nothing changed, instead of the generic "old files were put back".
      */
-    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED', 'CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED'];
+    private const OWN_RESULT_KEYS = ['CORE_RUNNER_TIMEOUT', 'CORE_RUNNER_DIED', 'CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED',
+        'SITE_UPDATE_BUSY', 'SITE_UPDATE_NOT_QUIET', 'SITE_UPDATE_LOCKS_UNAVAILABLE'];
+
+    /** Message of an update that stopped where neither version is known to work: the site stays closed for a person. */
+    public const HELD_KEY = 'text.modules.core_update.result.held';
 
     /** Message of a task refused because modules updated on their own would not accept the new Core ({modules}). */
     public const NEEDS_MODULE_UPDATE_KEY = 'text.modules.core_update.needs_module_update';
@@ -195,6 +199,18 @@ final class CoreUpgradeRequests
                 // A claimed request is normally gone already; never leave one behind for a dead task.
                 (new CoreRunnerTick($this->base))->removeRequest($task->uuid);
             }
+        }
+    }
+
+    /**
+     * Fail every task that still says `running`, after the files of a dead updater were put back. Only for the holder of
+     * the runner lock: with that lock taken nobody else can be at work. A running task blocks the next update for hours
+     * ({@see BackgroundTask::STALE_HOURS}), so it must not outlive the update it belongs to.
+     */
+    public function closeDead(): void
+    {
+        foreach (BackgroundTask::query()->where('type', self::TASK_TYPE)->where('status', BackgroundTask::STATUS_RUNNING)->get() as $task) {
+            $this->recorder->fail($task, self::failureMessage('CORE_RUNNER_DIED'), ['code' => 'CORE_RUNNER_DIED']);
         }
     }
 

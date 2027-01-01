@@ -250,7 +250,8 @@ function astArtisan(array $failing = [], ?Closure $hook = null): ArtisanSubproce
 
         public function run(array $args, int $timeout): ProcessResult
         {
-            $this->calls[] = $args;
+            // The progress file is named after the run; the rest of the command line is what the tests compare.
+            $this->calls[] = array_values(array_filter($args, static fn (string $a): bool => ! str_starts_with($a, '--result=')));
             if ($this->hook !== null) {
                 ($this->hook)($args);
             }
@@ -392,12 +393,12 @@ test('a publish failure (read-only target) fails the install and leaves no modul
         ->and($this->artisan->calls)->toBe([]);
 });
 
-test('upgrade keeps the old asset folder while the new one is published and removes it after success', function () {
+test('upgrade keeps the old asset folder while the new one is published, and until the upgrade after it', function () {
     astInstallOld($this, AST_NAME, '1.0.0', astBuild('1.0.0'));
     $seen = [];
     $assets = $this->assetsDir.'/'.AST_NAME;
     $this->artisan = astArtisan([], function (array $args) use (&$seen, $assets): void {
-        if ($args[0] === 'module:migrate') {
+        if ($args[0] === 'cms:update-migrate') {
             $seen = astEntries($assets);
         }
     });
@@ -410,14 +411,19 @@ test('upgrade keeps the old asset folder while the new one is published and remo
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and($install->kind)->toBe('upgrade')
         ->and($seen)->toBe(['1.0.0', '1.1.0'])
-        ->and(astEntries($assets))->toBe(['1.1.0'])
+        // M7.7: pages that are open or cached still ask for the files of the version they were rendered by.
+        ->and(astEntries($assets))->toBe(['1.0.0', '1.1.0'])
         ->and(astTree($assets.'/1.1.0'))->toBe(['assets/app-110.css', 'assets/app-110.js', 'manifest.json'])
         ->and(AuditLog::query()->where('action', 'action.module.upgraded')->sole()->changed['asset_files'])->toBe(3);
+
+    [$zip, $sig] = astPackage($this, '1.2.0', astBuild('1.2.0'));
+    expect(astUploadAndRun($this, $zip, $sig)->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
+        ->and(astEntries($assets))->toBe(['1.1.0', '1.2.0']);
 });
 
 test('a failed upgrade keeps the old asset folder and removes the new one', function () {
     astInstallOld($this, AST_NAME, '1.0.0', astBuild('1.0.0'));
-    $this->artisan = astArtisan(['module:migrate']);
+    $this->artisan = astArtisan(['cms:update-migrate']);
     $this->app->instance(ArtisanSubprocess::class, $this->artisan);
     Sanctum::actingAs(astWebmaster('ast-5@test.local'));
     [$zip, $sig] = astPackage($this, '1.1.0', astBuild('1.1.0'));
@@ -452,7 +458,7 @@ test('an upgrade whose publish fails changes nothing: old code, old assets, same
         ->and($this->artisan->calls)->toBe([]);
 });
 
-test('an upgrade to a version without front-end assets drops the old asset folders after success', function () {
+test('an upgrade to a version without front-end assets keeps those of the version before it and no older ones', function () {
     astInstallOld($this, AST_NAME, '1.0.0', astBuild('1.0.0'));
     Sanctum::actingAs(astWebmaster('ast-7@test.local'));
     [$zip, $sig] = astPackage($this, '1.1.0', null);
@@ -460,8 +466,12 @@ test('an upgrade to a version without front-end assets drops the old asset folde
     $install = astUploadAndRun($this, $zip, $sig);
 
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
+        ->and(astEntries($this->assetsDir.'/'.AST_NAME))->toBe(['1.0.0']);
+
+    [$zip, $sig] = astPackage($this, '1.2.0', null);
+    expect(astUploadAndRun($this, $zip, $sig)->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and(astEntries($this->assetsDir))->toBe([])
-        ->and(AuditLog::query()->where('action', 'action.module.upgraded')->sole()->changed)->not->toHaveKey('asset_files');
+        ->and(AuditLog::query()->where('action', 'action.module.upgraded')->latest('id')->first()->changed)->not->toHaveKey('asset_files');
 });
 
 test('a package without frontend installs exactly as today and creates no asset folder', function () {

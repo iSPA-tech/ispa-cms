@@ -30,6 +30,9 @@ use Cms\Core\Http\Requests\Enumerate\UpdateEnumerateRequest;
  */
 class EnumerateController extends AdminController
 {
+    /** What a form reads to draw a status or type list; all an account without `enumerate.viewAny` gets. */
+    private const LOOKUP_FIELDS = ['id', 'name', 'name_alias', 'enum_key', 'type'];
+
     /**
      * Enumerate constructor
      *
@@ -206,7 +209,8 @@ class EnumerateController extends AdminController
     /**
      * Retrieve a list of enumerates.
      *
-     * Applies optional type filtering and orders results by latest.
+     * Applies optional type filtering and orders results by latest. Open to every staff account, because forms on
+     * many screens need it; without `enumerate.viewAny` each row carries only the lookup fields.
      *
      * @param  EnumerateIndexRequest $request
      * @return mixed
@@ -221,7 +225,10 @@ class EnumerateController extends AdminController
         $perPage = (int)$request->input('per_page', 0);
         $type = $request->input('type');
 
+        $canList = (bool) user()?->can('viewAny', $this->model->model());
+
         $model = $this->model->get([
+            'select' => $canList ? ['*'] : self::LOOKUP_FIELDS,
             'when' => [
                 [
                     !empty($type),

@@ -171,6 +171,19 @@ describe('ResourceDetail', () => {
         expect(widget.props.canManage).toBe(false)
     })
 
+    // The right to run a workflow (`workflow_project.run`) is not the right to manage the record: a person who holds only
+    // the first must not get the manager buttons of the tabs (the server would refuse them).
+    it('sets canManage false when the only actions are workflows offered on the record', async () => {
+        ajax.get.mockResolvedValue(rec())
+        const workflow = { name: 'workflow:p-1', label: 'text.resource.workflow_run', endpoint: { method: 'POST', path: 'workflow/projects/p-1/records/helpdesk/items/:uuid/run' } }
+        const w = await mountDetail(makeSchema({ actions: [workflow] }))
+        expect(w.text()).toContain('text.resource.workflow_run')
+        expect(widget.props.canManage).toBe(false)
+
+        await mountDetail(makeSchema({ actions: [...makeSchema().actions, workflow] }))
+        expect(widget.props.canManage).toBe(true)
+    })
+
     it('ignores a stale response when the uuid changed mid-flight', async () => {
         let resolveFirst: (v: unknown) => void = () => {}
         ajax.get

@@ -21,7 +21,7 @@
             </span>
             <i-button
                 v-if="canRefresh"
-                variant="default"
+                variant="info"
                 size="sm"
                 data-testid="post-reload"
                 :loading="isRefreshing"

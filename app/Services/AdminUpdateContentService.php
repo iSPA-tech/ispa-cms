@@ -275,9 +275,10 @@ class AdminUpdateContentService
 
         foreach ($request->get('contents', []) as $ct) {
             if (isset($ct['name'])) {
-                if (isset($ct['id']) && $ct['id'] > 0) {
-                    $save = $this->content()->find($ct['id']);
-                    $save->fill(collect($ct)->only($this->content()->model()->getFillable())->toArray())->save();
+                $save = $this->ownContent($ct['id'] ?? null, $model);
+                if ($save) {
+                    // The row stays with the record being saved, whatever target the request names.
+                    $save->fill(collect($ct)->only($this->content()->model()->getFillable())->except(['target_type', 'target_id'])->toArray())->save();
                     if (empty($save->name)) {
                         $save->name = request()?->input('name');
                     }
@@ -299,6 +300,25 @@ class AdminUpdateContentService
                 }
             }
         }
+    }
+
+    /**
+     * The submitted content row, only when it belongs to the record being saved. Any other id (a row of another record, a
+     * deleted row) is ignored, as in syncContent(): the item is then stored as a new row of this record.
+     */
+    private function ownContent(mixed $id, mixed $model): mixed
+    {
+        if (!is_numeric($id) || (int)$id < 1) {
+            return null;
+        }
+
+        $content = $this->content()->find((int)$id);
+
+        // The language may change, so it is not compared.
+        return $content
+            && $this->contentMatchesTarget($content, (int)$model->id, $this->contentTargetType($model), (int)$content->language_id)
+            ? $content
+            : null;
     }
 
     /**

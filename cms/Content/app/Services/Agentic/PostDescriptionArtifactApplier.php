@@ -10,6 +10,7 @@ namespace Cms\Content\Services\Agentic;
 
 use InvalidArgumentException;
 use App\Enums\StatusEnum;
+use Illuminate\Support\Facades\DB;
 use Cms\Content\Services\Workflow\PostDraftWriter;
 use Cms\Content\Models\Post;
 use Cms\Core\Models\Agents\AgentApproval;
@@ -17,6 +18,7 @@ use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Content\Interfaces\PostInterface;
 use Cms\Content\Services\Cache\ContentPostCacheInvalidationService;
 use Cms\Core\Agents\Contracts\ArtifactApplierInterface;
+use Cms\Core\Services\Agentic\ApprovedChange;
 use Cms\Core\Services\Agentic\Exceptions\ApprovalStaleException;
 
 /**
@@ -63,46 +65,48 @@ class PostDescriptionArtifactApplier implements ArtifactApplierInterface
             throw new InvalidArgumentException('Artifact subject_id must be a valid post id.');
         }
 
-        $post = $this->posts->find($postId, ['id', 'name', 'description', 'updated_at']);
-        if (!$post) {
-            throw new InvalidArgumentException("Post [{$postId}] not found.");
-        }
-
-        $baselineUpdatedAt = data_get($artifact->original_data_snapshot, 'updated_at');
-        $currentUpdatedAt = optional($post->updated_at)->toJSON();
-        if ($baselineUpdatedAt !== null && (string) $baselineUpdatedAt !== (string) $currentUpdatedAt) {
-            throw new ApprovalStaleException("Post [{$postId}] changed after the proposal was generated.");
-        }
-
-        $baselineDescription = data_get($artifact->original_data_snapshot, 'description');
-        $currentDescription = (string) ($post->description ?? '');
-        if ($baselineDescription !== null && (string) $baselineDescription !== $currentDescription) {
-            throw new ApprovalStaleException("Post [{$postId}] changed after the proposal was generated.");
-        }
-
         $proposedDescription = data_get($artifact->payload, 'proposed_change.description');
         if (!is_string($proposedDescription) || trim($proposedDescription) === '') {
             throw new InvalidArgumentException('Artifact proposed_change.description is required.');
         }
 
+        $snapshot = (array) $artifact->original_data_snapshot;
+        $base = array_filter(['updated_at' => $snapshot['updated_at'] ?? null], static fn (mixed $value): bool => $value !== null);
+        if (array_key_exists('description', $snapshot)) {
+            $base['description'] = (string) $snapshot['description'];
+        }
+
+        return ApprovedChange::write(
+            $approval,
+            Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)->whereKey($postId),
+            static fn (Post $post): array => ['updated_at' => optional($post->updated_at)->toJSON(), 'description' => (string) $post->description],
+            $base,
+            ['description' => trim($proposedDescription)],
+            fn (Post $post): array => $this->writeDescription($post, trim($proposedDescription), $approval),
+            ['updated_at'],
+        );
+    }
+
+    /**
+     * @param Post $locked The locked post, still as it was proposed for.
+     * @return array<string, mixed>
+     */
+    private function writeDescription(Post $locked, string $description, AgentApproval $approval): array
+    {
+        $postId = (int) $locked->getKey();
         $invalidator = app(ContentPostCacheInvalidationService::class);
         $cacheBefore = $invalidator->snapshot(Post::query()->find($postId));
 
         // A draft whose approved fingerprint still matches stays approved after this approved change; a draft edited
-        // since its approval is never blessed by it (final review F2). The caller runs apply() in a transaction.
+        // since its approval is never blessed by it (final review F2).
         $writer = app(PostDraftWriter::class);
-        $locked = Post::query()->lockForUpdate()->find($postId);
-        $approvedHash = data_get($locked?->config, 'workflow.approved_draft.hash');
-        $keepApproval = $locked !== null
-            && $locked->status === StatusEnum::DRAFT->value
-            && is_string($approvedHash)
-            && hash_equals($approvedHash, PostDraftWriter::draftHash($writer->draftView($locked)));
+        $keepApproval = $locked->status === StatusEnum::DRAFT->value && $writer->matchesApproval($locked) === true;
 
-        $this->posts->update(['id' => $postId], ['description' => trim($proposedDescription)]);
+        $this->posts->update(['id' => $postId], ['description' => $description]);
         if ($keepApproval) {
             $writer->markApproved($locked, (int) $approval->id);
         }
-        $invalidator->invalidateSnapshots($cacheBefore, $invalidator->snapshot(Post::query()->find($postId)));
+        DB::afterCommit(static fn () => $invalidator->invalidateSnapshots($cacheBefore, $invalidator->snapshot(Post::query()->find($postId))));
 
         $fresh = $this->posts->find($postId, ['id', 'name', 'description', 'updated_at']);
 

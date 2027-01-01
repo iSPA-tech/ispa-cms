@@ -3,8 +3,10 @@
 namespace Cms\Core\Services\Agentic;
 
 use Cms\Core\Agents\Contracts\AgenticAiProviderInterface;
+use Cms\Core\Agents\Contracts\LimitsOutputTokens;
+use Cms\Core\Services\Ai\Usage\AiCallOutcome;
+use Cms\Core\Services\Ai\Usage\AiProviderPolicy;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +27,7 @@ use Throwable;
  * `message.refusal` on a refusal, `finish_reason` = stop|length|content_filter|tool_calls). A transport failure
  * returns `[]` after logging, exactly like the other providers; `getContent()` then yields `'{}'` like OpenAIClient.
  */
-final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
+final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface, LimitsOutputTokens
 {
     /** Tool used to return the result when the schema is too large for structured outputs. */
     private const RESULT_TOOL = 'submit_extraction';
@@ -60,6 +62,7 @@ final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
             $request = $this->toAnthropicPayload($this->stripRequestControls($payload));
         } catch (InvalidArgumentException $exception) {
             Log::error('Anthropic provider could not translate the request', ['error' => $exception->getMessage()]);
+            AiCallOutcome::noteNotSent();
 
             return [];
         }
@@ -98,8 +101,8 @@ final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
                 }
             }
 
-            $retryable = $error instanceof ConnectException || ($status !== null && self::isRetryableStatus($status));
-            if ($retryable && $attempt < $maxAttempts) {
+            // After a timeout, a cut connection or a 5xx the work may be done and billed; it is not sent again.
+            if (AiProviderPolicy::mayRepeat($error, $status) && $attempt < $maxAttempts) {
                 $this->pauseBeforeRetry($attempt, $response);
 
                 continue;
@@ -111,6 +114,7 @@ final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
                 'attempts' => $attempt,
                 'error' => $error !== null ? mb_substr($error->getMessage(), 0, 500) : null,
             ]);
+            AiCallOutcome::note($error, $status);
 
             return [];
         }
@@ -376,6 +380,11 @@ final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
         }
 
         return $request;
+    }
+
+    public function outputLimit(array $payload): int
+    {
+        return $this->maxTokens($payload);
     }
 
     private function maxTokens(array $payload): int
@@ -690,12 +699,6 @@ final class AnthropicAgenticAiProvider implements AgenticAiProviderInterface
         }
 
         return false;
-    }
-
-    private static function isRetryableStatus(int $status): bool
-    {
-        // 429 rate limited, 5xx server errors and 529 overloaded.
-        return $status === 429 || ($status >= 500 && $status <= 599);
     }
 
     private function maxAttempts(): int

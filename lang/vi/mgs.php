@@ -11,6 +11,11 @@ return [
     'advanced_setting' => 'Thay đổi các cài đặt nâng cao này có thể làm website hiển thị sai hoặc hoạt động kém đi. Chỉ tiếp tục nếu bạn chắc chắn về việc mình đang làm.',
     'agentic' => [
         'approval-applied' => 'Đã áp dụng các thay đổi của yêu cầu duyệt.',
+        'approval-already-approved' => 'Yêu cầu này đã được duyệt trước đó. Không có gì thay đổi.',
+        'approval-already-expired' => 'Yêu cầu này đã hết hạn nên không thể duyệt hoặc từ chối nữa.',
+        'approval-already-rejected' => 'Yêu cầu này đã bị từ chối trước đó. Không có gì thay đổi.',
+        'approval-already-sent-back' => 'Yêu cầu này đã được gửi lại để viết lại. Không có gì thay đổi.',
+        'approval-already-withdrawn' => 'Yêu cầu này đã được rút lại nên không thể duyệt hoặc từ chối nữa.',
         'approval-approved' => 'Đã duyệt yêu cầu.',
         'approval-not-found' => 'Không tìm thấy yêu cầu duyệt.',
         'approval-rejected' => 'Đã từ chối yêu cầu duyệt.',
@@ -27,6 +32,11 @@ return [
         'profile-created' => 'Đã tạo hồ sơ tác tử [:name].',
         'profile-not-found' => 'Không tìm thấy hồ sơ.',
         'profile-updated' => 'Đã cập nhật hồ sơ tác tử [:name].',
+        'run-already-cancelled' => 'Lần chạy này đã được hủy trước đó.',
+        'run-already-completed' => 'Lần chạy đã hoàn tất từ trước nên không còn gì để hủy hoặc dừng.',
+        'run-already-ended' => 'Lần chạy này đã kết thúc nên không có gì thay đổi.',
+        'run-already-failed' => 'Lần chạy đã kết thúc do lỗi từ trước nên không còn gì để hủy hoặc dừng.',
+        'run-rerun-in-progress' => 'Lần chạy này đang được chạy lại. Hãy đợi lần chạy đó kết thúc.',
         'run-cancelled' => 'Đã hủy lần chạy.',
         'run-not-found' => 'Không tìm thấy lần chạy.',
         'run-redispatched' => 'Đã gửi lại lần chạy vào hàng đợi.',
@@ -63,6 +73,7 @@ return [
         'invalid_code' => 'Mã xác minh không tồn tại hoặc không đúng. Vui lòng thử lại hoặc liên hệ quản trị viên để được hỗ trợ.',
         'invalid_method' => 'Cách xác thực này không dùng được. Hãy chọn cách khác.',
         'ip-not-allowed' => 'Địa chỉ mạng của bạn (:ip) không được phép mở trang quản trị. Hãy báo địa chỉ này cho Webmaster để được thêm vào danh sách.',
+        'last_webmaster' => 'Thay đổi này sẽ khiến website không còn tài khoản Webmaster nào. Vui lòng trao vai trò Webmaster cho một tài khoản khác trước.',
         'level_not_meet' => 'Không thể đặt cấp độ quản trị thấp hơn cấp độ của bạn. Cấp độ của bạn là :level.',
         'login-limited' => 'Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau :time.',
         'success' => 'Đã đăng nhập.',
@@ -267,5 +278,8 @@ return [
     ],
     'content_status' => [
         'system_set' => 'Trạng thái này do hệ thống tự đặt khi dịch tự động. Hãy chọn trạng thái khác.',
+    ],
+    'upload' => [
+        'in-use' => 'Bạn đã tải tệp này lên, nhưng một bài viết hoặc nội dung khác đang dùng nó và bạn không có quyền sửa nội dung đó.',
     ],
 ];

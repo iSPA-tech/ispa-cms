@@ -17,6 +17,8 @@ use App\Support\Modules\DatabaseActivator;
 use App\Support\Modules\ModuleDisableGuardRegistry;
 use App\Support\Modules\ModuleStatusService;
 use App\Support\Modules\RuntimeModules;
+use App\Support\Updates\UpdateBusyException;
+use App\Support\Updates\UpdateRun;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Models\Backup\Backup;
@@ -66,6 +68,8 @@ use Throwable;
  *                  code is already gone and static files cannot run); remove its status row.
  *  5. caches (RefreshRuntimeCachesJob inline), admin rebuild when the module had admin code, audit `module.uninstalled`,
  *     status `succeeded`.
+ * It runs as an update of the site ({@see UpdateRun}): never beside another one, and {@see self::resume()} ends it when
+ * its process dies.
  * A failure before step 4 puts the previous enabled state back unless tables were already rolled back; the row fails
  * naming the backup, audit `module.uninstall_failed`.
  *
@@ -84,6 +88,9 @@ class ModuleUninstaller
     public const ERROR_MIGRATE_DOWN = 'MODULE_UNINSTALL_MIGRATE_FAILED';
     public const ERROR_REMOVE = 'MODULE_UNINSTALL_REMOVE_FAILED';
     public const ERROR_UNEXPECTED = 'MODULE_UNINSTALL_FAILED';
+
+    /** Kind of the update record ({@see UpdateRun}) of an uninstall. */
+    public const RUN_KIND = 'uninstall';
 
     /** Seconds allowed for the `down` migrations. */
     private const MIGRATE_TIMEOUT = 900;
@@ -217,24 +224,26 @@ class ModuleUninstaller
         $name = $install->name;
         $dropData = (bool) $install->confirmed_irreversible;
         $user = $install->requested_by !== null ? User::query()->find($install->requested_by) : null;
-        $wasEnabled = false;
         $disabled = false;
         $rolledBack = false;
         $facts = null;
+        $run = null;
         $code = self::ERROR_UNEXPECTED;
 
         try {
+            // One change of the site's code at a time, whoever started it.
+            $run = UpdateRun::begin(self::RUN_KIND, $name, $install->version, '', ['install' => $install->uuid]);
             $this->step($install, $task, ModuleInstall::STATUS_BACKING_UP, 5, 'Taking a safety backup of the database.');
             $backup = $this->backupGate->ensure(Backup::REASON_PRE_INSTALL, $install->requested_by);
             $install->forceFill(['backup_uuid' => $backup->uuid])->save();
 
             $facts = $this->check($name, $dropData);
-            $wasEnabled = $facts['enabled'];
-            $hadAdminCode = is_dir($facts['dir'] . DIRECTORY_SEPARATOR . 'admin');
+            $run->remember(['facts' => ['version' => $facts['version'], 'enabled' => $facts['enabled'], 'tables' => $facts['tables'], 'admin' => is_dir($facts['dir'] . DIRECTORY_SEPARATOR . 'admin')]]);
 
             $this->step($install, $task, ModuleInstall::STATUS_REMOVING, 30, 'Disabling the module.');
-            if ($wasEnabled) {
+            if ($facts['enabled']) {
                 $code = self::ERROR_DISABLE;
+                $run->phase(UpdateRun::PLACING);
                 $this->statuses->change($name, false, $user, 'uninstall', false);
                 $disabled = true;
             }
@@ -244,25 +253,84 @@ class ModuleUninstaller
             if ($dropData) {
                 $code = self::ERROR_MIGRATE_DOWN;
                 $this->step($install, $task, ModuleInstall::STATUS_MIGRATING, 50, 'Dropping the module data (down migrations).');
+                $run->phase(UpdateRun::MIGRATING);
                 $rolledBack = true;
                 $this->artisanStep(['module:migrate-reset', $name, '--force'], self::MIGRATE_TIMEOUT);
             }
 
             $code = self::ERROR_REMOVE;
-            $this->step($install, $task, ModuleInstall::STATUS_REMOVING, 70, 'Removing the module files.');
-            $this->removeFiles($name);
-            $this->activator()->delete(new LaravelModule(app(), $name, $facts['dir']));
-            try {
-                ModuleFacade::resetModules();
-            } catch (Throwable) {
-                // Best effort: the next request rescans the folders.
-            }
+            $run->phase(UpdateRun::LIVE);
+            $this->remove($run, $install, $task);
         } catch (Throwable $e) {
-            $this->fail($install, $task, $user, $code, $e, $facts, $disabled && ! $rolledBack, $name);
+            if ($e instanceof UpdateBusyException) {
+                $code = $e->errorCode;
+            }
+            try {
+                $this->fail($install, $task, $user, $code, $e, $facts, $disabled && ! $rolledBack, $name);
+            } finally {
+                $run?->finish();
+            }
 
             return;
         }
 
+        $this->complete($run, $install, $task);
+    }
+
+    /**
+     * Carry on an uninstall whose process died: finish it when files were being removed, else put the module back on
+     * (unless its tables were being dropped) and fail the row.
+     */
+    public function resume(UpdateRun $run): void
+    {
+        $install = ModuleInstall::query()->where('uuid', (string) $run->data('install'))->first();
+        if ($install === null || ! $install->isUnfinished()) {
+            $run->finish();
+
+            return;
+        }
+        $task = $this->task($install);
+        if ($run->isPhase(UpdateRun::LIVE)) {
+            try {
+                $this->remove($run, $install, $task);
+            } catch (Throwable $e) {
+                $this->fail($install, $task, null, self::ERROR_REMOVE, $e, null, false, $install->name);
+                $run->finish();
+
+                return;
+            }
+            $this->complete($run, $install, $task);
+
+            return;
+        }
+        $this->fail($install, $task, null, ModuleInstaller::ERROR_INTERRUPTED, new RuntimeException('The uninstall process stopped.'), null, $run->isPhase(UpdateRun::PLACING), $install->name);
+        $run->finish();
+    }
+
+    /**
+     * Step 4: the module's files and status row. Can be repeated.
+     */
+    private function remove(UpdateRun $run, ModuleInstall $install, BackgroundTask $task): void
+    {
+        $this->step($install, $task, ModuleInstall::STATUS_REMOVING, 70, 'Removing the module files.');
+        $this->removeFiles($install->name);
+        $this->activator()->delete(new LaravelModule(app(), $install->name, (string) RuntimeModules::path() . DIRECTORY_SEPARATOR . $install->name));
+        $run->switched();
+        try {
+            ModuleFacade::resetModules();
+        } catch (Throwable) {
+            // Best effort: the next request rescans the folders.
+        }
+    }
+
+    /**
+     * Step 5: caches, admin, audit, row and task. Nothing here fails the uninstall.
+     */
+    private function complete(UpdateRun $run, ModuleInstall $install, BackgroundTask $task): void
+    {
+        $name = $install->name;
+        $dropData = (bool) $install->confirmed_irreversible;
+        $facts = (array) $run->data('facts');
         $this->recorder->progress($task, 85, 'text.background_tasks.step.module_install.refreshing');
         try {
             (new RefreshRuntimeCachesJob())->handle($this->artisan, app(Kernel::class));
@@ -271,7 +339,7 @@ class ModuleUninstaller
         }
 
         $warnings = is_array($install->warnings) ? $install->warnings : [];
-        if ($hadAdminCode) {
+        if ($facts['admin']) {
             $this->step($install, $task, ModuleInstall::STATUS_BUILDING_ADMIN, 92, 'Rebuilding the admin.');
             try {
                 $built = $this->adminRebuilder->rebuild();
@@ -294,7 +362,7 @@ class ModuleUninstaller
             'version' => $facts['version'],
             'drop_data' => $dropData,
             'tables' => $dropData ? $facts['tables'] : [],
-            'was_enabled' => $wasEnabled,
+            'was_enabled' => $facts['enabled'],
             'backup_uuid' => $install->backup_uuid,
         ], ModuleInstall::class, (int) $install->id, null, null, (int) ($install->requested_by ?? 0)));
 
@@ -305,6 +373,8 @@ class ModuleUninstaller
             'error_code' => null,
             'finished_at' => Carbon::now(),
         ])->save();
+
+        $run->finish();
 
         if (in_array($task->status, [BackgroundTask::STATUS_QUEUED, BackgroundTask::STATUS_RUNNING], true)) {
             $this->recorder->succeed($task, [

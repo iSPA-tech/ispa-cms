@@ -80,7 +80,7 @@ describe('server dashboard', () => {
         const items = w.findAll('[data-testid="server-health-item"]')
         expect(items.length).toBe(2)
         expect(w.get('[data-testid="server-health-strip"]').text()).toContain('boom')
-        expect(w.findComponent(IButton).props('variant')).toBe('default')
+        expect(w.findComponent(IButton).props('variant')).toBe('info')
         expect(w.html()).not.toContain('a-button')
     })
 

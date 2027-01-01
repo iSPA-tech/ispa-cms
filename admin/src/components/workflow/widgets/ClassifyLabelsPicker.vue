@@ -48,7 +48,7 @@
                 data-testid="classify-labels-own-input"
                 @press-enter="addOwn"
             />
-            <i-button size="xs" :disabled="!ownLabel.trim()" data-testid="classify-labels-own-add" @click="addOwn">
+            <i-button variant="dashed" size="xs" :disabled="!ownLabel.trim()" data-testid="classify-labels-own-add" @click="addOwn">
                 <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                 {{ t('text.workflow.pick.add') }}
             </i-button>

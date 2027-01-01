@@ -15,7 +15,13 @@
             },
         ]"
     >
-        <i-button as="router-link" :to="{ name: 'user-create' }" variant="primary">
+        <i-button size="sm"
+            v-if="rule('user.create') && rule('user.role')"
+            as="router-link"
+            :to="{ name: 'user-create' }"
+            data-testid="user-create"
+            variant="primary"
+        >
             <template #icon>
                 <i-icon class="size-3.5" icon="plus-thick" />
             </template>
@@ -267,6 +273,7 @@
                                         params: { uuid: row.uuid },
                                     }"
                                     class="inline-flex items-center text-indigo-500"
+                                    data-testid="user-row-view"
                                 >
                                     <i-icon class="size-4" icon="eye" />
                                 </router-link>
@@ -362,6 +369,7 @@
                                         params: { uuid: row.uuid },
                                     }"
                                     class="inline-flex items-center text-blue-500"
+                                    data-testid="user-row-edit"
                                 >
                                     <i-icon class="size-4" icon="edit" />
                                 </router-link>
@@ -383,6 +391,7 @@
                                 >
                                     <span
                                         class="inline-flex items-center cursor-pointer text-rose-500"
+                                        data-testid="user-row-delete"
                                     >
                                         <i-icon class="size-4" icon="delete" />
                                     </span>

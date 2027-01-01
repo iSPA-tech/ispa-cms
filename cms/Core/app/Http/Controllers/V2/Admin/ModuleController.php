@@ -11,6 +11,10 @@ namespace Cms\Core\Http\Controllers\V2\Admin;
 use App\Support\Modules\RuntimeModuleAutoloader;
 use App\Support\Modules\ManagedModuleDisabler;
 use App\Support\Modules\ModuleStatusService;
+use App\Support\Updates\UpdateBusyException;
+use App\Support\Updates\UpdateRecord;
+use Cms\Core\Console\Commands\UpdateMigrateCommand;
+use RuntimeException;
 use Throwable;
 use Cms\Core\Services\Modules\Install\EntitlementAttentionProvider;
 use Cms\Core\Services\Modules\Install\InstallPreflight;
@@ -53,6 +57,16 @@ final class ModuleController extends AdminController
      */
     public function index()
     {
+        // The admin shell asks this for every staff account to know which modules are on. The rest (paths, providers,
+        // versions, hub state) is for the Modules screen: its key, or a Webmaster, who manages the modules.
+        if (!user()?->isWebmaster() && !user()?->can('setting.viewAny')) {
+            return ires()->data($this->allModules()->map(static fn (Module $module): array => [
+                'name' => $module->getName(),
+                'alias' => $module->getLowerName(),
+                'enabled' => $module->isEnabled(),
+            ]));
+        }
+
         $modules = $this->allModules()
             ->map(fn(Module $module) => $this->transformModule($module) + $this->quarantineFields($module) + $this->entitlementFields($module))
             ->values();
@@ -236,6 +250,10 @@ final class ModuleController extends AdminController
             return $res->error()->message(__('mgs.module_cannot_disable'));
         }
 
+        if ((UpdateRecord::read()['name'] ?? null) === $moduleName) {
+            return $res->error()->code(409)->errorCode(UpdateBusyException::ANOTHER_UPDATE)->message(__('mgs.module_update_running', ['module' => $moduleName]));
+        }
+
         try {
             if ($shouldEnable) {
                 $missing = $this->missingDependenciesFor($moduleInstance);
@@ -254,6 +272,10 @@ final class ModuleController extends AdminController
                     ]));
                 }
 
+                // The tables first: from the moment a module is on, requests and workers run its code.
+                if (Artisan::call(UpdateMigrateCommand::NAME, ['module' => $moduleName]) !== 0) {
+                    throw new RuntimeException("The migrations of {$moduleName} did not finish; the module stays off.");
+                }
                 $this->statusService()->change($moduleName, true, $request->user(), 'admin');
                 $this->runActivationTasks($moduleName);
                 $messageKey = 'mgs.module_activated';
@@ -346,11 +368,6 @@ final class ModuleController extends AdminController
 
     private function runActivationTasks(string $moduleName): void
     {
-        Artisan::call('module:migrate', [
-            'module' => $moduleName,
-            '--force' => true,
-        ]);
-
         Artisan::call('cms:modules-sync', [
             'module' => $moduleName,
             '--skip-translations' => true,

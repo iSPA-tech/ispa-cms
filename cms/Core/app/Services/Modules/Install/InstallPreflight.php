@@ -118,6 +118,8 @@ final class InstallPreflight
     public const WARN_IRREVERSIBLE = 'MODULE_WARN_IRREVERSIBLE_MIGRATIONS';
     public const WARN_CUSTOM_CODE = 'MODULE_WARN_CUSTOM_CODE';
     public const WARN_RESOURCE_ONLY = 'MODULE_WARN_RESOURCE_ONLY';
+    /** The version changes the database, and the site has to close if that cannot happen beside the live version. */
+    public const WARN_SITE_MAY_CLOSE = 'MODULE_WARN_SITE_MAY_CLOSE';
     public const WARN_THIRD_PARTY_FIRST_INSTALL = 'MODULE_WARN_THIRD_PARTY_FIRST_INSTALL';
 
     /** Error code of an install of a partner module that was not explicitly confirmed. */
@@ -490,12 +492,21 @@ final class InstallPreflight
         if ($upgrade === null) {
             return new PreflightResult($name, $version, $blocking, $warnings, $changes, 'install', null, $backup);
         }
+        if ((int) ($backup['new_migrations'] ?? 0) > 0) {
+            $runs = app(SchedulerHeartbeat::class)->isFresh();
+            $warnings[] = [
+                'code' => self::WARN_SITE_MAY_CLOSE,
+                'message' => 'This version changes the database. When a change cannot run beside the version that is live, the website is closed for visitors until it is done.'
+                    . ($runs ? '' : ' That needs the scheduler (cron), which has not run in the last few minutes; such a change would be refused.'),
+                'details' => ['scheduler_running' => $runs],
+            ];
+        }
 
         $handover = $this->catalog->isHandover($name);
         $changes = array_map(static fn (string $c): string => match (true) {
             str_starts_with($c, 'Place ') && $handover => "Keep the release copy of {$name} as the fallback, place {$version} in runtime-modules and keep the module enabled as it is.",
-            str_starts_with($c, 'Place ') => "Keep {$name} {$upgrade} in runtime-modules/.previous, place {$version} and keep the module enabled as it is.",
-            str_starts_with($c, 'Run the module migrations') => 'Run only the new migrations and refresh caches.',
+            str_starts_with($c, 'Place ') => "Place {$version} beside {$upgrade}, which stays live meanwhile and is kept afterwards (runtime-modules/.previous); the module stays enabled as it is.",
+            str_starts_with($c, 'Run the module migrations') => 'Run only the new migrations, then switch to the new version and refresh caches.',
             default => $c,
         }, $changes);
 
@@ -1055,8 +1066,8 @@ final class InstallPreflight
         $changes[] = $uploaded
             ? "Take a database backup when chosen, then verify the uploaded {$name} {$version}."
             : "Take a database backup when chosen, then download and verify {$name} {$version}.";
-        $changes[] = "Place {$name} in the runtime modules folder and enable it.";
-        $changes[] = 'Run the module migrations and refresh caches.';
+        $changes[] = "Place {$name} in the runtime modules folder, switched off.";
+        $changes[] = 'Run the module migrations, then switch the module on and refresh caches.';
 
         $irreversible = $entry['irreversible'] ?? false;
         if ($this->isIrreversibleHere($irreversible)) {

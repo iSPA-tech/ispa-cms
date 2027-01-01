@@ -11,7 +11,7 @@ vi.mock('@/hooks', () => ({
 vi.mock('@/runtime', () => ({
     useAppRuntime: () => ({ fetchAndCacheGlobalSettings: vi.fn(() => Promise.resolve()) }),
 }))
-vi.mock('@/mixins', () => ({ rule: () => false }))
+vi.mock('@/mixins', () => ({ rule: () => true }))
 vi.mock('@/ajax', () => ({ default: { put: vi.fn(() => Promise.resolve({ data: {} })) } }))
 
 const inputStub = {

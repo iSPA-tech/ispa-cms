@@ -42,8 +42,9 @@
                     </div>
                 </div>
                 <i-button size="base"
+                    v-if="canProvision"
                     variant="primary"
-                    :disabled="!canProvision || !canCreateSchedule"
+                    :disabled="!canCreateSchedule"
                     :loading="isCreatePending"
                     @click="onCreateSchedule"
                 >
@@ -285,47 +286,46 @@
                 <template v-else-if="column.key === 'actions'">
                     <div class="flex flex-wrap gap-2">
                         <i-popconfirm
-                            v-if="record.actions?.can_dispatch"
+                            v-if="canOperate && record.actions?.can_dispatch"
                             :title="t('text.agentic.schedules.confirm_run_now')"
                             @confirm="onDispatchSchedule(record)"
                         >
                             <i-button
                                 size="xs"
-                                :disabled="!canOperate || !record.actions?.can_dispatch"
+                                :disabled="!record.actions?.can_dispatch"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'dispatch' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.run_now') }}
                             </i-button>
                         </i-popconfirm>
                         <i-popconfirm
-                            v-if="record.actions?.can_run_once"
+                            v-if="canOperate && record.actions?.can_run_once"
                             :title="t('text.agentic.schedules.confirm_run_once')"
                             @confirm="onRunOnceSchedule(record)"
                         >
                             <i-button
                                 size="xs"
-                                :disabled="!canOperate"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'run_once' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.run_once') }}
                             </i-button>
                         </i-popconfirm>
                         <i-popconfirm
-                            v-if="record.actions?.can_resume_and_dispatch"
+                            v-if="canProvision && record.actions?.can_resume_and_dispatch"
                             :title="t('text.agentic.schedules.confirm_resume')"
                             @confirm="onResumeDispatchSchedule(record)"
                         >
                             <i-button
                                 size="xs"
-                                :disabled="!canProvision"
                                 :loading="activeScheduleId === record.id && scheduleActionMode === 'resume_dispatch' && isDispatchPending"
                             >
                                 {{ t('text.agentic.schedules.resume_and_run_now') }}
                             </i-button>
                         </i-popconfirm>
                         <i-button
+                            v-if="canProvision"
                             size="xs"
-                            :disabled="!canProvision || (!record.actions?.can_pause && !record.actions?.can_resume)"
+                            :disabled="!record.actions?.can_pause && !record.actions?.can_resume"
                             :loading="activeScheduleId === record.id && scheduleActionMode === 'toggle' && isUpdatePending"
                             @click="onToggleSchedule(record)"
                         >
@@ -336,6 +336,7 @@
                             }}
                         </i-button>
                         <i-popover
+                            v-if="canProvision"
                             :title="t('text.agentic.schedules.edit_cadence')"
                             trigger="click"
                             placement="bottomRight"
@@ -361,7 +362,6 @@
                             </template>
                             <i-button
                                 size="xs"
-                                :disabled="!canProvision"
                                 @click="cadenceEditValue = record.cadence_minutes"
                             >
                                 {{ t('text.agentic.schedules.edit_cadence') }}

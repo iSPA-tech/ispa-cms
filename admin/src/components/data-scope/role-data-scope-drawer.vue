@@ -25,7 +25,7 @@
 
         <div v-else-if="loadFailed" class="space-y-2 py-6 text-center" data-testid="scope-load-error">
             <div class="text-red-600 dark:text-danger-ink">{{ t('text.data_scope.load_failed') }}</div>
-            <i-button size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
+            <i-button variant="info" size="base" data-testid="scope-retry" @click="load">{{ t('text.data_scope.retry') }}</i-button>
         </div>
 
         <div v-else-if="grants.length === 0" class="py-6 text-center text-ink-muted" data-testid="scope-empty">

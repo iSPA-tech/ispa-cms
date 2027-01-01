@@ -39,12 +39,12 @@
                     >
                         {{ $t('setting.site_templates.preview.' + item.key) }}
                     </button>
-                    <i-button size="base" :disabled="loading" data-testid="preview-reload" @click="mint">{{ $t('setting.site_templates.preview.reload') }}</i-button>
+                    <i-button variant="info" size="base" :disabled="loading" data-testid="preview-reload" @click="mint">{{ $t('setting.site_templates.preview.reload') }}</i-button>
                 </div>
 
                 <div v-if="errorText" class="space-y-2">
                     <i-alert variant="error" show-icon :message="errorText" data-testid="preview-error" />
-                    <i-button size="base" data-testid="preview-retry" @click="mint">{{ $t('setting.site_templates.retry') }}</i-button>
+                    <i-button variant="info" size="base" data-testid="preview-retry" @click="mint">{{ $t('setting.site_templates.retry') }}</i-button>
                 </div>
                 <p v-else-if="loading" class="m-0 text-sm text-ink-muted" role="status" data-testid="preview-loading">{{ $t('setting.site_templates.preview.loading') }}</p>
 

@@ -553,6 +553,26 @@ it('needs the create right to update an install in place', function (): void {
         ->and($project->fresh()->source['version'])->toBe(20261201);
 });
 
+it('needs the update right on the installed workflow to update it in place, not to install a copy', function (): void {
+    $v1 = wlibV1();
+    $v2 = wlibV2();
+    $user = wlibUser();
+    Sanctum::actingAs($user);
+    $project = wlibInstallAnswered($this, $v1, $user);
+    $before = WorkflowVersionSnapshot::fromDraft($project);
+
+    ($this->serve)($v2);
+    Sanctum::actingAs(wlibUser(['workflow_project.viewAny', 'workflow_project.create']));
+    $this->postJson(WLIB_API . '/ispa.church-story/install')->assertForbidden();
+    expect(WorkflowVersionSnapshot::fromDraft($project->fresh()))->toBe($before)
+        ->and($project->fresh()->source['version'])->toBe(20261201)
+        ->and(WorkflowProject::query()->count())->toBe(1);
+
+    // A copy changes no existing workflow, so the create right is enough.
+    $this->postJson(WLIB_API . '/ispa.church-story/install', ['as_copy' => true])->assertCreated();
+    expect($project->fresh()->source['version'])->toBe(20261201);
+});
+
 it('refuses a first install of a signed bundle older than the version the catalog advertises (review fix 34)', function (): void {
     // The hub answers the detail with an older (still validly signed) bundle than its own catalog lists.
     ($this->serve)($this->bundle);

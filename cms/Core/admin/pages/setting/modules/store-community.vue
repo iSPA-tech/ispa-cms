@@ -14,7 +14,7 @@
         </div>
         <div v-else-if="loadError" role="alert" class="flex flex-col items-start gap-2" data-testid="community-error">
             <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ loadError }}</p>
-            <i-button size="sm" data-testid="community-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
+            <i-button variant="info" size="sm" data-testid="community-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
         </div>
         <template v-else>
             <!-- Average stars -->

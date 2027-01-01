@@ -12,7 +12,7 @@
         </div>
         <div v-else-if="!state.loaded" role="alert" class="flex flex-wrap items-center gap-2" data-testid="install-switch-load-error">
             <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ state.error }}</p>
-            <i-button size="sm" data-testid="install-switch-retry" @click="load">
+            <i-button variant="info" size="sm" data-testid="install-switch-retry" @click="load">
                 {{ $t('text.modules.install.retry') }}
             </i-button>
         </div>

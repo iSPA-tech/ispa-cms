@@ -13,6 +13,8 @@ use Cms\Core\Responses\AppResponse;
 use Cms\Core\Traits\Controllers\SearchTrait;
 use Cms\Core\Http\Controllers\AdminController;
 use Cms\Core\Interfaces\RoleInterface;
+use Cms\Core\Services\Security\AccountAdministration;
+use Cms\Core\Services\Security\AccountAdministrationRefusal;
 use Cms\Core\Http\Requests\Role\StoreRoleRequest;
 use Cms\Core\Http\Requests\Role\UpdateRoleRequest;
 
@@ -39,7 +41,7 @@ class RoleController extends AdminController
      * @author malayvuong
      * @since  1.0.0
      */
-    public function __construct(protected RoleInterface $model)
+    public function __construct(protected RoleInterface $model, protected AccountAdministration $administration)
     {
 
         parent::__construct();
@@ -66,8 +68,24 @@ class RoleController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
-        if (!$model->delete()) {
+        $actor = user();
+
+        if (!$actor?->can('delete', $model)) {
             return ires()->error()->message(__('mgs.no.permission'));
+        }
+
+        try {
+            $this->administration->transaction(function () use ($model, $actor): void {
+                $model->refresh();
+
+                if ($this->refusesRole($actor, $model) || !$model->delete()) {
+                    throw new AccountAdministrationRefusal();
+                }
+
+                $this->administration->refreshStoredLevels($model);
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
         }
 
         return ires()->message('deleted');
@@ -90,14 +108,18 @@ class RoleController extends AdminController
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        if ($model->custom['level'] < user('level', 99)) {
-            return ires()->error()->message(__('m.auth.level_not_meet', ['level' => user('level', 99)]));
-        }
+        try {
+            $this->administration->transaction(function () use ($model): void {
+                if ($this->refusesRole(user(), null, $model->custom)) {
+                    throw new AccountAdministrationRefusal();
+                }
 
-        if (!$model->save()) {
+                $model->save();
+                $this->sync($model);
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
         }
-
-        $this->sync($model);
 
         return ires()->data($model)->message('success');
     }
@@ -128,12 +150,23 @@ class RoleController extends AdminController
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        $model = $this->fill($model);
+        try {
+            $this->administration->transaction(function () use ($model): void {
+                $model->refresh();
+                $stored = clone $model;
+                $this->fill($model);
 
-        if (!$model->save()) {
+                if ($this->refusesRole(user(), $stored, $model->custom)) {
+                    throw new AccountAdministrationRefusal();
+                }
+
+                $model->save();
+                $this->sync($model);
+                $this->administration->refreshStoredLevels($model);
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
         }
-
-        $this->sync($model);
 
         return ires()->data($model)->message('Save success');
     }
@@ -197,6 +230,36 @@ class RoleController extends AdminController
     }
 
     /**
+     * True when the actor must not create, change or delete this role: a role of a stronger level than the actor's
+     * own is out of reach, and so is a level that is not a whole number (it would be read as 0 and make Webmasters).
+     * The role keys are asked by the caller; a Webmaster passes every level.
+     *
+     * @param mixed $actor The signed-in account.
+     * @param mixed $stored The role as stored, or null for a new one.
+     * @param mixed $custom The `custom` value the role would be saved with; omit when it does not change.
+     */
+    protected function refusesRole(mixed $actor, mixed $stored, mixed $custom = null): bool
+    {
+        if (!$actor) {
+            return true;
+        }
+
+        $actor = $this->administration->current($actor);
+
+        if ($stored && !$this->administration->mayHandleRoleLevel($actor, $this->administration->roleLevel($stored))) {
+            return true;
+        }
+
+        if (func_num_args() < 3) {
+            return false;
+        }
+
+        $level = $this->administration->requestedRoleLevel($custom);
+
+        return $level === null || !$this->administration->mayHandleRoleLevel($actor, $level);
+    }
+
+    /**
      * Get user level
      *
      * @return int
@@ -232,7 +295,8 @@ class RoleController extends AdminController
         }
 
         /** Fill all request by $fillable */
-        $model->fill(request()->only($model->getFillable()));
+        // The owner of a role is never taken from the request
+        $model->fill(request()->only(array_diff($model->getFillable(), ['user_id'])));
         /** Set user creator */
         if ((!$model->id || $model->id < 1) && $model->user_id < 1 && in_array('user_id', $model->getFillable(), true)) {
             $model->user_id = auth()->id();
@@ -337,10 +401,19 @@ class RoleController extends AdminController
             return ires()->error()->message('Some permission IDs are invalid');
         }
 
-        // Sync within transaction
-        \Illuminate\Support\Facades\DB::transaction(function () use ($model, $permissionIds) {
-            $model->permissions()->sync($permissionIds);
-        });
+        try {
+            $this->administration->transaction(function () use ($model, $permissionIds): void {
+                $model->refresh();
+
+                if ($this->refusesRole(user(), $model)) {
+                    throw new AccountAdministrationRefusal();
+                }
+
+                $model->permissions()->sync($permissionIds);
+            });
+        } catch (AccountAdministrationRefusal $e) {
+            return ires()->error()->message($e->sentence());
+        }
 
         return ires()->data([
             'synced_count' => count($permissionIds),

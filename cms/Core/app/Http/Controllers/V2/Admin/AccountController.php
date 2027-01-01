@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
 use Cms\Core\Interfaces\SettingInterface;
 use Cms\Core\Interfaces\AuditLogInterface;
 use Cms\Core\Http\Controllers\AdminController;
+use Cms\Core\Services\MetaAssignmentService;
+use Cms\Core\Services\Security\AccountAdministration;
 use Cms\Core\Services\Security\AdminMfaService;
 use Cms\Core\Services\Security\TokenRevoker;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -71,11 +73,9 @@ class AccountController extends AdminController
      * Update the authenticated user's core profile fields (name, email, username, mobile)
      * and synchronize meta-attributes in a single transaction.
      *
-     * Request payload may include a `meta` array where each item contains:
+     * Request payload may include `meta`, keyed by attribute name, where each item contains:
      * - `class_id` (int)  : Meta class id
-     * - `attr_id`  (int)  : Meta attribute id
-     * - `type`     (string: string|date|url|select|relation|...)
-     * - `value`    (mixed) : Raw value or an object with `id` for relation types
+     * - `value`    (mixed) : Raw value; an empty one clears the attribute
      *
      * @param PutUpdateAccountRequest $request Validated request with profile and metadata.
      *
@@ -105,26 +105,8 @@ class AccountController extends AdminController
             $user->save();
             $this->syncAvatar($user, $request);
 
-            //  Save Meta data
-            $list = [];
-            foreach ($request->input('meta', []) as $value) {
-                if (is_array($value) && !empty($value['value'])) {
-                    $valueId = $value['value']['id'] ?? null;
-                    if (!is_array($value['value']) || in_array($value['type'], ['string', 'date', 'url'])) {
-                        $valueId = setMetaValue($value, $value['type'] === 'date')?->id ?? null;
-                    }
-
-                    $list[] = [
-                        'meta_class_id' => $value['class_id'],
-                        'meta_attribute_id' => $value['attr_id'],
-                        'value_type' => get_value_class($value['type']),
-                        'value_id' => $valueId,
-                    ];
-                }
-            }
-
-            $user->meta()->delete();
-            $user->meta()->createMany($list);
+            // Extra information the request does not name stays as it is.
+            app(MetaAssignmentService::class)->syncNamed($user, (array) $request->input('meta', []));
         } catch (Exception $e) {
             Db::rollBack();
             Log::debug($e->getMessage());
@@ -217,7 +199,7 @@ class AccountController extends AdminController
      * The response includes:
      * - roles and permissions (flattened for convenience)
      * - `access_token`: always null (the endpoint no longer mints a token; the caller already holds its own)
-     * - user meta mapped to `current_meta`
+     * - `currentMeta`: extra information as `{<attribute name>_<attribute id>: {class_id, type, id, value}}`
      * - admin UI settings and default language
      * - last successful login and last password change/reset audit entries
      * - a queued `ispa_manager_session` cookie
@@ -255,15 +237,20 @@ class AccountController extends AdminController
 
         $meta = [];
         foreach ($user->meta as $value) {
-            $meta[$value->attribute->name . '_' . $value->attribute->id] = [
+            $attribute = $value->attribute;
+            $stored = $value->value?->value;
+            // Lists are stored as JSON (MetaAssignmentService::syncNamed); an older plain text is shown as it is.
+            if (is_string($stored) && (($attribute->input_type === 'select' && $attribute->type === 'string') || $attribute->name === 'address_object')) {
+                $stored = json_decode($stored, true) ?? $stored;
+            }
+            $meta[$attribute->name . '_' . $attribute->id] = [
                 'class_id' => $value->meta_class_id,
-                'type' => $value->attribute->type,
+                'type' => $attribute->type,
                 'id' => $value->meta_attribute_id,
-                'value' => $value->value ?? '',
+                'value' => $stored ?? '',
             ];
         }
 
-        $user->setAttribute('current_meta', $meta);
         $user->setAttribute('avatar', $user->avatar ? $user->avatar->toArray() : null);
 
         //  Get user settings
@@ -293,7 +280,8 @@ class AccountController extends AdminController
         ])->where(fn($q) => $q->where('action', 'action.change-password')->orWhere('action', 'action.resetPassword'))->latest()->first();
         $user->setAttribute('last_change_password', $lastChangePassword);
 
-        return ires()->data(collect($user)->toCamel());
+        // Added after the camelCase step: its keys carry attribute names, and the profile form sends the entries back.
+        return ires()->data(collect($user)->toCamel()->put('currentMeta', $meta));
     }
 
     /**
@@ -448,7 +436,8 @@ class AccountController extends AdminController
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        if (user('level', 99) > (int)($target->level ?? 0)) {
+        // Levels come from the roles; the stored copy users.level can be stale. A Webmaster is entered by a Webmaster only.
+        if (!app(AccountAdministration::class)->mayAdminister(user(), $target)) {
             return ires()->error()->message(__('mgs.no.permission'));
         }
 

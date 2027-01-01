@@ -8,6 +8,7 @@ use Cms\Core\Services\Workflow\Credentials\WorkflowCredentialException;
 use Cms\Core\Services\Workflow\Credentials\WorkflowCredentialStore;
 use Cms\Core\Workflows\Expression\TemplateRenderer;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -38,6 +39,9 @@ abstract class IntegrationRunner implements StepRunner
 
     private string $stepCode = '';
 
+    /** Whether the current run() call reached the point where a request may have left the server. */
+    private bool $contacted = false;
+
     public function __construct(
         protected TemplateRenderer $renderer = new TemplateRenderer(),
         protected ?WorkflowCredentialStore $credentials = null,
@@ -56,6 +60,7 @@ abstract class IntegrationRunner implements StepRunner
     final public function run(StepDefinition $step, WorkflowContext $context): StepRunResult
     {
         $this->resolved = [];
+        $this->contacted = false;
         $instanceId = $context->getVarPath('__runtime.instance_id');
         $this->instanceId = is_numeric($instanceId) ? (int) $instanceId : 0;
         $this->stepCode = (string) ($step->stepCode ?? '');
@@ -68,7 +73,19 @@ abstract class IntegrationRunner implements StepRunner
             $result = StepRunResult::failed($this->type() . ' failed: ' . mb_substr($e->getMessage(), 0, 500));
         }
 
-        return $this->redacted($result);
+        return $this->redacted($this->contacted || $result->status !== 'failed' ? $result : $result->nothingSent());
+    }
+
+    /**
+     * To be called directly before a request leaves the server: the run must still belong to this execution, and from
+     * here on a failure no longer proves that nothing happened outside.
+     *
+     * @throws \Cms\Core\Services\Execution\ClaimLost
+     */
+    protected function aboutToSend(): void
+    {
+        RunOwnership::ensure($this->instanceId);
+        $this->contacted = true;
     }
 
     /**
@@ -113,8 +130,11 @@ abstract class IntegrationRunner implements StepRunner
         }
     }
 
+    /** A client for the request that is sent now ({@see aboutToSend()}). */
     protected function http(): PendingRequest
     {
+        $this->aboutToSend();
+
         return Http::connectTimeout(IntegrationHosts::connectTimeout())
             ->timeout(IntegrationHosts::timeout())
             ->acceptJson()

@@ -204,7 +204,7 @@ reloadAll()
                     <i-skeleton v-if="!column.loaded" active :paragraph="{ rows: 2 }" />
                     <div v-else-if="column.failed" class="space-y-2" data-test="column-failed">
                         <p class="text-xs text-danger-ink" role="alert">{{ t('text.resource.load_failed') }}</p>
-                        <i-button size="sm" @click="loadColumn(column)">{{ t('text.resource.retry') }}</i-button>
+                        <i-button variant="info" size="sm" @click="loadColumn(column)">{{ t('text.resource.retry') }}</i-button>
                     </div>
                     <template v-else>
                         <draggable

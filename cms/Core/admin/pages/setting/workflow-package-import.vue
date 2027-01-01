@@ -73,7 +73,7 @@
                 data-testid="package-error"
             >
                 <template v-if="error === 'failed' || error === 'busy'" #action>
-                    <i-button size="xs" :disabled="busy" data-testid="package-retry" @click="check">
+                    <i-button variant="info" size="xs" :disabled="busy" data-testid="package-retry" @click="check">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.package.retry') }}
                     </i-button>

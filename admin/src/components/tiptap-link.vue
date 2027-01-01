@@ -48,7 +48,7 @@
                 <i-form-item class="mb-0!">
                     <div class="flex items-center">
                         <div class="flex-1">
-                            <i-button size="base" variant="default" @click="() => clearLink()">
+                            <i-button size="base" danger @click="() => clearLink()">
                                 {{ t('nav.b.delete') }}
                             </i-button>
                         </div>

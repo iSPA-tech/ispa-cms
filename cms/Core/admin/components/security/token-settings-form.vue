@@ -12,7 +12,7 @@
             data-testid="settings-error"
         >
             <template #action>
-                <i-button size="sm" data-testid="settings-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-testid="settings-retry" @click="load">{{ t('text.security_tokens.list.retry') }}</i-button>
             </template>
         </i-alert>
         <form v-else-if="draft" class="space-y-4" autocomplete="off" @submit.prevent="save">

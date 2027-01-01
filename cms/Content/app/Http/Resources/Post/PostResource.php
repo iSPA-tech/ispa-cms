@@ -53,6 +53,8 @@ class PostResource extends JsonResource
             'config' => $this->resource->config,
             'type' => $this->resource->type,
             'status' => $this->resource->status,
+            // The author's id: the posts list draws the author rule of PostPolicy from it (own draft).
+            'user_id' => $this->resource->user_id,
             'created_at' => $this->formatDateTime($this->resource->created_at),
             'published_at' => $this->formatDateTime($this->resource->published_at),
             'hasVideo' => (bool)$this->resource->video_url,

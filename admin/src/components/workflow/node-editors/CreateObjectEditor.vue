@@ -46,7 +46,7 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.create_object.fields') }}</p>
-                <i-button size="xs" @click="addField" :disabled="readOnly">
+                <i-button variant="dashed" size="xs" @click="addField" :disabled="readOnly">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.create_object.add_field') }}
                 </i-button>

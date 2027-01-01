@@ -14,7 +14,7 @@
                 <span v-if="required" class="pl-1 text-danger dark:text-danger-ink">*</span>
             </span>
             <button
-                v-if="rule('setting.update')"
+                v-if="canUpdate"
                 :aria-label="$t('nav.b.edit')"
                 :title="$t('nav.b.edit')"
                 class="-my-1.5 ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-hover hover:text-primary-ink"
@@ -31,48 +31,57 @@
                 :key="nameIndex"
                 :class="{ 'mt-1': nameIndex !== 0 }"
             >
-                <field-image v-if="item.type === 'image'" v-model="innerValue" />
-                <field-text
-                    v-else-if="item.type === 'textarea'"
-                    v-model="innerValue[item.setting_key]"
-                    :name="item.name"
-                    :required="required"
-                    :rows="item?.input_setting?.rows"
-                    :setting="item"
-                    no-style
-                />
-                <field-input
-                    v-else-if="
-                        ['text', 'email', 'password', 'number', 'url', 'tel'].includes(item.type) &&
-                        item.input_setting.options.length < 1 &&
-                        item.name !== 'VITE_TEMPLATE_FOLDER'
-                    "
-                    v-model="innerValue[item.setting_key]"
-                    :name="item.name"
-                    :required="required"
-                    :setting="item"
-                    no-style
-                />
-                <field-select
-                    v-else-if="
-                        item.input_setting.options.length > 0 ||
-                        item.name === 'VITE_TEMPLATE_FOLDER'
-                    "
-                    v-model="innerValue[item.setting_key]"
-                    :name="item.name"
-                    :options="
-                        item.name === 'VITE_TEMPLATE_FOLDER'
-                            ? (settings?.template || []).map((t) => ({
-                                  value: t,
-                                  label: t,
-                              }))
-                            : item.input_setting.options
-                    "
-                    :disabled="item.name === 'VITE_TEMPLATE_FOLDER'"
-                    :required="required"
-                    :setting="item"
-                    no-style
-                />
+                <!-- Read-only account: each language as text, no control. -->
+                <template v-if="!canUpdate">
+                    <span v-if="item.language?.name" class="block text-xs text-ink-muted md:pt-1.5">
+                        {{ item.language.name }}
+                    </span>
+                    <setting-value :item="item" />
+                </template>
+                <template v-else>
+                    <field-image v-if="item.type === 'image'" v-model="innerValue" />
+                    <field-text
+                        v-else-if="item.type === 'textarea'"
+                        v-model="innerValue[item.setting_key]"
+                        :name="item.name"
+                        :required="required"
+                        :rows="item?.input_setting?.rows"
+                        :setting="item"
+                        no-style
+                    />
+                    <field-input
+                        v-else-if="
+                            ['text', 'email', 'password', 'number', 'url', 'tel'].includes(item.type) &&
+                            item.input_setting.options.length < 1 &&
+                            item.name !== 'VITE_TEMPLATE_FOLDER'
+                        "
+                        v-model="innerValue[item.setting_key]"
+                        :name="item.name"
+                        :required="required"
+                        :setting="item"
+                        no-style
+                    />
+                    <field-select
+                        v-else-if="
+                            item.input_setting.options.length > 0 ||
+                            item.name === 'VITE_TEMPLATE_FOLDER'
+                        "
+                        v-model="innerValue[item.setting_key]"
+                        :name="item.name"
+                        :options="
+                            item.name === 'VITE_TEMPLATE_FOLDER'
+                                ? (settings?.template || []).map((t) => ({
+                                      value: t,
+                                      label: t,
+                                  }))
+                                : item.input_setting.options
+                        "
+                        :disabled="item.name === 'VITE_TEMPLATE_FOLDER'"
+                        :required="required"
+                        :setting="item"
+                        no-style
+                    />
+                </template>
                 <p
                     v-if="item.name === 'VITE_TEMPLATE_FOLDER'"
                     class="text-xs text-ink-muted"
@@ -87,7 +96,8 @@
 </template>
 <script setup>
 import { rule } from '@/mixins'
-import { defineComponent, ref, watch } from 'vue'
+import SettingValue from '@/components/setting/setting-value.vue'
+import { computed, defineComponent, ref, watch } from 'vue'
 import { useSettings } from '@/hooks'
 
 defineComponent({
@@ -104,6 +114,7 @@ const { modelValue } = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'edit'])
 
+const canUpdate = computed(() => rule('setting.update'))
 const innerValue = ref(modelValue ?? null)
 const editSetting = (name) => {
     emit('edit', name)

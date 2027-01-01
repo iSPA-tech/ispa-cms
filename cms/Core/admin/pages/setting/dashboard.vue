@@ -9,7 +9,7 @@
     <!-- The settings shell already renders breadcrumbs; this page only adds its title and reload action. -->
     <div class="mb-3 flex items-center justify-between gap-3">
         <h1 class="m-0 text-lg font-semibold text-ink">{{ $t('text.server_dashboard.title') }}</h1>
-        <i-button variant="default" size="sm" data-testid="server-reload" :loading="loading" @click="fetchServerInfo">
+        <i-button variant="info" size="sm" data-testid="server-reload" :loading="loading" @click="fetchServerInfo">
             <template #icon>
                 <i-icon class="size-3.5" icon="reload" />
             </template>

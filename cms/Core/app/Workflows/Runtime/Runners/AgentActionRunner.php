@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Cms\Core\Models\Agents\AgentRun;
@@ -29,10 +30,12 @@ use Cms\Core\Agents\Tools\AgentToolRegistry;
 use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentApprovalDiffBuilder;
 use Cms\Core\Services\Agentic\AgentToolCallRecorder;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
 use Cms\Core\Workflows\Expression\WorkflowExpressionEngine;
+use Cms\Core\Workflows\Runtime\Contracts\FollowsOpenRequest;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
 use Cms\Core\Workflows\Runtime\Runners\Human\ApprovalAssignment;
 use Cms\Core\Workflows\Runtime\Runners\Human\ReviewMeta;
@@ -50,7 +53,7 @@ use Cms\Core\Workflows\Runtime\Runners\Human\WorkflowApprovalGate;
  * @author  iSPA Team
  * @since   8.0.0 (2026-03-17)
  */
-class AgentActionRunner implements StepRunner
+class AgentActionRunner implements StepRunner, FollowsOpenRequest
 {
     /**
      * Initialize the runner with agent runtime, tool registry, and control dependencies.
@@ -296,6 +299,7 @@ class AgentActionRunner implements StepRunner
         $callStartedAt = CarbonImmutable::now();
 
         try {
+            RunOwnership::ensure($run->workflow_instance_id);
             $callable = $this->toolRegistry->resolveCallable($bindingData);
             $safeToolInput = array_diff_key($toolInput, array_flip([
                 'input', 'state', 'context', 'run', 'workflowStep', 'root', 'goal', 'actor', 'revision',
@@ -386,14 +390,14 @@ class AgentActionRunner implements StepRunner
             'status' => 'completed',
         ])->save();
 
-        $run->fill([
+        RunOwnership::write($run, static fn (): bool => $run->fill([
             'status' => 'completed',
             'working_memory' => $run->working_memory ?? [],
             'reasoning_summary' => 'Deterministic ai_action workflow step completed one read-only tool execution.',
             'budget_usage' => ['steps' => 1, 'tool_calls' => 1, 'tokens' => 0],
             'last_checkpoint_at' => now(),
             'finished_at' => now(),
-        ])->save();
+        ])->save());
 
         if (is_string($storeAs)) {
             $context->setVarPath(substr($storeAs, 5), $output);
@@ -508,19 +512,21 @@ class AgentActionRunner implements StepRunner
         string $terminalReason,
         string $message,
     ): StepRunResult {
-        $agentStep->fill([
-            'status' => 'failed',
-            'terminal_reason' => $terminalReason,
-            'observation_summary' => $message,
-        ])->save();
+        RunOwnership::write($run, static function () use ($run, $agentStep, $terminalReason, $message): void {
+            $agentStep->fill([
+                'status' => 'failed',
+                'terminal_reason' => $terminalReason,
+                'observation_summary' => $message,
+            ])->save();
 
-        $run->fill([
-            'status' => 'failed',
-            'terminal_reason' => $terminalReason,
-            'budget_usage' => ['steps' => 1, 'tool_calls' => 0, 'tokens' => 0],
-            'last_checkpoint_at' => now(),
-            'finished_at' => now(),
-        ])->save();
+            $run->fill([
+                'status' => 'failed',
+                'terminal_reason' => $terminalReason,
+                'budget_usage' => ['steps' => 1, 'tool_calls' => 0, 'tokens' => 0],
+                'last_checkpoint_at' => now(),
+                'finished_at' => now(),
+            ])->save();
+        });
 
         return StepRunResult::failed($message, [
             ['level' => 'error', 'message' => $message],
@@ -576,64 +582,95 @@ class AgentActionRunner implements StepRunner
             );
         }
 
-        $artifact = AgentArtifact::create([
-            'run_id' => $run->id,
-            'artifact_type' => (string) $output['artifact_type'],
-            'subject_type' => data_get($output, 'subject_type', $run->target_type),
-            'subject_id' => data_get($output, 'subject_id', $run->target_id),
-            'source_snapshot_ref' => data_get($output, 'source_snapshot_ref', 'workflow-instance-step:' . $run->parent_workflow_step_id),
-            'original_data_snapshot' => data_get($output, 'original_data_snapshot', Arr::get($run->context_snapshot, 'root.attributes')),
-            'payload' => (array) data_get($output, 'payload', []),
-            'storage_driver' => 'database',
-            'version' => 1,
-            'render_hint' => data_get($output, 'render_hint', $cfg['renderHint'] ?? 'json_view'),
-            'apply_contract_version' => (string) data_get($output, 'apply_contract_version', 'v1'),
-            'checksum' => hash('sha256', (string) json_encode($output)),
-            'size_bytes' => strlen((string) json_encode($output)),
-        ]);
+        // The request becomes visible together with the state it belongs to: a decision made at once must find the run
+        // waiting, and must not be overwritten by it.
+        [$artifact, $approval] = DB::transaction(function () use ($step, $run, $agentStep, $toolCall, $toolName, $output, $cfg, $callStartedAt, $previousRound): array {
+            $previousRound === null || AgentApproval::query()->whereKey($previousRound->id)->lockForUpdate()->first(['id']);
+            AgentRun::query()->whereKey($run->id)->lockForUpdate()->first(['id']);
+            RunOwnership::check($run->workflow_instance_id);
+            $artifact = AgentArtifact::create([
+                'run_id' => $run->id,
+                'artifact_type' => (string) $output['artifact_type'],
+                'subject_type' => data_get($output, 'subject_type', $run->target_type),
+                'subject_id' => data_get($output, 'subject_id', $run->target_id),
+                'source_snapshot_ref' => data_get($output, 'source_snapshot_ref', 'workflow-instance-step:' . $run->parent_workflow_step_id),
+                'original_data_snapshot' => data_get($output, 'original_data_snapshot', Arr::get($run->context_snapshot, 'root.attributes')),
+                'payload' => (array) data_get($output, 'payload', []),
+                'storage_driver' => 'database',
+                'version' => 1,
+                'render_hint' => data_get($output, 'render_hint', $cfg['renderHint'] ?? 'json_view'),
+                'apply_contract_version' => (string) data_get($output, 'apply_contract_version', 'v1'),
+                'checksum' => hash('sha256', (string) json_encode($output)),
+                'size_bytes' => strlen((string) json_encode($output)),
+            ]);
 
-        $diff = $this->approvalDiffBuilder->build($artifact);
-        $diff['workflow_node'] = $this->proposalMeta($step, $run, $artifact, $output, $cfg, $previousRound);
-        $approval = $run->approvals()->create([
-            'artifact_id' => $artifact->id,
-            'status' => 'pending',
-            'diff_data' => $diff,
-        ]);
-        if ($previousRound !== null) {
-            ReviewMeta::linkNext($previousRound, $approval);
-        }
+            $diff = $this->approvalDiffBuilder->build($artifact);
+            $diff['workflow_node'] = $this->proposalMeta($step, $run, $artifact, $output, $cfg, $previousRound);
+            $approval = $run->approvals()->create([
+                'artifact_id' => $artifact->id,
+                'status' => 'pending',
+                'diff_data' => $diff,
+            ]);
+            if ($previousRound !== null) {
+                ReviewMeta::linkNext($previousRound, $approval);
+            }
+            $toolCall->fill([
+                'output_artifact_id' => $artifact->id,
+                'output_payload' => $this->extractToolCallPayload($output),
+                'status' => 'completed',
+                'duration_ms' => $this->calculateDurationMs($callStartedAt, CarbonImmutable::now()),
+                'finished_at' => now(),
+            ])->save();
+
+            $agentStep->fill([
+                'observation_summary' => data_get($artifact->payload, 'summary', "Tool [{$toolName}] produced a staged proposal and is awaiting approval."),
+                'observation_artifact_id' => $artifact->id,
+                'status' => 'awaiting_approval',
+            ])->save();
+
+            $run->fill([
+                'status' => 'awaiting_approval',
+                'working_memory' => $run->working_memory ?? [],
+                'reasoning_summary' => 'Deterministic ai_action workflow step produced a staged proposal and is awaiting approval.',
+                'budget_usage' => ['steps' => 1, 'tool_calls' => 1, 'tokens' => 0],
+                'last_checkpoint_at' => now(),
+            ])->save();
+
+            return [$artifact, $approval];
+        });
         $this->openAssignment($approval, $artifact, $toolName, $cfg);
 
-        $toolCall->fill([
-            'output_artifact_id' => $artifact->id,
-            'output_payload' => $this->extractToolCallPayload($output),
-            'status' => 'completed',
-            'duration_ms' => $this->calculateDurationMs($callStartedAt, CarbonImmutable::now()),
-            'finished_at' => now(),
-        ])->save();
+        return $this->paused($context, $cfg, $approval, $agentStep, $toolCall, $toolName, $this->extractToolCallPayload($output));
+    }
 
-        $agentStep->fill([
-            'observation_summary' => data_get($artifact->payload, 'summary', "Tool [{$toolName}] produced a staged proposal and is awaiting approval."),
-            'observation_artifact_id' => $artifact->id,
-            'status' => 'awaiting_approval',
-        ])->save();
+    public function pausedFor(StepDefinition $step, WorkflowContext $context, AgentApproval $request): StepRunResult
+    {
+        $cfg = $step->stepConfig ?? [];
+        $agentStep = $request->run->steps()->latest('step_index')->firstOrFail();
+        $toolCall = $request->run->toolCalls()->latest('id')->firstOrFail();
+        if ($request->status === 'pending') {
+            // The lost worker may not have reached it.
+            $this->openAssignment($request, $request->artifact, (string) $agentStep->action_name, $cfg);
+        }
 
-        $run->fill([
-            'status' => 'awaiting_approval',
-            'working_memory' => $run->working_memory ?? [],
-            'reasoning_summary' => 'Deterministic ai_action workflow step produced a staged proposal and is awaiting approval.',
-            'budget_usage' => ['steps' => 1, 'tool_calls' => 1, 'tokens' => 0],
-            'last_checkpoint_at' => now(),
-        ])->save();
+        // The tool has finished; a model it called is metered by the ledger of the AI calls (run()).
+        return $this->paused($context, $cfg, $request, $agentStep, $toolCall, (string) $agentStep->action_name, $toolCall->output_payload)
+            ->withUsage(AiUsageMeter::none('agent_tool:' . $agentStep->action_name));
+    }
 
+    /**
+     * @param array<string, mixed> $cfg
+     */
+    protected function paused(WorkflowContext $context, array $cfg, AgentApproval $approval, AgentRunStep $agentStep, AgentToolCall $toolCall, string $toolName, mixed $output): StepRunResult
+    {
         $result = [
-            'agent_run_id' => $run->id,
+            'agent_run_id' => $approval->run_id,
             'agent_run_step_id' => $agentStep->id,
             'tool_call_id' => $toolCall->id,
-            'artifact_id' => $artifact->id,
+            'artifact_id' => $approval->artifact_id,
             'approval_id' => $approval->id,
             'tool_name' => $toolName,
-            'output' => $this->extractToolCallPayload($output),
+            'output' => $output,
         ];
 
         if (is_string($cfg['storeAs'] ?? null)) {
@@ -799,7 +836,7 @@ class AgentActionRunner implements StepRunner
             'status' => 'completed',
         ])->save();
 
-        $run->fill([
+        RunOwnership::write($run, static fn (): bool => $run->fill([
             'status' => 'completed',
             'terminal_reason' => 'no_proposal',
             'working_memory' => $run->working_memory ?? [],
@@ -807,7 +844,7 @@ class AgentActionRunner implements StepRunner
             'budget_usage' => ['steps' => 1, 'tool_calls' => 1, 'tokens' => 0],
             'last_checkpoint_at' => now(),
             'finished_at' => now(),
-        ])->save();
+        ])->save());
 
         $result = [
             'agent_run_id' => $run->id,

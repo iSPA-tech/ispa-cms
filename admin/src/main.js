@@ -25,6 +25,7 @@ import VueGoogleMaps from '@/components/maps/main'
 import VueApexCharts from 'vue3-apexcharts'
 import isMobilePlugin from '@/utils/isMobile.js'
 import { VueQueryPlugin } from '@tanstack/vue-query'
+import { queryClientConfig } from '@/config/query-client'
 /** Components import */
 // import NavSecond from '@/components/nav-second.vue'
 import IContents from '@/components/i-contents.vue'
@@ -95,15 +96,7 @@ app.use(IspaElement, {
     icons: iconMaps,
     router: true,
 })
-    .use(VueQueryPlugin, {
-        queryClientConfig: {
-            defaultOptions: {
-                queries: {
-                    refetchOnWindowFocus: false,
-                },
-            },
-        },
-    })
+    .use(VueQueryPlugin, { queryClientConfig })
     .use(router)
     .use(i18n)
     .use(VueGoogleMaps, {

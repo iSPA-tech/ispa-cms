@@ -101,7 +101,7 @@ beforeEach(() => {
     libs.updateWorkflow.mockReset().mockResolvedValue({ status: 'success' })
     router.push.mockReset()
     route.query = {}
-    access.rules = new Set(['workflow_project.viewAny', 'workflow_project.update'])
+    access.rules = new Set(['workflow_project.viewAny', 'workflow_project.view', 'workflow_project.update'])
     api.findWorkflow.mockResolvedValue(workflow)
     api.fetchWorkflowSetup.mockResolvedValue(setupOf([reviewers(), notify(), schedule()]))
 })
@@ -304,17 +304,24 @@ describe('setup screen', () => {
     })
 
     it('an account that may only view sees the answers and no actions that write', async () => {
-        access.rules = new Set(['workflow_project.viewAny'])
+        access.rules = new Set(['workflow_project.viewAny', 'workflow_project.view'])
         const wrapper = await open()
         expect(wrapper.find('[data-testid="setup-read-only"]').exists()).toBe(true)
         expect(wrapper.find('[data-testid="setup-save-enable"]').exists()).toBe(false)
         expect(wrapper.find('[data-testid="setup-question-next"]').exists()).toBe(false)
     })
+
+    it('an account that may list workflows but not open one is refused before anything is read', async () => {
+        access.rules = new Set(['workflow_project.viewAny'])
+        const wrapper = await open()
+        expect(wrapper.find('[data-testid="workflow-setup-not-allowed"]').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="setup-read-only"]').exists()).toBe(false)
+    })
 })
 
 describe('who is told by a notice', () => {
     it('asks for people, shows the suggestion as names to accept in one click, keeps permissions behind "advanced"', async () => {
-        access.rules = new Set(['workflow_project.viewAny', 'workflow_project.update'])
+        access.rules = new Set(['workflow_project.viewAny', 'workflow_project.view', 'workflow_project.update'])
         api.findWorkflow.mockResolvedValue(workflow)
         api.fetchWorkflowSetup.mockResolvedValue(setupOf([notify({ answered: false, current: { permission: null, users: [], suggested: 'email.viewAny' } })]))
         api.fetchNoticeRecipients.mockImplementation(async (_id: number, answer: { permission?: string; users?: string[] }) =>

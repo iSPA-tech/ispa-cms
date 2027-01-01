@@ -2,6 +2,7 @@
 
 namespace Cms\Core\Services\Workflow\Triggers;
 
+use Cms\Core\Services\Execution\TransactionError;
 use Cms\Core\Workflows\Security\WorkflowCallableGuard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -41,11 +42,14 @@ class AppEventTriggerListener
                     continue;
                 }
 
-                StartTriggeredRunJob::dispatch($entry['project_id'], $entry['step_id'], 'event', [
-                    'event' => ['name' => $eventName, 'payload' => $data],
-                ], $chain);
+                $meta = ['event' => ['name' => $eventName, 'payload' => $data]];
+                WorkflowStartMessages::put($entry['project_id'], $entry['step_id'], 'event', $meta, $chain)
+                    || StartTriggeredRunJob::dispatch($entry['project_id'], $entry['step_id'], 'event', $meta, $chain);
             }
         } catch (\Throwable $e) {
+            if (TransactionError::mustReachCaller($e)) {
+                throw $e;
+            }
             Log::warning('Workflow event trigger failed', ['event' => $eventName, 'error' => $e->getMessage()]);
         }
     }

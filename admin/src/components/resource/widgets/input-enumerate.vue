@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
             <div v-if="loading" class="r-relation-state r-relation-loading"><i-spin size="small" /></div>
             <div v-else-if="failed" class="r-relation-state r-relation-error">
                 <span>{{ t('text.resource.load_failed') }}</span>
-                <i-button size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
+                <i-button variant="info" size="sm" @click="load">{{ t('text.resource.retry') }}</i-button>
             </div>
             <div v-else class="r-relation-state r-relation-empty">{{ t('text.resource.empty') }}</div>
         </template>

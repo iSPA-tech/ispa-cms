@@ -88,7 +88,7 @@
         <!-- Error state -->
         <div v-else-if="state === 'error'" class="agentic-inline-assist__error">
             <span class="text-xs text-red-500">{{ errorMessage }}</span>
-            <i-button size="xs" class="ml-2" @click="dismiss">
+            <i-button  variant="info"size="xs" class="ml-2" @click="dismiss">
                 {{ t('text.agentic.inline.retry') }}
             </i-button>
         </div>

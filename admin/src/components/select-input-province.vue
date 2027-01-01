@@ -26,14 +26,16 @@
             v-model="innerValue"
             :filter-option="false"
             :not-found-content="loadingState ? undefined : null"
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
             show-search
-            @search="fetchProvinceDebounce"
+            @dropdown-visible-change="onOpenChange"
+            @search="onSearch"
         >
             <i-select-option
-                v-for="(province, ind) in provinces?.data || []"
+                v-for="(province, ind) in provinces"
                 :key="ind"
                 :value="province.id"
             >
@@ -47,8 +49,9 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { iAlert } from '@/mixins'
+import { usePickerRows } from '@/hooks/usePickerRows'
 import { searchFilterProvinces } from '@/libs'
 
 const props = defineProps({
@@ -86,30 +89,33 @@ defineComponent({
     name: 'SelectInputProvince',
 })
 
-const provinces = ref([])
 const innerValue = ref(props.modelValue || null)
 const loadingState = ref(false)
-//  Process to update query and search
+//  Ask by text, by id or for the first rows
 const fetchProvince = async (value, type = 'keywords') => {
     const params = {
         [type]: value,
     }
     loadingState.value = true
-    //  Fetch user list
-    await searchFilterProvinces(params)
-        .then((res) => {
-            provinces.value = res.data
-        })
-        .catch((err) => {
-            iAlert(err, true)
-        })
-        .finally(() => {
-            loadingState.value = false
-        })
+    try {
+        //  The answer is a page: its rows are one level deeper
+        return (await searchFilterProvinces(params)).data?.data || []
+    } catch (err) {
+        iAlert(err, true)
+        return []
+    } finally {
+        loadingState.value = false
+    }
 }
-const fetchProvinceDebounce = debounce(fetchProvince, 500)
+const {
+    rows: provinces,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+} = usePickerRows(innerValue, fetchProvince)
 const isExistInList = (value) => {
-    return (provinces.value.data || []).some((e) => e.id === value)
+    return provinces.value.some((e) => e.id === value)
 }
 
 watch(
@@ -122,12 +128,13 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue && !isExistInList(val)) {
-            fetchProvince(val, 'id')
+            fetchProvince(val, 'id').then(offerRows)
         }
         innerValue.value = val
     }
 )
 onMounted(() => {
-    fetchProvince(10, 'pageSize')
+    fetchProvince(10, 'pageSize').then(offerRows)
+    if (Number(props.modelValue) > 0) fetchProvince(props.modelValue, 'id').then(offerRows)
 })
 </script>

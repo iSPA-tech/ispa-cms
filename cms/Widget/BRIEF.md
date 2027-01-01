@@ -1,6 +1,6 @@
 # Widget — Module Brief
 
-Version 2026.11.02 · edition open · requires core `*` (any), Content `>=2026.11.00,<2027.00.00`
+Version 2026.11.02 · edition open · requires core `*` (any), Content `>=2026.11.00`
 
 ## 0. Site basics
 
@@ -126,7 +126,7 @@ It does NOT:
 ## 2. Install and configure
 
 **Requirements**
-- Core (any version, `requires.core` = `*`) and Content `>=2026.11.00,<2027.00.00` enabled. Content registers the
+- Core (any version, `requires.core` = `*`) and Content `>=2026.11.00` enabled. Content registers the
   `page` target ("this page only") and sets it on its page route.
 - Redis reachable from PHP through the `predis/predis` client (already a root dependency). Used directly, not through
   Laravel cache: placement cache on database **13**, preview sessions on database **14**, host/port/password taken from

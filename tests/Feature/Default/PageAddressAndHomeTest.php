@@ -222,6 +222,13 @@ it('refuses a reserved address when a page is saved', function () {
 it('stores the static home page choice in the database on Default and never writes .env', function () {
     $page = pahPost('trang-chu');
     $user = User::query()->create(['name' => 'Staff', 'email' => 'home@test.local', 'password' => 'x']);
+    // The home page choice is read with setting.viewAny and changed with setting.update (permission pass, 2026-12-29).
+    $role = \Cms\Core\Models\Role::query()->create(['name' => 'home-settings', 'user_id' => $user->id]);
+    foreach (['viewAny', 'update'] as $ability) {
+        $role->permissions()->attach(\Cms\Core\Models\Permission::query()
+            ->firstOrCreate(['group' => 'setting', 'name' => $ability], ['title' => 'setting.' . $ability])->id);
+    }
+    $user->roles()->attach($role->id);
     $envBefore = file_get_contents(base_path('.env'));
 
     $this->withoutMiddleware()->actingAs($user)

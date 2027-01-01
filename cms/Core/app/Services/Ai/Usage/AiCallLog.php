@@ -151,6 +151,7 @@ final class AiCallLog
                 'is_fallback' => (bool) $r->is_fallback,
                 'failed' => (bool) $r->failed,
                 'refused_reason' => $r->refused_reason,
+                'state' => $r->state ?? null,
                 'latency_ms' => (int) $r->latency_ms,
                 'input_tokens' => (int) $r->input_tokens,
                 'cached_input_tokens' => (int) $r->cached_input_tokens,
@@ -168,7 +169,7 @@ final class AiCallLog
     }
 
     /**
-     * Delete rows older than a number of days.
+     * Delete rows older than a number of days, except calls that still hold an amount as reserved or uncertain.
      *
      * @param int $days Retention in days.
      * @return int Deleted rows.
@@ -176,7 +177,9 @@ final class AiCallLog
     public function prune(int $days): int
     {
         return DB::table(CoreTableConstant::AI_CALL_LOGS)
-            ->where('called_at', '<', now('UTC')->subDays(max(0, $days))->format('Y-m-d H:i:s'))->delete();
+            ->where('called_at', '<', now('UTC')->subDays(max(0, $days))->format('Y-m-d H:i:s'))
+            ->where(static fn ($q) => $q->whereNull('state')->orWhereNotIn('state', [AiBudgetReservations::RESERVED, AiBudgetReservations::UNCERTAIN])->orWhere('reserved_usd', 0))
+            ->delete();
     }
 
     /**
@@ -195,11 +198,18 @@ final class AiCallLog
         return hash('sha256', (string) json_encode(self::canonical($parts), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
     }
 
-    private function sampled(): bool
+    /** Whether this successful call is one of the logged ones. */
+    public function sampled(): bool
     {
         $percent = $this->resolver->traceSamplePercent();
 
         return $percent >= 100 || ($percent > 0 && random_int(1, 100) <= $percent);
+    }
+
+    /** Columns of a call that is about to be sent, for {@see AiBudgetReservations}. */
+    public function pendingRow(string $provider, string $model, string $taskKey, string $via, int $attempt, bool $fallback, ?array $payload): array
+    {
+        return $this->row($provider, $model, $taskKey, $via, $attempt, $fallback, false, null, 0, new AiUsageTokens(), 0.0, $payload);
     }
 
     /**
@@ -207,11 +217,20 @@ final class AiCallLog
      */
     private function insert(string $provider, string $model, string $taskKey, string $via, int $attempt, bool $fallback, bool $failed, ?string $refusedReason, int $latencyMs, AiUsageTokens $tokens, float $cost, ?array $payload): void
     {
+        DB::table(CoreTableConstant::AI_CALL_LOGS)->insert($this->row($provider, $model, $taskKey, $via, $attempt, $fallback, $failed, $refusedReason, $latencyMs, $tokens, $cost, $payload));
+    }
+
+    /**
+     * @param array<string, mixed>|null $payload
+     * @return array<string, mixed>
+     */
+    private function row(string $provider, string $model, string $taskKey, string $via, int $attempt, bool $fallback, bool $failed, ?string $refusedReason, int $latencyMs, AiUsageTokens $tokens, float $cost, ?array $payload): array
+    {
         $requestId = Context::get('request_id');
         // Set by WorkflowGraphExecutor while a workflow step runs.
         $instanceId = Context::getHidden('workflow_instance_id');
         $stepCode = Context::getHidden('workflow_step_code');
-        DB::table(CoreTableConstant::AI_CALL_LOGS)->insert([
+        return [
             'called_at' => now('UTC')->format('Y-m-d H:i:s'),
             'task_key' => mb_substr(trim($taskKey) !== '' ? trim($taskKey) : 'unattributed', 0, 150),
             'provider' => mb_substr(trim($provider) !== '' ? trim($provider) : 'unknown', 0, 40),
@@ -234,7 +253,7 @@ final class AiCallLog
             'origin' => $this->origin(),
             'workflow_instance_id' => is_numeric($instanceId) && (int) $instanceId > 0 ? (int) $instanceId : null,
             'workflow_step_code' => is_string($stepCode) && $stepCode !== '' ? mb_substr($stepCode, 0, 100) : null,
-        ]);
+        ];
     }
 
     private static function canonical(mixed $value): mixed

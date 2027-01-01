@@ -7,6 +7,8 @@ use Cms\Ecommerce\Models\Order;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Services\Workflow\WorkflowExecutor;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OrderObserver
 {
@@ -52,16 +54,24 @@ class OrderObserver
     {
         event(new AuditLogEvent('create', $model->toArray(), get_class($model), $model->id, 'fa fa-plus-circle', 'success', auth()->id()));
 
-        $workflows = WorkflowProject::query()
-            ->where('is_active', true)
-            ->where('trigger_event', 'order.created')
-            ->where('target_entity_type', Order::class)
-            ->with(['steps', 'connections.fromStep', 'connections.toStep'])
-            ->get();
+        // Only for an order that stays: a transaction that loses a deadlock is repeated, and a workflow can send mails or
+        // call other services, which cannot be taken back. A broken workflow does not undo the order either.
+        DB::afterCommit(static function () use ($model): void {
+            try {
+                $workflows = WorkflowProject::query()
+                    ->where('is_active', true)
+                    ->where('trigger_event', 'order.created')
+                    ->where('target_entity_type', Order::class)
+                    ->with(['steps', 'connections.fromStep', 'connections.toStep'])
+                    ->get();
 
-        foreach ($workflows as $workflow) {
-            (new WorkflowExecutor($workflow, $model))->run();
-        }
+                foreach ($workflows as $workflow) {
+                    (new WorkflowExecutor($workflow, $model))->run();
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /**

@@ -162,7 +162,7 @@ describe('media dashboard', () => {
     it('uses an i-button for reload', async () => {
         const w = await mountPage()
         const reload = w.findAllComponents(IButton).find((b) => b.attributes('data-testid') === 'media-reload')!
-        expect(reload.props('variant')).toBe('default')
+        expect(reload.props('variant')).toBe('info')
         expect(reload.props('size')).toBe('sm')
     })
 

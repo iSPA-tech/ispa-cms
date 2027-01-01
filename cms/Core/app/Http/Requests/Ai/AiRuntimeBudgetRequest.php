@@ -34,6 +34,8 @@ class AiRuntimeBudgetRequest extends FormRequest
             'spike_enabled' => ['nullable', 'boolean'],
             'spike_multiplier' => ['nullable', 'numeric', 'min:1', 'max:20'],
             'spike_min_usd' => ['nullable', 'numeric', 'min:0'],
+            'enforce' => ['nullable', 'array'],
+            'enforce.*' => ['boolean'],
         ];
     }
 }

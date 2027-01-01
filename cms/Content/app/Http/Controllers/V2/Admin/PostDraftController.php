@@ -71,7 +71,7 @@ final class PostDraftController extends Controller
             + ($content === null ? [] : ['content' => $content])
             + ($post === null ? ['post_type' => $request->validated('type')] : []);
         try {
-            $saved = $this->writer->saveDraft($fields, $post?->uuid, user()?->id);
+            $saved = $this->writer->saveDraft($fields, $post?->uuid, user()?->id, byPerson: true);
         } catch (InvalidArgumentException $exception) {
             return ires()->badRequest($exception->getMessage());
         }

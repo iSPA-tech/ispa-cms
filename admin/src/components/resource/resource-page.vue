@@ -271,14 +271,14 @@ onMounted(() => {
     <div class="mx-auto max-w-7xl space-y-4">
         <breadcrumbs :items="breadcrumbItems">
             <i-button v-if="ready && createForm" size="sm" data-test="create" @click="openCreate">{{ t(labels.create || 'text.resource.create') }}</i-button>
-            <i-button v-if="ready" size="sm" data-test="reload" @click="reload">{{ t(labels.reload || 'text.resource.reload') }}</i-button>
+            <i-button variant="info" v-if="ready" size="sm" data-test="reload" @click="reload">{{ t(labels.reload || 'text.resource.reload') }}</i-button>
             <template v-if="pageSubtitle" #description>{{ t(pageSubtitle) }}</template>
         </breadcrumbs>
 
         <i-skeleton v-if="loading" active />
         <i-alert v-else-if="failed" variant="error" show-icon :message="t('text.resource.load_failed')">
             <template #action>
-                <i-button size="sm" data-test="retry" @click="loadSchema">{{ t('text.resource.retry') }}</i-button>
+                <i-button variant="info" size="sm" data-test="retry" @click="loadSchema">{{ t('text.resource.retry') }}</i-button>
             </template>
         </i-alert>
         <i-alert v-else-if="outdated" variant="warning" show-icon :message="t('text.resource.update_needed')" />

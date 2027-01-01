@@ -11,6 +11,7 @@ use Cms\Core\Models\Agents\AgentArtifact;
 use Cms\Core\Models\Agents\AgentRun;
 use Cms\Core\Services\Agentic\AgentApprovalDiffBuilder;
 use Cms\Core\Services\Agentic\AgentApprovalService;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,9 @@ use InvalidArgumentException;
 class WorkflowApprovalGate
 {
     public const PAUSED_STATUS = 'awaiting_approval';
+
+    /** In the step result a successor stored: the worker was lost after it had opened the request, before it paused. */
+    public const INTERRUPTED = 'interrupted';
 
     public function __construct(protected AgentApprovalDiffBuilder $diffBuilder)
     {
@@ -73,6 +77,15 @@ class WorkflowApprovalGate
     }
 
     /**
+     * Whether the request this node comes back to was opened by a worker that was lost before it paused the run: it may
+     * have told nobody and decided nothing yet.
+     */
+    public function interrupted(StepDefinition $step, WorkflowContext $context): bool
+    {
+        return data_get($context->getStep(self::stepCode($step))?->getResult(), self::INTERRUPTED) === true;
+    }
+
+    /**
      * Create the run, artifact and pending approval for this node.
      *
      * @param array<string, mixed> $envelope `artifact_type`, `payload`, optional `subject_type`, `subject_id`,
@@ -90,6 +103,7 @@ class WorkflowApprovalGate
         $subjectId = isset($envelope['subject_id']) && is_scalar($envelope['subject_id']) ? (string) $envelope['subject_id'] : null;
 
         return DB::transaction(function () use ($step, $context, $envelope, $meta, $goal, $instanceId, $subjectType, $subjectId): AgentApproval {
+            RunOwnership::check($instanceId);
             $run = AgentRun::create([
                 ...AgentRun::delegationFor($instanceId, $subjectType),
                 'workflow_instance_id' => is_numeric($instanceId) ? (int) $instanceId : null,

@@ -43,6 +43,11 @@ return [
     'max_duration_seconds' => (int) env('WORKFLOW_MAX_DURATION_SECONDS', 60),
     // How many times one instance may continue after running out of time before it fails.
     'max_duration_continuations' => (int) env('WORKFLOW_MAX_DURATION_CONTINUATIONS', 20),
+    // Seconds without a heartbeat after which another worker may take a run over. Keep it above the timeout of
+    // RunWorkflowInstanceJob (900): the heartbeat comes between steps, and one step may use the whole timeout.
+    'lease_seconds' => (int) env('WORKFLOW_LEASE_SECONDS', 960),
+    // How often a run whose worker was lost may repeat the same (harmless) step before it fails.
+    'max_recoveries' => (int) env('WORKFLOW_MAX_RECOVERIES', 3),
     'max_loop_items' => 100,
     // Cache store for trigger state every host must share (trigger index, debounce tokens, webhook nonces). Defaults
     // to the `redis` cache store when the queue runs on Redis (workers may be other processes or hosts), else the app

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\CoreUpgrade;
 
+use App\Support\Updates\UpdateRecord;
 use Cms\Core\Models\BackgroundTask;
 use Cms\Core\Services\BackgroundTasks\BackgroundTaskRecorder;
 use Cms\Core\Services\Modules\Install\AdminRebuilder;
+use Cms\Core\Services\Updates\SiteUpdateRecovery;
 use Throwable;
 
 /**
@@ -37,7 +39,7 @@ final class CoreRequestRunner
     }
 
     /**
-     * @return string One of `cannot_run`, `idle`, `invalid`, `waiting_backup` (the web side has not taken the safety backup yet), `busy` (another runner, or a module install, is working), `not_claimed`, `succeeded`, `failed`.
+     * @return string One of `cannot_run`, `idle`, `invalid`, `waiting_backup` (the web side has not taken the safety backup yet), `busy` (another runner, or a module install, is working), `not_claimed`, `recovered` (an update that had stopped halfway was ended), `succeeded`, `failed`.
      */
     public function tick(?int $now = null): string
     {
@@ -57,6 +59,9 @@ final class CoreRequestRunner
             return 'cannot_run';
         }
         $tick->writeHeartbeat($now);
+        if (($unfinished = CoreRunnerTick::unfinished($this->base)) !== null) {
+            return $this->recover($unfinished);
+        }
         if (! $tick->hasRequestFile()) {
             return 'idle';
         }
@@ -138,6 +143,42 @@ final class CoreRequestRunner
             if ($task !== null) {
                 $this->failOpen($task, $code, $files, $request['action'] === 'restore');
             }
+
+            return 'failed';
+        } finally {
+            CoreRunnerTick::releaseLock($lock);
+        }
+    }
+
+    /**
+     * End an update whose process died, before any new request is looked at.
+     */
+    private function recover(string $unfinished): string
+    {
+        if ($unfinished === 'record') {
+            (new SiteUpdateRecovery($this->upgrader))->auto();
+
+            return UpdateRecord::read($this->base) === null ? 'recovered' : 'failed';
+        }
+        // The updater that was killed knew no record. When the new version had found its database ready, its update only
+        // needs to be finished; else what it had done is unknown, and it would have put the files back after any failure,
+        // so that is what happens.
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        if ($lock === null) {
+            return 'busy';
+        }
+        try {
+            // Made before the files go back: afterwards PHP would load this class from the version before, which cannot do this.
+            $requests = new CoreUpgradeRequests($this->recorder, $this->base);
+            if ($unfinished === 'ready' && $this->upgrader->takeOver($requests->running())) {
+                return 'recovered';
+            }
+            $this->upgrader->restore();
+            $requests->closeDead();
+
+            return 'recovered';
+        } catch (Throwable $e) {
+            report($e);
 
             return 'failed';
         } finally {

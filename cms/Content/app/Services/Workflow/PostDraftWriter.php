@@ -15,8 +15,11 @@ use Cms\Core\Models\Category;
 use Cms\Core\Models\Language;
 use Cms\Core\Models\Tag;
 use Cms\Core\Models\Upload;
+use Cms\Core\Services\Agentic\ApprovedChange;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -46,7 +49,8 @@ class PostDraftWriter
     }
 
     /**
-     * Create a draft, or update a post that is still a draft. Never publishes.
+     * Create a draft, or update a post that is still a draft or was handed in for review, which makes it a draft again.
+     * Never publishes.
      *
      * @param array<string, mixed> $fields title (required on create), slug, description, content (HTML string or block
      *                                     list), post_type, language (code/path), category (name or uuid), tags (names),
@@ -55,32 +59,32 @@ class PostDraftWriter
      *                               with the key is updated instead of duplicated; a post with the key that is no
      *                               longer a draft is refused.
      */
-    public function saveDraft(array $fields, ?string $postUuid = null, ?int $userId = null, ?string $originKey = null): Post
+    public function saveDraft(array $fields, ?string $postUuid = null, ?int $userId = null, ?string $originKey = null, bool $byPerson = false): Post
     {
         if ($originKey !== null && !preg_match(self::ORIGIN_KEY_PATTERN, $originKey)) {
             throw new InvalidArgumentException('origin_key must be 1-191 characters of letters, digits and : . _ -');
         }
 
         try {
-            return $this->persistDraft($fields, $postUuid, $userId, $originKey);
+            return $this->persistDraft($fields, $postUuid, $userId, $originKey, $byPerson);
         } catch (UniqueConstraintViolationException $e) {
             if ($originKey === null || ($postUuid !== null && $postUuid !== '')) {
                 throw $e;
             }
 
             // A concurrent create won the key; the retry finds its row and updates it.
-            return $this->persistDraft($fields, $postUuid, $userId, $originKey);
+            return $this->persistDraft($fields, $postUuid, $userId, $originKey, $byPerson);
         }
     }
 
     /**
      * @param array<string, mixed> $fields
      */
-    protected function persistDraft(array $fields, ?string $postUuid, ?int $userId, ?string $originKey): Post
+    protected function persistDraft(array $fields, ?string $postUuid, ?int $userId, ?string $originKey, bool $byPerson): Post
     {
         $before = null;
 
-        $post = DB::transaction(function () use ($fields, $postUuid, $userId, $originKey, &$before): Post {
+        $post = DB::transaction(function () use ($fields, $postUuid, $userId, $originKey, $byPerson, &$before): Post {
             $origin = ($postUuid === null || $postUuid === '') && $originKey !== null
                 ? Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)->withTrashed()
                     ->where('workflow_origin_key', $originKey)->lockForUpdate()->first()
@@ -140,6 +144,9 @@ class PostDraftWriter
 
             $post->status = StatusEnum::DRAFT->value;
             $post->published_at = null;
+            if ($byPerson) {
+                self::savedByPerson($post, [data_get($post->config, 'workflow.edit'), $fields]);
+            }
             $post->save();
 
             $slug = is_string($fields['slug'] ?? null) && trim($fields['slug']) !== '' ? trim($fields['slug']) : null;
@@ -184,28 +191,42 @@ class PostDraftWriter
     }
 
     /**
-     * Publish a draft (now, or at `publishAt`). Refuses anything that is not a draft.
+     * Publish a draft or a post handed in for review (now, or at `publishAt`). Refuses anything else.
+     *
+     * @param array{edit: ?string, approvals: list<int>}|null $asked what an approval step of the run asked about, when it
+     *        need not hold the draft itself: the last save by a person when the run started, and the approvals of the run
      */
-    public function publish(string $postUuid, ?string $publishAt = null): Post
+    public function publish(string $postUuid, ?string $publishAt = null, ?array $asked = null): Post
     {
         $when = $this->publishTime($publishAt);
         $before = [];
 
-        $post = DB::transaction(function () use ($postUuid, $when, &$before): Post {
+        $post = DB::transaction(function () use ($postUuid, $when, $asked, &$before): Post {
             $post = $this->lockedPost($postUuid);
             $this->assertDraft($post);
             if (trim((string) $post->name) === '') {
                 throw new InvalidArgumentException('A draft without a title cannot be published.');
             }
 
-            // A draft that went through an approval is published only while it still matches what was approved.
-            $approved = data_get($post->config, 'workflow.approved_draft.hash');
-            if (is_string($approved) && !hash_equals($approved, self::draftHash($this->draftView($post)))) {
+            // A draft that went through an approval is published only while it still matches what was approved. A mark of
+            // an older approval says nothing about this run, when a person was asked about the post here again.
+            $matches = $this->matchesApproval($post);
+            $isOlder = $asked !== null && !in_array((int) data_get($post->config, 'workflow.approved_draft.approval_id'), $asked['approvals'], true);
+            if ($matches === false && !$isOlder) {
                 throw new DraftChangedSinceApproval("Post {$postUuid} changed after its approval; approve it again before publishing.");
+            }
+            // Steps of the run may rewrite the post. A person who saves it changes what the reviewer was asked about.
+            if ($matches !== true && $asked !== null && data_get($post->config, 'workflow.edit') !== $asked['edit']) {
+                throw new DraftChangedSinceApproval("Post {$postUuid} was changed after it was handed in for review; review it again before publishing.");
             }
 
             $before = $this->cache->snapshot($post);
-            $post->forceFill(['status' => StatusEnum::PUBLISHED->value, 'published_at' => $when])->save();
+            // The approval is used up: a later version of the post needs its own.
+            $config = $post->config;
+            if (is_array($config)) {
+                data_forget($config, 'workflow.approved_draft');
+            }
+            $post->forceFill(['status' => StatusEnum::PUBLISHED->value, 'published_at' => $when, 'config' => $config])->save();
 
             return $post;
         }, 1);
@@ -216,6 +237,30 @@ class PostDraftWriter
     }
 
     /**
+     * Whether a draft is still the one an approval accepted; null when none was. The caller has locked the post.
+     */
+    public function matchesApproval(Post $post): ?bool
+    {
+        $approved = (array) data_get($post->config, 'workflow.approved_draft', []);
+        if (!is_string($approved['hash'] ?? null)) {
+            return null;
+        }
+        $view = $this->draftView($post, true);
+        if (!hash_equals($approved['hash'], self::draftHash($view))
+            || (is_string($approved['details_hash'] ?? null) && !hash_equals($approved['details_hash'], self::contentHash($view['details'])))) {
+            return false;
+        }
+        if (is_string($approved['content_hash'] ?? null)) {
+            return hash_equals($approved['content_hash'], self::contentHash($post->content));
+        }
+
+        // Approved before the blocks were part of it: the hash shows an image only as `[image]`, so a draft with such a
+        // block counts as unchanged only when it was not saved since.
+        return self::blocksText($post->content) === ''
+            || (is_string($approved['at'] ?? null) && $post->updated_at !== null && $post->updated_at->lte(CarbonImmutable::parse($approved['at'])));
+    }
+
+    /**
      * Record the fingerprint of the draft an approval accepted. Touches only `config`, never `updated_at`, so a pending
      * proposal's `draft_updated_at` stays valid.
      *
@@ -223,11 +268,15 @@ class PostDraftWriter
      */
     public function markApproved(Post $post, int $approvalId): string
     {
-        $post = $post->fresh() ?? $post;
-        $hash = self::draftHash($this->draftView($post));
+        $post = Post::query()->withoutGlobalScope(Post::APPENDED_RELATIONS_SCOPE)->whereKey($post->getKey())->lockForUpdate()->first() ?? $post;
+        $view = $this->draftView($post, true);
+        $hash = self::draftHash($view);
 
         $config = is_array($post->config) ? $post->config : [];
-        data_set($config, 'workflow.approved_draft', ['hash' => $hash, 'approval_id' => $approvalId, 'at' => now()->toJSON()]);
+        data_set($config, 'workflow.approved_draft', [
+            'hash' => $hash, 'content_hash' => self::contentHash($post->content), 'details_hash' => self::contentHash($view['details']),
+            'approval_id' => $approvalId, 'at' => now()->toJSON(),
+        ]);
 
         $post->timestamps = false;
         try {
@@ -293,43 +342,140 @@ class PostDraftWriter
     /**
      * The readable draft fields of a post (for proposals and approval diffs), or null for a post that does not exist.
      *
+     * @param bool $lock Read the related rows under a shared lock: inside a transaction that has read before, a plain
+     *                   read shows old values on MySQL. The caller has locked the post.
      * @return array<string, mixed>|null
      */
-    public function draftView(?Post $post): ?array
+    public function draftView(?Post $post, bool $lock = false): ?array
     {
         if ($post === null) {
             return null;
         }
 
+        $read = static fn (object $relation): object => $lock ? $relation->sharedLock() : $relation;
+        if ($lock) {
+            $post->setRelation('category', $read($post->category())->first());
+            $post->setRelation('language', $read($post->language())->first());
+        }
         $post->loadMissing(['category', 'language']);
 
         return [
             'uuid' => $post->uuid,
             'status' => $post->status,
             'title' => $post->name,
-            'slug' => $post->slugs()->value('slug'),
+            'slug' => $read($post->slugs())->value('slug'),
             'description' => $post->description,
             'content' => self::contentText($post->content),
+            'content_blocks' => self::blocksText($post->content),
             'post_type' => $post->type,
             'language' => $post->language?->code ?? $post->language?->path,
             'category' => $post->category?->name,
             'category_uuid' => $post->category?->uuid,
-            'tags' => $post->tags()->pluck((new Tag())->qualifyColumn('name'))->values()->all(),
-            'thumbnail_upload_id' => $post->images()->wherePivot('main', true)->value((new Upload())->qualifyColumn('id')),
+            'tags' => $read($post->tags())->pluck((new Tag())->qualifyColumn('name'))->values()->all(),
+            'thumbnail_upload_id' => $read($post->images()->wherePivot('main', true))->value((new Upload())->qualifyColumn('id')),
+            'details' => $this->details($post, $read),
             'updated_at' => optional($post->updated_at)->toJSON(),
         ];
     }
 
     /**
+     * What visitors see of a post beside its text, for a reviewer to read. `checksum` stands for the parts without words
+     * (which file it is, the page layout), so that a change of them is noticed too.
+     *
+     * @param Closure(object): object $read
+     * @return array<string, mixed>
+     */
+    private function details(Post $post, Closure $read): array
+    {
+        $upload = new Upload();
+        $files = static fn (object $relation): Collection => $read($relation)->get([$upload->qualifyColumn('id'), $upload->qualifyColumn('name')]);
+        $images = $files($post->images());
+        $cover = $images->first(static fn (Upload $image): bool => (bool) $image->pivot->main);
+        $attachments = $files($post->attachments());
+        $categories = $read($post->editableCategories())->get([(new Category())->qualifyColumn('id'), (new Category())->qualifyColumn('name')]);
+        $contributors = $read($post->contributors())->get();
+        $seos = $read($post->seos())->orderBy('id')->get();
+        $config = is_array($post->config) ? $post->config : [];
+        unset($config['workflow']);
+
+        return array_filter([
+            'seo_title' => $seos->pluck('title')->filter()->implode(' / '),
+            'seo_description' => $seos->pluck('description')->filter()->implode(' / '),
+            'seo_hashtag' => $seos->pluck('hashtag')->flatten()->filter()->implode(', '),
+            'cover' => (string) $cover?->name,
+            'gallery' => $images->reject(static fn (Upload $image): bool => $image->is($cover))->pluck('name')->all(),
+            'attachments' => $attachments->pluck('name')->all(),
+            'authors' => $contributors->map(static fn (object $person): string => "{$person->name} ({$person->pivot->role})")->all(),
+            'categories' => $categories->pluck('name')->all(),
+            'video_url' => (string) $post->video_url,
+            'hashtag' => $post->hashtag,
+        ]) + ['checksum' => substr(self::contentHash([
+            $images->map(static fn (Upload $image): array => [$image->id, (bool) $image->pivot->main])->all(), $attachments->modelKeys(), $categories->modelKeys(),
+            $contributors->map(static fn (object $person): array => [$person->id, $person->pivot->role])->all(),
+            $seos->map->only(['language_id', 'title', 'description', 'hashtag'])->all(), $post->parent_id, array_filter($config),
+        ]), 0, 12)];
+    }
+
+    /**
+     * Note on the post which version a person saved. A run that asks about the post compares it before it publishes.
+     */
+    public static function savedByPerson(Post $post, mixed $version): void
+    {
+        $config = is_array($post->config) ? $post->config : [];
+        data_set($config, 'workflow.edit', substr(self::contentHash($version), 0, 32));
+        $post->config = $config;
+    }
+
+    /**
      * Fingerprint of a draft view without its timestamp: a proposal is stale when the post's fingerprint moved.
+     * `content_blocks` and `details` are compared on their own, so the fingerprints of older proposals and approvals stay valid.
      *
      * @param array<string, mixed>|null $view
      */
     public static function draftHash(?array $view): string
     {
-        unset($view['updated_at']);
+        unset($view['updated_at'], $view['content_blocks'], $view['details']);
 
         return hash('sha256', (string) json_encode($view, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /** Fingerprint of the stored content with everything in its blocks. */
+    private static function contentHash(mixed $content): string
+    {
+        return hash('sha256', (string) json_encode(ApprovedChange::normalized($content)));
+    }
+
+    /**
+     * What `contentText()` leaves out, one line for a person to read per block: `image: church.jpg (caption) · 1f3a9c2e`.
+     * The code at the end changes with everything in the block, so a change that has no words is still visible.
+     */
+    public static function blocksText(mixed $content): string
+    {
+        $blocks = array_filter(
+            is_array($content) ? $content : [],
+            static fn (mixed $block): bool => is_array($block)
+                && !(($block['type'] ?? null) === 'text' && is_string($block['value'] ?? null) && array_filter(array_diff_key($block, ['type' => 1, 'value' => 1])) === []),
+        );
+        $media = static fn (array $block): array => array_values((array) (is_array($block['value'] ?? null) && !array_is_list($block['value']) ? [$block['value']] : ($block['value'] ?? [])));
+        $ids = array_filter(array_map(static fn (mixed $item): mixed => is_array($item) && !isset($item['url']) ? ($item['id'] ?? null) : null, array_merge([], ...array_map($media, array_values($blocks)))), 'is_numeric');
+        $names = $ids === [] ? [] : Upload::query()->withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->all();
+
+        return implode("\n", array_map(static function (array $block) use ($media, $names): string {
+            $files = ($block['type'] ?? null) === 'text' ? [] : array_map(static function (mixed $item) use ($names): string {
+                $address = is_array($item) ? ($item['url'] ?? $names[$item['id'] ?? 0] ?? (isset($item['id']) ? '#' . $item['id'] : '')) : $item;
+                $address = is_scalar($address) ? Str::limit(trim(strip_tags((string) $address)), 120) : '';
+                $path = (string) parse_url($address, PHP_URL_PATH);
+
+                // The file name says enough; an address without one (a video page) is shown whole.
+                return pathinfo($path, PATHINFO_EXTENSION) !== '' ? basename($path) : $address;
+            }, $media($block));
+            $captions = array_filter([data_get($block, 'options.caption'), ...array_map(static fn (mixed $item): mixed => is_array($item) ? ($item['caption'] ?? null) : null, $media($block))], 'is_string');
+
+            return ($block['type'] ?? 'block')
+                . (($files = array_filter($files)) === [] ? '' : ': ' . implode(', ', $files))
+                . (($captions = array_filter(array_map(static fn (string $caption): string => trim(strip_tags($caption)), $captions))) === [] ? '' : ' (' . implode(', ', $captions) . ')')
+                . ' · ' . substr(self::contentHash($block), 0, 8);
+        }, array_values($blocks)));
     }
 
     /**
@@ -369,9 +515,10 @@ class PostDraftWriter
         return $post;
     }
 
+    /** Not public: a draft, or a post handed in for review. */
     protected function assertDraft(Post $post): void
     {
-        if ($post->status !== StatusEnum::DRAFT->value) {
+        if (!in_array($post->status, [StatusEnum::DRAFT->value, StatusEnum::PENDING->value], true)) {
             throw new InvalidArgumentException("Post {$post->uuid} is not a draft (status " . ($post->status ?? 'none') . ').');
         }
     }
@@ -590,10 +737,12 @@ class PostDraftWriter
      */
     protected function invalidate(array $before, Post $post): void
     {
-        try {
-            $this->cache->invalidateSnapshots($before, $this->cache->snapshot($post->fresh()));
-        } catch (Throwable) {
-            // Cache invalidation never undoes a committed write; caches expire on their own.
-        }
+        DB::afterCommit(function () use ($before, $post): void {
+            try {
+                $this->cache->invalidateSnapshots($before, $this->cache->snapshot($post->fresh()));
+            } catch (Throwable) {
+                // Cache invalidation never undoes a committed write; caches expire on their own.
+            }
+        });
     }
 }

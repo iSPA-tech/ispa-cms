@@ -585,6 +585,8 @@ const setupAsked = new Set()
 watch(
     () => workflows.value.filter((item) => !item.system_managed).map((item) => item.id).join(','),
     (ids) => {
+        // The setup questions of a workflow are only answered for `workflow_project.view`.
+        if (!rule('workflow_project.view')) return
         ids.split(',').filter((id) => id && !setupAsked.has(id)).slice(0, 30).forEach(async (id) => {
             setupAsked.add(id)
             try {

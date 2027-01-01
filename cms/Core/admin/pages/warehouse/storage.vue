@@ -19,7 +19,7 @@
             },
         ]"
     >
-        <i-button v-if="rule('storage.create')" variant="primary" @click="modalState = true">
+        <i-button size="sm" v-if="rule('storage.create')" variant="primary" @click="modalState = true">
             <template #icon>
                 <i-icon class="size-3.5" icon="plus-thick" />
             </template>

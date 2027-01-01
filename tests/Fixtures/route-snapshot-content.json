@@ -405,7 +405,8 @@
     "middleware": [
       "api",
       "auth:sanctum",
-      "api.admin:admin,service"
+      "api.admin:admin,service",
+      "can:viewAny,Cms\\Content\\Models\\Post"
     ],
     "wheres": [],
     "project_only": false

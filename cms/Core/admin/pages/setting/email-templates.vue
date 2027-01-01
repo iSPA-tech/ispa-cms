@@ -30,7 +30,7 @@
             <i-skeleton v-if="loading && !rows.length" active :paragraph="{ rows: 3 }" />
             <i-alert v-else-if="loadError" variant="error" show-icon :message="t('text.email_template.load_failed')" data-testid="et-load-error">
                 <template #action>
-                    <i-button size="sm" variant="default" @click="load">{{ t('text.email_template.retry') }}</i-button>
+                    <i-button size="sm" variant="info" @click="load">{{ t('text.email_template.retry') }}</i-button>
                 </template>
             </i-alert>
             <p v-else-if="!rows.length" class="m-0 rounded-md bg-surface-sunken px-4 py-6 text-center text-sm text-ink-muted" data-testid="et-empty">
@@ -55,7 +55,7 @@
                                         <span class="break-all">{{ t('text.email_template.key') }}: <code class="rounded bg-surface-sunken px-1">{{ row.key_name }}</code></span>
                                     </div>
                                 </div>
-                                <i-button size="sm" variant="default" :data-testid="`et-open-${row.id}`" @click="open(row)">
+                                <i-button v-if="canView" size="sm" variant="default" :data-testid="`et-open-${row.id}`" @click="open(row)">
                                     {{ canUpdate ? t('text.email_template.edit') : t('text.email_template.view') }}
                                 </i-button>
                             </li>
@@ -78,7 +78,7 @@
             <i-skeleton v-if="drawer.loading" active :paragraph="{ rows: 6 }" />
             <i-alert v-else-if="drawer.loadError" variant="error" show-icon :message="t('text.email_template.detail_failed')" data-testid="et-detail-error">
                 <template #action>
-                    <i-button size="sm" variant="default" @click="open(drawer.row)">{{ t('text.email_template.retry') }}</i-button>
+                    <i-button size="sm" variant="info" @click="open(drawer.row)">{{ t('text.email_template.retry') }}</i-button>
                 </template>
             </i-alert>
             <div v-else-if="original" class="space-y-4" data-testid="et-form">
@@ -209,6 +209,7 @@ import {
 defineComponent({ name: 'SettingEmailTemplates' })
 
 const { t, te } = useI18n()
+const canView = computed(() => rule('email_template.view'))
 const canUpdate = computed(() => rule('email_template.update'))
 
 // ---------------------------------------------------------------------------------------------------------------------

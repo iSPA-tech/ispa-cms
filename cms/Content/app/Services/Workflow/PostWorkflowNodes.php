@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Cms\Content\Services\Workflow;
 
+use App\Enums\StatusEnum;
 use App\Models\User;
 use Cms\Content\Models\Post;
 use Cms\Content\Services\Agentic\AgentReadablePostProjector;
 use Cms\Content\Services\Agentic\PostDraftArtifactApplier;
 use Cms\Content\Services\Agentic\PostProposalToolService;
+use Cms\Core\Models\Agents\AgentApproval;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Workflows\Nodes\Attributes\WorkflowNode;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 /**
@@ -91,6 +94,13 @@ class PostWorkflowNodes
         }
 
         $fields = array_intersect_key($config, array_flip(PostDraftWriter::DRAFT_FIELDS));
+        if ($before !== null && array_filter($fields, static fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []) === []
+            && $before['status'] === StatusEnum::PENDING->value && $this->isHandedInAgain($before['uuid'], $context)) {
+            // Only gives the post back, for a request that is no longer the newest: the author keeps waiting for that one.
+            $post = $this->postByUuid($before['uuid']);
+
+            return ['post_uuid' => $post->uuid, 'created' => false, 'status' => $post->status, 'title' => $post->name, 'slug' => $before['slug'], 'review' => self::reviewEnvelope($post, $before, $before)];
+        }
         if ($this->wantsTagCreation($config)) {
             $this->requireRight($user, 'tag.create', 'create tags');
             $fields['create_missing_tags'] = true;
@@ -139,7 +149,7 @@ class PostWorkflowNodes
         $uuid = $this->optionalString($config['post_uuid'] ?? null)
             ?? throw new InvalidArgumentException('post_uuid is required.');
 
-        $post = $this->writer->publish($uuid, $this->optionalString($config['publish_at'] ?? null));
+        $post = $this->writer->publish($uuid, $this->optionalString($config['publish_at'] ?? null), $this->askedAbout($uuid, $context));
 
         return [
             'post_uuid' => $post->uuid,
@@ -222,6 +232,7 @@ class PostWorkflowNodes
             ['key' => 'language', 'type' => 'string', 'label' => 'Language'],
             ['key' => 'content_digest', 'type' => 'string', 'label' => 'Content check code'],
             ['key' => 'published_at', 'type' => 'datetime', 'label' => 'Published at'],
+            ['key' => 'review', 'type' => 'object', 'label' => 'Review request'],
         ],
     )]
     public function readPost(array $config, WorkflowContext $context): array
@@ -243,6 +254,11 @@ class PostWorkflowNodes
             'language' => $view['language'] ?? null,
             'content_digest' => $view['content_digest'] ?? null,
             'published_at' => $view['published_at'] ?? null,
+            // The post as it is, for an approval step: approving holds exactly this text, and content.publish_post
+            // refuses any other. A public post has nothing to approve.
+            'review' => in_array($post->status, [StatusEnum::DRAFT->value, StatusEnum::PENDING->value], true)
+                ? self::reviewEnvelope($post, null, $this->writer->draftView($post), 'Publish: ')
+                : null,
         ];
     }
 
@@ -368,7 +384,7 @@ class PostWorkflowNodes
      * @param array<string, mixed>|null $after
      * @return array<string, mixed>
      */
-    public static function reviewEnvelope(Post $post, ?array $before, ?array $after): array
+    public static function reviewEnvelope(Post $post, ?array $before, ?array $after, ?string $summary = null): array
     {
         $proposed = array_intersect_key((array) $after, array_flip(PostDraftWriter::DRAFT_FIELDS));
         if (is_string($after['category_uuid'] ?? null) && $after['category_uuid'] !== '') {
@@ -376,17 +392,22 @@ class PostWorkflowNodes
             $proposed['category'] = $after['category_uuid'];
         }
 
+        // For the reviewer to read; applying the proposal does not write them.
+        $proposed += array_filter(array_intersect_key((array) $after, ['content_blocks' => 1, 'details' => 1]));
+
         return [
             'artifact_type' => PostDraftArtifactApplier::ARTIFACT_TYPE,
             'subject_type' => Post::class,
             'subject_id' => $post->getKey(),
             'original_data_snapshot' => $before,
             'payload' => [
-                'summary' => ($before === null ? 'New draft: ' : 'Draft update: ') . $post->name,
+                'summary' => ($summary ?? ($before === null ? 'New draft: ' : 'Draft update: ')) . $post->name,
                 'post_uuid' => $post->uuid,
                 'origin_key' => $post->workflow_origin_key,
                 'draft_updated_at' => $after['updated_at'] ?? null,
                 'draft_hash' => PostDraftWriter::draftHash($after),
+                'content_blocks' => $after['content_blocks'] ?? null,
+                'details' => $after['details'] ?? null,
                 'proposed_change' => $proposed,
             ],
             'render_hint' => 'json_view',
@@ -410,11 +431,44 @@ class PostWorkflowNodes
         return true;
     }
 
+    /**
+     * What a person was asked about in this run, when the post started it. An approval step that shows its own summary
+     * holds nothing of the post, so the note of its last save by a person says whether it is still the same post.
+     *
+     * @return array{edit: ?string, approvals: list<int>}|null
+     */
+    protected function askedAbout(string $uuid, WorkflowContext $context): ?array
+    {
+        $record = data_get($context->getTrigger()->toArray(), 'meta.record');
+        if (!is_array($record) || ($record['model'] ?? null) !== Post::class || ($record['uuid'] ?? null) !== $uuid || !is_array($record['attributes'] ?? null)) {
+            return null;
+        }
+        $approvals = $this->approvalsOf($context)->where('status', 'approved')->pluck('id')->map('intval')->all();
+
+        return $approvals === [] ? null : ['edit' => data_get($record['attributes'], 'config.workflow.edit'), 'approvals' => $approvals];
+    }
+
+    /** Whether another run waits for a decision about this post. */
+    protected function isHandedInAgain(string $uuid, WorkflowContext $context): bool
+    {
+        $newest = (int) $this->approvalsOf($context)->max('id');
+
+        return $newest > 0 && AgentApproval::query()->where('status', 'pending')->where('id', '>', $newest)
+            ->whereHas('artifact', static fn (Builder $query) => $query->where('artifact_type', PostDraftArtifactApplier::ARTIFACT_TYPE)->where('payload->post_uuid', $uuid))
+            ->exists();
+    }
+
+    /** @return Builder<AgentApproval> */
+    private function approvalsOf(WorkflowContext $context): Builder
+    {
+        return AgentApproval::query()->where('diff_data->workflow_node->instance_id', (int) $context->getVarPath('__runtime.instance_id'));
+    }
+
     protected function delegate(WorkflowContext $context): ?User
     {
         $instanceId = $context->getVarPath('__runtime.instance_id');
 
-        return $instanceId ? WorkflowInstance::query()->find($instanceId)?->delegatedBy : null;
+        return $instanceId ? WorkflowInstance::query()->find($instanceId)?->activeDelegate() : null;
     }
 
     protected function requireRight(?User $user, string $permission, string $what): void

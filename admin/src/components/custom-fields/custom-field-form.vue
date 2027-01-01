@@ -167,7 +167,7 @@
                             :data-testid="`cf-option-en-${index}`"
                         />
                         <i-button
-                            size="sm"
+                            size="base"
                             variant="default"
                             :disabled="option.saved && optionsLocked"
                             :aria-label="t('text.custom_fields.form_option_remove_label', { name: option.vi || option.en })"

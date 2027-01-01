@@ -29,7 +29,7 @@
                         @change="emitRows"
                         :disabled="readOnly"
                     />
-                    <i-button size="xs" danger @click="removeRow(index)" :disabled="readOnly">
+                    <i-button size="base" danger @click="removeRow(index)" :disabled="readOnly">
                         <template #icon><i-icon icon="trash-can-outline" class="size-3.5" /></template>
                         {{ t('text.workflow.editor.remove') }}
                     </i-button>

@@ -14,7 +14,8 @@ vi.mock('@/runtime', () => ({
 }))
 
 vi.mock('@/mixins', () => ({
-    rule: () => false,
+    // An account that may change settings: the rows draw their controls.
+    rule: () => true,
 }))
 
 vi.mock('@/ajax', () => ({

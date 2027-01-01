@@ -24,7 +24,7 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <p class="text-sm font-semibold text-ink-muted">{{ t('text.workflow.editor.log_message.context') }}</p>
-                <i-button size="xs" @click="addContext" :disabled="readOnly">
+                <i-button variant="dashed" size="xs" @click="addContext" :disabled="readOnly">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.editor.log_message.add_context') }}
                 </i-button>
@@ -60,7 +60,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <i-button size="xs" @click="preview" :loading="previewing" :disabled="readOnly">
+            <i-button variant="info" size="xs" @click="preview" :loading="previewing" :disabled="readOnly">
                 <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                 {{ t('nav.b.preview') }}
             </i-button>

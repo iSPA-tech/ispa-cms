@@ -9,6 +9,7 @@ use Cms\Core\Services\Workflow\Guard\WorkflowAudit;
 use Cms\Core\Services\Ai\JsonSchemaShapeValidator;
 use Cms\Core\Workflows\Expression\WorkflowExpressionEngine;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -36,6 +37,15 @@ class ModuleNodeRunner implements StepRunner
     }
 
     public function run(StepDefinition $step, WorkflowContext $context): StepRunResult
+    {
+        $called = false;
+        $result = $this->runNode($step, $context, $called);
+
+        return $result->status === 'failed' && !$called ? $result->nothingSent() : $result;
+    }
+
+    /** @param bool $called Set once the module's method starts: from there on a failure proves nothing about its effects. */
+    private function runNode(StepDefinition $step, WorkflowContext $context, bool &$called): StepRunResult
     {
         $type = $step->stepType;
         $definition = NodeRegistry::current()->get($type);
@@ -73,6 +83,8 @@ class ModuleNodeRunner implements StepRunner
         }
 
         try {
+            RunOwnership::ensure($context->getVarPath('__runtime.instance_id'));
+            $called = true;
             $result = app()->call([app($class), $method], ['config' => $config, 'context' => $context]);
         } catch (Throwable $e) {
             return StepRunResult::failed("{$type}: " . $e->getMessage());

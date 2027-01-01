@@ -24,13 +24,13 @@
             },
         ]"
     >
-        <i-button :to="{ name: 'gallery-manage' }" as="router-link" variant="default">
+        <i-button size="sm" :to="{ name: 'gallery-manage' }" as="router-link" variant="default">
             <template #icon>
                 <i-icon class="size-3.5" icon="arrow-left" />
             </template>
             <span>{{ $t('nav.b.back') }}</span>
         </i-button>
-        <i-button
+        <i-button size="sm"
             :disabled="btnState"
             :loading="btnState"
             form="gallery-form"

@@ -243,11 +243,16 @@ describe('core update card', () => {
 
         // A failed safety backup says why and that nothing changed, not the generic "old files were put back".
         // So do the PHP package outcomes of a CI-deployed site: needs a deploy, older than the deploy, Composer failed.
-        for (const code of ['CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED']) {
+        for (const code of ['CORE_BACKUP_FAILED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_BACKUP_NO_SPACE', 'CORE_NEEDS_DEPLOY', 'CORE_PACKAGE_OLDER', 'CORE_COMPOSER_FAILED', 'SITE_UPDATE_BUSY', 'SITE_UPDATE_NOT_QUIET', 'SITE_UPDATE_LOCKS_UNAVAILABLE']) {
             const backup = await finishWith({ status: 'failed', message_params: { code }, result: null }, { can_update: true })
             expect(backup.get('[data-testid="core-update-result"]').text()).toBe(`text.modules.core_update.result.${code}`)
             backup.unmount()
         }
+
+        // Stopped halfway: the task's message says so, whatever the failure code.
+        const held = await finishWith({ status: 'failed', message: 'text.modules.core_update.result.held', message_params: { code: 'CORE_MIGRATE_FAILED' }, result: null }, { can_update: false })
+        expect(held.get('[data-testid="core-update-result"]').text()).toBe('text.modules.core_update.result.held')
+        held.unmount()
 
         // Old files put back: the outcome shows, the admin is not reloaded.
         const restored = await finishWith({ status: 'succeeded', result: { restored: true } }, { can_update: true })
@@ -619,6 +624,21 @@ describe('core update card', () => {
         const issue = w.findAll('[data-testid="core-update-issue"]')[0]
         expect(issue.text()).toContain('text.modules.core_update.issue.CORE_NEEDS_DEPLOY')
         expect(issue.text()).toContain('spomky-labs/aes-key-wrap, symfony/polyfill-php81')
+        expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
+    })
+
+    it('modules that have to be updated first are all named, and the command that would refuse too is not shown', async () => {
+        const files = ['Account', 'Ecommerce', 'Forum', 'Helpdesk', 'Inventory', 'Product', 'Webmail']
+        answer(status({
+            can_update: false,
+            preflight: { ok: false, issues: [{ code: 'CORE_MODULE_NEEDS_UPDATE', message: 'raw', files }] },
+            runner: { seen_at: '2026-12-30T10:00:00+07:00', user: 'deploy' },
+            runner_setup: { user: 'deploy', line: 'x', base: '/srv/site', root_owner: false },
+        }))
+        const w = await mountCard()
+        const issue = w.findAll('[data-testid="core-update-issue"]')[0]
+        expect(issue.text()).toContain('text.modules.core_update.issue.CORE_MODULE_NEEDS_UPDATE')
+        expect(issue.text()).toContain(files.join(', '))
         expect(w.find('[data-testid="core-update-command"]').exists()).toBe(false)
     })
 

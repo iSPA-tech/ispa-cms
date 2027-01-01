@@ -14,7 +14,7 @@
             role="alert"
         >
             <span>{{ rt.overviewError.value }}</span>
-            <i-button size="xs" @click="rt.loadOverview">{{ $t('text.ai_runtime.common.retry') }}</i-button>
+            <i-button variant="info" size="xs" @click="rt.loadOverview">{{ $t('text.ai_runtime.common.retry') }}</i-button>
         </div>
 
         <i-tabs v-model="rt.activeTab.value">

@@ -458,6 +458,8 @@
     <i-toast />
     <i-notification />
     <i-confirm />
+    <!-- Covers everything while the site is closed by an update. -->
+    <SiteUpdateScreen />
 </template>
 
 <script setup>
@@ -487,7 +489,7 @@ import {
 import clsx from 'clsx'
 import { useRoute, useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
-import { getSettings, signOutAccount } from '@/libs'
+import { getSettings, getShellData, signOutAccount } from '@/libs'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import { isEmpty } from 'lodash-es'
@@ -495,16 +497,19 @@ import axios from 'axios'
 import mainNavConfig, { filterWebmasterOnlyNav } from '@/config/navigation.js'
 import { adminPostTypes, applyBackendRegistry, registryNavigation } from '@/config/admin-modules'
 import NavBadge from '@/components/nav-badge.vue'
+import SiteUpdateScreen from '@/components/site-update-screen.vue'
 import BackgroundTaskBar from '@/components/background-task-bar.vue'
 import MyTasksBadge from '@/components/my-tasks-badge.vue'
 import NotificationBell from '@/components/notification-bell.vue'
 import ShellSearch from '@/components/shell-search.vue'
 import { iAlert, rule } from '@/mixins'
 import { hasAccountData, isWebmaster, isWebmasterRouteBlocked } from '@/hooks/useCan'
+import { mayLoadShellData, shellDataFallbacks } from '@/config/shell-data'
 import { useAccount, useEnumerates, useLanguages, isModuleActive, fetchAndCacheActiveModules } from '@/hooks'
 import { useActiveModules } from '@/hooks/useActiveModules'
 import { refreshLegacyEmailHandover } from '@/utils/moduleBundles'
 import { resolveOpenNavGroup } from '@/utils/navOpenGroup'
+import { registerAccountRefresher } from '@/utils/permissionSync'
 import { navDisabled, navHidden, navRowShown as childShown } from '@/utils/navVisibility'
 import { announceModuleOff, isRouteModuleBlocked, moduleOffNotice } from '@/utils/moduleRouteGate'
 import { useI18n } from 'vue-i18n'
@@ -669,15 +674,15 @@ const initGlobalSettings = async () => {
     if (currentVersion !== buildVersion) {
         clearOldCacheKeys()
         localStorage.setItem(CURRENT_VERSION_KEY, buildVersion)
-        await fetchAndCacheGlobalSettings()
+        await ensureGlobalSettings()
     } else {
         await loadGlobalSettingsFromLocalStorage()
         // Revalidate cached settings on every boot so fixed backend values
         // replace stale localStorage snapshots after reload.
-        await fetchAndCacheGlobalSettings()
+        await ensureGlobalSettings()
     }
 
-    if (isEmpty(languages.value)) {
+    if (isEmpty(languages.value) && canLoadShellData('languages')) {
         languageRefetch()
     }
 
@@ -814,13 +819,43 @@ async function loadGlobalSettingsFromLocalStorage() {
     return false
 }
 
+// The account outlives its sign-in: it stays in localStorage when the token, a session cookie, is gone. Asking without
+// a token gives 401, and every 401 loads the sign-in page again.
+const signedInAccountReady = () => !isEmpty(token) && hasAccountData()
+// The shell asks the API only for what the signed-in account may read (see @/config/shell-data).
+const canLoadShellData = (kind) => mayLoadShellData(kind, { accountReady: signedInAccountReady(), allowed: rule })
+
 // Load from API and save to localStorage
 async function fetchAndCacheGlobalSettings() {
+    if (!canLoadShellData('settings')) return
     try {
         globalSettings.value = await getSettings()
     } catch (error) {
         console.error('Failed to fetch global settings:', error)
     }
+}
+
+// One load per page boot: at boot when the cached account already allows it, else as soon as the account is known.
+let globalSettingsBootLoad = null
+function ensureGlobalSettings() {
+    if (!globalSettingsBootLoad && canLoadShellData('settings')) {
+        globalSettingsBootLoad = fetchAndCacheGlobalSettings()
+    }
+    return globalSettingsBootLoad
+}
+
+// For the lists the account may not read in full: the allow-listed copy, once per page boot.
+let shellFallbackLoad = null
+function ensureShellFallback() {
+    const kinds = shellDataFallbacks({ accountReady: signedInAccountReady(), allowed: rule })
+    if (shellFallbackLoad || !kinds.length) return shellFallbackLoad
+    shellFallbackLoad = getShellData()
+        .then((data) => {
+            if (kinds.includes('settings')) globalSettings.value = data.settings || {}
+            if (kinds.includes('languages')) languages.value = data.languages || {}
+        })
+        .catch((error) => console.error('Failed to fetch shell data:', error))
+    return shellFallbackLoad
 }
 
 provide('fetchAndCacheGlobalSettings', fetchAndCacheGlobalSettings)
@@ -911,9 +946,11 @@ function clearUserStorageAndCookies() {
 }
 
 //  Get account info
-const { data: accountResponse } = useAccount({
+const { data: accountResponse, refetch: accountRefetch } = useAccount({
     enabled: !isEmpty(token),
 })
+// A permission refusal, or a role or permission saved here, fetches the account again (see permissionSync).
+registerAccountRefresher(() => (isEmpty(token) ? null : accountRefetch()))
 //  Get languages if empty
 const { data: languagesResponse, refetch: languageRefetch } = useLanguages(
     {},
@@ -1057,10 +1094,19 @@ watch(
         if (val) {
             readyToFetchGlobalData.value = true
             accountData.value = val.data || {}
-            languageRefetch()
         }
     },
     { immediate: true, deep: true }
+)
+// Shared data of the shell, once the account is known and only what it may read.
+watch(
+    () => [canLoadShellData('settings'), canLoadShellData('languages'), accountResponse.value],
+    ([settingsAllowed, languagesAllowed]) => {
+        if (settingsAllowed) ensureGlobalSettings()
+        if (languagesAllowed) languageRefetch()
+        ensureShellFallback()
+    },
+    { immediate: true }
 )
 watch(
     () => languagesResponse.value,

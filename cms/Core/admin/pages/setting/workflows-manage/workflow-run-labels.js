@@ -33,6 +33,10 @@ const KNOWN_STATUSES = [
 ]
 const KNOWN_SOURCES = ['manual', 'cli', 'schedule', 'agent_schedule']
 
+// Reasons of a run whose worker was lost: a person decides now, so they are explained. The step "End with a result" writes
+// `outcome_unknown: <name>` for something else, which stays as it is.
+const LOST_RUN = /^(?:(outcome_unknown|stale_running)|(effect_already_sent)(?::.*)?)$/
+
 /** a-tag colour of a run or step status; unknown codes stay neutral. */
 export const runStatusColor = (status) => STATUS_COLORS[status] || 'default'
 
@@ -53,5 +57,10 @@ export function useRunLabels() {
     const runStatusLabel = (status) => t(`text.workflow.runs.status.${KNOWN_STATUSES.includes(status) ? status : 'other'}`)
     const runSourceLabel = (source) => t(`text.workflow.runs.source.${KNOWN_SOURCES.includes(source) ? source : 'other'}`)
 
-    return { runStatusLabel, runSourceLabel }
+    const runErrorText = (error) => {
+        const lost = LOST_RUN.exec(String(error ?? '').trim())
+        return lost ? t(`text.workflow.runs.lost.${lost[1] || lost[2]}`) : error
+    }
+
+    return { runStatusLabel, runSourceLabel, runErrorText }
 }

@@ -8,6 +8,7 @@ use Cms\Core\Models\Workflows\WorkflowCredential;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\Runners\Integration\Http\HttpHostAllowlist;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -103,6 +104,8 @@ class WorkflowCredentialStore
             $row = WorkflowInstanceStep::query()
                 ->where('instance_id', $instanceId)
                 ->whereIn('step_id', WorkflowStep::withTrashed()->where('step_code', $stepCode)->select('id'))
+                // Its own row: after a takeover the latest one belongs to the next worker.
+                ->when(RunOwnership::of($instanceId), static fn ($query, $claim) => $query->where('claim_no', $claim->number))
                 ->orderByDesc('id')
                 ->first();
             if ($row === null) {

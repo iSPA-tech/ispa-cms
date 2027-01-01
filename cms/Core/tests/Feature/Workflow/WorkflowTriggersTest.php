@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Cms\Core\Models\OutboxMessage;
 use Cms\Core\Models\Permission;
 use Cms\Core\Models\Role;
 use Cms\Core\Models\Tag;
@@ -8,11 +9,16 @@ use Cms\Core\Models\Workflows\WorkflowConnection;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
-use Cms\Core\Services\Workflow\Triggers\StartTriggeredRunJob;
+use Cms\Core\Services\Execution\Outbox;
+use Cms\Core\Services\Workflow\Triggers\AppEventTriggerListener;
+use Cms\Core\Services\Workflow\Triggers\ModelEventTriggerListener;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\TriggerChain;
+use Cms\Core\Services\Workflow\Triggers\TriggerIndex;
+use Cms\Core\Services\Workflow\Triggers\WorkflowStartMessages;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
+use Cms\Core\Workflows\Security\WorkflowCallableGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
@@ -231,12 +237,13 @@ test('a debounced model event starts one run for the last change only', function
     $tag = Tag::query()->create(['name' => 'A', 'slug' => 'a', 'type' => 'post']);
     $tag->update(['name' => 'B']);
 
-    $jobs = Queue::pushed(StartTriggeredRunJob::class)->values();
-    expect($jobs)->toHaveCount(2);
+    $messages = OutboxMessage::query()->where('topic', WorkflowStartMessages::TOPIC)->orderBy('id')->pluck('message_id');
+    expect($messages)->toHaveCount(2);
 
-    $jobs[0]->handle(app(WorkflowProjectRunService::class));
+    $this->travel(61)->seconds();
+    app(Outbox::class)->deliver($messages[0]);
     expect(WorkflowInstance::query()->where('project_id', $project->id)->count())->toBe(0);
-    $jobs[1]->handle(app(WorkflowProjectRunService::class));
+    app(Outbox::class)->deliver($messages[1]);
     expect(WorkflowInstance::query()->where('project_id', $project->id)->count())->toBe(1);
 });
 
@@ -432,6 +439,25 @@ test('an allowlisted app event starts the project listening to it; other events 
     expect(data_get($run->context_snapshot, 'vars.ev.event.name'))->toBe('n3.place.approved')
         ->and(data_get($run->context_snapshot, 'vars.ev.event.payload.0.place'))->toBe('St Joseph');
 });
+
+test('a trigger problem breaks the write only when the transaction itself is lost', function (Throwable $problem, bool $reaches) {
+    n3Project([['trigger_event', ['event' => 'n3.place.approved']]], n3User());
+    n3Project([['trigger_model_event', ['model' => Tag::class]]], n3User());
+    $this->mock(WorkflowCallableGuard::class)->shouldReceive('allowsTriggerEvent', 'allowsModel')->andThrow($problem);
+    TriggerIndex::forget();
+
+    foreach ([
+        fn () => AppEventTriggerListener::handle('n3.place.approved', []),
+        fn () => ModelEventTriggerListener::handle('eloquent.created: ' . Tag::class, [new Tag()]),
+    ] as $event) {
+        $reaches ? expect($event)->toThrow($problem::class) : expect($event())->toBeNull();
+    }
+})->with([
+    'deadlock' => [new PDOException('SQLSTATE[40001]: Deadlock found when trying to get lock'), true],
+    'lost connection' => [new PDOException('SQLSTATE[HY000]: MySQL server has gone away'), true],
+    'the cache is away' => [new RuntimeException('Connection refused: server has gone away'), false],
+    'another database error' => [new PDOException('SQLSTATE[22001]: Data too long'), false],
+]);
 
 test('trigger listeners are wired once by CoreServiceProvider::boot(), not by the WorkflowProject model', function () {
     expect(\Cms\Core\Services\Workflow\Triggers\WorkflowTriggerBootstrap::isRegistered(app('events')))->toBeTrue();
@@ -853,11 +879,11 @@ it('stops a running child when its parent is cancelled and does not overwrite it
         ->and($childRun->finished_at)->not->toBeNull();
 });
 
-it('cancels the approval a running child opens while its parent is cancelled', function () {
+it('leaves no open approval when the parent is cancelled while a running child asks for one', function () {
     Queue::fake();
     $editor = n3User();
     // The child's approval step cancels the parent before it opens its approval: the cascade marks the child
-    // `cancelling`, its pause write is refused, and the new approval must not stay pending on the cancelled run.
+    // `cancelling`, so the child may not open an approval any more, and none may stay open on the cancelled run.
     [$child] = n3Project([['trigger_sub_workflow', []], ['approval', ['title' => 'Check', 'payload' => "{'headline': 'Old'}", 'notify' => false]]]);
     [$parent] = n3ParentOf($child, false);
 
@@ -879,11 +905,10 @@ it('cancels the approval a running child opens while its parent is cancelled', f
     });
 
     $childRun = n3Execute($childRun);
-    $approval = \Cms\Core\Models\Agents\AgentApproval::query()->latest('id')->firstOrFail();
 
     expect($parentRun->refresh()->status)->toBe('cancelled')
         ->and($childRun->status)->toBe('cancelled')
-        ->and($approval->status)->toBe('cancelled')
+        ->and(\Cms\Core\Models\Agents\AgentApproval::query()->where('status', '!=', 'cancelled')->exists())->toBeFalse()
         ->and(\Cms\Core\Models\Agents\AgentRun::query()->where('workflow_instance_id', $childRun->id)->whereIn('status', ['awaiting_approval', 'awaiting_apply'])->exists())->toBeFalse();
 });
 

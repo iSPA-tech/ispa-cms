@@ -42,6 +42,12 @@ class DatabaseActivator implements ActivatorInterface
     public const CORE = 'Core';
 
     /**
+     * Environment variable (command line only) naming a module that counts as enabled in this process alone: the
+     * updater migrates a new module with its code booted while the site still has it switched off.
+     */
+    public const ENABLE_ENV = 'ISPA_UPDATE_ENABLE';
+
+    /**
      * Fresh cache entry lifetime in seconds (one day).
      */
     private const CACHE_TTL = 86400;
@@ -126,7 +132,7 @@ class DatabaseActivator implements ActivatorInterface
     {
         $name = $module instanceof Module ? $module->getName() : $module;
 
-        if ($name === self::CORE) {
+        if ($name === self::CORE || (PHP_SAPI === 'cli' && getenv(self::ENABLE_ENV) === $name)) {
             return $status;
         }
 

@@ -41,6 +41,26 @@ beforeEach(function () {
         });
     }
 
+    // The settings list reads the roles of the signed-in account. The account of these tests holds no role: the
+    // tables only have to exist.
+    if (!Schema::hasTable('roles')) {
+        Schema::create('roles', function (Blueprint $table) {
+            $table->id();
+            $table->string('name')->nullable();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->unsignedInteger('level')->nullable();
+            $table->json('custom')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+    }
+    if (!Schema::hasTable('role_user')) {
+        Schema::create('role_user', function (Blueprint $table) {
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('role_id');
+        });
+    }
+
     if (!Schema::hasTable('user_settings')) {
         Schema::create('user_settings', function (Blueprint $table) {
             $table->id();

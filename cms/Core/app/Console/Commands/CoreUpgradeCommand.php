@@ -40,7 +40,7 @@ class CoreUpgradeCommand extends Command
 
         try {
             if ((bool) $this->option('restore')) {
-                return $this->locked($upgrader, fn (): int => $this->restore($upgrader));
+                return $this->locked($upgrader, fn (): int => $this->restore($upgrader, $recorder));
             }
 
             $installed = $upgrader->installed();
@@ -153,13 +153,16 @@ class CoreUpgradeCommand extends Command
         return null;
     }
 
-    private function restore(CoreUpgrader $upgrader): int
+    private function restore(CoreUpgrader $upgrader, BackgroundTaskRecorder $recorder): int
     {
         if (($refused = $this->gitGuard($upgrader)) !== null) {
             return $refused;
         }
         $pending = $upgrader->pendingState();
+        // Made before the files go back: afterwards PHP would load this class from the version before, which cannot do this.
+        $requests = new CoreUpgradeRequests($recorder, $upgrader->basePath());
         $upgrader->restore();
+        $requests->closeDead();
         $this->components->info('The core files were put back.');
         if ($pending !== null && $pending['backup_uuid'] !== null) {
             $this->line(CoreUpgrader::RESTORE_HINT.' '.$pending['backup_uuid'].' (admin > Backups).');

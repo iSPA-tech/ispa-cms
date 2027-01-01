@@ -15,6 +15,10 @@ use Cms\Core\Models\Agents\AgentSchedule;
 use Cms\Core\Models\Agents\AgentToolBinding;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
+use Cms\Core\Services\Execution\ClaimLost;
+use Cms\Core\Services\Execution\WorkClaim;
+use Cms\Core\Workflows\Runtime\RunOwnership;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -24,6 +28,7 @@ use Cms\Core\Workflows\Runtime\Runners\AgentActionRunner;
 use Cms\Core\Agents\Tools\AgentToolRegistry;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Dispatches ad-hoc (non-scheduled) agent tool executions.
@@ -134,20 +139,29 @@ class AgenticAdhocDispatchService
 
         $root = $this->resolveRootModel($targetType, $targetId);
 
-        $instance = WorkflowInstance::query()->create([
-            'project_id' => null,
-            'target_type' => $targetType,
-            'target_id' => $targetId !== null ? (string) $targetId : null,
-            'status' => 'running',
-            'context_snapshot' => $contextSnapshot,
-            'resume_step_id' => null,
-            'started_at' => now(),
-            'delegated_by_user_id' => $actor?->getKey(),
-        ]);
+        $rerunOf = ($meta['trigger_mode'] ?? null) === 'rerun' ? (int) ($meta['source_run_id'] ?? 0) : 0;
+        [$instance, $claim] = DB::transaction(function () use ($targetType, $targetId, $contextSnapshot, $actor, $rerunOf): array {
+            $instance = WorkflowInstance::query()->create([
+                'project_id' => null,
+                'target_type' => $targetType,
+                'target_id' => $targetId !== null ? (string) $targetId : null,
+                'status' => 'pending',
+                'context_snapshot' => $contextSnapshot,
+                'resume_step_id' => null,
+                'started_at' => now(),
+                'delegated_by_user_id' => $actor?->getKey(),
+                'start_key' => $rerunOf > 0 ? $this->rerunKey($rerunOf) : null,
+            ]);
+
+            return [$instance, WorkClaim::take($instance, ['pending'], 'running', RunOwnership::lease())];
+        });
+        $instance->refresh();
+        RunOwnership::hold((int) $instance->id, $claim);
 
         $instanceStep = WorkflowInstanceStep::query()->create([
             'instance_id' => $instance->id,
             'step_id' => null,
+            'claim_no' => $claim->number,
             'status' => 'running',
             'started_at' => now(),
             'input_data' => [
@@ -186,8 +200,12 @@ class AgenticAdhocDispatchService
             order: 1,
         );
 
-        $result = $this->runner->run($definition, $context);
-        $this->persistExecutionState($instance, $instanceStep, $context, $result);
+        try {
+            $result = $this->runner->run($definition, $context);
+            $this->persistExecutionState($instance, $instanceStep, $context, $result, $claim);
+        } finally {
+            RunOwnership::release((int) $instance->id);
+        }
 
         $run = null;
         $runId = data_get($result->resultData, 'agent_run_id')
@@ -388,7 +406,26 @@ class AgenticAdhocDispatchService
         WorkflowInstanceStep $instanceStep,
         WorkflowContext $context,
         StepRunResult $result,
+        WorkClaim $claim,
     ): void {
+        try {
+            $status = $claim->locked(function (WorkflowInstance $row) use ($instanceStep, $context, $result): string {
+                $this->writeExecutionState($row, clone $instanceStep, $context, $result);
+
+                return $row->status;
+            }, ['cancelling', 'cancelled']);
+        } catch (ClaimLost) {
+            // Taken over and settled by the sweeper meanwhile: its answer stands.
+            return;
+        }
+        if ($status === 'cancelling') {
+            app(AgentRunControlService::class)->acknowledgeRequestedStopForInstance($instance, 'Stop acknowledged after the tool ended.');
+        }
+    }
+
+    /** Under the lock of the run. */
+    private function writeExecutionState(WorkflowInstance $row, WorkflowInstanceStep $instanceStep, WorkflowContext $context, StepRunResult $result): void
+    {
         $instanceStep->fill([
             'status' => $result->status,
             'started_at' => $result->startedAt,
@@ -401,12 +438,36 @@ class AgenticAdhocDispatchService
             'error_message' => $result->error['message'] ?? null,
         ])->save();
 
-        $instance->fill([
+        if ($row->status !== 'running') {
+            return;
+        }
+        $row->forceFill([
             'status' => $result->paused ? $result->status : ($result->status === 'failed' ? 'failed' : 'completed'),
             'context_snapshot' => $context->toArray(),
             'resume_step_id' => null,
             'finished_at' => $result->paused ? null : now(),
+            'lease_until' => null,
         ])->save();
+        if ($result->status === 'awaiting_approval') {
+            app(AgentApprovalService::class)->followStoredDecision($row, data_get($result->resultData, 'approval_id'));
+        }
+    }
+
+    /**
+     * The key of the next rerun of an agent run. The source row is locked until the new run is stored, so of two
+     * requests at the same moment one finds the run of the other.
+     *
+     * @throws NoLongerPossible while an earlier rerun of it is in progress
+     */
+    private function rerunKey(int $sourceRunId): string
+    {
+        AgentRun::query()->lockForUpdate()->findOrFail($sourceRunId);
+        $reruns = WorkflowInstance::query()->withTrashed()->where('start_key', 'like', "agent-rerun:{$sourceRunId}:%");
+        if ((clone $reruns)->whereIn('status', ['pending', 'running', 'cancelling'])->exists()) {
+            throw NoLongerPossible::rerunInProgress($sourceRunId);
+        }
+
+        return "agent-rerun:{$sourceRunId}:" . ($reruns->count() + 1);
     }
 
     protected function resolveToolClass(string $toolName, ?string $moduleScope, ?string $environment): ?string

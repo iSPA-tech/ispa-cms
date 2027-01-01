@@ -114,6 +114,17 @@ vi.mock('@/mixins', async (importOriginal) => {
     }
 })
 
+// The post pages ask about one post through `canRecord` (its author may edit a draft without `post.update`).
+vi.mock('@/hooks/useCan', async (importOriginal) => {
+    const evaluate = (key: string) => !permissionState.denied.has(key)
+
+    return {
+        ...(await importOriginal<Record<string, unknown>>()),
+        can: (resource: string, action: string) => evaluate(`${resource}.${action}`),
+        canRecord: (key: string) => evaluate(key),
+    }
+})
+
 vi.mock('@/hooks', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>()
 
@@ -864,16 +875,16 @@ describe('PostUpdate (update.vue) permission key', () => {
         const wrapper = mountUpdate()
 
         expect(wrapper.find('i-form').exists()).toBe(true)
-        expect(wrapper.find('no-permission-error').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="post-not-editable"]').exists()).toBe(false)
     })
 
-    it('hides the edit form and shows no-permission-error without post.update', () => {
+    it('hides the edit form and says the post cannot be edited without post.update', () => {
         permissionState.denied.add('post.update')
 
         const wrapper = mountUpdate()
 
         expect(wrapper.find('i-form').exists()).toBe(false)
-        expect(wrapper.find('no-permission-error').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="post-not-editable"]').exists()).toBe(true)
     })
 
     it('preserves existing text content when form validation returns only video fields', async () => {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Cms\Core\Services\Ai\Usage;
 
 use Cms\Core\Constants\CoreTableConstant;
-use Cms\Core\Models\Setting;
 use Cms\Core\Services\Ai\AiRuntimeConfigResolver;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +26,8 @@ final class AiUsageLedger
 
     /** Anthropic bills prompt-cache writes at 1.25x the base input price; a model's price config may set its own. */
     public const DEFAULT_CACHE_WRITE_MULTIPLIER = 1.25;
+
+    public const PRICE_FIELDS = ['input_per_1m_usd', 'cached_input_per_1m_usd', 'output_per_1m_usd', 'cache_write_multiplier'];
 
     /** Day ranges the admin usage summary accepts besides a month: key => number of UTC days including today. */
     public const PERIOD_DAYS = ['7d' => 7, '30d' => 30];
@@ -50,10 +52,12 @@ final class AiUsageLedger
     {
         // Index the array instead of a dotted config path: model names contain dots (gpt-5.6-luna, grok-4.3).
         $base = (array) (((array) config('core.ai_usage.pricing', []))[$model] ?? []);
+        $prefix = AiRuntimeConfigResolver::PRICING_KEY_PREFIX . $model . '.';
+        $settings = app(AiRuntimeConfigResolver::class)->fresh(array_map(static fn (string $field): string => $prefix . $field, self::PRICE_FIELDS));
         $out = [];
-        foreach (['input_per_1m_usd', 'cached_input_per_1m_usd', 'output_per_1m_usd', 'cache_write_multiplier'] as $field) {
+        foreach (self::PRICE_FIELDS as $field) {
             $value = $base[$field] ?? null;
-            $stored = $this->setting(AiRuntimeConfigResolver::PRICING_KEY_PREFIX . $model . '.' . $field);
+            $stored = $settings[$prefix . $field];
             if ($stored !== '' && is_numeric($stored)) {
                 $value = $stored;
             }
@@ -178,6 +182,15 @@ final class AiUsageLedger
         } catch (Throwable $e) {
             Log::warning('AI usage ledger refusal write failed', ['error' => $e::class]);
         }
+    }
+
+    /**
+     * Add the cost of a call that a person settled later, on the day of the call. The call itself was counted when it failed.
+     * Throws, because it runs in the transaction that closes the reservation.
+     */
+    public function addReconciledCost(ConnectionInterface $connection, string $provider, string $model, string $taskKey, string $via, float $cost, Carbon $calledAt): void
+    {
+        $this->ensureRow($provider, $model, $taskKey, $via, $connection, $calledAt)->incrementEach(['estimated_cost_usd' => $cost], ['updated_at' => now()]);
     }
 
     /**
@@ -325,28 +338,18 @@ final class AiUsageLedger
         ];
     }
 
-    private function ensureRow(string $provider, string $model, string $taskKey, string $via = self::VIA_RUNTIME): \Illuminate\Database\Query\Builder
+    private function ensureRow(string $provider, string $model, string $taskKey, string $via = self::VIA_RUNTIME, ?ConnectionInterface $connection = null, ?Carbon $day = null): \Illuminate\Database\Query\Builder
     {
         $now = now();
-        $date = now('UTC')->toDateString();
-        DB::table(CoreTableConstant::AI_USAGE_DAILY)->insertOrIgnore([
+        $date = ($day ?? now('UTC'))->toDateString();
+        $connection ??= DB::connection();
+        $connection->table(CoreTableConstant::AI_USAGE_DAILY)->insertOrIgnore([
             'usage_date' => $date, 'month' => substr($date, 0, 7), 'provider' => $provider, 'model' => $model,
             'task_key' => $taskKey, 'via' => $via, 'created_at' => $now, 'updated_at' => $now,
         ]);
 
-        return DB::table(CoreTableConstant::AI_USAGE_DAILY)->where([
+        return $connection->table(CoreTableConstant::AI_USAGE_DAILY)->where([
             'usage_date' => $date, 'provider' => $provider, 'model' => $model, 'task_key' => $taskKey,
         ]);
-    }
-
-    private function setting(string $key): string
-    {
-        try {
-            $value = Setting::query()->where('setting_key', $key)->first()?->value;
-
-            return is_scalar($value) ? trim((string) $value) : '';
-        } catch (Throwable) {
-            return '';
-        }
     }
 }

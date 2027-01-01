@@ -62,6 +62,7 @@ beforeEach(function () {
             $table->timestamp('finished_at')->nullable();
             $table->timestamps();
         });
+        \Cms\Core\Tests\Support\WorkflowTestVersions::ensureClaims();
     }
 
     if (! Schema::hasTable('users')) {

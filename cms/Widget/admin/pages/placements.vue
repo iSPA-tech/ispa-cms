@@ -297,6 +297,8 @@ const targetContexts = ref([])
 
 const canEdit = can('widget_layout.update')
 const canPreview = can('widget_layout.preview')
+// The area list has its own key; a role without it gets the unavailable state and nothing is asked.
+const canViewAreas = can('widget_layout.viewAny')
 const isDraftDirty = computed(() => layout.hasUnsavedChanges())
 
 // One sentence instead of an empty tool when the active theme declares no shared area.
@@ -612,6 +614,11 @@ watch(
 
 onMounted(async () => {
     const handOff = takeLibraryHandOff()
+
+    if (!canViewAreas) {
+        slotsFailed.value = true
+        return
+    }
 
     try {
         const result = await api.listSlotsWithAreaCount()

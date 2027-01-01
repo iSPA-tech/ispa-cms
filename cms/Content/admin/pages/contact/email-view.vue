@@ -39,11 +39,12 @@
                 </div>
 
                 <i-popconfirm
+                    v-if="rule('email.delete')"
                     :ok-button-props="{ danger: true }"
                     :title="$t('nav.b.delete')"
                     @confirm="delMail(dataRef?.uuid)"
                 >
-                    <i-button size="base" :aria-label="$t('text.contact.email.delete')" danger variant="text">
+                    <i-button size="base" :aria-label="$t('text.contact.email.delete')" data-test="delete-email" danger variant="text">
                         <i-icon icon="delete" />
                     </i-button>
                 </i-popconfirm>
@@ -94,7 +95,7 @@
                     </div>
 
                     <div class="border-t border-gray-100 dark:border-border px-4 py-5 sm:px-8">
-                        <div v-if="dataRef?.type === 'inbox' && !formState" class="flex items-center gap-2">
+                        <div v-if="dataRef?.type === 'inbox' && !formState && rule('email.create')" class="flex items-center gap-2">
                             <i-button size="base" class="rounded-full px-5" data-test="reply-toggle" @click="openForm">
                                 <i-icon icon="reply" />
                                 <span class="pl-2">{{ $t('nav.b.reply') }}</span>
@@ -193,7 +194,7 @@
 <script setup>
 import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { finishFailed, iAlert, loadingSpinner, objectAssignOnlyByKeyHasValue } from '@/mixins'
+import { finishFailed, iAlert, loadingSpinner, objectAssignOnlyByKeyHasValue, rule } from '@/mixins'
 import { deleteEmail, getEmail, replyEmail } from '@/libs'
 import TipTapEditor from '@/components/tiptap-editor.vue'
 import SafeHtml from '@/components/common/SafeHtml.vue'

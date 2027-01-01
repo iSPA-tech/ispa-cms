@@ -55,7 +55,7 @@
                         <div class="text-[10px] uppercase tracking-wide text-ink-faint">{{ t('text.workflow.guard.draft.section') }}</div>
                         <div class="text-sm font-medium text-ink-muted" data-testid="detail-version-text">{{ versionText }}</div>
                     </div>
-                    <i-button size="xs" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="detail-history" @click="$emit('history', workflow)">
+                    <i-button v-if="canViewHistory" size="xs" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="detail-history" @click="$emit('history', workflow)">
                         {{ t('text.workflow.guard.history.open') }}
                     </i-button>
                 </div>
@@ -225,6 +225,8 @@ const formatDate = (value) => (value ? dayjs(value).format('MMM D, YYYY HH:mm') 
 const summary = computed(() => summarizeWorkflowProject(props.workflow || {}))
 
 const abilities = computed(() => workflowAbilities(props.workflow, rule))
+/** The versions API asks `view`; the list this card sits on asks only `viewAny`. */
+const canViewHistory = computed(() => rule('workflow_project.view'))
 const state = computed(() => versionState(props.workflow))
 const versionText = computed(() => {
     if (!state.value.known) return t('text.workflow.guard.draft.unknown')

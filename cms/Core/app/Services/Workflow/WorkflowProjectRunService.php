@@ -19,6 +19,8 @@ use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
+use Cms\Core\Models\Agents\AgentRun;
+use Cms\Core\Services\Agentic\AgentRunControlService;
 use Cms\Core\Services\Agentic\AgentScheduleRuntimeSyncService;
 use Cms\Core\Services\Agentic\EmergencyStop;
 use Cms\Core\Services\Agentic\HeldWorkflowRuns;
@@ -34,12 +36,13 @@ use Cms\Core\Services\Workflow\Exceptions\WorkflowIntegrityException;
 use Cms\Core\Services\Workflow\Exceptions\WorkflowProjectNotPublished;
 use Cms\Core\Services\Workflow\Versioning\RunGraph;
 use Cms\Core\Services\Workflow\Versioning\WorkflowIntegrity;
-use Cms\Core\Services\Workflow\Triggers\ErrorWorkflowLauncher;
 use Cms\Core\Services\Workflow\Triggers\RecordWorkflows;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\TriggerChain;
+use Cms\Core\Services\Workflow\Triggers\WorkflowFailedMessages;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
+use Cms\Core\Services\Execution\WorkClaim;
 use Cms\Core\Workflows\Runtime\WorkflowGraphExecutor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -353,13 +356,14 @@ class WorkflowProjectRunService
     }
 
     /**
-     * Fail runs stuck in `running` with no activity (instance or step row update) for
-     * `core.workflow_schedule.stale_running_minutes`, as `stale_running`.
+     * Settle runs whose worker is lost: it leaves the instance `running`, which blocks every new run of the project.
      *
-     * A worker that dies mid-run leaves the instance `running`, which blocks every new run of the project. The status
-     * change is conditional (still `running`, still idle), so a run that wakes up in between is left alone.
+     * - The lease of the run has ended: it is taken over and goes on or fails (WorkflowGraphExecutor::recover()).
+     * - A run without a lease (started by an older release) is never taken over. With no activity (instance or step row
+     *   update) for `core.workflow_schedule.stale_running_minutes` it is failed as `stale_running`. The status change is
+     *   conditional (still `running`, still idle), so a run that wakes up in between is left alone.
      *
-     * @param CarbonInterface|null $now Current time (defaults to now()).
+     * @param CarbonInterface|null $now Current time (defaults to now()); leases are compared with the database clock.
      * @return array<int, int> Ids of the instances failed.
      */
     public function failStaleRunning(?CarbonInterface $now = null): array
@@ -369,8 +373,20 @@ class WorkflowProjectRunService
         $stepTable = (new WorkflowInstanceStep())->getTable();
         $instanceTable = (new WorkflowInstance())->getTable();
 
+        $failed = [];
+        foreach (WorkClaim::expired(WorkflowInstance::query(), 'running')->orderBy('id')->limit(100)->get() as $run) {
+            try {
+                if (app(WorkflowGraphExecutor::class)->recover($run) === 'failed') {
+                    $failed[] = (int) $run->id;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Workflow run of a lost worker not settled', ['instance_id' => $run->id, 'error' => $e->getMessage()]);
+            }
+        }
+
         $ids = WorkflowInstance::query()
             ->where('status', 'running')
+            ->whereNull('lease_until')
             ->where('updated_at', '<', $cutoff)
             ->whereNotExists(fn ($query) => $query->selectRaw('1')
                 ->from($stepTable)
@@ -381,26 +397,15 @@ class WorkflowProjectRunService
             ->pluck('id')
             ->all();
 
-        $failed = [];
         foreach ($ids as $id) {
-            $claimed = WorkflowInstance::query()
+            $idle = WorkflowInstance::query()
                 ->whereKey($id)
                 ->where('status', 'running')
-                ->where('updated_at', '<', $cutoff)
-                ->update(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => $now, 'updated_at' => $now]);
-
-            if ($claimed !== 1) {
+                ->whereNull('lease_until')
+                ->where('updated_at', '<', $cutoff);
+            if (! $this->failWithoutWorker((int) $id, $idle, 'stale_running', $now)) {
                 continue;
             }
-
-            WorkflowInstanceStep::query()->create([
-                'instance_id' => $id,
-                'step_id' => null,
-                'status' => 'failed',
-                'started_at' => $now,
-                'finished_at' => $now,
-                'error_message' => 'stale_running',
-            ]);
 
             try {
                 app(AgentScheduleRuntimeSyncService::class)->syncFromWorkflowInstance(WorkflowInstance::query()->find($id));
@@ -411,13 +416,11 @@ class WorkflowProjectRunService
                 ]);
             }
 
-            // A conditional update fires no model events: start the error workflow and cancel the run's open
-            // wait-mode and join children here.
-            app(ErrorWorkflowLauncher::class)->instanceFailed((int) $id);
+            // A conditional update fires no model events: cancel the run's open wait-mode and join children here.
             try {
                 $stale = WorkflowInstance::query()->find($id);
                 if ($stale) {
-                    app(SubWorkflowService::class)->cancelOpenChildren($stale, 'parent_failed');
+                    app(SubWorkflowService::class)->cancelChildrenOfEnded($stale);
                 }
             } catch (\Throwable $e) {
                 Log::warning('Children of a stale workflow run not cancelled', ['instance_id' => $id, 'error' => $e->getMessage()]);
@@ -427,6 +430,7 @@ class WorkflowProjectRunService
         }
 
         $this->settleStaleCancelling($cutoff);
+        $this->endChildrenOfEndedRuns();
         $this->settleOrphanedParents($cutoff);
 
         return $failed;
@@ -450,9 +454,38 @@ class WorkflowProjectRunService
         }
 
         $now = ($now ? $now->copy() : now())->setTimezone(date_default_timezone_get());
+
+        return $this->queueAgain(self::overdue($now), $now);
+    }
+
+    /**
+     * Queue the runs that waited while a safety limit had the workflow paused, as soon as a person turns it back on. Not
+     * left to requeueOverdue(): until its next round the waiting run would refuse every new start, which a sync queue
+     * does not try again, and a site may have the scheduler of the workflows switched off. What is beyond the first
+     * hundred, or due during an emergency stop, stays with requeueOverdue().
+     *
+     * @return int Number of runs queued.
+     */
+    public function continueAfterLimit(WorkflowProject $project): int
+    {
+        if (app(WorkflowGlobalPause::class)->active()) {
+            return 0;
+        }
+
+        $now = now()->setTimezone(date_default_timezone_get());
+
+        return $this->queueAgain(WorkflowInstance::query()
+            ->where('project_id', $project->getKey())
+            ->where('status', 'waiting')
+            ->where('resume_at', '<=', $now), $now);
+    }
+
+    /** @param Builder<WorkflowInstance> $runs */
+    private function queueAgain(Builder $runs, CarbonInterface $now): int
+    {
         $queued = 0;
         $stop = app(EmergencyStop::class);
-        foreach (self::overdue($now)->orderBy('resume_at')->limit(100)->get(['id', 'resume_at']) as $run) {
+        foreach ($runs->orderBy('resume_at')->limit(100)->get(['id', 'resume_at']) as $run) {
             if ($stop->heldBack($run->resume_at)) {
                 app(HeldWorkflowRuns::class)->hold((int) $run->id);
                 continue;
@@ -467,7 +500,7 @@ class WorkflowProjectRunService
             }
 
             try {
-                RunWorkflowInstanceJob::dispatch((int) $run->id);
+                RunWorkflowInstanceJob::dispatchAgain((int) $run->id);
                 $queued++;
             } catch (\Throwable $e) {
                 Log::warning('Overdue workflow run not queued', ['instance_id' => $run->id, 'error' => $e->getMessage()]);
@@ -492,9 +525,11 @@ class WorkflowProjectRunService
 
     /**
      * Runs left in `cancelling` with no activity (instance or step row update) since $cutoff: the executor that should
-     * have acknowledged the cancel died (e.g. a child a parent's cascade or a timeout cancelled while it ran). The stop
+     * have acknowledged the cancel died (e.g. a child a parent's cascade or a timeout cancelled while it ran). What it
+     * left open is closed first (WorkflowGraphExecutor::settleCancelled()). The stop
      * is acknowledged through AgentRunControlService, an Eloquent save, so the run becomes `cancelled`, its agent run
-     * closes, and its `updated` hook cascades to its children and wakes its waiting parent.
+     * closes, and its `updated` hook cascades to its children and wakes its waiting parent. A run with a lease is settled
+     * once the lease has ended, however long it was idle.
      */
     protected function settleStaleCancelling(CarbonInterface $cutoff): void
     {
@@ -503,11 +538,15 @@ class WorkflowProjectRunService
 
         $ids = WorkflowInstance::query()
             ->where('status', 'cancelling')
-            ->where('updated_at', '<', $cutoff)
-            ->whereNotExists(fn ($query) => $query->selectRaw('1')
-                ->from($stepTable)
-                ->whereColumn($stepTable . '.instance_id', $instanceTable . '.id')
-                ->where($stepTable . '.updated_at', '>=', $cutoff))
+            ->where(fn ($run) => $run
+                ->where(fn ($leased) => WorkClaim::expired($leased, 'cancelling'))
+                ->orWhere(fn ($old) => $old
+                    ->whereNull('lease_until')
+                    ->where('updated_at', '<', $cutoff)
+                    ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                        ->from($stepTable)
+                        ->whereColumn($stepTable . '.instance_id', $instanceTable . '.id')
+                        ->where($stepTable . '.updated_at', '>=', $cutoff))))
             ->orderBy('id')
             ->limit(100)
             ->pluck('id')
@@ -515,12 +554,66 @@ class WorkflowProjectRunService
 
         foreach ($ids as $id) {
             try {
-                app(\Cms\Core\Services\Agentic\AgentRunControlService::class)
+                app(AgentRunControlService::class)
                     ->acknowledgeRequestedStopForInstance((int) $id, 'Stale cancel acknowledged by the scheduler.');
             } catch (\Throwable $e) {
                 Log::warning('Stale cancelling workflow run not settled', ['instance_id' => $id, 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    /**
+     * Open wait-mode and join children of a run that was cancelled or failed: its process died after it had stored the
+     * end and before it reached them. A run from before the claims keeps what it left; nobody withdraws old approvals.
+     */
+    protected function endChildrenOfEndedRuns(): void
+    {
+        $ended = static fn () => WorkflowInstance::query()->whereIn('status', ['cancelled', 'failed'])->where('claim_no', '>', 0);
+
+        WorkflowInstance::query()
+            ->whereIn('status', SubWorkflowService::CANCELLABLE_STATUSES)
+            ->whereIn('parent_instance_id', $ended()->select('id'))
+            ->select(['id', 'parent_instance_id', 'context_snapshot'])
+            ->chunkById(200, static function ($children) use ($ended): void {
+                $left = $children->filter(static fn (WorkflowInstance $child): bool => in_array(data_get($child->context_snapshot, 'trigger.meta.mode'), SubWorkflowService::CANCELLABLE_MODES, true));
+                foreach ($ended()->whereKey($left->pluck('parent_instance_id')->unique()->all())->get() as $parent) {
+                    try {
+                        app(SubWorkflowService::class)->cancelChildrenOfEnded($parent);
+                    } catch (\Throwable $e) {
+                        Log::warning('Children of an ended workflow run not cancelled', ['instance_id' => $parent->id, 'error' => $e->getMessage()]);
+                    }
+                }
+            });
+    }
+
+    /**
+     * Fail a run that no worker holds, if it is still as $still describes it. The status, the row with the reason and the
+     * message that starts the error workflow are stored together: a sweep that dies leaves all of them to the next one.
+     *
+     * @param Builder<WorkflowInstance> $still
+     */
+    protected function failWithoutWorker(int $id, Builder $still, string $reason, CarbonInterface $now): bool
+    {
+        return DB::transaction(static function () use ($id, $still, $reason, $now): bool {
+            // Locked before the workflow run (RunOwnership).
+            $agentRuns = AgentRun::query()->where('workflow_instance_id', $id)->whereIn('status', ['init', 'running'])->orderBy('id')->pluck('id');
+            $agentRuns->isEmpty() || AgentRun::query()->whereKey($agentRuns->all())->orderBy('id')->lockForUpdate()->get(['id']);
+            if ($still->update(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => $now, 'updated_at' => $now]) !== 1) {
+                return false;
+            }
+            WorkflowInstanceStep::query()->create([
+                'instance_id' => $id,
+                'step_id' => null,
+                'status' => 'failed',
+                'started_at' => $now,
+                'finished_at' => $now,
+                'error_message' => $reason,
+            ]);
+            WorkflowFailedMessages::put($id);
+            app(AgentRunControlService::class)->closeRunsOfLostWorker($id, 'failed');
+
+            return true;
+        });
     }
 
     /**
@@ -559,15 +652,8 @@ class WorkflowProjectRunService
                     // A group waiter (wait_for_children) has no single child: wakeExpiredWaits settles it.
                     continue;
                 } elseif ($child === null) {
-                    $gone = WorkflowInstance::query()->whereKey($parent->id)->where('status', SubWorkflowService::AWAITING_STATUS)
-                        ->update(['status' => 'failed', 'resume_step_id' => null, 'finished_at' => now(), 'updated_at' => now()]);
-                    if ($gone === 1) {
-                        WorkflowInstanceStep::query()->create([
-                            'instance_id' => $parent->id, 'step_id' => null, 'status' => 'failed',
-                            'started_at' => now(), 'finished_at' => now(), 'error_message' => 'sub_workflow_missing',
-                        ]);
-                        app(ErrorWorkflowLauncher::class)->instanceFailed((int) $parent->id);
-                    }
+                    $waiting = WorkflowInstance::query()->whereKey($parent->id)->where('status', SubWorkflowService::AWAITING_STATUS);
+                    $this->failWithoutWorker((int) $parent->id, $waiting, 'sub_workflow_missing', now());
                 } elseif (SubWorkflowService::isFinished($child)) {
                     app(SubWorkflowService::class)->resumeParent($childId);
                 }

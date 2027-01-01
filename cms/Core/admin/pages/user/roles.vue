@@ -24,7 +24,7 @@
                 {{ $t('text.role.manage-desc') }}
             </template>
 
-            <i-button
+            <i-button variant="primary" size="sm"
                 v-if="can(anyOf(perm('core', 'role', 'create'), perm('role', 'create')))"
                 @click="openModal"
             >
@@ -67,7 +67,7 @@
                         <span class="flex items-center justify-end gap-1">
                             <template
                                 v-if="
-                                    can(anyOf(perm('core', 'role', 'edit'), perm('role', 'edit')))
+                                    can(anyOf(perm('core', 'role', 'update'), perm('role', 'update')))
                                 "
                             >
                                 <AppIconAction

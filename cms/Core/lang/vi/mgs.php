@@ -19,6 +19,7 @@ return [
         'failed-remaining' => 'Bạn đã đăng nhập sai :n lần. Nếu sai 5 lần liên tiếp, tài khoản sẽ bị tạm khóa.',
         'invalid_code' => 'Mã xác minh không tồn tại hoặc không đúng. Vui lòng thử lại hoặc liên hệ quản trị viên để được hỗ trợ.',
         'ip-not-allowed' => 'Địa chỉ mạng của bạn (:ip) không được phép mở trang quản trị. Hãy báo địa chỉ này cho Webmaster để được thêm vào danh sách.',
+        'last_webmaster' => 'Thay đổi này sẽ khiến website không còn tài khoản Webmaster nào. Vui lòng trao vai trò Webmaster cho một tài khoản khác trước.',
         'level_not_meet' => 'Không thể đặt cấp độ quản trị thấp hơn cấp độ của bạn. Cấp độ của bạn là :level.',
         'login-limited' => 'Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau :time.',
     ],

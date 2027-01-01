@@ -36,6 +36,8 @@ return [
         'bulk_success' => 'Đã hoàn tất thao tác hàng loạt.',
         'bulk_unpublish_success' => 'Đã gỡ xuất bản các mục đã chọn.',
         'created_at' => 'Ngày tạo',
+        'draft_only' => 'Tài khoản này lưu được bản nháp hoặc gửi bài chờ duyệt. Người có quyền cập nhật bài viết sẽ công khai bài. Sau khi gửi duyệt, bài chỉ sửa lại được khi được trả về bản nháp.',
+        'not_editable' => 'Tài khoản này không sửa được bài viết này. Bài đã gửi duyệt chỉ sửa lại được khi được trả về bản nháp.',
         'no_content' => 'Chưa có nội dung',
         'published_at' => 'Ngày đăng',
         'published_at_future' => 'Sẽ hiển thị công khai lúc',

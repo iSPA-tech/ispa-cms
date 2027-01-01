@@ -175,7 +175,7 @@
                                                 widgetState(block, index).error || t('nav.b.retry')
                                             }}
                                         </span>
-                                        <i-button
+                                        <i-button variant="info"
                                             size="xs"
                                             @click="loadWidgetPreview(block, index)"
                                         >

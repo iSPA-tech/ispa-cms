@@ -10,8 +10,10 @@ import { apiBase, COOKIE_KEY_LOCALE, COOKIE_KEY_TOKEN, defaultLocale } from './c
 import { iAlert } from '@/mixins'
 import { cookie } from '@/config/cookies'
 import { runtimeConfig } from '@/config/runtime'
+import { noteSiteUpdate } from '@/runtime/siteUpdate'
 import { isEmpty } from 'lodash-es'
 import { noteDemoMarker } from '@/runtime/demoMode'
+import { notePermissionChange, notePermissionRefusal } from '@/utils/permissionSync'
 
 const axiosConfig = {
     baseURL: apiBase,
@@ -47,10 +49,16 @@ ajax.interceptors.request.use((config) => {
 ajax.interceptors.response.use(
     (response) => {
         noteDemoMarker(response)
+        notePermissionChange(response)
         return response
     },
     (err) => {
         noteDemoMarker(err.response)
+        // A permission refusal means the cached account may be out of date: fetch it again, once. The refusal itself
+        // is handled below like any other error (shown, rejected, never retried).
+        notePermissionRefusal(err)
+        // Closed for an update: one full-page screen says so. Not an error to report, and not a sign-out.
+        if (noteSiteUpdate(err)) return Promise.reject(err)
         //  If 401 => remove cookie token and reload the page
         if (err.response?.status === 401 && !isEmpty(token)) {
             //  Clear all storage & cookie

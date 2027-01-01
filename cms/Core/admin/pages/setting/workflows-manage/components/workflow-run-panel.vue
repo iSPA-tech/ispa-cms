@@ -92,7 +92,7 @@
                 <i-alert v-if="scheduleError" variant="error" show-icon :message="scheduleError" data-testid="schedule-error" />
 
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <i-button size="base"
+                    <i-button variant="primary" size="base"
                         v-if="canUpdate"
                         data-testid="schedule-save"
                         :disabled="!scheduleDirty"
@@ -115,7 +115,7 @@
             <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="text-sm font-medium text-ink-muted">{{ t('text.workflow.runs.recent') }}</div>
-                    <i-button size="xs" :loading="loadingRuns" data-testid="runs-refresh" @click="loadRuns()">
+                    <i-button variant="info" size="xs" :loading="loadingRuns" data-testid="runs-refresh" @click="loadRuns()">
                         <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                         {{ t('text.workflow.runs.refresh') }}
                     </i-button>

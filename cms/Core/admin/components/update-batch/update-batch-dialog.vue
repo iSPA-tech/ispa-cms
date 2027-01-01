@@ -13,7 +13,7 @@
             </div>
             <div v-else-if="state.loadError" role="alert" class="space-y-2" data-testid="update-batch-load-error">
                 <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ t(`text.update_batch.error.${state.loadError}`) }}</p>
-                <i-button size="sm" @click="load">{{ t('text.modules.install.retry') }}</i-button>
+                <i-button variant="info" size="sm" @click="load">{{ t('text.modules.install.retry') }}</i-button>
             </div>
             <template v-else-if="state.plan">
                 <i-alert v-if="!state.plan.runner_ready" variant="warning" show-icon :message="t('text.update_batch.error.no_runner')" />

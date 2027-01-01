@@ -66,7 +66,9 @@ final class InstallModuleJob implements ShouldQueue
     }
 
     /**
-     * After a worker kill or timeout: close an unfinished install and its task, and remove its staging folder.
+     * After a worker kill or timeout: close an unfinished install and its task, and remove its staging folder. One that
+     * left an update record is ended by {@see \Cms\Core\Services\Updates\SiteUpdateRecovery}: closing it here would leave
+     * new files beside a half-migrated database, with nobody knowing.
      */
     public function failed(Throwable $e): void
     {
@@ -75,6 +77,9 @@ final class InstallModuleJob implements ShouldQueue
             return;
         }
 
+        if (ModuleInstaller::isCarriedOn($install)) {
+            return;
+        }
         $installer = app(ModuleInstaller::class);
         if ($install->isUnfinished()) {
             $installer->markFailed($install, 'MODULE_INSTALL_JOB_FAILED');

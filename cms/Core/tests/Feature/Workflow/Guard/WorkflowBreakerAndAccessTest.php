@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Cms\Core\Database\Seeders\PermissionTableSeed;
+use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\AuditLog;
 use Cms\Core\Models\Permission;
 use Cms\Core\Models\Role;
@@ -161,6 +162,89 @@ it('pauses on a high error rate over a full window, and a person resumes it', fu
     expect($project->fresh()->is_active)->toBeTrue()
         ->and($project->fresh()->paused_reason)->toBeNull()
         ->and(AuditLog::query()->where('action', 'action.' . WorkflowAudit::BREAKER_RESUMED)->exists())->toBeTrue();
+});
+
+it('counts from the moment a person turned the workflow back on', function (): void {
+    config(['core.workflow_guard.breaker.runs_per_hour' => 3]);
+    $project = wgProject();
+    $breaker = app(WorkflowCircuitBreaker::class);
+
+    wgRuns($project, 3);
+    expect($breaker->check($project))->toBe(WorkflowCircuitBreaker::RUNS_PER_HOUR);
+
+    // Before, the same three runs switched it off again at the next start, for up to an hour.
+    wgRuns($project, 1, 'waiting', ['resume_at' => now(), 'created_at' => now()->subHours(2)]);
+    $this->travel(5)->minutes();
+    Queue::assertNothingPushed();
+    expect($breaker->resume($project->fresh(), $this->webmaster))->toBeTrue()
+        ->and($breaker->check($project->fresh()))->toBeNull()
+        ->and($project->fresh()->is_active)->toBeTrue();
+    Queue::assertPushed(RunWorkflowInstanceJob::class, 1);
+
+    // The limit itself stays: three more runs pause it again.
+    $this->travel(5)->minutes();
+    wgRuns($project, 2);
+    expect($breaker->check($project->fresh()))->toBeNull();
+    wgRuns($project, 1);
+    expect($breaker->check($project->fresh()))->toBe(WorkflowCircuitBreaker::RUNS_PER_HOUR)
+        ->and($project->fresh()->is_active)->toBeFalse();
+});
+
+it('does not hold the failures from before a person turned the workflow back on against it', function (): void {
+    config(['core.workflow_guard.breaker.error_rate' => 0.5, 'core.workflow_guard.breaker.error_window' => 4]);
+    $project = wgProject();
+    $breaker = app(WorkflowCircuitBreaker::class);
+
+    wgRuns($project, 4, 'failed', ['finished_at' => now()]);
+    expect($breaker->afterRun(WorkflowInstance::query()->latest('id')->first()))->toBe(WorkflowCircuitBreaker::ERROR_RATE);
+
+    $this->travel(5)->minutes();
+    $breaker->resume($project->fresh(), $this->webmaster);
+    $this->travel(1)->minutes();
+    wgRuns($project, 1, 'completed', ['finished_at' => now()]);
+    expect($breaker->afterRun(WorkflowInstance::query()->latest('id')->first()))->toBeNull()
+        ->and($project->fresh()->is_active)->toBeTrue();
+
+    wgRuns($project, 3, 'failed', ['finished_at' => now()]);
+    expect($breaker->afterRun(WorkflowInstance::query()->latest('id')->first()))->toBe(WorkflowCircuitBreaker::ERROR_RATE);
+});
+
+it('switches a breaker-paused workflow on through the workflow update only with the publish right', function (): void {
+    $project = wgProject();
+    \Cms\Core\Tests\Support\WorkflowTestVersions::publish($project);
+    $pause = ['is_active' => false, 'paused_reason' => 'breaker:runs_per_hour', 'paused_at' => now()];
+    $project->fresh()->forceFill($pause)->save();
+    $url = "https://localhost/api/v2/admin/workflows/{$project->uuid}";
+    $editor = wgUser('editor', ['workflow_project.update']);
+    $this->withHeader('ISPA-ADMIN-AUTH-KEY', 'admin-test-key');
+
+    $this->actingAs($editor, 'sanctum')->putJson($url, ['is_active' => true])->assertStatus(400)
+        ->assertJsonPath('message', __('mgs.no.permission'));
+    expect($project->fresh()->is_active)->toBeFalse()
+        ->and($project->fresh()->paused_reason)->toBe('breaker:runs_per_hour');
+    // Any other edit of the paused workflow stays open to the editor.
+    $this->putJson($url, ['name' => 'Renamed', 'is_active' => false])->assertOk();
+    expect($project->fresh()->name)->toBe('Renamed');
+
+    // With the right it is a resume: the pause is lifted and audited as one, and what waited for it goes on at once. A
+    // delay that is not over, and a run that waits for a person, are left alone.
+    wgRuns($project, 1, 'waiting', ['resume_at' => now()->subMinute()]);
+    $held = WorkflowInstance::query()->latest('id')->value('id');
+    wgRuns($project, 1, 'waiting', ['resume_at' => now()->addHour()]);
+    wgRuns($project, 1, 'awaiting_approval', ['resume_at' => now()->subMinute()]);
+    $publisher = wgUser('publisher', ['workflow_project.update', 'workflow_project.publish']);
+    $this->actingAs($publisher, 'sanctum')->putJson($url, ['is_active' => true])->assertOk();
+    Queue::assertPushed(RunWorkflowInstanceJob::class, 1);
+    Queue::assertPushed(RunWorkflowInstanceJob::class, static fn (RunWorkflowInstanceJob $job): bool => $job->workflowInstanceId() === $held);
+    expect($project->fresh()->is_active)->toBeTrue()
+        ->and($project->fresh()->paused_reason)->toBeNull()
+        ->and($project->fresh()->paused_at)->toBeNull()
+        ->and(AuditLog::query()->where('action', 'action.' . WorkflowAudit::BREAKER_RESUMED)->count())->toBe(1);
+
+    // Not paused: the update right is enough, as before.
+    $this->actingAs($editor, 'sanctum')->putJson($url, ['is_active' => false])->assertOk();
+    $this->putJson($url, ['is_active' => true])->assertOk();
+    expect($project->fresh()->is_active)->toBeTrue();
 });
 
 it('switches the global pause from the admin (Webmaster only) and the command, audited and alerted', function (): void {

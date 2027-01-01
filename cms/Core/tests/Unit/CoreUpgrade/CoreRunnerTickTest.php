@@ -1,6 +1,10 @@
 <?php
 
+use App\Support\Updates\CoreMarker;
+use App\Support\Updates\UpdateLocks;
+use App\Support\Updates\UpdateRecord;
 use Cms\Core\Services\CoreUpgrade\CoreRunnerTick;
+use Cms\Core\Services\CoreUpgrade\CoreUpgradePreflight;
 
 const CRT_TASK = '0b6f2c1e-4a7d-4c3e-9f10-2a3b4c5d6e7f';
 
@@ -224,4 +228,67 @@ it('never runs as root: no heartbeat is written', function () {
         ->and($tick->preBoot())->toBe('cannot_run')
         ->and(is_file($this->base.'/'.CoreRunnerTick::HEARTBEAT_FILE))->toBeFalse()
         ->and((new CoreRunnerTick($this->base, 1000))->canRun())->toBeTrue();
+});
+
+describe('an update that stopped halfway', function () {
+    beforeEach(function () {
+        $this->state = $this->dir.'/update-state';
+        mkdir($this->state, 0775, true);
+        UpdateRecord::useDir($this->state);
+        $this->core = ['id' => 'a', 'token' => 'b', 'kind' => 'core', 'name' => 'ispa-cms', 'phase' => 'migrating', 'gate' => 'closed'];
+    });
+
+    afterEach(function () {
+        UpdateLocks::releaseRun();
+        UpdateRecord::useDir(null);
+    });
+
+    it('is carried on by the runner without a request once its updater is gone', function () {
+        UpdateRecord::write($this->core);
+        expect(CoreRunnerTick::unfinished($this->base))->toBe('record')
+            ->and((new CoreRunnerTick($this->base))->preBoot($this->now))->toBe('run');
+    });
+
+    it('is left alone while its updater lives, while a person has to decide, and when it is the update of a module', function () {
+        $holder = proc_open([PHP_BINARY, '-r', '$h = fopen($argv[1], "c"); flock($h, LOCK_EX); echo "x"; sleep(30);', UpdateRecord::dir($this->base).'/ispa-update.lock'], [1 => ['pipe', 'w']], $pipes);
+        fread($pipes[1], 1);
+        UpdateRecord::write($this->core);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+        proc_terminate($holder, 9);
+        proc_close($holder);
+        expect(CoreRunnerTick::unfinished($this->base))->toBe('record');
+
+        UpdateRecord::write(['gate' => 'held'] + $this->core);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+        UpdateRecord::write(['gate' => 'held', 'decision' => 'retry'] + $this->core);
+        expect(CoreRunnerTick::unfinished($this->base))->toBe('record');
+
+        UpdateRecord::write(['kind' => 'module'] + $this->core);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+    });
+
+    it('of an updater that kept no record is found by its marker, until the new version is ready', function () {
+        mkdir($this->base.'/.ispa-runner', 0700);
+        mkdir($this->base.'/storage/app/ispa', 0775, true);
+        file_put_contents($this->base.'/'.CoreMarker::FILE, '{"format":1,"from":"1","to":"2"}');
+        // The web side's marker alone names nothing the runner could put back.
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+
+        file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+        expect(CoreRunnerTick::unfinished($this->base))->toBe('marker');
+
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+        CoreRunnerTick::releaseLock($lock);
+
+        // Ready, and its updater is dead all the same: the runner finishes what is left of it.
+        CoreMarker::ready($this->base);
+        expect(CoreRunnerTick::unfinished($this->base))->toBe('ready');
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+        CoreRunnerTick::releaseLock($lock);
+
+        unlink($this->base.'/'.CoreMarker::FILE);
+        expect(CoreRunnerTick::unfinished($this->base))->toBeNull();
+    });
 });

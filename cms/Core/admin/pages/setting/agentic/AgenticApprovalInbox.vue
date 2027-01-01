@@ -107,6 +107,10 @@
                                 <span class="min-w-0 break-words"><span class="sr-only">{{ t('text.agentic.sla.assigned_to') }}: </span>{{ rowAssignees(approval) }}</span>
                             </span>
                             <span class="whitespace-nowrap text-ink-faint">{{ formatApprovalDate(approval.created_at) }}</span>
+                            <!-- Edited after the proposal: decided on the detail page, where the difference shows -->
+                            <span v-if="approval.conflict && !rowHeld(approval)" class="min-w-0 break-words font-medium text-ink" data-testid="inbox-row-conflict">
+                                {{ t('text.agentic.conflict.row_note') }}
+                            </span>
                             <!-- JEV approved it on its own: where to take it back -->
                             <span v-if="rowTakeBack(approval)" data-testid="inbox-row-take-back">
                                 <router-link :to="rowTakeBack(approval)" class="break-words font-semibold text-ink underline">
@@ -117,13 +121,13 @@
                     </div>
                     <div class="flex shrink-0 flex-wrap items-center gap-2">
                         <i-popconfirm
-                            v-if="approval.status === 'pending' && canApproveAgentic && approval.diff_data?.workflow_node?.kind !== 'question'"
+                            v-if="approval.status === 'pending' && canApproveAgentic && !approval.conflict && approval.diff_data?.workflow_node?.kind !== 'question'"
                             :title="t('text.agentic.inbox.approve_apply_confirm')"
                             :ok-text="t('text.agentic.inbox.approve_apply')"
                             :cancel-text="t('text.agentic.inbox.cancel')"
                             @confirm="approveApplyRow(approval)"
                         >
-                            <i-button size="sm"
+                            <i-button variant="success" size="sm"
                                 data-testid="row-approve-apply"
                                 :loading="activeApprovalActionId === approval.id && approvalActionMode === 'approve_apply'"
                                 :disabled="Boolean(approvalActionMode)"

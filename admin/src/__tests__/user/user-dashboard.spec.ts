@@ -14,7 +14,11 @@ const payload = {
 }
 
 vi.mock('@/libs', () => ({ getUserDashboard: vi.fn(async () => ({ status: 'success', data: payload })) }))
-vi.mock('@/mixins', () => ({ iAlert: vi.fn() }))
+const granted = vi.hoisted(() => ({ keys: ['user.create', 'user.role'] as string[] }))
+vi.mock('@/mixins', () => ({
+    iAlert: vi.fn(),
+    rule: (key: string) => granted.keys.includes(key),
+}))
 
 const IStatTile = defineComponent({
     props: { label: String, value: Number, tone: String, to: Object, loading: Boolean },
@@ -64,6 +68,16 @@ const mountPage = async () => {
 }
 
 describe('user dashboard', () => {
+    it('draws the Create button only with user.create and user.role together', async () => {
+        granted.keys = ['user.create', 'user.role']
+        expect((await mountPage()).find('[data-testid="user-create"]').exists()).toBe(true)
+
+        granted.keys = ['user.create']
+        expect((await mountPage()).find('[data-testid="user-create"]').exists()).toBe(false)
+
+        granted.keys = ['user.create', 'user.role']
+    })
+
     it('renders six tiles in the design-system grid with meaningful tones', async () => {
         const w = await mountPage()
         expect(w.get('[data-testid="user-kpi-grid"]').classes()).toEqual(
@@ -86,7 +100,7 @@ describe('user dashboard', () => {
     it('uses a default sm reload i-button and a horizontal bars chart capped at 8 roles', async () => {
         const w = await mountPage()
         const reload = w.findAllComponents(IButton).find((b) => b.attributes('data-testid') === 'user-reload')!
-        expect(reload.props('variant')).toBe('default')
+        expect(reload.props('variant')).toBe('info')
         expect(reload.props('size')).toBe('sm')
         const chart = w.findComponent(IChart)
         expect(chart.props('type')).toBe('bars')

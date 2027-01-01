@@ -13,13 +13,13 @@
                 { text: $t('nav.b.create'), title: $t('nav.b.create') },
             ]"
         >
-            <i-button :to="{ name: 'language-manage' }" as="router-link" variant="default">
+            <i-button size="sm" :to="{ name: 'language-manage' }" as="router-link" variant="default">
                 <template #icon>
                     <i-icon class="size-3.5" icon="arrow-left" />
                 </template>
                 <span>{{ $t('nav.b.back') }}</span>
             </i-button>
-            <i-button
+            <i-button size="sm"
                 v-if="rule('language.create')"
                 :disabled="btnState"
                 :loading="btnState"

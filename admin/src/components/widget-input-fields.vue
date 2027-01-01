@@ -166,7 +166,7 @@
                             >
                                 {{ $t('text.widget.list_empty') }}
                             </p>
-                            <i-button
+                            <i-button variant="dashed"
                                 size="xs"
                                 :data-test="`list-add-${item.name}`"
                                 class="text-xs btn-success-outline hover:!text-white"

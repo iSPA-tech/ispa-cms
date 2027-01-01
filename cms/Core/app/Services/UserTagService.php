@@ -270,29 +270,31 @@ class UserTagService
         return $affected;
     }
 
-    /** Attach tags to every user a filter matches: the filter is re-run here (the client never sends ids for "select all"), capped at FILTER_RUN_CAP (422), one transaction. */
-    public function attachToFilter(array $filter, array $tagIds, string $source): int
+    /** Attach tags to every user a filter matches: the filter is re-run here (the client never sends ids for "select all"), capped at FILTER_RUN_CAP (422), one transaction. `$keep` (gets the User, roles loaded) leaves out matches the caller may not change. */
+    public function attachToFilter(array $filter, array $tagIds, string $source, ?\Closure $keep = null): int
     {
-        return DB::transaction(fn (): int => $this->attach($this->filterRunIds($filter), $tagIds, $source));
+        return DB::transaction(fn (): int => $this->attach($this->filterRunIds($filter, $keep), $tagIds, $source));
     }
 
-    /** Detach tags from every user a filter matches (same cap and transaction as attachToFilter). */
-    public function detachFromFilter(array $filter, array $tagIds): int
+    /** Detach tags from every user a filter matches (same cap, transaction and `$keep` as attachToFilter). */
+    public function detachFromFilter(array $filter, array $tagIds, ?\Closure $keep = null): int
     {
-        return DB::transaction(fn (): int => $this->detach($this->filterRunIds($filter), $tagIds));
+        return DB::transaction(fn (): int => $this->detach($this->filterRunIds($filter, $keep), $tagIds));
     }
 
-    /** Count the filter's users, refuse more than FILTER_RUN_CAP, and collect their ids with chunkById. */
-    private function filterRunIds(array $filter): array
+    /** Count the filter's users, refuse more than FILTER_RUN_CAP, and collect the ids of those `$keep` accepts with chunkById. */
+    private function filterRunIds(array $filter, ?\Closure $keep = null): array
     {
         $query = $this->filteredUsersQuery($filter);
         if (($count = (clone $query)->count()) > self::FILTER_RUN_CAP) {
             throw ValidationException::withMessages(['filter' => 'Bộ lọc khớp ' . number_format($count, 0, ',', '.') . ' người, tối đa 5.000. Hãy thu hẹp bộ lọc.']);
         }
         $ids = [];
-        (clone $query)->chunkById(500, static function ($users) use (&$ids): void {
+        (clone $query)->with($keep === null ? [] : ['roles'])->chunkById(500, static function ($users) use (&$ids, $keep): void {
             foreach ($users as $user) {
-                $ids[] = (int) $user->id;
+                if ($keep === null || $keep($user)) {
+                    $ids[] = (int) $user->id;
+                }
             }
         }, 'users.id', 'id');
 

@@ -43,7 +43,7 @@
                 <i-input-number size="xs" :modelValue="row.weight ?? 1" :min="0" :max="100" :disabled="readOnly" data-testid="rubric-weight" @update:modelValue="(weight) => setRow(index, { weight: weight ?? 1 })" />
             </label>
         </div>
-        <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="rubric-add" @click="addRow">
+        <i-button v-if="!readOnly" size="base" variant="dashed" block data-testid="rubric-add" @click="addRow">
             <template #icon><i-icon icon="plus" class="size-3.5" /></template>
             {{ t('text.workflow.pick.rubric_add') }}
         </i-button>

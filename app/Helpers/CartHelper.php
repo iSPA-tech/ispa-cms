@@ -302,7 +302,7 @@ class CartHelper extends Facade
             $saleToDate = now()->parse($sale_to_date)->setTimezone(get_timezone());
 
             if ($now >= $saleFromDate && $now <= $saleToDate) {
-                return $sale_price > 0 ? $sale_price : $sell_price;
+                return $sale_price > 0 && $sale_price < $sell_price ? $sale_price : $sell_price;
             }
         }
 
@@ -329,6 +329,9 @@ class CartHelper extends Facade
     }
 
     /**
+     * The currency (ISO 4217) that a symbol stands for; a code stands for itself. `XXX`, the ISO code for "no currency",
+     * when the shop does not know the symbol: an order must not say, or charge, dollars then.
+     *
      * @return string
      *
      * data return: usd, aed, afn, all, amd, ang, aoa, ars, aud, awg, azn, bam, bbd, bdt, bgn, bhd, bif, bmd, bnd, bob,
@@ -358,6 +361,8 @@ class CartHelper extends Facade
             '₽' => 'RUB',
             '₺' => 'TRY',
             '₫' => 'VND',
+            'đ' => 'VND',
+            'Đ' => 'VND',
             '₱' => 'PHP',
             '₦' => 'NGN',
             '₵' => 'GHS',
@@ -371,6 +376,6 @@ class CartHelper extends Facade
         ];
 
         // Return the currency code based on the symbol
-        return $currencyCodes[$symbol] ?? 'USD';
+        return $currencyCodes[$symbol] ?? (preg_match('/^[A-Za-z]{3}$/', $symbol) === 1 ? strtoupper($symbol) : 'XXX');
     }
 }

@@ -18,6 +18,7 @@ use Cms\Core\Services\Agentic\AgenticAuthorization;
 use Cms\Core\Services\Agentic\AgentApprovalService;
 use Cms\Core\Services\Agentic\AgenticAdhocDispatchService;
 use Cms\Core\Services\Agentic\AgentRunOperationsService;
+use Cms\Core\Services\Agentic\Exceptions\NoLongerPossible;
 
 /**
  * Manage agent run records via the admin API.
@@ -210,11 +211,12 @@ class AgenticRunController extends Controller
                 $request->string('note')->toString() ?: null,
             );
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         return ires()
-            ->message(__('mgs.agentic.run-cancelled'))
+            // A worker that still runs a step ends the run itself: until then it is only asked to.
+            ->message($result['run']->status === 'cancelled' ? __('mgs.agentic.run-cancelled') : __('mgs.agentic.run-stop-requested'))
             ->data($this->serializeRun($result['run'], true));
     }
 
@@ -273,7 +275,7 @@ class AgenticRunController extends Controller
                 $request->string('note')->toString() ?: null,
             );
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         return ires()
@@ -324,7 +326,7 @@ class AgenticRunController extends Controller
         try {
             $result = $operations->rerun($resolvedRun, $request->user());
         } catch (\Throwable $e) {
-            return ires()->badRequest($e->getMessage());
+            return ires()->badRequest(NoLongerPossible::textFor($e));
         }
 
         /** @var AgentRun|null $rerun */

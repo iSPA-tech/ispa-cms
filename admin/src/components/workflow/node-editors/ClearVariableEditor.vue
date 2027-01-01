@@ -12,7 +12,7 @@
                 >
                     {{ chip }}
                 </i-tag>
-                <i-button size="xs" @click="addTarget()">
+                <i-button variant="dashed" size="xs" @click="addTarget()">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('nav.b.add') }}
                 </i-button>

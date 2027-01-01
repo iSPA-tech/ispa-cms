@@ -44,6 +44,10 @@ use Cms\Core\Models\Workflows\WorkflowProject;
  * @property \Carbon\Carbon|null $last_run_at   Most recent execution time
  * @property string|null $last_outcome         Outcome of the most recent execution
  * @property string|null $last_error           Error from the most recent execution (if any)
+ * @property string|null $run_key              Names the queued run; its workflow run has it in `start_key`
+ * @property string|null $run_steady_state     Status after the queued run (active, paused)
+ * @property \Carbon\Carbon|null $overdue_at    When a queued run counts as lost (null = from before the recovery)
+ * @property int         $recover_attempts     How often its job was sent again
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  *
@@ -62,6 +66,9 @@ use Cms\Core\Models\Workflows\WorkflowProject;
 class AgentSchedule extends Model
 {
     use HasFactory;
+
+    /** Every value of `status`. A new one that is not final needs an action in the recovery entry (RecoveryContractTest). */
+    public const STATUSES = ['active', 'paused', 'disabled', 'running'];
 
     protected $table = Tables::AGENT_SCHEDULE;
 
@@ -94,6 +101,8 @@ class AgentSchedule extends Model
         'cadence_minutes' => 'integer',
         'next_run_at' => 'datetime',
         'last_run_at' => 'datetime',
+        'overdue_at' => 'datetime',
+        'recover_attempts' => 'integer',
     ];
 
     /**

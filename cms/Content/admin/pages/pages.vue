@@ -16,7 +16,7 @@
                 },
             ]"
         >
-            <i-button @click="goToCreate">
+            <i-button variant="primary" size="sm" @click="goToCreate">
                 <template #icon>
                     <i-icon class="size-3.5" icon="plus-thick" />
                 </template>
@@ -320,9 +320,12 @@ const goToViewPage = (record = {}) => {
 }
 
 const { data: enumerates } = useEnumerates()
-const { data: categories } = useCategories({
-    type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST],
-})
+// The category filter is loaded only for an account that may read categories: a refused call would show a
+// "no permission" message on a list the person is allowed to open.
+const { data: categories } = useCategories(
+    { type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST] },
+    { enabled: computed(() => can('category', 'viewAny')) }
+)
 
 const statusOptions = computed(() => {
     const source = enumerates?.value?.data ?? enumerates?.value ?? []
@@ -390,17 +393,22 @@ const filterSchema = computed(() => [
         valueType: 'string',
         widthClass: 'w-56',
     },
-    {
-        key: 'categoryId',
-        type: 'cascader',
-        placeholderKey: 'text.select',
-        options: categoryOptions,
-        allowClear: true,
-        changeOnSelect: true,
-        valueType: 'array',
-        arrayItemType: 'number',
-        widthClass: 'w-40',
-    },
+    // Without the categories there is nothing to choose, so the field is left out.
+    ...(can('category', 'viewAny')
+        ? [
+              {
+                  key: 'categoryId',
+                  type: 'cascader',
+                  placeholderKey: 'text.select',
+                  options: categoryOptions,
+                  allowClear: true,
+                  changeOnSelect: true,
+                  valueType: 'array',
+                  arrayItemType: 'number',
+                  widthClass: 'w-40',
+              },
+          ]
+        : []),
     {
         key: 'status',
         type: 'status',
@@ -677,7 +685,13 @@ const bulkActions = computed(() => [
         },
         request: deletePagesBulk,
     },
-])
+    // The server asks post.update for publish, unpublish and the category change, and post.delete for a delete (same
+    // rule as the posts list). Without the category list there is nothing to choose for the category change.
+].filter(
+    (action) =>
+        can('post', action.key === 'delete' ? 'delete' : 'update') &&
+        (action.key !== 'change-category' || can('category', 'viewAny'))
+))
 
 const handleBulkSuccess = ({ actionKey } = {}) => {
     if (actionKey === 'publish') {

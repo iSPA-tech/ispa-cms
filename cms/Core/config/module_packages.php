@@ -72,4 +72,10 @@ return [
     'install_enabled' => env('MODULE_INSTALL_ENABLED'),
     'queue' => env('MODULE_INSTALL_QUEUE', 'default'),
     'job_timeout' => 2700,
+
+    // A migration of a new version failed halfway, and nothing says the version before it works with the result:
+    // `hold` keeps the site closed until a Webmaster tries again or goes back (Modules page, or
+    // `php artisan cms:update-recover`); `reopen` opens it with the version before, at the risk of wrong data.
+    // Never asked for migrations declared `online` or `compatible` in module.json: those are always undone.
+    'after_failed_migration' => env('MODULE_UPDATE_AFTER_FAILED_MIGRATION', 'hold'),
 ];

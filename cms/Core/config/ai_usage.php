@@ -32,6 +32,24 @@ return [
     // Percent of the monthly budget at which the one-off warning alert is raised.
     'warning_percent' => 80,
 
+    // Budget reservation: the largest possible cost of a call is reserved before it is sent, in every cap it belongs to.
+    'budget' => [
+        // Caps: month, workflow_day, workflow_chain, workflow_run, and those of the modules (helpdesk_day).
+        // false = watch: a call that the cap would refuse is logged and sent. true = it is refused, and so is a model
+        // without a price. Settings override per cap: core.ai_runtime.budget.enforce.{cap}.
+        'enforce' => (bool) env('AI_BUDGET_ENFORCE', false),
+        // Provider => HTTP statuses (4xx) that surely cost nothing, e.g. 'openai' => [401, 429]. Only what a price page, an
+        // invoice or a test proves belongs here; every other error keeps its reservation as uncertain.
+        'free_statuses' => [],
+        // Assumed size of a call that states no size; such a reservation is an estimate, not a limit.
+        'default_input_tokens' => 8000,
+        'default_output_tokens' => 8192,
+        // After this time a call without a result is uncertain. Longer than the longest AI job (900 s).
+        'reservation_ttl_seconds' => 3600,
+        // An uncertain call that nobody settled is reported to a person again after this many days.
+        'uncertain_report_days' => 14,
+    ],
+
     // Daily spike alert (cms:ai-cost-spike-check): today's UTC cost vs the average daily cost of the
     // previous `baseline_days` full days. Alerts when today >= max(min_usd, multiplier x average),
     // at most once per UTC day. Settings override: core.ai_runtime.spike.enabled|multiplier|min_usd.

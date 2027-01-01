@@ -29,6 +29,7 @@ import { cloneDeep, isEqual } from 'lodash-es'
 import { useAppRuntime } from '@/runtime'
 import { authorsPayload } from '../authors/model'
 import { filledSeoRows } from '../seo-rows'
+import { DRAFT, mayPublishPosts } from '../post-statuses'
 
 defineComponent({
     name: 'Post',
@@ -62,7 +63,7 @@ const formDefault = () => {
         parent_id: null,
         language_id: null,
         user_id: null,
-        status: 'status_published',
+        status: mayPublishPosts() ? 'status_published' : DRAFT,
         published_at: null,
         attachments: [],
         slugs: { slug: null },

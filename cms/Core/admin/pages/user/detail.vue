@@ -352,12 +352,12 @@ function userStatusColor(status) {
                     v-if="user?.uuid"
                     :to="{ name: 'user-update', params: { uuid: user?.uuid } }"
                 >
-                    <i-button size="xs" variant="default">
+                    <i-button size="sm" variant="default">
                         <i-icon class="mr-1 size-3" icon="pencil-outline" />
                         <span>{{ $t('nav.b.update') }}</span>
                     </i-button>
                 </router-link>
-                <i-button :loading="isRefreshing" size="xs" variant="default" @click="handleReload">
+                <i-button :loading="isRefreshing" size="sm" variant="info" @click="handleReload">
                     <i-icon class="mr-1 size-3" icon="reload-alert" />
                     <span>{{ $t('nav.b.reload') }}</span>
                 </i-button>
@@ -752,7 +752,7 @@ function userStatusColor(status) {
                                 :loading="isRefreshing"
                                 block
                                 size="xs"
-                                variant="default"
+                                variant="info"
                                 @click="handleReload"
                             >
                                 <i-icon class="mr-1 size-3" icon="reload" />

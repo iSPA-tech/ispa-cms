@@ -6,7 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/vue-query'
-import { getMetaClasses, getMetaClass } from '@/libs'
+import { getMetaClasses, getMetaClass, getUserFormMeta } from '@/libs'
 
 export const useMetaClasses = (params = {}, options = {}) => {
     return useQuery({
@@ -20,6 +20,15 @@ export const useMetaClass = (id, edit = false, options = {}) => {
     return useQuery({
         queryKey: ['meta-class', id, edit],
         queryFn: () => getMetaClass(id, edit),
+        ...options,
+    })
+}
+
+/** Extra-information fields of the user create and edit forms (see getUserFormMeta). */
+export const useUserFormMeta = (options = {}) => {
+    return useQuery({
+        queryKey: ['user-form-meta'],
+        queryFn: getUserFormMeta,
         ...options,
     })
 }

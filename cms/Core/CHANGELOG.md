@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027.01.01 - 2027-01-01
+- One worker owns each workflow run and agent step. A run that lost its worker is found and goes on, or waits for a person.
+- An approved change never overwrites what a person edited after the proposal.
+- A workflow on a site with SQLite no longer stops at its first step.
+- The general workflow steps "change" and "delete" do not carry out a decision that is older than the record.
+- A workflow that a safety limit paused keeps what was decided, and turning it on again continues what waited.
+- The sender of a file cannot take it off a post that waits for approval or is public.
+- The largest possible cost of an AI call is reserved in the budget before the call is sent.
+- An update changes the database before new code can run, and a cut update goes on or goes back by itself.
+- The admin shows a screen, list or button only with the permission that the server asks for.
+- A generated staff password always has small and capital letters.
+- Selects that search on the server offer only what belongs to the text typed last, and a date that cannot be read is refused. The admin uses iSPA Element 2026.12.28.
+- The homepage settings show an empty field and not "NaN" when no page is stored.
+
 ## 2026.12.29 - 2027-01-01
 - A staff account that was locked or made inactive does not sign in to the admin any more, and a sign-in that was still open is refused.
 - Modules released in 2026 keep working and updating in 2027: a limit that is only the turn of a year counts for nothing, the API major of a module counts.

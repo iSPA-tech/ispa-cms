@@ -6,6 +6,8 @@ namespace Cms\Core\Services\Workflow\Hub;
 
 use Cms\Core\Services\Mail\ManagedEmailTemplates;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Cms\Core\Models\Workflows\WorkflowConnection;
 use Cms\Core\Models\Workflows\WorkflowProject;
 use Cms\Core\Models\Workflows\WorkflowStep;
@@ -75,6 +77,7 @@ class WorkflowHubInstaller
      * @return array{project_id: int, project_uuid: string, slug: string, name: string, version: int, version_label: string, is_active: bool, as_copy: bool, copy_reason: ?string, updated_in_place: bool, activation: array{state: string, reasons: list<string>, missing: list<string>}, setup_url: string}
      *
      * @throws WorkflowHubException
+     * @throws AuthorizationException when an existing install would be updated and the user may not update it
      */
     public function install(string $key, User $user, bool $asCopy = false): array
     {
@@ -91,6 +94,9 @@ class WorkflowHubInstaller
             throw self::upToDate();
         }
         if ($plan['mode'] === WorkflowHubCatalog::PLAN_UPDATE) {
+            // The caller checked the right to create; this changes a workflow that exists.
+            Gate::forUser($user)->authorize('update', $plan['project']);
+
             return $this->updated($plan['project'], $bundle, $user);
         }
 

@@ -229,7 +229,7 @@ class AgenticScheduleController extends Controller
 
         try {
             $queued = $scheduleService->markQueued($resolved, ['active']);
-            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'active');
+            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'active', $queued->run_key);
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }
@@ -264,8 +264,8 @@ class AgenticScheduleController extends Controller
         }
 
         try {
-            $queued = $scheduleService->markQueued($resolved, ['paused']);
-            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'paused');
+            $queued = $scheduleService->markQueued($resolved, ['paused'], 'paused');
+            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'paused', $queued->run_key);
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }
@@ -301,7 +301,7 @@ class AgenticScheduleController extends Controller
 
         try {
             $queued = $scheduleService->markQueued($resolved, ['paused']);
-            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'active');
+            \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($queued->id, 'active', $queued->run_key);
         } catch (\Throwable $e) {
             return ires()->badRequest($e->getMessage());
         }

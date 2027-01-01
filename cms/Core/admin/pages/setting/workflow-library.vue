@@ -14,7 +14,7 @@
                     <p class="m-0 mt-1 text-sm text-ink-muted">{{ t('text.workflow.library.subtitle') }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <i-button size="base" :loading="stage === 'loading' && refreshing" :disabled="stage === 'loading'" data-testid="library-refresh" @click="load(true)">
+                    <i-button variant="info" size="base" :loading="stage === 'loading' && refreshing" :disabled="stage === 'loading'" data-testid="library-refresh" @click="load(true)">
                         <template #icon><i-icon icon="reload" class="size-4" /></template>
                         {{ t('text.workflow.library.refresh') }}
                     </i-button>
@@ -89,7 +89,7 @@
             :data-kind="listError.kind"
         >
             <template v-if="listError.retry" #action>
-                <i-button size="xs" data-testid="library-retry" @click="load(true)">
+                <i-button variant="info" size="xs" data-testid="library-retry" @click="load(true)">
                     <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                     {{ t('text.workflow.package.retry') }}
                 </i-button>
@@ -178,7 +178,7 @@
                     :data-kind="drawer.error.kind"
                 >
                     <template v-if="drawer.error.retry" #action>
-                        <i-button size="xs" data-testid="library-detail-retry" @click="loadDetail">
+                        <i-button variant="info" size="xs" data-testid="library-detail-retry" @click="loadDetail">
                             <template #icon><i-icon icon="reload" class="size-3.5" /></template>
                             {{ t('text.workflow.package.retry') }}
                         </i-button>

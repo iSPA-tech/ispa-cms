@@ -84,6 +84,7 @@ trait AgentActionWorkflowSchema
             $table->timestamps();
             $table->softDeletes();
         });
+        \Cms\Core\Tests\Support\WorkflowTestVersions::ensureClaims();
 
         $migration = require base_path('cms/Core/database/migrations/2026_03_10_160000_create_agentic_runtime_tables.php');
         $migration->up();

@@ -36,9 +36,9 @@ the layout gets a 404 from `BlogController`, not a 500.
 - Classes whose docblock carries `@api` are Content's public API for other modules. Their shape is stored in
   `cms/Content/tests/Contract/content-api.json`; `cms/Content/tests/Unit/ContentApiSnapshotTest.php` fails when it is
   out of date. Regenerate: `CONTENT_API_WRITE=1 ./vendor/bin/pest cms/Content/tests/Unit/ContentApiSnapshotTest.php`.
-- Bump `cms/Content/module.json` `version`: next CalVer for added members; removed or changed members only in a
-  new major (next year) shipped together with its dependents. Changes outside `@api` classes need no API bump.
-- Every module that imports `Cms\Content\` declares a bounded `requires.content` range
+- Bump `cms/Content/module.json` `version`: next CalVer for added members; removed or changed members only
+  together with a higher `api` in that file, after its dependents named the new major. Changes outside `@api` classes need no API bump.
+- Every module that imports `Cms\Content\` declares the first Content version it works with in `requires.content`
   (`cms/Content/tests/Unit/ContentDependentsDeclareTest.php`).
 - Content itself depends on Core's surface: see `cms/Core/AGENTS.md` ("Core version = contract for Content").
 

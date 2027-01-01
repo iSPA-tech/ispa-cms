@@ -114,7 +114,7 @@
                         </i-button>
                     </div>
                 </div>
-                <i-button v-if="!readOnly" size="xs" variant="dashed" block data-testid="decision-row-add" @click="addRow">
+                <i-button v-if="!readOnly" size="base" variant="dashed" block data-testid="decision-row-add" @click="addRow">
                     <template #icon><i-icon icon="plus" class="size-3.5" /></template>
                     {{ t('text.workflow.cond.add') }}
                 </i-button>

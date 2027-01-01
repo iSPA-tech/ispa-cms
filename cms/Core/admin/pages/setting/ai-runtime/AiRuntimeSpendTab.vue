@@ -17,7 +17,7 @@
                         @change="load"
                     />
                 </div>
-                <i-button :disabled="loading" :loading="loading" data-testid="ai-spend-reload" size="sm" @click="load">
+                <i-button variant="info" :disabled="loading" :loading="loading" data-testid="ai-spend-reload" size="sm" @click="load">
                     {{ $t('text.ai_runtime.common.reload') }}
                 </i-button>
                 <span v-if="data" class="text-xs text-ink-muted tabular-nums" data-testid="ai-spend-range">
@@ -30,7 +30,7 @@
         <div v-if="loading && !data" class="text-xs text-ink-muted" role="status">{{ $t('text.ai_runtime.usage.loading') }}</div>
         <i-alert v-else-if="error" :message="error" data-testid="ai-spend-error" show-icon variant="error">
             <template #action>
-                <i-button size="sm" @click="load">{{ $t('text.ai_runtime.common.retry') }}</i-button>
+                <i-button variant="info" size="sm" @click="load">{{ $t('text.ai_runtime.common.retry') }}</i-button>
             </template>
         </i-alert>
         <template v-else-if="data">

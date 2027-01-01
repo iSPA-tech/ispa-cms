@@ -12,12 +12,13 @@ const api = vi.hoisted(() => ({
 }))
 const iAlertMock = vi.hoisted(() => vi.fn())
 const ruleMock = vi.hoisted(() => vi.fn())
+const canMock = vi.hoisted(() => vi.fn((_spec: unknown): boolean => true))
 
 vi.mock('@/libs/data-scope', async () => ({ ...api, scopeLabel: (await vi.importActual<typeof import('@/libs/data-scope')>('@/libs/data-scope')).scopeLabel }))
 vi.mock('@/mixins', () => ({
     iAlert: iAlertMock,
     rule: ruleMock,
-    can: () => true,
+    can: canMock,
     anyOf: (...a: unknown[]) => a,
     perm: (...a: unknown[]) => a.join('.'),
 }))
@@ -287,5 +288,18 @@ describe('roles page data scope action', () => {
         await w.find('[data-title="text.data_scope.action"]').trigger('click')
         const drawer = w.findComponent({ name: 'RoleDataScopeDrawer' })
         expect(drawer.props()).toMatchObject({ visible: true, roleId: 7, roleName: 'Editor' })
+    })
+
+    // RoleController::update, getPermissions and syncPermissions ask role.update; no endpoint asks role.edit.
+    it.each([
+        ['role.update', true],
+        ['role.edit', false],
+    ])('with %s only, the edit actions are drawn: %s', (held, drawn) => {
+        ruleMock.mockReturnValue(false)
+        canMock.mockImplementation((spec: unknown) => [spec].flat().includes(held))
+        const w = mountRoles()
+        canMock.mockImplementation(() => true)
+        expect(w.find('[data-title="nav.b.update"]').exists()).toBe(drawn)
+        expect(w.find('[data-title="nav.b.update nav.a.permission"]').exists()).toBe(drawn)
     })
 })

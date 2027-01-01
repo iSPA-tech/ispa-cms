@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 uses(\Cms\Core\Tests\TestCase::class);
 
+use App\Support\Modules\RuntimePrecedence;
+
 /**
  * the Content public API.
  *
@@ -15,7 +17,8 @@ uses(\Cms\Core\Tests\TestCase::class);
  *   Regenerate with `CONTENT_API_WRITE=1 ./vendor/bin/pest cms/Content/tests/Unit/ContentApiSnapshotTest.php`.
  * - The second test enforces the module notes, same shape as the Core rule: against
  *   `git show HEAD:` while the change is not committed, and HEAD against `HEAD~1` once it is.
- *   Added members need a higher Content version; a removed or changed member needs a higher major.
+ *   Added members need a higher Content version; a removed or changed member needs a higher API major
+ *   (`api` in module.json) as well; a new year is no permission to break.
  */
 const CONTENT_API_FILE = 'cms/Content/tests/Contract/content-api.json';
 
@@ -212,35 +215,39 @@ function contentApiGitShow(string $rev, string $path): ?string
 }
 
 /**
- * The `version` of a module.json text.
+ * The `version` and the API major of a module.json text.
+ *
+ * @return array{string, int}
  */
-function contentApiVersion(string $moduleJson): string
+function contentApiRelease(string $moduleJson): array
 {
-    return (string) (json_decode($moduleJson, true)['version'] ?? '');
+    $manifest = (array) json_decode($moduleJson, true);
+
+    return [(string) ($manifest['version'] ?? ''), RuntimePrecedence::apiOf($manifest)];
 }
 
 /**
  * Failure messages of the bump rule for an API difference and a Content version change (empty when it holds).
  *
  * @param array{added: list<string>, removed: list<string>, changed: list<string>} $diff
+ * @param array{string, int}                                                       $old  version and API major before
+ * @param array{string, int}                                                       $new  version and API major after
  *
  * @return list<string>
  */
-function contentApiBumpViolations(array $diff, string $old, string $new): array
+function contentApiBumpViolations(array $diff, array $old, array $new): array
 {
     if ($diff['added'] === [] && $diff['removed'] === [] && $diff['changed'] === []) {
         return [];
     }
     $text = contentApiDiffText($diff);
-    if ($diff['removed'] !== [] || $diff['changed'] !== []) {
-        return (int) explode('.', $new)[0] > (int) explode('.', $old)[0]
-            ? []
-            : ["The Content API lost or changed members; that needs a major Content bump ({$old} -> {$new}) and ships only by deploy:\n{$text}"];
+    if (! version_compare($new[0], $old[0], '>')) {
+        return ["The Content API changed but cms/Content/module.json version did not go up ({$old[0]} -> {$new[0]}):\n{$text}"];
     }
 
-    return version_compare($new, $old, '>')
+    return $diff['removed'] === [] && $diff['changed'] === [] || $new[1] > $old[1]
         ? []
-        : ["The Content API grew but cms/Content/module.json version did not go up ({$old} -> {$new}):\n{$text}"];
+        : ["The Content API lost or changed members; that needs a higher `api` in cms/Content/module.json (it is {$new[1]}, whatever the year of the version):\n{$text}"];
 }
 
 test('the stored Content API snapshot matches the @api surface', function () {
@@ -288,8 +295,8 @@ test('an API change comes with a Content version bump', function () {
 
     $working = (array) json_decode((string) file_get_contents(base_path(CONTENT_API_FILE)), true);
     $diff = contentApiDiff((array) json_decode($headApi, true), $working);
-    $old = contentApiVersion($headModule);
-    $new = contentApiVersion((string) file_get_contents(base_path('cms/Content/module.json')));
+    $old = contentApiRelease($headModule);
+    $new = contentApiRelease((string) file_get_contents(base_path('cms/Content/module.json')));
 
     if ($diff['added'] === [] && $diff['removed'] === [] && $diff['changed'] === []) {
         $parentApi = contentApiGitShow('HEAD~1', CONTENT_API_FILE);
@@ -300,14 +307,14 @@ test('an API change comes with a Content version bump', function () {
             return;
         }
         $diff = contentApiDiff((array) json_decode($parentApi, true), (array) json_decode($headApi, true));
-        $old = contentApiVersion($parentModule);
-        $new = contentApiVersion($headModule);
+        $old = contentApiRelease($parentModule);
+        $new = contentApiRelease($headModule);
     }
 
     expect(contentApiBumpViolations($diff, $old, $new))->toBe([]);
 });
 
-test('the bump rule: additions need a higher version, removals and changes a higher major', function () {
+test('the bump rule: additions need a higher version, removals and changes a higher API major', function () {
     $old = ['Cms\\A' => ['kind' => 'class', 'methods' => ['run' => 'public function run(): void']]];
     $added = $old;
     $added['Cms\\A']['methods']['stop'] = 'public function stop(): void';
@@ -316,9 +323,11 @@ test('the bump rule: additions need a higher version, removals and changes a hig
     $changed = $old;
     $changed['Cms\\A']['methods']['run'] = 'public function run(int $x): void';
 
-    expect(contentApiBumpViolations(contentApiDiff($old, $old), '2026.11.0', '2026.11.0'))->toBe([])
-        ->and(contentApiBumpViolations(contentApiDiff($old, $added), '2026.11.0', '2026.11.0'))->toHaveCount(1)
-        ->and(contentApiBumpViolations(contentApiDiff($old, $added), '2026.11.0', '2026.12.0'))->toBe([])
-        ->and(contentApiBumpViolations(contentApiDiff($old, $removed), '2026.11.0', '2026.12.0'))->toHaveCount(1)
-        ->and(contentApiBumpViolations(contentApiDiff($old, $changed), '2026.11.0', '2027.0.0'))->toBe([]);
+    expect(contentApiBumpViolations(contentApiDiff($old, $old), ['2026.11.0', 1], ['2026.11.0', 1]))->toBe([])
+        ->and(contentApiBumpViolations(contentApiDiff($old, $added), ['2026.11.0', 1], ['2026.11.0', 1]))->toHaveCount(1)
+        ->and(contentApiBumpViolations(contentApiDiff($old, $added), ['2026.11.0', 1], ['2026.12.0', 1]))->toBe([])
+        ->and(contentApiBumpViolations(contentApiDiff($old, $removed), ['2026.11.0', 1], ['2026.12.0', 1]))->toHaveCount(1)
+        ->and(contentApiBumpViolations(contentApiDiff($old, $changed), ['2026.11.0', 1], ['2027.01.01', 1]))->toHaveCount(1)
+        ->and(contentApiBumpViolations(contentApiDiff($old, $changed), ['2026.11.0', 1], ['2026.11.0', 2]))->toHaveCount(1)
+        ->and(contentApiBumpViolations(contentApiDiff($old, $changed), ['2026.11.0', 1], ['2026.12.0', 2]))->toBe([]);
 });

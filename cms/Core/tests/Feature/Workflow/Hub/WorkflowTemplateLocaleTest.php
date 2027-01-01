@@ -176,6 +176,11 @@ test('a Vietnamese site lists and installs the same bundle in Vietnamese', funct
 });
 
 test('a Vietnamese install on an English site turns English at the next template version and keeps its setup answers', function () {
+    // Updating an install in place asks the update right on it, of a Webmaster too (the policy has no shortcut).
+    $role = \Cms\Core\Models\Role::query()->create(['name' => 'Workflow editor', 'custom' => ['level' => 0]]);
+    $role->permissions()->attach(\Cms\Core\Models\Permission::query()->firstOrCreate(['group' => 'workflow_project', 'name' => 'update'], ['title' => 'workflow_project.update']));
+    $this->webmaster->roles()->attach($role);
+    $this->webmaster->refresh();
     // Built before anything is installed: the builder and the site share this database.
     $v1 = wtlBuild(20261201, english: false);
     $v2 = wtlBuild(20261202);

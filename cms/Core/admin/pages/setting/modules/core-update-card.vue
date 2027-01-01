@@ -97,7 +97,7 @@
             </div>
             <div v-else-if="state.error" role="alert" class="space-y-2" data-testid="core-update-error">
                 <p class="m-0 text-sm font-medium text-danger-ink">{{ state.error }}</p>
-                <i-button size="sm" data-testid="core-update-retry" @click="load()">
+                <i-button variant="info" size="sm" data-testid="core-update-retry" @click="load()">
                     {{ $t('text.modules.install.retry') }}
                 </i-button>
             </div>
@@ -134,7 +134,7 @@
                             >
                                 {{ $t('text.modules.core_update.action.reload_now') }}
                             </i-button>
-                            <i-button size="md" data-testid="core-update-reload-later" :disabled="reloadPrompt.busy" @click="reloadLater">
+                            <i-button variant="info" size="md" data-testid="core-update-reload-later" :disabled="reloadPrompt.busy" @click="reloadLater">
                                 {{ $t('text.modules.core_update.action.reload_later') }}
                             </i-button>
                         </div>
@@ -143,7 +143,7 @@
                         <p class="m-0 text-sm" data-testid="core-update-reload-hint">
                             {{ $t('text.modules.core_update.reload_hint') }}
                         </p>
-                        <i-button
+                        <i-button variant="info"
                             size="md"
                             data-testid="core-update-reload-page"
                             :loading="reloadPrompt.busy"
@@ -279,11 +279,11 @@
                         </div>
                     </details>
                     <div class="flex flex-wrap gap-2">
-                        <i-button v-if="state.info.can_restore" size="sm" data-testid="core-update-restore-open" @click="openRestore">
+                        <i-button variant="warning" v-if="state.info.can_restore" size="sm" data-testid="core-update-restore-open" @click="openRestore">
                             {{ $t('text.modules.core_update.action.restore') }}
                         </i-button>
                         <!-- After a fix on the server: read the card again instead of reloading the page -->
-                        <i-button size="sm" data-testid="core-update-recheck" :loading="state.loading" :disabled="state.loading" @click="recheck">
+                        <i-button variant="info" size="sm" data-testid="core-update-recheck" :loading="state.loading" :disabled="state.loading" @click="recheck">
                             {{ $t('text.modules.core_update.action.recheck') }}
                         </i-button>
                     </div>
@@ -448,7 +448,12 @@ const RESULT_KEYS = {
     CORE_NEEDS_DEPLOY: 'text.modules.core_update.result.CORE_NEEDS_DEPLOY',
     CORE_PACKAGE_OLDER: 'text.modules.core_update.result.CORE_PACKAGE_OLDER',
     CORE_COMPOSER_FAILED: 'text.modules.core_update.result.CORE_COMPOSER_FAILED',
+    SITE_UPDATE_BUSY: 'text.modules.core_update.result.SITE_UPDATE_BUSY',
+    SITE_UPDATE_NOT_QUIET: 'text.modules.core_update.result.SITE_UPDATE_NOT_QUIET',
+    SITE_UPDATE_LOCKS_UNAVAILABLE: 'text.modules.core_update.result.SITE_UPDATE_LOCKS_UNAVAILABLE',
 }
+/** Message of a task whose update stopped halfway: the site waits for a Webmaster, whatever the failure code. */
+const HELD_KEY = 'text.modules.core_update.result.held'
 const quiet = { silent: true }
 
 const { t } = useI18n()
@@ -676,6 +681,9 @@ const showOutcome = async () => {
                   : t('text.modules.core_update.result.updated', { version: task.result?.to || state.info.installed })
             // The update rebuilt the admin: this page still runs the old build until it reloads.
             if (!restored) startReloadCountdown()
+        } else if (task.status === 'failed' && task.message === HELD_KEY) {
+            result.ok = false
+            result.text = t(HELD_KEY)
         } else if (task.status === 'failed' && task.message_params?.code === 'CORE_MODULE_NEEDS_UPDATE') {
             // Modules updated on their own would not accept the new version: name them so they are updated first.
             result.ok = false

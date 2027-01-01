@@ -199,7 +199,8 @@ function miaArtisan(array $failing = []): ArtisanSubprocess
 
         public function run(array $args, int $timeout): ProcessResult
         {
-            $this->calls[] = $args;
+            // The progress file is named after the run; the rest of the command line is what the tests compare.
+            $this->calls[] = array_values(array_filter($args, static fn (string $a): bool => ! str_starts_with($a, '--result=')));
             $failed = in_array($args[0], $this->failing, true);
 
             return new FakeProcessResult(command: implode(' ', $args), exitCode: $failed ? 1 : 0, errorOutput: $failed ? 'boom' : '');
@@ -273,7 +274,7 @@ test('success: enabled through the service, commands run in order as subprocesse
 
     $commands = array_map(fn (array $args): string => implode(' ', $args), $artisan->calls);
     expect(array_slice($commands, 0, 4))->toBe([
-        'module:migrate '.MIA_NAME.' --force',
+        'cms:update-migrate '.MIA_NAME.' --expect='.MIA_VERSION,
         'cms:modules-sync '.MIA_NAME.' --skip-translations',
         'cms:translation-sync '.MIA_NAME,
         'cms:translation-generate --public-only',
@@ -304,9 +305,9 @@ test('success: enabled through the service, commands run in order as subprocesse
         ->and(collect($install->warnings)->pluck('code')->all())->not->toContain(ModuleInstaller::WARN_ADMIN_BUILD_PENDING);
 });
 
-test('migration failure: module disabled again, files kept, row failed naming the backup, audit module.install_failed', function () {
+test('migration failure: module never switched on, files kept, row failed naming the backup, audit module.install_failed', function () {
     $statuses = miaStatuses();
-    $artisan = miaArtisan(['module:migrate']);
+    $artisan = miaArtisan(['cms:update-migrate']);
     $install = miaInstall($this);
 
     miaInstaller($this, $statuses, $artisan)->run($install);
@@ -319,11 +320,9 @@ test('migration failure: module disabled again, files kept, row failed naming th
         ->and($install->finished_at)->not->toBeNull()
         ->and((string) $install->step_message)->toContain($this->backupUuid)->toContain('restore it if data changed')
         ->and((string) $install->step_message)->not->toContain('boom')
-        ->and($statuses->calls)->toBe([
-            [MIA_NAME, true, $this->user->id, 'install'],
-            [MIA_NAME, false, $this->user->id, 'install_failed'],
-        ])
-        ->and(array_map(fn (array $args): string => $args[0], $artisan->calls))->toBe(['module:migrate'])
+        // M7.7: the site never ran the module on tables that are not there, not even for a moment.
+        ->and($statuses->calls)->toBe([])
+        ->and(array_map(fn (array $args): string => $args[0], $artisan->calls))->toBe(['cms:update-migrate'])
         ->and($this->inProcess)->toBe([])
         // Files stay in place.
         ->and(is_link($this->runtimeDir.'/'.MIA_NAME))->toBeTrue()
@@ -357,7 +356,7 @@ test('a failing translation sync fails the install with the activation code', fu
     $install->refresh();
     expect($install->status)->toBe(ModuleInstall::STATUS_FAILED)
         ->and($install->error_code)->toBe(ModuleInstaller::ERROR_ACTIVATION)
-        ->and(end($statuses->calls))->toBe([MIA_NAME, false, $this->user->id, 'install_failed'])
+        ->and($statuses->calls)->toBe([])
         ->and(array_map(fn (array $args): string => $args[0], $artisan->calls))->not->toContain('queue:restart');
 });
 
@@ -410,7 +409,7 @@ test('a skipped backup runs no dump, keeps backup_uuid null and audits who skipp
     expect($install->status)->toBe(ModuleInstall::STATUS_SUCCEEDED)
         ->and($install->backup_uuid)->toBeNull()
         ->and($install->backup_skipped)->toBeTrue()
-        ->and($artisan->calls[0])->toBe(['module:migrate', MIA_NAME, '--force']);
+        ->and($artisan->calls[0])->toBe(['cms:update-migrate', MIA_NAME, '--expect='.MIA_VERSION]);
 
     $skipped = AuditLog::query()->where('action', 'action.module.install_backup_skipped')->sole();
     expect((int) $skipped->user_id)->toBe((int) $this->user->id)
@@ -425,7 +424,7 @@ test('with the backup skipped a failed install points at the site\'s own backups
     $this->gate = Mockery::mock(BackupGate::class);
     $this->gate->shouldNotReceive('ensure');
     $statuses = miaStatuses();
-    $artisan = miaArtisan(['module:migrate']);
+    $artisan = miaArtisan(['cms:update-migrate']);
     $install = miaInstall($this);
     $install->forceFill(['backup_skipped' => true])->save();
 

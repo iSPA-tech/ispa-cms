@@ -88,6 +88,16 @@ class Province extends Model
         'status' => 'string',
     ];
 
+    /** Settings of the province, such as `phoneCode`. The seeded rows hold them as JSON text inside JSON. */
+    protected function config(): Attribute
+    {
+        return Attribute::get(static function (?string $value): mixed {
+            $config = json_decode((string) $value, true);
+
+            return is_string($config) ? json_decode($config, true) : $config;
+        });
+    }
+
     /**
      * Provinces relationship
      *

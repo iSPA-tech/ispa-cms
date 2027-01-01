@@ -9,14 +9,14 @@
                 },
             ]"
         >
-            <i-button @click="goToCreate">
+            <i-button variant="primary" size="sm" v-if="can('post', 'create')" data-testid="post-create" @click="goToCreate">
                 <template #icon>
                     <i-icon class="size-3.5" icon="plus-thick" />
                 </template>
                 <span>{{ $t('nav.b.create') }}</span>
             </i-button>
 
-            <i-button @click="goToComment">
+            <i-button size="sm" v-if="can('comment', 'viewAny')" data-testid="post-comments" @click="goToComment">
                 <template #icon>
                     <i-icon class="size-3.5" icon="comment" />
                 </template>
@@ -161,6 +161,8 @@
                         </template>
                         <template v-else-if="col.key === 'status'">
                             <i-switch
+                                v-if="can('post', 'update')"
+                                data-testid="post-status"
                                 :modelValue="row.status"
                                 valueOn="status_published"
                                 valueOff="status_draft"
@@ -188,36 +190,41 @@
                                 class="flex items-center justify-end gap-2 whitespace-nowrap"
                             >
                                 <span
+                                    v-if="canRecord('post.view', row, { owner: true })"
                                     class="text-green-500 cursor-pointer"
+                                    data-testid="post-row-view"
                                     role="button"
                                     @click="goToViewPage(row)"
                                 >
                                     <i-icon class="size-4" icon="eye" />
                                 </span>
                                 <span
+                                    v-if="canRecord('post.update', row, { owner: isDraftPost })"
                                     class="text-blue-500 cursor-pointer"
+                                    data-testid="post-row-edit"
                                     role="button"
                                     @click="goToEditPage(row)"
                                 >
                                     <i-icon class="size-4" icon="pencil" />
                                 </span>
                                 <span
-                                    v-if="row.isDeleted"
+                                    v-if="row.isDeleted && canRecord(['post.restore', 'post.delete'], row, { owner: isDraftPost })"
                                     class="text-green-500 cursor-pointer"
+                                    data-testid="post-row-restore"
                                     role="button"
                                     @click="restorePostByUuid(row.uuid)"
                                 >
                                     <i-icon class="size-4" icon="undo" />
                                 </span>
                                 <i-popconfirm
-                                    v-else
+                                    v-else-if="!row.isDeleted && canRecord('post.delete', row, { owner: isDraftPost })"
                                     :cancel-text="$t('nav.b.cancel')"
                                     :ok-text="$t('nav.b.delete')"
                                     :title="$t('text.del-confirm')"
                                     ok-type="danger"
                                     @confirm="() => delPost(row.uuid)"
                                 >
-                                    <span class="text-rose-500 cursor-pointer" role="button">
+                                    <span class="text-rose-500 cursor-pointer" data-testid="post-row-delete" role="button">
                                         <i-icon class="size-4" icon="delete" />
                                     </span>
                                 </i-popconfirm>
@@ -239,6 +246,7 @@ import ajax from '@/ajax'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { can } from '@/mixins'
+import { canRecord } from '@/hooks/useCan'
 import IBulkAction from '@/components/common/i-bulk-action.vue'
 import BulkAuthorsModal from '../authors/bulk-authors-modal.vue'
 import { CATEGORY_TYPE, CATEGORY_TYPE_STR_POST } from '@/config'
@@ -420,15 +428,21 @@ const restorePostByUuid = (id = 0) => {
     })
 }
 
+// Author rule of PostPolicy: the author views their own post, and edits, deletes or restores it only while it is a draft.
+const isDraftPost = (post) => post?.status === 'status_draft'
+
 const delPost = (id = 0) => {
     deletePost(id).then(() => {
         refetch()
     })
 }
 
-const { data: categories } = useCategories({
-    type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST],
-})
+// The category filter is loaded only for an account that may read categories: a refused call would show a
+// "no permission" message on a list the person is allowed to open.
+const { data: categories } = useCategories(
+    { type: CATEGORY_TYPE[CATEGORY_TYPE_STR_POST] },
+    { enabled: computed(() => can('category', 'viewAny')) }
+)
 
 const mapCategoryOptions = (items = []) => {
     return items.map((item) => ({
@@ -483,17 +497,22 @@ const filterSchema = computed(() => [
         valueType: 'string',
         widthClass: 'w-56',
     },
-    {
-        key: 'categoryId',
-        type: 'cascader',
-        placeholderKey: 'text.select',
-        options: categoryOptions,
-        allowClear: true,
-        changeOnSelect: true,
-        valueType: 'array',
-        arrayItemType: 'number',
-        widthClass: 'w-40',
-    },
+    // Without the categories there is nothing to choose, so the field is left out.
+    ...(can('category', 'viewAny')
+        ? [
+              {
+                  key: 'categoryId',
+                  type: 'cascader',
+                  placeholderKey: 'text.select',
+                  options: categoryOptions,
+                  allowClear: true,
+                  changeOnSelect: true,
+                  valueType: 'array',
+                  arrayItemType: 'number',
+                  widthClass: 'w-40',
+              },
+          ]
+        : []),
     {
         key: 'status',
         type: 'status',
@@ -725,7 +744,7 @@ const deletePostsBulk = async ({ ids, dry_run } = {}) => {
     }
 }
 
-const bulkActions = computed(() => [
+const allBulkActions = computed(() => [
     {
         key: 'publish',
         label: t('nav.b.publish'),
@@ -797,6 +816,16 @@ const bulkActions = computed(() => [
         request: deletePostsBulk,
     },
 ])
+
+// The server asks post.update for publish, unpublish and the category change, and post.delete for a delete. The
+// category change also needs the category list: without category.viewAny there is nothing to choose.
+const bulkActions = computed(() =>
+    allBulkActions.value.filter(
+        (action) =>
+            can('post', action.key === 'delete' ? 'delete' : 'update') &&
+            (action.key !== 'change-category' || can('category', 'viewAny'))
+    )
+)
 
 const bulkAuthorsOpen = ref(false)
 const handleBulkAuthorsDone = () => {

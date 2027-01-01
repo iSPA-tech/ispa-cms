@@ -147,24 +147,25 @@ const findButton = (wrapper, label) =>
     wrapper.findAll('button').find((button) => button.text().trim() === label)
 
 describe('components:AgenticSchedulesSection', () => {
-    it('lets operators dispatch without provisioning while keeping provisioning-only controls disabled', () => {
+    it('lets operators dispatch without provisioning while hiding provisioning-only controls', () => {
         const wrapper = buildWrapper({
             canOperate: true,
             canProvision: false,
         })
 
+        expect(findButton(wrapper, 'text.agentic.schedules.run_now')).toBeDefined()
         expect(findButton(wrapper, 'text.agentic.schedules.run_now')?.attributes('disabled')).toBeUndefined()
-        expect(findButton(wrapper, 'text.agentic.schedules.create_button')?.attributes('disabled')).toBeDefined()
-        expect(findButton(wrapper, 'text.agentic.schedules.pause')?.attributes('disabled')).toBeDefined()
+        expect(findButton(wrapper, 'text.agentic.schedules.create_button')).toBeUndefined()
+        expect(findButton(wrapper, 'text.agentic.schedules.pause')).toBeUndefined()
     })
 
-    it('keeps dispatch disabled when the operator capability is missing', () => {
+    it('hides dispatch when the operator capability is missing', () => {
         const wrapper = buildWrapper({
             canOperate: false,
             canProvision: true,
         })
 
-        expect(findButton(wrapper, 'text.agentic.schedules.run_now')?.attributes('disabled')).toBeDefined()
+        expect(findButton(wrapper, 'text.agentic.schedules.run_now')).toBeUndefined()
     })
 
     it('shows paused-only run once and resume-dispatch controls instead of plain dispatch', () => {
@@ -193,7 +194,7 @@ describe('components:AgenticSchedulesSection', () => {
         expect(wrapper.text()).toContain('text.agentic.schedules.run_once_tooltip')
     })
 
-    it('lets operators run once on paused schedules without provisioning, but keeps resume-dispatch disabled', () => {
+    it('lets operators run once on paused schedules without provisioning, but hides resume-dispatch', () => {
         const wrapper = buildWrapper({
             canOperate: true,
             canProvision: false,
@@ -212,9 +213,10 @@ describe('components:AgenticSchedulesSection', () => {
             ],
         })
 
+        expect(findButton(wrapper, 'text.agentic.schedules.run_once')).toBeDefined()
         expect(findButton(wrapper, 'text.agentic.schedules.run_once')?.attributes('disabled')).toBeUndefined()
-        expect(findButton(wrapper, 'text.agentic.schedules.resume')?.attributes('disabled')).toBeDefined()
-        expect(findButton(wrapper, 'text.agentic.schedules.resume_and_run_now')?.attributes('disabled')).toBeDefined()
+        expect(findButton(wrapper, 'text.agentic.schedules.resume')).toBeUndefined()
+        expect(findButton(wrapper, 'text.agentic.schedules.resume_and_run_now')).toBeUndefined()
     })
 
     it('renders the action guide so operators can tell run-once apart from resume-dispatch', () => {

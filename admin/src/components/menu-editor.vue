@@ -11,7 +11,7 @@
                 <span role="status" class="menu-dirty">{{
                     dirty ? t('text.menu_editor.unsaved-changes') : t('text.menu_editor.no-changes')
                 }}</span
-                ><i-button size="base" @click="showPreview = true"
+                ><i-button variant="info" size="base" @click="showPreview = true"
                     ><i-icon icon="eye-outline" class="size-4"/> {{ t('text.menu_editor.preview-structure') }}</i-button
                 ><i-button size="base" :disabled="saving" @click="cancel">{{ $t('nav.b.cancel') }}</i-button
                 ><i-button size="base" variant="primary" :loading="saving" @click="submit"

@@ -10,6 +10,7 @@ namespace Cms\Core\Workflows\Runtime\Runners;
 
 use Cms\Core\Workflows\Expression\WorkflowExpressionEngine;
 use Cms\Core\Workflows\Runtime\Contracts\StepRunner;
+use Cms\Core\Workflows\Runtime\RecordsAskedAbout;
 use Cms\Core\Workflows\Runtime\StepDefinition;
 use Cms\Core\Workflows\Runtime\StepRunResult;
 use Cms\Core\Workflows\Runtime\WorkflowContext;
@@ -68,6 +69,13 @@ class DeleteObjectRunner implements StepRunner
         $models = $this->resolveModelTargets('delete_object', $targetExpr, $cfg, $context, true, $error, static fn (): string => 'delete');
         if ($models === null) {
             return StepRunResult::failed($error);
+        }
+
+        foreach ($models as $model) {
+            $old = array_values(array_intersect(RecordsAskedAbout::STATE_FIELDS, RecordsAskedAbout::changedFields($context, $model)));
+            if ($old !== []) {
+                return StepRunResult::failed('delete_object: ' . RecordsAskedAbout::message($model, $old));
+            }
         }
 
         $count = 0;

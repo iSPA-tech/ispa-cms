@@ -9,7 +9,7 @@ import { AdminElement } from '@/__tests__/helpers/element-plugin'
 // The pages under test may take message, notification and Modal from either package.
 
 vi.mock('@/mixins', () => ({ rule: () => true }))
-vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue([]) }))
+vi.mock('@/libs', () => ({ searchFilterPosts: vi.fn().mockResolvedValue({ data: [] }) }))
 vi.mock('vue-i18n', async (importOriginal) => {
     const actual = await importOriginal<any>()
     const { createMenuTestI18n } = await import('./menu-i18n-test-support')

@@ -127,7 +127,7 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
      * Load the user who delegated the run through the configured auth user model.
      *
      * @param  int|null $userId The delegating user ID carried on the agent state.
-     * @return Authenticatable|null The user, or null when no ID is set, no row exists or the account is locked or inactive.
+     * @return Authenticatable|null The user, or null when no ID is set, no row exists or the account is not active.
      */
     protected function resolveDelegatingUser(?int $userId): ?Authenticatable
     {

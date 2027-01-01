@@ -10,7 +10,7 @@
             @update:model-value="onEdit"
         />
         <div class="flex items-center gap-2">
-            <i-button size="xs" variant="default" :loading="loading" @click="preview">
+            <i-button size="xs" variant="info" :loading="loading" @click="preview">
                 <template #icon><i-icon icon="eye-outline" class="size-3.5" /></template>
                 {{ t('nav.b.preview') }}
             </i-button>

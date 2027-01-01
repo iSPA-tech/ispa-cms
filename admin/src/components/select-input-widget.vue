@@ -34,11 +34,13 @@
                     }
                 })
             "
+            :options-for="answered"
             :placeholder="$t('text.f.search')"
             allow-clear
             class="w-full md:min-w-[150px]"
             :show-search="searchable"
-            @search="fetchWidgetDebounce"
+            @dropdown-visible-change="onOpenChange"
+            @search="onSearch"
             @change="updateModelValue"
         />
     </i-form-item>
@@ -46,11 +48,12 @@
 
 <script setup>
 import { defineComponent, onMounted, ref, watch } from 'vue'
-import { debounce, isEmpty } from 'lodash-es'
+import { isEmpty } from 'lodash-es'
 import { searchFilterWidgets } from '@/libs'
 import { widgetLabel } from '@/libs/widget-names'
 import { iAlert } from '@/mixins'
 import { useWidgets } from '@/hooks'
+import { usePickerRows } from '@/hooks/usePickerRows'
 
 const props = defineProps({
     modelValue: {
@@ -86,20 +89,11 @@ const { data: widgets } = useWidgets({
     isAdmin: props.isAdmin,
 })
 const innerValue = ref(props.modelValue || null)
-const widgetOptions = ref([])
 const loadingState = ref(false)
-
-watch(
-    () => widgets.value?.data,
-    (value) => {
-        widgetOptions.value = Array.isArray(value) ? value : []
-    },
-    { immediate: true }
-)
-//  Process to update query and search
+//  Ask for widgets by text or by id; no text lists the first ones again
 const fetchWidget = async (value, type = 'keywords') => {
     const keywords = String(value ?? '').trim()
-    if (type !== 'id' && !keywords) return
+    if (type !== 'id' && !keywords) return widgets.value?.data || []
 
     loadingState.value = true
     try {
@@ -108,20 +102,27 @@ const fetchWidget = async (value, type = 'keywords') => {
                 ? { id: Number(value), limit: 1 }
                 : { keywords, limit: 50 }
         )
-        const found = Array.isArray(result) ? result : result?.data || []
-        const current = widgetOptions.value
-        const merged = [...current, ...found].filter(
-            (item, index, items) =>
-                items.findIndex((candidate) => Number(candidate.id) === Number(item.id)) === index
-        )
-        widgetOptions.value = merged
+        return Array.isArray(result) ? result : result?.data || []
     } catch (err) {
         iAlert(err, true)
+        return []
     } finally {
         loadingState.value = false
     }
 }
-const fetchWidgetDebounce = debounce(fetchWidget, 500)
+const {
+    rows: widgetOptions,
+    answered,
+    offerRows,
+    onSearch,
+    onOpenChange,
+} = usePickerRows(innerValue, fetchWidget)
+
+watch(
+    () => widgets.value?.data,
+    (value) => offerRows(Array.isArray(value) ? value : []),
+    { immediate: true }
+)
 const isExistInList = (value) => {
     return (widgets.value?.data || []).some((e) => Number(e.id) === Number(value))
 }
@@ -142,7 +143,7 @@ watch(
     () => props.modelValue,
     (val) => {
         if (val > 0 && val !== innerValue.value && !isExistInList(val)) {
-            fetchWidget(val, 'id')
+            fetchWidget(val, 'id').then(offerRows)
         }
         innerValue.value = val
     }

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Carbon\Carbon;
+use Cms\Core\Models\OutboxMessage;
 use Cms\Core\Models\Permission;
 use Cms\Core\Models\Role;
 use Cms\Core\Models\Workflows\WorkflowConnection;
@@ -13,10 +14,12 @@ use Cms\Core\Services\Workflow\Triggers\ErrorWorkflowLauncher;
 use Cms\Core\Services\Workflow\Triggers\StartTriggeredRunJob;
 use Cms\Core\Services\Workflow\Triggers\SubWorkflowService;
 use Cms\Core\Services\Workflow\Triggers\TriggerChain;
+use Cms\Core\Services\Workflow\Triggers\WorkflowStartMessages;
 use Cms\Core\Services\Workflow\Triggers\WorkflowTriggers;
 use Cms\Core\Services\Workflow\WorkflowProjectRunService;
 use Cms\Core\Tests\Support\WorkflowTestVersions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -136,8 +139,9 @@ test('finding 17: an error workflow that is busy gets its alert queued, not drop
 
     expect(app(ErrorWorkflowLauncher::class)->instanceFailed($failed->id))->toBeNull();
 
-    Queue::assertPushed(StartTriggeredRunJob::class, fn (StartTriggeredRunJob $job) => $job->projectId === $errorFlow->id
-        && $job->source === 'error' && data_get($job->meta, 'failed_instance.id') === $failed->id);
+    $alert = OutboxMessage::query()->where('topic', WorkflowStartMessages::TOPIC)->sole();
+    expect($alert->payload)->toMatchArray(['project_id' => $errorFlow->id, 'source' => 'error', 'start_key' => 'workflow-error:' . $failed->id])
+        ->and(data_get(json_decode(Crypt::decryptString($alert->payload['meta']), true), 'failed_instance.id'))->toBe($failed->id);
 });
 
 test('finding 21: a due minute missed by a late pass is caught up once, within the window', function () {

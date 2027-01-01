@@ -133,7 +133,7 @@ describe('Contact dashboard', () => {
 
     it('uses i-button for reload (default) and the manage action (primary)', () => {
         const buttons = mountDashboard().findAllComponents(IButton)
-        expect(buttons.map((b) => b.props('variant'))).toEqual(['default', 'primary'])
+        expect(buttons.map((b) => b.props('variant'))).toEqual(['info', 'primary'])
     })
 
     it('keeps the dashboard visible and shows a blocked tile when no active contacts remain', () => {

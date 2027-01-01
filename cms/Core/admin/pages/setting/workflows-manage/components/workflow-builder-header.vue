@@ -38,7 +38,7 @@
                     {{ t('text.workflow.guard.draft.running_version', { number: draftStatus.published_number }) }}
                 </span>
             </template>
-            <i-button size="base" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="builder-history" @click="$emit('history')">
+            <i-button v-if="canViewHistory" size="base" :icon="h(IIcon, { icon: 'history', class: 'size-4' })" data-testid="builder-history" @click="$emit('history')">
                 {{ t('text.workflow.guard.history.open') }}
             </i-button>
             <i-badge-count :count="issueCount" :offset="[-4, 2]">
@@ -109,6 +109,11 @@ const props = defineProps({
         default: 0,
     },
     canEdit: {
+        type: Boolean,
+        default: false,
+    },
+    /** `workflow_project.view`, the right the versions API asks. */
+    canViewHistory: {
         type: Boolean,
         default: false,
     },

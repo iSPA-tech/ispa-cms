@@ -32,13 +32,16 @@
             </div>
         </header>
 
+        <!-- Edited after the proposal: the reviewer compares and decides -->
+        <ApprovalConflictBlock v-if="conflict" :conflict="conflict" :rows="conflictFields" :changed-again="changedAgain" />
+
         <!-- Apply did not go through: say what happened in plain words -->
         <i-alert
-            v-if="approval.apply_outcome === 'approval_stale'"
+            v-if="approval.apply_outcome === 'approval_stale' && !conflict"
             variant="warning"
             show-icon
             data-testid="approval-stale"
-            :message="t('text.agentic.inbox.stale_warning')"
+            :message="canCheckAgain ? t('text.agentic.conflict.old_item') : t('text.agentic.inbox.stale_warning')"
         />
         <i-alert
             v-if="approval.apply_outcome === 'apply_failed'"
@@ -300,8 +303,37 @@
             class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border-strong bg-surface p-3 shadow-lg"
             data-testid="approval-actions"
         >
+            <!-- Edited after the proposal: keeping the current content is the safe choice, so it comes first -->
+            <template v-if="conflict && canApproveAgentic">
+                <i-button size="sm"
+                    variant="primary"
+                    class="h-auto w-full whitespace-normal sm:w-auto"
+                    data-testid="conflict-close"
+                    :loading="conflictAction === 'close'"
+                    :disabled="Boolean(conflictAction)"
+                    @click="askClose"
+                >
+                    <template #icon><i-icon icon="shield-check-outline" class="size-3.5" /></template>
+                    {{ t('text.agentic.conflict.keep') }}
+                </i-button>
+                <i-button size="sm"
+                    v-if="conflict.can_apply"
+                    class="h-auto w-full whitespace-normal sm:w-auto"
+                    data-testid="conflict-replace"
+                    :loading="conflictAction === 'replace'"
+                    :disabled="Boolean(conflictAction)"
+                    @click="showReplaceModal = true"
+                >
+                    <template #icon><i-icon icon="swap-horizontal" class="size-3.5" /></template>
+                    {{ t('text.agentic.conflict.replace') }}
+                </i-button>
+                <p v-else class="m-0 w-full break-words text-xs text-ink-muted" data-testid="conflict-only-close">
+                    {{ t('text.agentic.conflict.only_close') }}
+                </p>
+            </template>
+
             <!-- Pending: Approve and apply (one click), then the separate steps -->
-            <template v-if="approval.status === 'pending' && canApproveAgentic">
+            <template v-else-if="approval.status === 'pending' && canApproveAgentic">
                 <i-button size="sm"
                     variant="primary"
                     data-testid="approve-apply-button"
@@ -332,7 +364,7 @@
                     {{ t('text.agentic.rewrite.edit_content') }}
                 </i-button>
                 <!-- Send it back to the AI with feedback -->
-                <i-button size="sm"
+                <i-button variant="warning" size="sm"
                     v-if="canRequestRewrite"
                     data-testid="request-rewrite-button"
                     :loading="approvalActionMode === 'request_changes'"
@@ -357,6 +389,7 @@
             <!-- Approved: Apply -->
             <template v-if="shouldShowApply">
                 <i-button size="sm"
+                    data-testid="apply-button"
                     variant="primary"
                     :loading="approvalActionMode === 'apply'"
                     @click="showApplyModal = true"
@@ -366,8 +399,21 @@
                 </i-button>
             </template>
 
-            <!-- Applied by the reversible-change rule without a person: it can be undone once -->
+            <!-- An older item: find out what was edited since -->
             <i-button size="sm"
+                v-if="canCheckAgain"
+                variant="primary"
+                data-testid="check-again-button"
+                :loading="conflictAction === 'check'"
+                :disabled="Boolean(conflictAction)"
+                @click="checkAgain"
+            >
+                <template #icon><i-icon icon="refresh" class="size-3.5" /></template>
+                {{ t('text.agentic.conflict.check_again') }}
+            </i-button>
+
+            <!-- Applied by the reversible-change rule without a person: it can be undone once -->
+            <i-button variant="warning" size="sm"
                 v-if="canUndo"
                 data-testid="undo-button"
                 :loading="undoing"
@@ -403,6 +449,59 @@
                 {{ t('text.agentic.inbox.reviewer_note') }}: {{ approval.reviewer_note }}
             </div>
         </div>
+
+        <!-- Close a proposal that met an edit: asked only when the step wants a reason -->
+        <i-modal
+            v-if="conflict"
+            v-model="showCloseModal"
+            :title="t('text.agentic.conflict.close_title')"
+            :mask-closable="conflictAction !== 'close'"
+            :closable="conflictAction !== 'close'"
+        >
+            <p class="mb-3 mt-0 break-words text-sm text-ink-muted">{{ t('text.agentic.conflict.close_intro') }}</p>
+            <i-radio-group v-model="rejectReasonKey" class="flex flex-col gap-2">
+                <i-radio v-for="reason in rejectReasons" :key="reason.key" :value="reason.key" class="whitespace-normal break-words">
+                    {{ reason.label }}
+                </i-radio>
+            </i-radio-group>
+            <span v-if="rejectReasonError" class="mt-1 block text-xs text-danger-ink" role="alert">
+                {{ t('text.agentic.reject.reason_required') }}
+            </span>
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.conflict.close_ok')"
+                    icon="shield-check-outline"
+                    :loading="conflictAction === 'close'"
+                    @cancel="showCloseModal = false"
+                    @ok="closeConflict"
+                />
+            </template>
+        </i-modal>
+
+        <!-- Replace: say what will be lost first -->
+        <i-modal
+            v-if="conflict"
+            v-model="showReplaceModal"
+            :title="t('text.agentic.conflict.replace_title')"
+            :mask-closable="conflictAction !== 'replace'"
+            :closable="conflictAction !== 'replace'"
+        >
+            <p class="m-0 break-words text-sm text-ink">
+                {{ conflictFields.length
+                    ? t('text.agentic.conflict.replace_warning', { fields: conflictFields.map((row) => row.label).join(', ') })
+                    : t('text.agentic.conflict.replace_warning_plain') }}
+            </p>
+            <template #footer>
+                <approval-dialog-footer
+                    :ok-text="t('text.agentic.conflict.replace_ok')"
+                    icon="swap-horizontal"
+                    danger
+                    :loading="conflictAction === 'replace'"
+                    @cancel="showReplaceModal = false"
+                    @ok="replaceContent"
+                />
+            </template>
+        </i-modal>
 
         <!-- Approve modal -->
         <i-modal
@@ -634,6 +733,8 @@ import { approvalSubjectName, fieldLabel as translatedFieldLabel } from './reada
 import ApprovalDialogFooter from './components/ApprovalDialogFooter.vue'
 import ApprovalRecordLine from './components/ApprovalRecordLine.vue'
 import ScopeSummary from '@/components/data-scope/scope-summary.vue'
+import ApprovalConflictBlock from './components/ApprovalConflictBlock.vue'
+import { conflictRows } from './approval-conflict'
 
 const props = defineProps({
     approvalId: { type: [Number, String], default: null },
@@ -729,7 +830,10 @@ const showWorkflowNode = computed(() =>
     && (!isProposal.value || Boolean(workflowNode.value.decided_by || workflowNode.value.jev || workflowNode.value.undone_at
         || (workflowNode.value.expires_at && approval.value?.status === 'pending')))
 )
-const canEdit = computed(() => approval.value?.status === 'pending' && canApproveAgentic.value)
+/** The server sends it only while a decision waits, and only to people who may decide. */
+const conflict = computed(() => approval.value?.conflict || null)
+const conflictFields = computed(() => conflictRows(conflict.value, t, te))
+const canEdit = computed(() => approval.value?.status === 'pending' && canApproveAgentic.value && !conflict.value)
 const editableFields = computed(() => (Array.isArray(workflowNode.value?.editable_fields) ? workflowNode.value.editable_fields : []))
 const questionOptions = computed(() => (Array.isArray(approval.value?.artifact?.payload?.options) ? approval.value.artifact.payload.options : []))
 const modeLabel = computed(() => {
@@ -910,7 +1014,7 @@ async function decideWithEdits(apply) {
         const outcome = apply ? response?.data?.data?.outcome || response?.data?.outcome || 'applied' : 'approved'
         if (outcome === 'approved') message.success(t('text.agentic.msg.proposal_approved'))
         else if (outcome === 'applied') message.success(t('text.agentic.msg.approve_apply_done'))
-        else message.warning(t('text.agentic.inbox.apply_failed_warning'), 8)
+        else message.warning(t(outcome === 'approval_stale' ? 'text.agentic.inbox.stale_warning' : 'text.agentic.inbox.apply_failed_warning'), 8)
         if (typeof refetchApproval === 'function') await refetchApproval()
         return outcome
     } catch (error) {
@@ -922,15 +1026,24 @@ async function decideWithEdits(apply) {
     }
 }
 
+// An apply of an outdated item without a decision is refused every time, so `approval_stale` is not offered here.
 const shouldShowApply = computed(() =>
-    approval.value?.status === 'approved'
-    && [null, 'awaiting_apply', 'apply_failed', 'approval_stale'].includes(approval.value?.apply_outcome ?? null)
+    canApproveAgentic.value
+    && !conflict.value
+    && approval.value?.status === 'approved'
+    && [null, 'awaiting_apply', 'apply_failed'].includes(approval.value?.apply_outcome ?? null)
+)
+/** Refused before the differences were recorded: asking again records them, or applies when nothing differs. */
+const canCheckAgain = computed(() =>
+    canApproveAgentic.value && !conflict.value && approval.value?.status === 'approved' && approval.value?.apply_outcome === 'approval_stale'
 )
 
 /** Whether the action bar has anything to offer. */
 const hasActions = computed(() =>
     (approval.value?.status === 'pending' && canApproveAgentic.value)
     || shouldShowApply.value
+    || canCheckAgain.value
+    || Boolean(conflict.value && canApproveAgentic.value)
     || canUndo.value
     || approval.value?.apply_outcome === 'applied'
 )
@@ -1012,6 +1125,84 @@ async function doUndo() {
     } finally {
         undoing.value = false
     }
+}
+
+// ── Edited after the proposal ────────────────────────────────────────────────────────
+const conflictAction = ref(null)
+const changedAgain = ref(false)
+const showCloseModal = ref(false)
+const showReplaceModal = ref(false)
+watch(() => approval.value?.id, () => { changedAgain.value = false })
+
+/**
+ * One decision request. Errors are shown here (`silent`), because "it was edited again" is not an error for the
+ * reviewer. Resolves with the response data, or null.
+ */
+async function sendDecision(action, path, body, fallbackKey) {
+    if (conflictAction.value) return null
+    conflictAction.value = action
+    try {
+        const response = await ajax.post(`agentic/approvals/${approval.value.id}/${path}`, body, { silent: true })
+        return response?.data?.data || {}
+    } catch (error) {
+        const refusal = error?.response?.data
+        if (refusal?.error_code === 'approval_conflict') {
+            changedAgain.value = true
+            showCloseModal.value = false
+        } else {
+            message.error(refusal?.message || t(fallbackKey))
+        }
+        return null
+    } finally {
+        // Refused or not, the page shows what the server holds now.
+        if (typeof refetchApproval === 'function') await refetchApproval()
+        conflictAction.value = null
+    }
+}
+
+/** What an apply did. `seen` is the version the reviewer decided on, if any. */
+function showOutcome(result, seen) {
+    const outcome = result.outcome || result.apply_outcome
+    if (outcome === 'approval_stale') {
+        changedAgain.value = Boolean(seen && result.conflict)
+        if (!result.conflict) message.error(t('text.agentic.inbox.stale_warning'), 8)
+        return
+    }
+    if (outcome === 'applied') message.success(t('text.agentic.msg.changes_applied'))
+    else message.error(t('text.agentic.inbox.apply_failed_warning'), 8)
+    emit('decided', outcome)
+}
+
+async function replaceContent() {
+    const version = conflict.value?.version
+    const path = approval.value.status === 'pending' ? 'approve-apply' : 'apply'
+    const result = await sendDecision('replace', path, { conflict_version: version }, 'text.agentic.msg.changes_apply_failed')
+    showReplaceModal.value = false
+    if (result) showOutcome(result, version)
+}
+
+function askClose() {
+    if (rejectReasons.value.length) showCloseModal.value = true
+    else closeConflict()
+}
+
+async function closeConflict() {
+    if (rejectReasons.value.length && !rejectReasonKey.value) {
+        rejectReasonError.value = true
+        return
+    }
+    const reason = rejectReasons.value.length ? { reason: rejectReasonKey.value } : {}
+    const result = await sendDecision('close', 'reject', { conflict_version: conflict.value?.version, ...reason }, 'text.agentic.msg.proposal_reject_failed')
+    if (!result) return
+    showCloseModal.value = false
+    rejectReasonKey.value = null
+    message.success(t('text.agentic.conflict.closed'))
+    emit('decided', 'rejected')
+}
+
+async function checkAgain() {
+    const result = await sendDecision('check', 'apply', {}, 'text.agentic.msg.changes_apply_failed')
+    if (result) showOutcome(result, null)
 }
 
 async function doApply() {

@@ -9,14 +9,19 @@
 namespace Cms\Core\Services\Agentic;
 
 use App\Models\User;
+use App\Support\TokenGate;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Cms\Core\Jobs\RunWorkflowInstanceJob;
 use Cms\Core\Models\Agents\AgentProfile;
 use Cms\Core\Models\Agents\AgentSchedule;
 use Cms\Core\Models\Agents\AgentToolDefinition;
 use Cms\Core\Models\Workflows\WorkflowInstance;
+use Cms\Core\Services\Security\AccountAdministration;
+use Cms\Core\Services\Workflow\Triggers\WorkflowTriggerRefused;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 /**
@@ -160,12 +165,14 @@ class AgentScheduleService
      *
      * @param AgentSchedule      $schedule        The schedule to mark.
      * @param array<int, string> $allowedStatuses Statuses from which queuing is allowed.
-     * @return AgentSchedule The updated schedule.
+     * @param string             $steadyStateAfterTerminal Status after the run; kept so that a lost job can be sent again.
+     * @return AgentSchedule The updated schedule; its `run_key` belongs into the job.
      *
      * @throws \InvalidArgumentException When the schedule cannot be dispatched from its current status.
      */
-    public function markQueued(AgentSchedule $schedule, array $allowedStatuses = ['active']): AgentSchedule
+    public function markQueued(AgentSchedule $schedule, array $allowedStatuses = ['active'], string $steadyStateAfterTerminal = 'active'): AgentSchedule
     {
+        $recovery = AgentScheduleRecovery::stamp($schedule->getTable());
         $updated = AgentSchedule::query()
             ->whereKey($schedule->getKey())
             ->whereIn('status', $allowedStatuses)
@@ -173,7 +180,7 @@ class AgentScheduleService
                 'status' => 'running',
                 'last_error' => null,
                 'updated_at' => now(),
-            ]);
+            ] + ($recovery === [] ? [] : $recovery + ['run_key' => (string) Str::uuid7(now()), 'run_steady_state' => $steadyStateAfterTerminal]));
 
         if ($updated !== 1) {
             $currentStatus = AgentSchedule::query()->whereKey($schedule->getKey())->value('status') ?? 'unknown';
@@ -181,6 +188,12 @@ class AgentScheduleService
         }
 
         return AgentSchedule::query()->findOrFail($schedule->getKey());
+    }
+
+    /** When the run with this key was queued: {@see markQueued()} makes keys that hold their time. Null when the key holds none. */
+    public static function askedAt(string $runKey): ?CarbonInterface
+    {
+        return Str::isUuid($runKey) && $runKey[14] === '7' ? Carbon::createFromTimestampMs(hexdec(substr(str_replace('-', '', $runKey), 0, 12))) : null;
     }
 
     /**
@@ -196,6 +209,7 @@ class AgentScheduleService
      * @return WorkflowInstance The run of this queued schedule run.
      *
      * @throws \InvalidArgumentException When the schedule is not queued for execution.
+     * @throws WorkflowTriggerRefused When the creator, for whom the run acts, may no longer act (see creatorMayRun()).
      */
     public function execute(AgentSchedule $schedule, string $steadyStateAfterTerminal = 'active', ?string $runKey = null, ?CarbonInterface $askedAt = null): WorkflowInstance
     {
@@ -215,6 +229,11 @@ class AgentScheduleService
         if (app(\Cms\Core\Services\Workflow\Guard\WorkflowGlobalPause::class)->active()
             || app(EmergencyStop::class)->heldBack($askedAt)) {
             throw new \Cms\Core\Services\Workflow\Exceptions\WorkflowGloballyPaused();
+        }
+
+        // The run acts for the creator: same refusal as a scheduled workflow whose scheduler may not act any more.
+        if (! $this->creatorMayRun($schedule)) {
+            throw new WorkflowTriggerRefused('scheduler_not_allowed');
         }
 
         $project = $this->workflowProjectService->ensureWrapper($schedule);
@@ -249,10 +268,38 @@ class AgentScheduleService
             'delegated_by_user_id' => $schedule->created_by_user_id,
         ];
 
-        // createOrFirst: of two deliveries at the same moment, the unique start_key lets one create the run.
-        return $this->queueInstance($runKey === null
-            ? WorkflowInstance::query()->create($attributes)
-            : WorkflowInstance::query()->createOrFirst(['start_key' => $this->startKey($schedule, $runKey)], $attributes));
+        return $this->queueInstance(DB::transaction(function () use ($schedule, $runKey, $attributes): WorkflowInstance {
+            // Under the lock: a job that wakes up late must not start a run beside the one queued since then.
+            $current = AgentSchedule::query()->whereKey($schedule->getKey())->lockForUpdate()->first();
+            if ($current === null || $current->status !== 'running' || ! $this->isCurrentRun($current, $runKey)) {
+                throw new \InvalidArgumentException("Agent schedule [{$schedule->id}] is not queued for execution.");
+            }
+
+            // createOrFirst: of two deliveries at the same moment, the unique start_key lets one create the run.
+            return $runKey === null
+                ? WorkflowInstance::query()->create($attributes)
+                : WorkflowInstance::query()->createOrFirst(['start_key' => $this->startKey($schedule, $runKey)], $attributes);
+        }));
+    }
+
+    /**
+     * Whether a run may still act for the creator of the schedule: the account exists, is active and is still staff.
+     */
+    protected function creatorMayRun(AgentSchedule $schedule): bool
+    {
+        $creator = $schedule->creator()->first();
+
+        return $creator !== null
+            && in_array((int) ($creator->type ?? -1), AccountAdministration::ADMIN_AREA_TYPES, true)
+            && TokenGate::ownerIsActive($creator);
+    }
+
+    /**
+     * Whether a job with this key belongs to the run the schedule waits for. A run queued before the key existed has none.
+     */
+    public function isCurrentRun(AgentSchedule $schedule, ?string $runKey): bool
+    {
+        return $schedule->run_key === null || $runKey === null || $schedule->run_key === $runKey;
     }
 
     /**
@@ -305,8 +352,8 @@ class AgentScheduleService
                 }
 
                 try {
-                    $this->markQueued($schedule, ['active']);
-                    \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($schedule->id, 'active');
+                    $run = $this->markQueued($schedule, ['active']);
+                    \Cms\Core\Jobs\RunAgentScheduleJob::dispatch($run->id, 'active', $run->run_key);
                     $queued[] = $schedule->id;
                 } catch (\InvalidArgumentException) {
                 }

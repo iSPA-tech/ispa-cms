@@ -23,6 +23,7 @@ import SettingHub from '@/pages/setting/setting-hub.vue'
 import SettingCategoryLayout from '@/pages/setting/setting-category-layout.vue'
 
 const VIEW = 'workflow_project.viewAny'
+const VIEW_ONE = 'workflow_project.view'
 const CREATE = 'workflow_project.create'
 const CREDENTIALS = 'workflow_credential.manage'
 const core = coreAdminModule as any
@@ -61,7 +62,7 @@ describe('workflows are one click away', () => {
             ['workflows', 'manage', VIEW],
             ['workflows-library', 'library', VIEW],
             ['workflows-import', 'import', CREATE],
-            ['workflows-setup', 'setup/:project', VIEW],
+            ['workflows-setup', 'setup/:project', VIEW_ONE],
             ['workflow-credentials', 'credentials', CREDENTIALS],
         ])
         // The setup page has no menu entry: the list stays highlighted while it is open.

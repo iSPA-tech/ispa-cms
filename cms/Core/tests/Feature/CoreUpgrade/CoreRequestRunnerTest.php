@@ -44,6 +44,18 @@ final class CrrFakeUpgrader extends CoreUpgrader
         }
     }
 
+    /** @var list<?BackgroundTask> Every takeOver() call. */
+    public array $takenOver = [];
+
+    public bool $isWhole = true;
+
+    public function takeOver(?BackgroundTask $task): bool
+    {
+        $this->takenOver[] = $task;
+
+        return $this->isWhole;
+    }
+
     public function restore(): void
     {
         $this->restores++;
@@ -624,3 +636,85 @@ test('a deploy-package refusal holds for its version until the site composer.loc
     file_put_contents($this->base.'/composer.lock', '{"packages":[{"name":"laravel/framework"},{"name":"spomky-labs/aes-key-wrap"}]}');
     expect(CoreUpgradeRequests::deployRefusal($this->base, '2026.12.4'))->toBeNull();
 });
+
+/*
+ * M7.7: the first update to a Core that knows the update gate is run by an updater that does not. Killed after the swap,
+ * it leaves new code whose gate stays closed on its marker; nobody could press "restore" in an admin that is closed.
+ */
+test('the runner puts the old files back when an updater without a record was killed, before it looks at requests', function () {
+    $task = $this->requests->create('upgrade', '2026.12.0', 7);
+    mkdir($this->base.'/.ispa-runner', 0700);
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::STATE_FILE, '{"format":1,"from":"2026.11.0","to":"2026.12.0"}');
+
+    expect($this->runner->tick())->toBe('recovered')
+        ->and($this->upgrader->restores)->toBe(1)
+        ->and($this->upgrader->runs)->toBe([])
+        // The request of the admin is still there for the next minute.
+        ->and($task->refresh()->status)->toBe('queued')
+        ->and(is_file($this->requestFile))->toBeTrue()
+        ->and(CoreRunnerTick::lockHeld($this->base))->toBeFalse();
+});
+
+test('the update of a dead updater does not stay "running" and block the next one for hours', function () {
+    $dead = BackgroundTask::query()->create(['type' => CoreUpgradeRequests::TASK_TYPE, 'module' => 'Core', 'label' => 'x', 'status' => BackgroundTask::STATUS_RUNNING, 'started_at' => now()]);
+    mkdir($this->base.'/.ispa-runner', 0700);
+    @mkdir($this->base.'/'.CoreRunnerTick::DIR, 0775, true);
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::STATE_FILE, '{"format":1,"from":"2026.11.0","to":"2026.12.0"}');
+
+    expect($this->runner->tick())->toBe('recovered')
+        ->and($dead->refresh()->status)->toBe(BackgroundTask::STATUS_FAILED)
+        ->and($dead->message_params['code'])->toBe('CORE_RUNNER_DIED');
+});
+
+test('the scheduler of the new version starts the runner when an older updater died, and leaves a living one alone', function () {
+    $old = base_path();
+    $this->app->setBasePath($this->base);
+    try {
+        mkdir($this->base.'/.ispa-runner', 0700);
+        @mkdir($this->base.'/'.CoreRunnerTick::DIR, 0775, true);
+        file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+        file_put_contents($this->base.'/'.CoreUpgradePreflight::STATE_FILE, '{"format":1,"from":"2026.11.0","to":"2026.12.0"}');
+        $started = [];
+        $recovery = new \Cms\Core\Services\Updates\SiteUpdateRecovery($this->upgrader, new \Cms\Core\Services\CoreUpgrade\CoreRunnerLauncher($this->base, function (array $command) use (&$started): void {
+            $started[] = array_slice($command, 1);
+        }));
+
+        $lock = CoreRunnerTick::acquireLock($this->base);
+        expect($recovery->state()['state'])->toBe('running')->and($recovery->auto())->toBe('running')->and($started)->toBe([]);
+        CoreRunnerTick::releaseLock($lock);
+
+        expect($recovery->state()['state'])->toBe('interrupted')->and($recovery->auto())->toBe('interrupted')
+            ->and($started)->toBe([[$this->base.'/ispa', 'upgrade', '--run-requested']]);
+    } finally {
+        $this->app->setBasePath($old);
+    }
+});
+
+test('a restore the runner cannot do is reported and tried again, never taken for done', function () {
+    mkdir($this->base.'/.ispa-runner', 0700);
+    mkdir($this->base.'/storage/app/ispa', 0775, true);
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::STATE_FILE, '{"format":1}');
+    $this->upgrader->throw = new CoreUpgradeException('CORE_RESTORE_FAILED', 'x');
+
+    expect($this->runner->tick())->toBe('failed')->and($this->runner->tick())->toBe('failed')
+        ->and($this->upgrader->restores)->toBe(2);
+});
+
+test('an older updater that died after the new version was ready: the runner finishes it, and puts files back only when they are mixed', function (bool $whole) {
+    $dead = BackgroundTask::query()->create(['type' => CoreUpgradeRequests::TASK_TYPE, 'module' => 'Core', 'label' => 'x', 'status' => BackgroundTask::STATUS_RUNNING, 'started_at' => now()]);
+    mkdir($this->base.'/.ispa-runner', 0700);
+    mkdir($this->base.'/storage/app/ispa', 0775, true);
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE, '{}');
+    file_put_contents($this->base.'/'.CoreUpgradePreflight::STATE_FILE, '{"format":1,"from":"2026.11.0","to":"2026.12.0"}');
+    \App\Support\Updates\CoreMarker::ready($this->base);
+    $this->upgrader->isWhole = $whole;
+
+    expect($this->runner->tick())->toBe('recovered')
+        ->and($this->upgrader->takenOver)->toHaveCount(1)
+        ->and($this->upgrader->takenOver[0]->is($dead))->toBeTrue()
+        ->and($this->upgrader->restores)->toBe($whole ? 0 : 1)
+        ->and($dead->refresh()->status)->toBe($whole ? BackgroundTask::STATUS_RUNNING : BackgroundTask::STATUS_FAILED);
+})->with(['whole' => [true], 'mixed' => [false]]);

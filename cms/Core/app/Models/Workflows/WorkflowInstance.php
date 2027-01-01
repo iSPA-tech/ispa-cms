@@ -143,7 +143,7 @@ class WorkflowInstance extends Model
 
             if ($instance->status === 'failed' && ($instance->error_workflow_project_id
                 || WorkflowProject::query()->whereKey($instance->project_id)->value('error_workflow_project_id'))) {
-                \Cms\Core\Services\Workflow\Triggers\StartErrorWorkflowJob::dispatch($instance->id);
+                \Cms\Core\Services\Workflow\Triggers\WorkflowFailedMessages::put((int) $instance->id);
             }
 
             // A `wait` child continues its execute_workflow parent; a `join` child wakes a parent waiting for its group.
@@ -153,15 +153,7 @@ class WorkflowInstance extends Model
                 \Cms\Core\Services\Workflow\Triggers\ResumeParentWorkflowJob::dispatch($instance->id);
             }
 
-            // A cascade failure is reported and never rolls back the run's own terminal write.
-            if (in_array($instance->status, ['cancelled', 'failed'], true)) {
-                try {
-                    app(\Cms\Core\Services\Workflow\Triggers\SubWorkflowService::class)
-                        ->cancelOpenChildren($instance, $instance->status === 'failed' ? 'parent_failed' : 'parent_cancelled');
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
+            $instance->endedWithOpenChildren = in_array($instance->status, ['cancelled', 'failed'], true);
 
             // A stop on a parent waiting for its child: no executor or queued job will acknowledge it (a pending, queued
             // or waiting run is acknowledged by RunWorkflowInstanceJob). Acknowledge it once the stop request commits,
@@ -174,6 +166,36 @@ class WorkflowInstance extends Model
                     ->acknowledgeRequestedStopForInstance($instanceId, 'Stop acknowledged while the run waited for its child.'));
             }
         });
+    }
+
+    /** Set by the `updated` event for {@see save()}. */
+    private bool $endedWithOpenChildren = false;
+
+    /** A change of the status and the message that announces a failure are stored together. */
+    public function save(array $options = []): bool
+    {
+        if (! $this->exists || ! $this->isDirty('status')) {
+            return parent::save($options);
+        }
+        $this->endedWithOpenChildren = false;
+        $saved = $this->getConnection()->transaction(fn (): bool => parent::save($options));
+
+        // The children are ended after the outermost commit: their approvals and agent runs are locked before a workflow
+        // run (RunOwnership), and a deadlock swallowed in here would leave the caller without its transaction. A process
+        // that dies before this, or a failure, leaves them to WorkflowProjectRunService::endChildrenOfEndedRuns().
+        if ($this->endedWithOpenChildren) {
+            $this->endedWithOpenChildren = false;
+            $ended = clone $this;
+            \Illuminate\Support\Facades\DB::afterCommit(static function () use ($ended): void {
+                try {
+                    app(\Cms\Core\Services\Workflow\Triggers\SubWorkflowService::class)->cancelChildrenOfEnded($ended);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
+
+        return $saved;
     }
 
     /**

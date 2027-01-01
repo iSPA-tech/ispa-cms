@@ -12,9 +12,10 @@
 </template>
 
 <script setup>
-import { defineComponent, provide, ref, nextTick } from 'vue'
+import { computed, defineComponent, provide, ref, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { iAlert, objectAssignOnlyByKeyHasValue } from '@/mixins'
-import { useMetaClasses } from '@/hooks'
+import { useUserFormMeta } from '@/hooks'
 import { isEmpty } from 'lodash-es'
 import { storeUser, updateUser } from '@/libs'
 import dayjs from 'dayjs'
@@ -22,6 +23,8 @@ import dayjs from 'dayjs'
 defineComponent({
     name: 'User',
 })
+
+const USER_FORM_ROUTES = ['user-create', 'user-update']
 
 const defaultForm = () => {
     return {
@@ -77,9 +80,12 @@ const resetUserForm = () => {
 }
 provide('resetUserForm', resetUserForm)
 
-//  Get meta attributes
-const { data: meta_attributes } = useMetaClasses({
-    target: 'User',
+// Extra-information fields of the user forms. Only the create and edit screens use them, so no other user screen
+// asks for them. They come from the form's own endpoint (`users/form-meta`: user.create or user.update), not from the
+// Meta Class settings list, which needs `meta_class.viewAny`.
+const route = useRoute()
+const { data: meta_attributes } = useUserFormMeta({
+    enabled: computed(() => USER_FORM_ROUTES.includes(route.name)),
 })
 provide('meta_attributes', meta_attributes)
 const initFormMeta = async (meta_attributes = []) => {

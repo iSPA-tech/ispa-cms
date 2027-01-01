@@ -20,7 +20,7 @@
         </div>
         <i-alert v-else-if="listError" :message="listError" data-testid="sl-list-error" show-icon variant="error">
             <template #action>
-                <i-button data-testid="sl-list-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
+                <i-button variant="info" data-testid="sl-list-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
             </template>
         </i-alert>
         <div
@@ -77,7 +77,7 @@
                         <i-button :disabled="busy" data-testid="sl-apply" native-type="submit" size="sm" variant="primary">
                             {{ t('text.system_logs.apply') }}
                         </i-button>
-                        <i-button :disabled="busy" :loading="listLoading" data-testid="sl-refresh" size="sm" @click="refresh">
+                        <i-button variant="info" :disabled="busy" :loading="listLoading" data-testid="sl-refresh" size="sm" @click="refresh">
                             {{ t('text.system_logs.refresh') }}
                         </i-button>
                     </div>
@@ -96,7 +96,7 @@
             </div>
             <i-alert v-else-if="error" :message="error" data-testid="sl-error" show-icon variant="error">
                 <template #action>
-                    <i-button data-testid="sl-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
+                    <i-button variant="info" data-testid="sl-retry" size="sm" @click="refresh">{{ t('text.system_logs.retry') }}</i-button>
                 </template>
             </i-alert>
             <template v-else-if="loaded">

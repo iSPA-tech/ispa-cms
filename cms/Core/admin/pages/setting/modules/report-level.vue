@@ -17,7 +17,7 @@
         </div>
         <div v-else-if="state.error" role="alert" class="space-y-2" data-testid="report-level-error">
             <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ state.error }}</p>
-            <i-button size="sm" data-testid="report-level-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
+            <i-button variant="info" size="sm" data-testid="report-level-retry" @click="load">{{ $t('text.modules.install.retry') }}</i-button>
         </div>
         <template v-else-if="state.loaded">
             <i-alert v-if="!state.connected" variant="info" show-icon :message="$t('text.modules.report.not_connected')" data-testid="report-level-not-connected" />
@@ -57,7 +57,7 @@
             <i-alert v-if="saveError" variant="error" show-icon :message="saveError" data-testid="report-level-save-error" />
 
             <div class="flex flex-wrap items-center justify-end gap-2">
-                <i-button :loading="preview.loading" data-testid="report-level-preview" @click="openPreview">
+                <i-button variant="info" :loading="preview.loading" data-testid="report-level-preview" @click="openPreview">
                     {{ $t('text.modules.report.preview') }}
                 </i-button>
                 <i-button
@@ -86,7 +86,7 @@
             <div class="flex flex-col gap-3">
                 <div v-if="preview.error" role="alert" class="space-y-2" data-testid="report-level-preview-error">
                     <p class="m-0 text-sm text-danger dark:text-danger-ink">{{ preview.error }}</p>
-                    <i-button size="sm" data-testid="report-level-preview-retry" @click="openPreview">{{ $t('text.modules.install.retry') }}</i-button>
+                    <i-button variant="info" size="sm" data-testid="report-level-preview-retry" @click="openPreview">{{ $t('text.modules.install.retry') }}</i-button>
                 </div>
                 <p v-else-if="preview.json === null" class="m-0 text-sm text-ink-muted" data-testid="report-level-preview-none">
                     {{ $t('text.modules.report.preview_none') }}
