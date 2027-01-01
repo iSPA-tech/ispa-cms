@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\SiteTemplates;
 
+use App\Support\Modules\RuntimePrecedence;
 use App\Support\SiteTemplates\RuntimeTemplates;
 use App\Support\SiteTemplates\SiteTemplateAudit;
 use App\Support\SiteTemplates\SiteKey;
@@ -294,7 +295,7 @@ class SiteTemplateFiles
     {
         $required = (string) $manifest->requires['core'];
         $running = $this->runningCoreVersion();
-        if ($running === null || ! ModuleVersionConstraint::satisfies($running, $required)) {
+        if ($running === null || ! ModuleVersionConstraint::satisfies($running, $required, $this->runningCoreApi())) {
             $this->refuse($run, self::REQUIRES_CORE, "The template needs Core {$required}; this site runs " . ($running ?? 'an unknown version') . '.', ['required' => $required, 'running' => $running]);
         }
     }
@@ -506,6 +507,14 @@ class SiteTemplateFiles
         if (! @mkdir($staging, 0700)) {
             $this->refuse($run, self::PLACE_FAILED, 'Cannot create the staging folder.');
         }
+    }
+
+    /** API major of the running Core ({@see RuntimePrecedence::apiOf()}). */
+    private function runningCoreApi(): int
+    {
+        $module = json_decode((string) @file_get_contents(base_path('cms/Core/module.json')), true);
+
+        return RuntimePrecedence::apiOf(is_array($module) ? $module : null);
     }
 
     /**

@@ -26,8 +26,10 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  * change and reset are handled where the password is written (Account services), because only there the token that
  * carries the request is known.
  *
- * Every trigger goes through `TokenRevoker`, so each writes exactly one `security.tokens.revoked` audit event with
- * counts only. Role or permission changes are not a trigger here (no code authorises from the issue-time snapshot
+ * A person who loses the account, or stops being staff, also loses the tokens received by signing in as somebody else.
+ *
+ * Every trigger goes through `TokenRevoker`, so each writes one `security.tokens.revoked` audit event with counts only,
+ * and a second one when such tokens of other accounts ended. Role or permission changes are not a trigger here (no code authorises from the issue-time snapshot
  * except the `AgenticAuthorization` fallback, see the task result).
  *
  * @package Cms\Core\Listeners
@@ -51,13 +53,20 @@ final class RevokeTokensOnAccountChange
     {
         if ($user->wasChanged('status') && ! $this->isActive($user->getAttribute('status'))) {
             $this->revoker->revokeForUser($user, null);
+            $this->revoker->revokeSignedInAs($user);
 
             return;
         }
 
-        if ($user->wasChanged('type') && $this->isStaffType($user->getAttribute('type')) && ! $this->isStaffType($user->getOriginal('type'))) {
+        if (! $user->wasChanged('type') || $this->isStaffType($user->getAttribute('type')) === $this->isStaffType($user->getOriginal('type'))) {
+            return;
+        }
+        if ($this->isStaffType($user->getAttribute('type'))) {
             // Every token ends, legacy ones included: a freshly promoted account must sign in again as staff.
             $this->revoker->revokeForUser($user, null);
+        } else {
+            // Its own tokens open no admin any more; those of the colleague it signed in as would.
+            $this->revoker->revokeSignedInAs($user);
         }
     }
 
@@ -70,6 +79,7 @@ final class RevokeTokensOnAccountChange
     public function userDeleted(User $user): void
     {
         $this->revoker->revokeForUser($user, null);
+        $this->revoker->revokeSignedInAs($user);
     }
 
     /**

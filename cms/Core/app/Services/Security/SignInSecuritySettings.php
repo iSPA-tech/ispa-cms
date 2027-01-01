@@ -121,8 +121,13 @@ class SignInSecuritySettings
         $password = $this->all()['password'];
         $length = max(12, $password['min_length']);
 
-        // Letters and numbers always (so both cases and a digit are present); symbols only when the rule asks for one.
-        return Str::password($length, true, true, $password['symbols'], false);
+        // Letters and numbers always; symbols only when the rule asks for one. Str::password promises a letter, not one of
+        // each case: now and then a password had only small or only capital letters, and the rule for mixed case refused it.
+        do {
+            $generated = Str::password($length, true, true, $password['symbols'], false);
+        } while (! preg_match('/[a-z]/', $generated) || ! preg_match('/[A-Z]/', $generated));
+
+        return $generated;
     }
 
     /**

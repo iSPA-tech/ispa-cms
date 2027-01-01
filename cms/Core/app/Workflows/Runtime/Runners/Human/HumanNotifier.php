@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cms\Core\Workflows\Runtime\Runners\Human;
 
 use App\Models\User;
+use App\Support\TokenGate;
 use Cms\Core\Notifications\AdminNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -57,7 +58,7 @@ class HumanNotifier
         $users = [];
         $uuids = array_values(array_filter($userUuids, static fn ($uuid): bool => is_string($uuid) && $uuid !== ''));
         if ($uuids !== []) {
-            foreach (User::query()->whereIn('uuid', $uuids)->limit($max)->get() as $user) {
+            foreach (TokenGate::onlyActive(User::query()->whereIn('uuid', $uuids))->limit($max)->get() as $user) {
                 $users[$user->getKey()] = $user;
             }
         }
@@ -72,6 +73,7 @@ class HumanNotifier
                 ->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')
                 ->where('permissions.group', $group)
                 ->where('permissions.name', $name)
+                ->whereIn('role_user.user_id', TokenGate::onlyActive(User::query())->select('id'))
                 ->distinct()
                 ->limit($max)
                 ->pluck('role_user.user_id')
@@ -84,6 +86,9 @@ class HumanNotifier
                 }
             }
         }
+
+        // A locked or inactive account can neither read the notice nor act on it.
+        $users = array_filter($users, static fn (User $user): bool => TokenGate::ownerIsActive($user));
 
         return array_slice(array_values($users), 0, $max);
     }

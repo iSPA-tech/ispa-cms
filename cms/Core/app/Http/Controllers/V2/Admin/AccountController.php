@@ -456,7 +456,8 @@ class AccountController extends AdminController
             return ires()->error()->message(__('mgs.no.permission'));
         }
 
-        $payload = $this->adminMfaService->buildAuthPayload($target);
+        // The token names the person behind it, so it ends when that person's account is locked, set inactive or deleted.
+        $payload = $this->adminMfaService->buildAuthPayload($target, $request, TokenRevoker::signedInAsBy(user(), user()?->currentAccessToken()));
         event(
             new AuditLogEvent(
                 'admin-signIn-as',

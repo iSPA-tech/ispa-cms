@@ -123,6 +123,7 @@ class StarterPackPlanner
     private function planModules(StarterPackManifest $pack, array &$blockers, array &$warnings): array
     {
         $out = [];
+        $apis = [];
         $requires = [];
 
         foreach ($pack->modules as $name => $constraint) {
@@ -131,12 +132,14 @@ class StarterPackPlanner
             $installed = $this->catalog->installedState($name);
             $irreversible = [];
             $version = null;
+            $api = 1;
             $thirdParty = null;
 
             if ($installed['installed'] !== 'none') {
                 $version = $installed['installed_version'];
+                $api = $installed['installed_api'] ?? 1;
                 $state = $installed['enabled'] ? StarterPackPlan::STATE_ENABLED : StarterPackPlan::STATE_TO_ENABLE;
-                if ($version !== null && !ModuleVersionConstraint::satisfies($version, $constraint)) {
+                if ($version !== null && !ModuleVersionConstraint::satisfies($version, $constraint, $api)) {
                     $blockers[] = "Module {$name} {$version} does not meet the pack's constraint \"{$constraint}\".";
                 }
                 $requires[$name] = $this->installedRequires($name, $installed['installed']);
@@ -145,6 +148,7 @@ class StarterPackPlanner
                 $entry = $this->hubVersion($name, $constraint, $blockers);
                 if ($entry !== null) {
                     $version = $entry['version'];
+                    $api = $entry['api'] ?? 1;
                     $irreversible = $this->irreversibleList($entry['irreversible'] ?? false);
                     if (($entry['irreversible'] ?? false) !== false && ($entry['irreversible'] ?? []) !== []) {
                         $warnings[] = "Module {$name} {$version} has irreversible migrations.";
@@ -154,6 +158,7 @@ class StarterPackPlanner
                 }
             }
 
+            $apis[$name] = $api;
             $out[] = ['name' => $name, 'constraint' => $constraint, 'version' => $version, 'state' => $state, 'irreversible' => $irreversible, 'third_party' => $thirdParty];
         }
 
@@ -167,7 +172,7 @@ class StarterPackPlanner
                 if (isset($byName[strtolower($dep)])) {
                     $dep = $byName[strtolower($dep)]['name'];
                     $depVersion = $byName[strtolower($dep)]['version'];
-                    if ($depVersion !== null && !ModuleVersionConstraint::satisfies($depVersion, $depConstraint)) {
+                    if ($depVersion !== null && !ModuleVersionConstraint::satisfies($depVersion, $depConstraint, $apis[$dep])) {
                         $blockers[] = "Module {$module} requires {$dep} {$depConstraint}, but the pack brings {$depVersion}.";
                     }
 
@@ -177,7 +182,7 @@ class StarterPackPlanner
                 $state = $this->catalog->installedState($dep);
                 if ($state['installed'] === 'none' || !$state['enabled']) {
                     $blockers[] = "Module {$module} requires {$dep}, which is not enabled on this site and is not part of the pack.";
-                } elseif ($state['installed_version'] !== null && !ModuleVersionConstraint::satisfies($state['installed_version'], $depConstraint)) {
+                } elseif ($state['installed_version'] !== null && !ModuleVersionConstraint::satisfies($state['installed_version'], $depConstraint, $state['installed_api'] ?? 1)) {
                     $blockers[] = "Module {$module} requires {$dep} {$depConstraint}, but this site has {$state['installed_version']}.";
                 }
             }
@@ -239,7 +244,7 @@ class StarterPackPlanner
             }
             $found = true;
             foreach ($entry['versions'] as $candidate) {
-                if ($candidate['revoked'] || !ModuleVersionConstraint::satisfies($candidate['version'], $constraint)) {
+                if ($candidate['revoked'] || !ModuleVersionConstraint::satisfies($candidate['version'], $constraint, $candidate['api'] ?? 1)) {
                     continue;
                 }
                 if ($best === null || ModuleVersionConstraint::compare($candidate['version'], $best['version']) > 0) {

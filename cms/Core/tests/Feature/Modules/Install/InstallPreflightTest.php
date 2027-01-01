@@ -239,6 +239,18 @@ test('a lower-case requires entry finds the installed module whose name has inne
         ->and($unmet['details']['unmet'][0]['reason'])->not->toBe('missing');
 });
 
+test('a module that uses the uploaded one is asked for the version only, as long as nobody knows the API major', function () {
+    mkdir($this->releaseDir.'/ProbeUser');
+    file_put_contents($this->releaseDir.'/ProbeUser/module.json', json_encode(['name' => 'ProbeUser', 'version' => '2026.1.0', 'requires' => ['Probe' => '>=1.0.0,api:2']]));
+    $preflight = preflightMake($this);
+    $pin = [['module' => 'ProbeUser', 'constraint' => '>=1.0.0,api:2']];
+
+    expect($preflight->dependentsPinning('Probe', '1.1.0', null))->toBe([])
+        ->and($preflight->dependentsPinning('Probe', '1.1.0', 2))->toBe([])
+        ->and($preflight->dependentsPinning('Probe', '1.1.0', 1))->toBe($pin)
+        ->and($preflight->dependentsPinning('Probe', '0.9.0', null))->toBe($pin);
+});
+
 test('version constraints', function (string $version, string $constraint, bool $expected) {
     expect(ModuleVersionConstraint::satisfies($version, $constraint))->toBe($expected);
 })->with([

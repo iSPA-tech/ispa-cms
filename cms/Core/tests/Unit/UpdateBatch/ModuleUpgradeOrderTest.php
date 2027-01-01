@@ -67,3 +67,19 @@ it('reports modules that require each other as a cycle', function (): void {
     expect($order['ordered'])->toBe(['Gamma'])
         ->and($order['cyclic'])->toEqualCanonicalizing(['Alpha', 'Beta']);
 });
+
+it('puts a dependent that learned the new API major before the module that moves to it', function (): void {
+    $targets = [
+        'Account' => ['version' => '2027.03.01', 'api' => 2, 'requires' => []],
+        'Forum' => ['version' => '2027.03.02', 'requires' => ['Account' => '>=2026.11.05,api:1|2']],
+    ];
+    $installed = ['Account' => '2027.02.01', 'Forum' => '2027.02.01'];
+    $order = (new ModuleUpgradeOrder())->sort($targets, ['Forum' => ['Account' => '>=2026.11.05']], $installed);
+
+    expect($order['ordered'])->toBe(['Forum', 'Account']);
+
+    // The other way round: a Forum that needs the second generation waits for it.
+    $targets['Forum']['requires'] = ['Account' => '>=2026.11.05,api:2'];
+    expect((new ModuleUpgradeOrder())->sort($targets, ['Forum' => ['Account' => '*,api:1|2']], $installed)['ordered'])->toBe(['Account', 'Forum'])
+        ->and((new ModuleUpgradeOrder())->sort($targets, ['Forum' => ['Account' => '*,api:1|2']], $installed, ['Account' => 2])['ordered'])->toBe(['Account', 'Forum']);
+});

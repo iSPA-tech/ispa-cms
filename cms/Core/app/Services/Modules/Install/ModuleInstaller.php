@@ -332,6 +332,7 @@ class ModuleInstaller
                 throw new PackageVerificationException(self::ERROR_RUNTIME_INVALID, 'module does not follow the runtime module rules');
             }
             $this->installCommands = self::installCommands($moduleDir, $manifest->name);
+            $this->assertStillFits($manifest, $moduleDir, $install->isUpgrade());
 
             // 4. Placement and the installed version (the new status row starts disabled).
             $this->step($install, $task, ModuleInstall::STATUS_PLACING, 60, $manifest->frontend !== null
@@ -391,6 +392,28 @@ class ModuleInstaller
             $this->activator,
             $this->releaseModulesPath,
         );
+    }
+
+    /**
+     * The site as it is now, not as it was when the install was asked for: what the module needs is there, and the
+     * modules that use it work with the API major its unpacked module.json offers (the signed manifest does not name
+     * it). Nothing is placed yet, so a refusal here changes nothing.
+     */
+    private function assertStillFits(ReleaseManifest $manifest, string $moduleDir, bool $upgrade): void
+    {
+        $preflight = new InstallPreflight(new ModuleCatalog(null, $this->releasePath()));
+        $unmet = $preflight->unmetRequirements($manifest->requires);
+        if ($unmet !== []) {
+            Log::warning('Module install refused: its requirements are not met.', ['module' => $manifest->name, 'version' => $manifest->version, 'unmet' => $unmet]);
+            throw new PackageVerificationException(InstallPreflight::REQUIRES_UNMET, 'required modules are missing, off or of another version');
+        }
+        $pins = $upgrade
+            ? $preflight->dependentsPinning($manifest->name, $manifest->version, RuntimePrecedence::apiOf(json_decode((string) @file_get_contents($moduleDir . '/module.json'), true)))
+            : [];
+        if ($pins !== []) {
+            Log::warning('Module install refused: installed modules do not work with this version.', ['module' => $manifest->name, 'version' => $manifest->version, 'dependents' => $pins]);
+            throw new PackageVerificationException(InstallPreflight::DEPENDENT_PINS_VERSION, 'installed modules need another version of this module');
+        }
     }
 
     /**

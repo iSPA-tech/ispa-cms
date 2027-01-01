@@ -16,6 +16,7 @@ use App\Constants\Tables;
 use App\Constants\UserType;
 use App\Enums\UserStatusEnum;
 use App\Models\User;
+use App\Support\TokenGate;
 use Cms\Core\Models\Role;
 use Cms\Core\Models\Upload;
 use Illuminate\Http\Request;
@@ -637,6 +638,11 @@ class UserController extends AdminController
         }
 
         $model = $this->fill($model);
+
+        // A locked account cannot sign in, so nobody locks the own account or the one of the first Webmaster.
+        if (($model->id === 1 || $model->id === user('id', 0)) && $model->isDirty('status') && !TokenGate::ownerIsActive($model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
 
         DB::beginTransaction();
         try {

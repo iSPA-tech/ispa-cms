@@ -13,6 +13,7 @@ namespace App\Support;
 use App\Enums\UserStatusEnum;
 use App\Models\User;
 use Cms\Core\Services\Security\TokenSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -211,7 +212,8 @@ final class TokenGate
 
     /**
      * Whether an account may still use its credentials: its status is unset or active. Owners that are not platform users
-     * (game players) are judged by their own module.
+     * (game players) are judged by their own module. `users.status` is a fixed-width column, which PostgreSQL returns
+     * padded with blanks, so the trimmed value is compared.
      */
     public static function ownerIsActive(mixed $owner): bool
     {
@@ -219,9 +221,21 @@ final class TokenGate
             return true;
         }
 
-        $status = (string) ($owner->getAttribute('status') ?? '');
+        $status = trim((string) ($owner->getAttribute('status') ?? ''));
 
         return in_array($status, [...self::ACTIVE_STATUSES, UserStatusEnum::USER_ACTIVE->value], true);
+    }
+
+    /**
+     * The same rule as {@see ownerIsActive()} for a query, for a list that is cut to a number of accounts.
+     *
+     * @param Builder<User> $users
+     * @return Builder<User>
+     */
+    public static function onlyActive(Builder $users): Builder
+    {
+        return $users->where(static fn (Builder $query): Builder => $query->whereNull('status')
+            ->orWhereIn('status', [...self::ACTIVE_STATUSES, UserStatusEnum::USER_ACTIVE->value]));
     }
 
     /**

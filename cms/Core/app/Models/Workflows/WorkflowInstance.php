@@ -9,6 +9,7 @@
 namespace Cms\Core\Models\Workflows;
 
 use App\Models\User;
+use App\Support\TokenGate;
 use Cms\Core\Constants\CoreTableConstant as Tables;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -209,5 +210,16 @@ class WorkflowInstance extends Model
     public function delegatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'delegated_by_user_id');
+    }
+
+    /**
+     * The user whose rights a step of this run may use: null when nobody delegated it, or when that account was deleted,
+     * locked or set inactive since. `delegatedBy` still names the person.
+     */
+    public function activeDelegate(): ?User
+    {
+        $user = $this->delegatedBy()->first();
+
+        return $user instanceof User && TokenGate::ownerIsActive($user) ? $user : null;
     }
 }

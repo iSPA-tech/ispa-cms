@@ -7,6 +7,7 @@ namespace Cms\Core\Console\Commands;
 use App\Support\Modules\ArtisanSubprocess;
 use App\Support\Modules\Exceptions\CoreModuleCannotBeDisabled;
 use App\Support\Modules\ModuleStatusService;
+use Cms\Core\Services\Modules\Install\InstallPreflight;
 use Illuminate\Console\Command;
 use Throwable;
 use Nwidart\Modules\Contracts\RepositoryInterface;
@@ -133,6 +134,16 @@ class ModuleStatusCommand extends Command
         $enable = $state === 'on';
         $reason = (string) ($this->option('reason') ?: 'cli');
 
+        // While this module was off, updates did not ask it. The admin refuses the same.
+        $unmet = $enable ? app(InstallPreflight::class)->unmetRequirements((array) $module->get('requires', [])) : [];
+        if ($unmet !== []) {
+            $this->error(sprintf('Module %s stays off. It does not work with: %s.', $name, implode(', ', array_map(
+                static fn (array $row): string => trim($row['module'] . ' ' . $row['installed_version']) . ' (needs ' . $row['constraint'] . ')',
+                $unmet,
+            ))));
+
+            return self::FAILURE;
+        }
         try {
             $statuses->change($name, $enable, null, $reason);
         } catch (CoreModuleCannotBeDisabled $exception) {

@@ -9,6 +9,7 @@
 namespace Cms\Core\Models\Agents;
 
 use App\Models\User;
+use App\Support\TokenGate;
 use Cms\Core\Constants\CoreTableConstant as Tables;
 use Cms\Core\Models\Workflows\WorkflowInstance;
 use Cms\Core\Models\Workflows\WorkflowInstanceStep;
@@ -205,7 +206,7 @@ class AgentRun extends Model
     }
 
     /**
-     * Load the delegating user fresh from the database, so a deleted user yields null.
+     * Load the delegating user fresh from the database: null when that account was deleted, locked or set inactive since.
      *
      * Tools receive this value as their `actor` argument.
      *
@@ -213,7 +214,9 @@ class AgentRun extends Model
      */
     public function currentDelegate(): ?User
     {
-        return $this->delegated_by_user_id === null ? null : $this->delegatedBy()->first();
+        $user = $this->delegated_by_user_id === null ? null : $this->delegatedBy()->first();
+
+        return $user instanceof User && TokenGate::ownerIsActive($user) ? $user : null;
     }
 
     /**

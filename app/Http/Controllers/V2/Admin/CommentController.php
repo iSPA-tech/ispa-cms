@@ -270,6 +270,15 @@ class CommentController extends AdminController
 
         $model = $this->model->find($id, ['*'], ['target', 'contact', 'comment_status']);
 
+        if (!$model) {
+            return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        //  The list shows the same comments with their writers, so who may see the list may open one.
+        if (!user()?->can('view', $model) && !user()?->can('viewAny', $model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         //  Save the last view
         $model->last_view = now();
         $model->save();

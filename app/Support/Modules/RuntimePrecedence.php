@@ -20,7 +20,7 @@ use Throwable;
  *     trusted as it already is for runtime-only modules;
  *  4. the runtime version is greater than the release version;
  *  5. the runtime module.json declares `requires.core` as a range (object form, not `*`) and the release Core version
- *     (`cms/Core/module.json`) satisfies it;
+ *     and API major (`cms/Core/module.json`) satisfy it;
  *  6. the runtime folder passes {@see RuntimeModules::validate()} (the release-name rule aside) and every declared
  *     provider class has its file inside the module.
  * Anything unreadable, missing or malformed means release. The release copy is never removed by this rule: a fresh
@@ -37,6 +37,9 @@ final class RuntimePrecedence
 
     /** Folder of installed versions inside the runtime folder (RuntimePlacement::VERSIONS_FOLDER). */
     public const VERSIONS_FOLDER = '.versions';
+
+    /** The `api:2` or `api:1|2` part of a constraint. */
+    private const API_PATTERN = '/^api:([1-9]\d*(?:\|[1-9]\d*)*)$/';
 
     /** Numeric dotted version accepted on both copies and on Core. */
     private const VERSION_PATTERN = '/^\d+(?:\.\d+)*$/';
@@ -129,26 +132,67 @@ final class RuntimePrecedence
         return version_compare($a, $b);
     }
 
+    /** First Core module that reads `api`. An older site sees only the version of a module, whatever its API major. */
+    public const API_SINCE_CORE = '2026.12.29';
+
     /**
-     * Whether $version satisfies a constraint like `>=2026.11.0,<2027.0.0` (same grammar as ModuleVersionConstraint).
+     * API major a module.json offers to the modules that use it (`"api": 2`); 1 when it says nothing, which is every
+     * module released before the field existed. Anything but a whole number from 1 up is 0, which no module accepts.
+     *
+     * @param array<array-key, mixed>|null $manifest
      */
-    public static function satisfies(string $version, string $constraint): bool
+    public static function apiOf(?array $manifest): int
     {
-        $constraint = trim($constraint);
-        if ($constraint === '' || $constraint === '*') {
-            return true;
+        if ($manifest === null || ! array_key_exists('api', $manifest)) {
+            return 1;
         }
+
+        return is_int($manifest['api']) && $manifest['api'] >= 1 ? $manifest['api'] : 0;
+    }
+
+    /**
+     * Whether a bound is only the turn of a year (`<2027`, `<2027.0.0`, `<2027.00.00`, `<2027.01.00`, `<2026.13.00`).
+     *
+     * No release ever has such a number (months run 01-12 and counters start at 01), so the bound says "not next year"
+     * and nothing about the code. Our own generator and docs wrote it into every module of 2026. A bound that names a
+     * release (`<2027.03.05`) or a module with other numbers (`<2.0.0`) is a decision of its author and stays.
+     */
+    public static function isYearLimit(string $part): bool
+    {
+        return preg_match('/^<\s*2\d{3}(?:\.0+(?:\.0+)?|\.0*1(?:\.0+)?|\.13(?:\.0+)?)?$/', trim($part)) === 1;
+    }
+
+    /**
+     * Whether a module of $version with API major $api satisfies a constraint. This is the one rule of the site, the
+     * hub, the core upgrade and the deploy hook ({@see \Cms\Core\Services\Modules\Install\ModuleVersionConstraint}
+     * asks here).
+     *
+     * Grammar, parts joined with a comma (AND): `*`, a comparison (`>=2026.11.01`, `>`, `<=`, `<`, `=`), a bare version
+     * (equality), and `api:2` or `api:1|2`, the API majors the module works with. Without an `api` part that is major 1:
+     * a new year or a new release never refuses a module, a new API major always does until the module names it. A limit
+     * that is only the turn of a year is skipped ({@see self::isYearLimit()}). Anything else never matches, so a Core
+     * that does not know a part refuses the module instead of guessing.
+     */
+    public static function satisfies(string $version, string $constraint, int $api = 1): bool
+    {
         foreach (explode(',', $constraint) as $part) {
             $part = trim($part);
-            if ($part === '*') {
+            if ($part === '' || $part === '*' || self::isYearLimit($part)) {
+                if ($part === '' && trim($constraint) !== '') {
+                    return false;
+                }
+
+                continue;
+            }
+            if (preg_match(self::API_PATTERN, $part) === 1) {
                 continue;
             }
             if (preg_match('/^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)*)$/', $part, $m) !== 1) {
                 return false;
             }
             $operator = $m[1] === '' || $m[1] === '=' ? '==' : $m[1];
-            // A legacy (pre-CalVer, month above 12) version is below every CalVer bound; a bound with a month above
-            // 12 stays a plain numeric bound. Same rule as Cms\Core ModuleVersionConstraint, kept here dependency-free.
+            // A legacy (pre-CalVer, month above 12) version is below every CalVer bound, so it never meets a CalVer
+            // lower bound; a bound with a month above 12 stays a plain numeric bound.
             $order = self::isLegacyVersion($version) && ! self::isLegacyVersion($m[2]) ? -1 : version_compare($version, $m[2]);
             $holds = match ($operator) {
                 '==' => $order === 0,
@@ -163,7 +207,26 @@ final class RuntimePrecedence
             }
         }
 
-        return true;
+        return in_array($api, self::acceptedApis($constraint), true);
+    }
+
+    /**
+     * API majors a constraint works with; major 1 when it names none. Like every part of a constraint, each `api` part
+     * has to hold: `api:1,api:2` works with none.
+     *
+     * @return list<int>
+     */
+    public static function acceptedApis(string $constraint): array
+    {
+        $accepted = null;
+        foreach (explode(',', $constraint) as $part) {
+            if (preg_match(self::API_PATTERN, trim($part), $m) === 1) {
+                $majors = array_map('intval', explode('|', $m[1]));
+                $accepted = $accepted === null ? $majors : array_values(array_intersect($accepted, $majors));
+            }
+        }
+
+        return $accepted ?? [1];
     }
 
     /**
@@ -271,7 +334,7 @@ final class RuntimePrecedence
             if ($core === null || ! self::isVersion($core['version'] ?? null)) {
                 return $result(false, 'release Core version unreadable', $releaseVersion, $runtimeVersion);
             }
-            if (! self::satisfies((string) $core['version'], $coreRange)) {
+            if (! self::satisfies((string) $core['version'], $coreRange, self::apiOf($core))) {
                 return $result(false, 'runtime copy does not accept release Core ' . $core['version'], $releaseVersion, $runtimeVersion);
             }
 

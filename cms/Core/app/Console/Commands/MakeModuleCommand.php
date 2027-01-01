@@ -171,14 +171,14 @@ final class MakeModuleCommand extends Command
         }
     }
 
-    /** `requires.core` of the new module: this core version up to the next major. */
+    /** `requires.core` of the new module. */
     private function coreRequirement(): string
     {
         $core = json_decode((string) File::get(dirname(__DIR__, 3) . '/module.json'), true);
-        $version = (string) ($core['version'] ?? '0.0.0');
-        $major = (int) explode('.', $version)[0];
 
-        return ">={$version},<" . ($major + 1) . '.00.00';
+        // The Core it is written with, and no upper limit: a new year changes nothing for a module. A Core that breaks
+        // modules says so with its API major, and a module that names none works with major 1.
+        return '>=' . (string) ($core['version'] ?? '0.0.0');
     }
 
     private function enable(string $name): void

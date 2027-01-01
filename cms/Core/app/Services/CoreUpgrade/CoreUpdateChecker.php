@@ -2,6 +2,7 @@
 
 namespace Cms\Core\Services\CoreUpgrade;
 
+use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\Modules\Install\ModuleCatalog;
 use Cms\Core\Services\Platform\PlatformHubClient;
 use Closure;
@@ -35,7 +36,7 @@ final class CoreUpdateChecker
      * usable answer replaces the cached one; when the hub does not answer (or has no usable core entry) the value
      * cached before is kept and returned, never wiped.
      *
-     * @return array{version: string, notes_url: ?string}|null
+     * @return array{version: string, notes_url: ?string, module?: array{version: string, api: int}}|null
      */
     public function latest(bool $refresh = false): ?array
     {
@@ -43,15 +44,18 @@ final class CoreUpdateChecker
         try {
             $stored = Cache::get(self::CACHE_KEY);
             $cached = is_array($stored) && isset($stored['version']) ? $stored : null;
-            if ($cached !== null && ! $refresh) {
+            // The hub answers for the version this site runs, so an answer kept from before an update is asked again.
+            $running = CoreManifest::installedVersion();
+            if ($cached !== null && ! $refresh && Cache::get(self::CACHE_KEY.':for') === $running) {
                 return $cached;
             }
 
             $client = $this->clientFactory !== null ? ($this->clientFactory)() : new PlatformHubClient();
-            $core = $client->get(ModuleCatalog::HUB_PATH)['core'] ?? null;
+            $core = $client->get(ModuleCatalog::HUB_PATH, ['cms' => $running])['core'] ?? null;
             $latest = $this->validated($core);
             if ($latest !== null) {
                 Cache::put(self::CACHE_KEY, $latest, self::TTL_SECONDS);
+                Cache::put(self::CACHE_KEY.':for', $running, self::TTL_SECONDS);
             }
 
             return $latest ?? $cached;
@@ -61,7 +65,7 @@ final class CoreUpdateChecker
     }
 
     /**
-     * @return array{version: string, notes_url: ?string}|null
+     * @return array{version: string, notes_url: ?string, module?: array{version: string, api: int}}|null
      */
     private function validated(mixed $core): ?array
     {
@@ -75,6 +79,12 @@ final class CoreUpdateChecker
         $notes = $core['notes_url'] ?? null;
         $notes = is_string($notes) && str_starts_with($notes, 'https://') ? $notes : null;
 
-        return ['version' => $version, 'notes_url' => $notes];
+        // The Core module inside the release, which is what modules ask for; absent from a hub that predates it.
+        $module = $core['module'] ?? null;
+        $module = is_array($module) && preg_match('/^\d+(?:\.\d+)*$/', is_string($module['version'] ?? null) ? $module['version'] : '') === 1
+            ? ['module' => ['version' => $module['version'], 'api' => RuntimePrecedence::apiOf($module)]]
+            : [];
+
+        return ['version' => $version, 'notes_url' => $notes] + $module;
     }
 }

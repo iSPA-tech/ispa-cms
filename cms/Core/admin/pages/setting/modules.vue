@@ -1832,6 +1832,8 @@ const constraintText = (constraint) => {
     return raw
         .split(',')
         .map((part) => {
+            const api = part.trim().match(/^api:(\d+(?:\|\d+)*)$/)
+            if (api) return t('text.modules.install.constraint.api', { version: api[1].split('|').join(', ') })
             const match = part.trim().match(/^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)*)$/)
             return match ? t('text.modules.install.constraint.' + names[match[1] || ''], { version: match[2] }) : part.trim()
         })
@@ -1848,9 +1850,9 @@ const requirementRows = computed(() => {
         if (item.code === 'MODULE_REQUIRES_UNMET') {
             for (const req of item.details?.unmet || []) {
                 const name = String(req.module || '')
-                const reason = ['missing', 'disabled', 'version'].includes(req.reason) ? req.reason : 'version'
+                const reason = ['missing', 'disabled', 'version', 'api'].includes(req.reason) ? req.reason : 'version'
                 // "needs any version" reads oddly: a missing or switched-off module with no range gets the short text.
-                const anyVersion = reason !== 'version' && ['', '*'].includes(String(req.constraint ?? '*').trim())
+                const anyVersion = !['version', 'api'].includes(reason) && ['', '*'].includes(String(req.constraint ?? '*').trim())
                 const offer = reason === 'disabled' ? null : upgradeFor(name)
                 const fresh = reason === 'missing' ? catalogRows.value.find((row) => row.name === name && row.canInstall) : null
                 rows.push({

@@ -427,6 +427,7 @@ const ISSUE_CODES = [
     'CORE_CODE_DIR_SHARED',
     'CORE_BACKUP_NOT_WRITABLE',
     'CORE_NEEDS_DEPLOY',
+    'CORE_MODULE_NEEDS_UPDATE',
 ]
 /** Problems the card itself answers (restore button), so they alone never bring the command hint. */
 const SELF_SERVICE_CODES = ['CORE_UPGRADE_INTERRUPTED']
@@ -434,9 +435,9 @@ const SELF_SERVICE_CODES = ['CORE_UPGRADE_INTERRUPTED']
  * Problems that hide the command hint whatever else is listed: with no runner the setup block and the AI agent prompt
  * cover the other blockers, a running module install is transient, a shared code folder makes the command refuse
  * too (the prompt covers it), a backup folder the site cannot write is fixed by its permissions, not the command, and
- * PHP packages only a deploy installs make the command refuse as well.
+ * PHP packages only a deploy installs make the command refuse as well, and so does a module that has to be updated first.
  */
-const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_NEEDS_DEPLOY']
+const HIDE_HINT_CODES = ['CORE_NO_RUNNER', 'CORE_MODULE_INSTALL_RUNNING', 'CORE_CODE_DIR_SHARED', 'CORE_BACKUP_NOT_WRITABLE', 'CORE_NEEDS_DEPLOY', 'CORE_MODULE_NEEDS_UPDATE']
 /** Failure codes of a finished task that have their own plain text; anything else gets the generic text. */
 const RESULT_KEYS = {
     CORE_RUNNER_TIMEOUT: 'text.modules.core_update.result.CORE_RUNNER_TIMEOUT',
@@ -605,7 +606,8 @@ const issueRows = computed(() =>
     issues.value.map((issue) => ({
         code: issue.code,
         text: t(ISSUE_CODES.includes(issue.code) ? `text.modules.core_update.issue.${issue.code}` : 'text.modules.core_update.issue.unknown'),
-        files: Array.isArray(issue.files) ? issue.files.slice(0, 5) : [],
+        // Every module that has to be updated first is named; of changed files a few are enough.
+        files: Array.isArray(issue.files) ? issue.files.slice(0, issue.code === 'CORE_MODULE_NEEDS_UPDATE' ? undefined : 5) : [],
     })),
 )
 

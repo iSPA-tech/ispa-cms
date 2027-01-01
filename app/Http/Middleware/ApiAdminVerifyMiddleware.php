@@ -22,7 +22,8 @@ use App\Constants\UserType;
  * pass the shared {@see TokenGate}: issued for the admin audience (or the audiences named as parameters, as in
  * `api.admin:admin,service` on the v3 admin routes), owner active, not idle, not expired; refused in `enforce`, counted in
  * `log`, ignored in `off`. A browser session (no bearer token, as the crawler web pages use) still passes on the account
- * type alone. An expired token is refused in every mode (resolver fix).
+ * type alone. An expired token is refused in every mode (resolver fix), and so is any credential of an account that is not
+ * active: a locked staff account never opens the admin, whatever the token gate mode.
  *
  * A staff request that passed all of that is then held to the admin address list when a Webmaster turned it on
  * ({@see AdminIpGate}, off by default): 403 `ADMIN_IP_NOT_ALLOWED` from an address that is not on the list. Tokens of
@@ -73,6 +74,13 @@ class ApiAdminVerifyMiddleware
             return ires()
                 ->unauthorized(__('mgs.no.permission'))
                 ->errorCode(TokenGate::errorCode($decision['reason']));
+        }
+
+        // The token gate only logs an inactive owner in its default mode; the admin refuses it in every mode.
+        if (! TokenGate::ownerIsActive($user)) {
+            return ires()
+                ->unauthorized(__('mgs.no.permission'))
+                ->errorCode(TokenGate::errorCode(TokenGate::REASON_INACTIVE_OWNER));
         }
 
         if ($tokenAudience !== TokenAudience::SERVICE && ($refusal = app(AdminIpGate::class)->refusal($request)) !== null) {

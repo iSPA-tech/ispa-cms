@@ -12,6 +12,7 @@ use Closure;
 use InvalidArgumentException;
 use RuntimeException;
 use App\Models\User;
+use App\Support\TokenGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -632,10 +633,17 @@ class AdminMfaService
      *
      * @param User $user The authenticated user.
      * @param Request|null $request Request the token is issued for; the current request when null.
+     * @param string $issuedVia Flow stored with the token; sign-in-as names the person behind it here.
      * @return array<string, mixed> Token, user data, and locale.
+     *
+     * @throws RuntimeException When the account is locked or inactive (it may have been locked while a challenge was open).
      */
-    public function buildAuthPayload(User $user, ?Request $request = null): array
+    public function buildAuthPayload(User $user, ?Request $request = null, string $issuedVia = 'admin.sign-in'): array
     {
+        if (! TokenGate::ownerIsActive($user)) {
+            throw new RuntimeException(__('mgs.auth.failed'));
+        }
+
         $user->loadMissing('avatar', 'roles.permissions', 'settings');
         $user->setAttribute('avatar', $user->avatar ? $user->avatar->toArray() : null);
         $token = app(ApiTokenIssuer::class)->issue(
@@ -645,7 +653,7 @@ class AdminMfaService
             $user->permissions(),
             $request ?? request(),
             null,
-            'admin.sign-in'
+            $issuedVia
         )->plainTextToken;
         $locale = (string)$this->getSecurityAgnosticSetting($user, 'language', config('ispa-cms.primary_language'));
 

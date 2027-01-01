@@ -8,6 +8,7 @@
 
 namespace Cms\Core\Agents\Tools;
 
+use App\Support\TokenGate;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -126,7 +127,7 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
      * Load the user who delegated the run through the configured auth user model.
      *
      * @param  int|null $userId The delegating user ID carried on the agent state.
-     * @return Authenticatable|null The user, or null when no ID is set or no row exists.
+     * @return Authenticatable|null The user, or null when no ID is set, no row exists or the account is locked or inactive.
      */
     protected function resolveDelegatingUser(?int $userId): ?Authenticatable
     {
@@ -137,6 +138,6 @@ class DefaultToolPolicyResolver implements ToolPolicyResolverInterface
         $model = (string) $this->config->get('auth.providers.users.model', \App\Models\User::class);
         $user = $model::query()->find($userId);
 
-        return $user instanceof Authenticatable ? $user : null;
+        return $user instanceof Authenticatable && TokenGate::ownerIsActive($user) ? $user : null;
     }
 }

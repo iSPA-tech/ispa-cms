@@ -13,6 +13,7 @@ use App\Support\Modules\ManagedModuleDisabler;
 use App\Support\Modules\ModuleStatusService;
 use Throwable;
 use Cms\Core\Services\Modules\Install\EntitlementAttentionProvider;
+use Cms\Core\Services\Modules\Install\InstallPreflight;
 use Cms\Core\Services\Platform\HubCredentials;
 use Cms\Core\Services\Modules\Install\ModuleCatalog;
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
@@ -164,7 +165,7 @@ final class ModuleController extends AdminController
 
     /**
      * Names of the modules a module.json `requires` lists, in the list form (`["core"]`) or the object form with a
-     * version constraint (`{"core": ">=2026.11.0,<2027.0.0"}`). A name that matches a present module (without case)
+     * version constraint (`{"core": ">=2026.11.0"}`). A name that matches a present module (without case)
      * takes that module's own spelling, so `questionbank` reads `QuestionBank`; otherwise it stays studly-cased.
      */
     private function requiredNames(Module $module): Collection
@@ -242,6 +243,14 @@ final class ModuleController extends AdminController
                     return $res->error()->message(__('mgs.module_dependencies_missing', [
                         'module' => $moduleName,
                         'dependencies' => $missing->join(', '),
+                    ]));
+                }
+                // On is not enough: while this module was off, a module it needs may have moved on without it.
+                $unfit = app(InstallPreflight::class)->unmetRequirements((array) $moduleInstance->get('requires', []));
+                if ($unfit !== []) {
+                    return $res->error()->message(__('mgs.module_dependencies_unfit', [
+                        'module' => $moduleName,
+                        'dependencies' => collect($unfit)->map(static fn (array $row): string => trim($row['module'] . ' ' . $row['installed_version']))->join(', '),
                     ]));
                 }
 

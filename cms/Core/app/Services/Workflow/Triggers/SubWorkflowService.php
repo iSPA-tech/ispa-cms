@@ -84,7 +84,7 @@ class SubWorkflowService
      */
     public function start(WorkflowInstance $parent, WorkflowProject $child, array $input, string $mode, string $storePath, array $extraMeta = []): WorkflowInstance
     {
-        $actor = $parent->delegatedBy()->first();
+        $actor = $parent->activeDelegate();
         if (! $actor) {
             throw new WorkflowTriggerRefused('actor_not_allowed');
         }

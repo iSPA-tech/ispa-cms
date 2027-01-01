@@ -13,6 +13,7 @@ use App\Models\Contact;
 use App\Enums\UserStatusEnum;
 use App\Events\PusherContactCreate;
 use App\Events\SendConfirmToContactor;
+use App\Support\ContactSender;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -102,35 +103,19 @@ class ContactSubmissionService
         DB::beginTransaction();
 
         try {
-            $email = $data['email'] ?? null;
-            $mobile = $data['phone_number'] ?? null;
-
-            $contact = null;
-            if (!empty($email) || !empty($mobile)) {
-                $query = $this->contacts->model()->newQuery();
-
-                if (!empty($email)) {
-                    $query->where('email', $email);
-                }
-
-                if (!empty($mobile)) {
-                    if (!empty($email)) {
-                        $query->orWhere('mobile', $mobile);
-                    } else {
-                        $query->where('mobile', $mobile);
-                    }
-                }
-
-                $contact = $query->first();
-            }
+            $email = ContactSender::text($data['email'] ?? null);
+            $mobile = ContactSender::text($data['phone_number'] ?? null);
+            $contact = ContactSender::find($this->contacts->model()->newQuery(), $email, $mobile, $data['name'] ?? null);
 
             if (!$contact) {
-                $contact = $this->contacts->model();
+                // The repository hands out one model per process: a second message must not write over the contact of the first.
+                $contact = $this->contacts->model()->newInstance();
             }
 
-            $contact->organization = $data['company'] ?? null;
-            $contact->email = $email;
-            $contact->mobile = $mobile;
+            // An answer that was left empty keeps what is saved.
+            $contact->organization = $data['company'] ?? $contact->organization;
+            $contact->email = $email ?? $contact->email;
+            $contact->mobile = $mobile ?? $contact->mobile;
             $contact->name = $data['name'];
             // `is_subscribe`, when given, decides only for a new contact; an existing contact keeps its choice.
             // Callers that do not pass it keep the old behaviour (always subscribed).
@@ -144,19 +129,21 @@ class ContactSubmissionService
             $contact->url = $data['page_url'] ?? request()->header('Referer');
             $contact->status = $this->resolveContactStatus();
 
-            if (auth()->check()) {
+            // Who made the contact owns it (ContactPolicy); an address that somebody types gives no right to a saved one.
+            if (auth()->check() && !$contact->exists) {
                 $contact->user_id = user('id');
             }
+            ContactSender::keepWhatEmployeesSet($contact);
 
             $contact->save();
 
-            $inbox = $this->emails->model();
+            $inbox = $this->emails->model()->newInstance();
             $inbox->raw_data = $data;
             $inbox->content = $data['message'];
-            $inbox->from_name = $contact->name;
-            $inbox->from_email = $contact->email;
-            $inbox->reply_to = $contact->email;
-            $inbox->subject = $data['subject'] ?? ('New Contact from ' . $contact->name);
+            $inbox->from_name = $data['name'];
+            $inbox->from_email = $email;
+            $inbox->reply_to = $email;
+            $inbox->subject = $data['subject'] ?? ('New Contact from ' . $data['name']);
             $inbox->contact_id = $contact->id;
             $inbox->type = 'inbox';
             $inbox->uuid = (string) str()->uuid();
@@ -181,9 +168,9 @@ class ContactSubmissionService
 
         // Mirror into the Webmail inbox (no-op when the module is absent/disabled; never throws).
         \App\Support\ContactIntakeBridge::record([
-            'name' => (string) $contact->name,
-            'email' => (string) $contact->email,
-            'phone' => $contact->mobile,
+            'name' => (string) $data['name'],
+            'email' => (string) $email,
+            'phone' => $mobile,
             'subject' => $data['subject'] ?? null,
             'message' => (string) ($data['message'] ?? ''),
             'page_url' => $contact->url,
@@ -192,12 +179,8 @@ class ContactSubmissionService
 
         event(new PusherContactCreate());
 
-        if (
-            !empty($contact->email) &&
-            is_string($contact->email) &&
-            filter_var($contact->email, FILTER_VALIDATE_EMAIL)
-        ) {
-            event(new SendConfirmToContactor($contact->email, Contact::class, $contact->id, $context));
+        if (filter_var((string) $email, FILTER_VALIDATE_EMAIL)) {
+            event(new SendConfirmToContactor($email, Contact::class, $contact->id, $context));
         }
 
         return [

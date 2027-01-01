@@ -10,47 +10,24 @@ declare(strict_types=1);
 
 namespace Cms\Core\Services\Modules\Install;
 
+use App\Support\Modules\RuntimePrecedence;
 use Illuminate\Support\Str;
 
 /**
- * Minimal module version constraints (no composer/semver on the site).
+ * Module version constraints (no composer/semver on the site).
  *
- * Grammar: `*` (any), a comparison (`>=`, `>`, `<=`, `<`, `=`) followed by a version, or a bare version (equality).
- * A comma joins parts with AND. Anything else never matches, so an unknown operator blocks rather than allows.
- * Versions are compared with version_compare() (module versions are CalVer YYYY.MM.NN such as 2026.11.01), except a
- * legacy number: before CalVer (2026-11-22) some Core and module versions had a "month" above 12 (2026.16.2,
- * 2026.16.10). That code is older than every CalVer release, so a legacy version sorts below every CalVer version and
- * never meets a CalVer lower bound (fail closed: such a site must deploy or upgrade Core first). A bound written with a
- * month above 12 (`<2026.13.00`) is compared as a plain number, so it still accepts every 2026.01-2026.12 version.
+ * The rule itself is {@see RuntimePrecedence::satisfies()}: the boot path and the deploy scripts need it without the
+ * application, and a second copy of it here could decide differently. This class adds what only the application needs:
+ * reading a `requires` value and comparing module names.
  */
 final class ModuleVersionConstraint
 {
     /**
-     * True when $version satisfies $constraint.
+     * True when a module of $version with API major $api satisfies $constraint.
      */
-    public static function satisfies(string $version, string $constraint): bool
+    public static function satisfies(string $version, string $constraint, int $api = 1): bool
     {
-        $constraint = trim($constraint);
-        if ($constraint === '' || $constraint === '*') {
-            return true;
-        }
-
-        foreach (explode(',', $constraint) as $part) {
-            $part = trim($part);
-            if ($part === '*') {
-                continue;
-            }
-            if (preg_match('/^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)*)$/', $part, $m) !== 1) {
-                return false;
-            }
-            $operator = $m[1] === '' ? '=' : $m[1];
-            $php = $operator === '=' ? '==' : $operator;
-            if (!self::boundHolds($version, $m[2], $php)) {
-                return false;
-            }
-        }
-
-        return true;
+        return RuntimePrecedence::satisfies($version, $constraint, $api);
     }
 
     /**
@@ -58,7 +35,7 @@ final class ModuleVersionConstraint
      */
     public static function isLegacy(string $version): bool
     {
-        return preg_match('/^(\d{4})\.(\d+)(?:\.|$)/', trim($version), $m) === 1 && (int) $m[1] >= 2000 && (int) $m[2] > 12;
+        return RuntimePrecedence::isLegacyVersion($version);
     }
 
     /**
@@ -68,31 +45,7 @@ final class ModuleVersionConstraint
      */
     public static function compare(string $a, string $b): int
     {
-        $legacyA = self::isLegacy($a);
-        $legacyB = self::isLegacy($b);
-        if ($legacyA !== $legacyB) {
-            return $legacyA ? -1 : 1;
-        }
-
-        return version_compare($a, $b);
-    }
-
-    /**
-     * Whether $version meets one bound. A legacy version is below any CalVer bound; a bound with a month above 12
-     * is a plain numeric bound (see the class comment).
-     */
-    private static function boundHolds(string $version, string $bound, string $operator): bool
-    {
-        $order = self::isLegacy($version) && !self::isLegacy($bound) ? -1 : version_compare($version, $bound);
-
-        return match ($operator) {
-            '==' => $order === 0,
-            '>=' => $order >= 0,
-            '>' => $order > 0,
-            '<=' => $order <= 0,
-            '<' => $order < 0,
-            default => false,
-        };
+        return RuntimePrecedence::compareVersions($a, $b);
     }
 
     /**

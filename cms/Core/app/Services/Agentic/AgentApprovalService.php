@@ -9,6 +9,7 @@
 namespace Cms\Core\Services\Agentic;
 
 use App\Models\User;
+use App\Support\TokenGate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -1020,7 +1021,7 @@ class AgentApprovalService
     public function openAssignment(AgentApproval $approval, array $assigneeUuids, ?int $slaSeconds, string $permission): array
     {
         $assignees = $assigneeUuids === [] ? [] : User::query()->whereIn('uuid', $assigneeUuids)->get()
-            ->filter(static fn (User $user): bool => Gate::forUser($user)->allows($permission))
+            ->filter(static fn (User $user): bool => TokenGate::ownerIsActive($user) && Gate::forUser($user)->allows($permission))
             ->values()
             ->all();
         $fallback = $assigneeUuids !== [] && $assignees === [];
@@ -1227,7 +1228,7 @@ class AgentApprovalService
     {
         $permission = $this->reviewerPermissionOf($approval);
         $uuids = $approval->assignees()->get()
-            ->filter(static fn (User $user): bool => Gate::forUser($user)->allows($permission))
+            ->filter(static fn (User $user): bool => TokenGate::ownerIsActive($user) && Gate::forUser($user)->allows($permission))
             ->map(static fn (User $user): string => (string) $user->uuid)
             ->values()
             ->all();

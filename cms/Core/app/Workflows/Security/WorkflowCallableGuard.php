@@ -22,8 +22,8 @@ use ReflectionClass;
  * - `jobs`, `events`: lists of classes or namespace prefixes;
  * - `commands`: artisan command names (list entry = no arguments, or name => allowed arguments/options);
  * - `job_queues`, `job_connections`: queues and connections an async job step may choose;
- * - `models`: `'registry'` (every concrete model defined under app/, cms/ or projects/, the set ModelSchemaRegistry
- *   offers in the builder) or an explicit list of classes / namespace prefixes;
+ * - `models`: `'registry'` (every concrete model defined under app/, cms/, projects/ or an enabled module from the
+ *   hub, the set ModelSchemaRegistry offers in the builder) or an explicit list of classes / namespace prefixes;
  * - `deny_models`: classes / namespace prefixes modules add to the deny list.
  *
  * Sensitive models (accounts, credentials, permissions, settings, audit, workflow/agent internals, backups, data
@@ -360,8 +360,9 @@ class WorkflowCallableGuard
     }
 
     /**
-     * A concrete Eloquent model whose file lives under app/, cms/ or projects/ (what ModelSchemaRegistry lists); a
-     * model under cms/<Module>/ only while that module is enabled (a turned-off module registers no deny entries).
+     * A concrete Eloquent model whose file lives under app/, cms/, projects/ or the folder of a module from the hub
+     * (what ModelSchemaRegistry lists); a model of a module only while that module is enabled (a turned-off module
+     * registers no deny entries).
      */
     protected function isRegistryModel(string $modelClass): bool
     {
@@ -392,11 +393,18 @@ class WorkflowCallableGuard
             }
         }
 
-        return false;
+        // A module installed or updated from the hub runs from a folder of its own outside cms/.
+        $name = preg_match('/^Cms\\\\(\w+)\\\\/', $ref->getName(), $match) === 1 ? $match[1] : '';
+        if (!$this->moduleEnabled($name)) {
+            return false;
+        }
+        $home = realpath((string) Module::find($name)?->getPath());
+
+        return $home !== false && str_starts_with($file, $home . DIRECTORY_SEPARATOR);
     }
 
     /**
-     * Whether the module in cms/<$name> is installed and enabled (fails closed on any lookup error).
+     * Whether the module is installed and enabled (fails closed on any lookup error).
      */
     protected function moduleEnabled(string $name): bool
     {

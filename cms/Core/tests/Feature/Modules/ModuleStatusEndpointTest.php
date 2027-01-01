@@ -168,4 +168,31 @@ class ModuleStatusEndpointTest extends TestCase
         $this->assertSame('action.module.enabled', $row->action);
         $this->assertSame(self::MODULE, $row->changed['module']);
     }
+
+    public function test_a_module_whose_needs_moved_on_without_it_stays_off(): void
+    {
+        // M10: a module that is off holds nothing back, so the check belongs to the moment it is turned on again.
+        $requires = [];
+        $target = Mockery::mock(\Nwidart\Modules\Module::class);
+        $target->shouldReceive('getName')->andReturn(self::MODULE);
+        $target->shouldReceive('getLowerName')->andReturn(strtolower(self::MODULE));
+        $target->shouldReceive('get')->andReturnUsing(function (string $key, $default = null) use (&$requires) {
+            return $key === 'requires' ? $requires : $default;
+        });
+        $target->shouldReceive('isEnabled')->andReturn(true);
+        Module::shouldReceive('allEnabled')->andReturn([]);
+        Module::shouldReceive('all')->andReturn([]);
+        Module::shouldReceive('find')->andReturn($target);
+        Module::shouldReceive('enable')->never();
+        Artisan::shouldReceive('call')->never();
+        Sanctum::actingAs($this->webmaster());
+
+        foreach (['>=2999.01.01', '>=2026.11.00,api:99', '<2026.11.05'] as $range) {
+            $requires = ['core' => $range];
+            $answer = $this->putJson('/api/v2/admin/utilities/modules/'.self::MODULE.'/status', ['enabled' => true]);
+            $this->assertFalse($answer->json('success') ?? false, $range);
+            $this->assertStringContainsString('module_dependencies_unfit', (string) $answer->json('message'), $range);
+        }
+        $this->assertSame(0, AuditLog::query()->where('target_type', 'module_status')->count());
+    }
 }

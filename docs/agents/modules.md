@@ -60,14 +60,44 @@ php artisan cms:make-module Blog --entity=Post --mode=full --setup   # also migr
 | `version` | CalVer `YYYY.MM.NN` (year, month, release of that month). Guarded by `cms/Core/tests/Unit/Modules/ModuleVersionCalVerTest.php` |
 | `edition` | `open`, `premium`, `internal` or `client`; missing means `internal`. An `open` module may require only `open` modules (`cms/Core/app/Services/Modules/ModuleEdition.php`) |
 | `distribution` | `online` (installable from the hub at runtime) or `deploy` (ships with its site; then `distribution_reason` is required) |
-| `requires` | Object of alias => version range, e.g. `"core": ">=2026.11.01,<2027.00.00"` or `"*"`. The installer refuses a module whose range excludes the installed version |
+| `requires` | Object of alias => what this module works with, e.g. `"core": ">=2026.12.29"`, `"core": ">=2027.03.01,api:1\|2"` or `"*"`. The installer refuses a module whose range excludes the installed version. See "Compatibility" |
+| `api` | Whole number, the API major this module offers to the modules that use it. Leave it out for 1 |
 | `providers` | Provider classes under `Cms\<Name>\` |
 | `migrations.irreversible` | Migrations that cannot be rolled back (Content lists all of its own) |
 
 - `php artisan cms:manifest-lint` checks fields, versions, requires, migrations and permissions of every
   `cms/*/module.json`. Unknown fields fail.
 - When a module starts using a class or method added in Core (or Content) version `X`, raise its lower bound to
-  `>=X` in the same change. Contract rules for Core and Content: `cms/Core/AGENTS.md`, `cms/Content/AGENTS.md`.
+  `>=X` in the same change. The lint also refuses a range no version can meet, a module that requires itself and
+  modules that require each other in a circle. Contract rules for Core and Content: `cms/Core/AGENTS.md`, `cms/Content/AGENTS.md`.
+
+## Compatibility
+
+A version number (`2027.01.01`) says when something was released. It says nothing about what still works with it, so
+never write "until the end of this year" into a module. Two things decide whether modules fit together:
+
+1. **The first version you need.** `"core": ">=2026.12.29"`: this module calls something that Core has since 2026.12.29.
+2. **The API major.** A module that others build on may one day have to break them. It then raises `"api"` in its
+   `module.json`. A module that uses it names the majors it works with, joined with `|`: `"core": ">=2027.03.01,api:1|2"`.
+   Without an `api:` part that is major 1, and a module without `"api"` offers major 1, so no older module has to change.
+
+| You changed | In your `module.json` | Modules that use yours |
+|---|---|---|
+| The inside of your code, a bug, a text | next version | nothing |
+| Added a class, method, event, setting or nullable column | next version | whoever uses it raises `>=` to that version |
+| Marked something as deprecated and kept it working | next version | nothing yet |
+| Removed or renamed what others use, a narrower signature, another meaning of a value, a migration that drops or changes what others read | next version **and** `"api"` + 1 | a release that names the new major, published **before** yours |
+
+- To retire an API: publish the replacement; let the users move (`api:1|2` once they work with both); raise `"api"` last.
+- `<2027.03.05` is allowed and means "this release breaks me". `<2027.00.00` and `<2026.13.00` mean nothing: sites
+  ignore a limit that is only the turn of a year (since the release 2027.01.01), and `cms:manifest-lint` warns about it.
+- Range grammar: parts joined with a comma, all have to hold: `*`, `>=`, `>`, `<`, `<=`, `=` with a version, a bare
+  version, `api:1|2`. Everything else (`^1.0`, `~2`) never matches; the lint refuses it.
+- A site older than 2027.01.01 does not read `api:` and refuses a module that has it. Leave it out until you need it.
+- Such a site does not read `"api"` either and sees only your version. So a module that raises `"api"` above 1 requires
+  `"core": ">=2026.12.29"` or newer (the lint checks it); otherwise an old site installs it beside modules it breaks.
+- `php artisan cms:upgrade-plan` shows on a site which updates lead to the newest versions, in which order, and what
+  is in the way. It changes nothing.
 
 ## Wiring rules
 

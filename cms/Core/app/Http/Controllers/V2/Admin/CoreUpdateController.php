@@ -71,6 +71,11 @@ final class CoreUpdateController extends AdminController
         // them. The overwrite only turns CORE_MODIFIED into a warning, so the other issues tell whether it would start.
         $others = array_values(array_filter($issues, static fn (array $issue): bool => $issue['code'] !== 'CORE_MODIFIED'));
         $modified = count($others) < count($issues);
+        // The run stops on the same question after the download; a hub that names the Core module lets it be asked now.
+        $refusing = $newer && $manifest !== null && isset($latest['module']) ? $upgrader->modulesRefusing($latest['module']['version'], $latest['module']['api'], $upgrader->packagedModules()) : [];
+        if ($refusing !== []) {
+            $issues[] = $others[] = ['code' => 'CORE_MODULE_NEEDS_UPDATE', 'message' => 'Modules of this site do not work with the new version yet; update them first.', 'files' => $refusing];
+        }
 
         return ires()->data([
             'installed' => $installed,

@@ -27,7 +27,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * spares nothing. Only tokens owned by `App\Models\User` accounts are touched: Game player tokens keep their own
  * sessions and are revoked by the Game modules (spec section 6.4).
  *
- * Each call writes exactly one audit event (`security.tokens.revoked`) with the scope, the audience filter and counts;
+ * Each call writes exactly one audit event (`revokeSignedInAs` only when it revoked something) (`security.tokens.revoked`) with the scope, the audience filter and counts;
  * never a token, a hash or a uuid.
  *
  * @package Cms\Core\Services\Security
@@ -36,6 +36,9 @@ class TokenRevoker
 {
     /** Audit action written by every call. */
     public const AUDIT_ACTION = 'security.tokens.revoked';
+
+    /** `issued_via` of a token somebody received by signing in as another account; the id of that person follows. */
+    private const SIGNED_IN_AS = 'admin.sign-in-as:';
 
     /**
      * Revoke one token unless it is the one to spare.
@@ -77,6 +80,42 @@ class TokenRevoker
         }
 
         return $this->revokeQuery($query, $spare, 'user', $audience, User::class, (int) $user->getKey());
+    }
+
+    /**
+     * The `issued_via` of a token for another account that a person signs in as. When the person works with such a token
+     * already, the new one stays with the first person of the chain.
+     *
+     * @param User $actor Account that asks for the token.
+     * @param HasAbilities|null $current Token that carries the request.
+     * @return string
+     */
+    public static function signedInAsBy(User $actor, ?HasAbilities $current): string
+    {
+        $via = $current instanceof PersonalAccessToken ? (string) $current->getAttribute('issued_via') : '';
+
+        return str_starts_with($via, self::SIGNED_IN_AS) ? $via : self::SIGNED_IN_AS . $actor->getKey();
+    }
+
+    /**
+     * Revoke the tokens of other accounts that a person received by signing in as them. Writes the audit event only when
+     * there was one: the caller ends the tokens of the person as well, and that call writes its own.
+     *
+     * @param User $actor Account that signed in as others.
+     * @return int Number of tokens revoked.
+     */
+    public function revokeSignedInAs(User $actor): int
+    {
+        if (! ApiAccessToken::hasAudienceColumns()) {
+            return 0;
+        }
+
+        $revoked = $this->accountTokens()->where('issued_via', self::SIGNED_IN_AS . $actor->getKey())->delete();
+        if ($revoked > 0) {
+            $this->audit('signed-in-as', null, $revoked, false, User::class, (int) $actor->getKey());
+        }
+
+        return $revoked;
     }
 
     /**
@@ -172,7 +211,7 @@ class TokenRevoker
     /**
      * Write the one audit event of a call: scope, audience filter and counts only.
      *
-     * @param string $scope token, user, audience or all.
+     * @param string $scope token, user, signed-in-as, audience or all.
      * @param string|null $audience Audience filter or the audience of the single token.
      * @param int $revoked Tokens deleted.
      * @param bool $spared Whether the spared token matched the filter and was kept.

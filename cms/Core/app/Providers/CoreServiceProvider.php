@@ -737,6 +737,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             \Cms\Core\Console\Commands\WorkflowPackageInstallCommand::class,
             \Cms\Core\Console\Commands\InstallContactWorkflowCommand::class,
             \Cms\Core\Console\Commands\ManifestLintCommand::class,
+            \Cms\Core\Console\Commands\UpgradePlanCommand::class,
             \Cms\Core\Console\Commands\MakeModuleCommand::class,
             \Cms\Core\Console\Commands\ModuleEditionReportCommand::class,
             \Cms\Core\Console\Commands\StarterPackLintCommand::class,

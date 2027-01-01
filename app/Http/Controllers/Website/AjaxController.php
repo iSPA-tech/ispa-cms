@@ -27,6 +27,7 @@ use Cms\Core\Events\AuditLogEvent;
 use App\Events\SendConfirmToContactor;
 use App\Services\SpamEmailBlocklistService;
 use App\Support\ContactIntakeBridge;
+use App\Support\ContactSender;
 use App\Services\Comments\RatingService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -171,28 +172,30 @@ class AjaxController extends Controller
 
         try {
             //  Check old contact from data request
-            $contact = $this->contact->model()->where([
-                'email' => $data->get('email', $data->get('email_address')),
-            ])->orWhere([
-                'mobile' => $data->get('mobile', $data->get('phone_number')),
-            ])->first();
+            $address = ContactSender::text($data->get('email', $data->get('email_address')));
+            $mobile = ContactSender::text($data->get('mobile', $data->get('phone_number')));
+            $name = ContactSender::text($data->get('fullname', $data->get('name')));
+            $contact = ContactSender::find($this->contact->model()->newQuery(), $address, $mobile, $name);
 
             if (!$contact) {
                 $contact = $this->contact->reset()->model();
             }
             $contact->fill($data->only(['organization', 'birthday', 'gender']));
 
-            $contact->email = $data->get('email', $data->get('email_address'));
-            $contact->mobile = $data->get('mobile', $data->get('phone_number'));
-            $contact->name = $data->get('fullname', $data->get('name'));
+            // An answer that was left empty keeps what is saved.
+            $contact->email = $address ?? $contact->email;
+            $contact->mobile = $mobile ?? $contact->mobile;
+            $contact->name = $name ?? $contact->name;
             $contact->is_subscribe = true;
             $contact->source = $data->get('id', 'contact');
             $contact->type = 'visitor';
             $contact->url = request()->header('Referer');
             $contact->status = UserStatusEnum::USER_ACTIVE->value;
-            if (auth()->check()) {
+            // Who made the contact owns it (ContactPolicy); an address that somebody types gives no right to a saved one.
+            if (auth()->check() && !$contact->exists) {
                 $contact->user_id = user('id');
             }
+            ContactSender::keepWhatEmployeesSet($contact);
 
             $contact->save();
 
@@ -200,7 +203,7 @@ class AjaxController extends Controller
             $comment = $this->comment->model();
             $comment->target_type = $this->resolveContentTargetType((string) $data->get('type'));
             $comment->target_id = $data->get('targetId');
-            $comment->name = $contact->name;
+            $comment->name = $name ?? $contact->name;
             $comment->vote = 0;
             $stars = (int) $data->get('star', 0);
             if ($stars >= 1 && $stars <= 5) {
@@ -485,6 +488,12 @@ class AjaxController extends Controller
             $sourceSnapshot = $validated['snapshot'];
         }
 
+        $givenName = ContactSender::text($data->get('fullname', $data->get('name')));
+        $data = ContactSender::answers($data, $fields);
+        if ($data->except(['id', '_token', 'captcha-response'])->filter(static fn (mixed $answer): bool => filled($answer))->isEmpty()) {
+            return ires()->error()->message(__('mgs.form.required'));
+        }
+
         if ($this->spamEmailBlocks->isBlocked($data->get('email', $data->get('email_address')))) {
             return ires()->message(__('mgs.form.success'));
         }
@@ -498,28 +507,31 @@ class AjaxController extends Controller
         try {
             //  Set new contact
             //  Check old contact from data request
-            $contact = $this->contact->model()->where([
-                'email' => $data->get('email', $data->get('email_address')),
-            ])->orWhere([
-                'mobile' => $data->get('mobile', $data->get('phone_number')),
-            ])->first();
+            $address = ContactSender::text($data->get('email', $data->get('email_address')));
+            $mobile = ContactSender::text($data->get('mobile', $data->get('phone_number')));
+            $name = ContactSender::text($data->get('fullname', $data->get('name')));
+            $contact = ContactSender::find($this->contact->model()->newQuery(), $address, $mobile, $name);
 
             if (!$contact) {
                 $contact = $this->contact->reset()->model();
             }
             $contact->fill($data->only(['organization', 'birthday', 'gender'])->toArray());
 
-            $contact->email = $data->get('email', $data->get('email_address'));
-            $contact->mobile = $data->get('mobile', $data->get('phone_number'));
-            $contact->name = $data->get('fullname', $data->get('name'));
+            // An answer that was left empty keeps what is saved.
+            $contact->email = $address ?? $contact->email;
+            $contact->mobile = $mobile ?? $contact->mobile;
+            $senderName = ContactSender::nameFor($contact, $givenName, $name);
+            $contact->name = $senderName;
             $contact->is_subscribe = true;
             $contact->source = $data->get('id', 'contact');
             $contact->type = 'visitor';
             $contact->url = request()->header('Referer');
             $contact->status = UserStatusEnum::USER_ACTIVE->value;
-            if (auth()->check()) {
+            // Who made the contact owns it (ContactPolicy); an address that somebody types gives no right to a saved one.
+            if (auth()->check() && !$contact->exists) {
                 $contact->user_id = user('id');
             }
+            ContactSender::keepWhatEmployeesSet($contact);
 
             $contact->save();
 
@@ -528,9 +540,9 @@ class AjaxController extends Controller
             $email->raw_data = $data->toArray();
             if ($sourceSnapshot) $email->raw_data = array_merge($email->raw_data, ['_form_snapshot' => $sourceSnapshot]);
             $email->content = $data->get('content', $data->get('message'));
-            $email->from_name = $contact->name;
-            $email->from_email = $email->reply_to = $contact->email;
-            $email->subject = $data->get('subject', 'New Contact from ' . $contact->name);
+            $email->from_name = $senderName;
+            $email->from_email = $email->reply_to = $address;
+            $email->subject = $data->get('subject', 'New Contact from ' . $senderName);
             $email->contact_id = $contact->id;
             $email->type = 'inbox';
             $email->uuid = str()->uuid();
@@ -569,9 +581,9 @@ class AjaxController extends Controller
         // Mirror into the Webmail inbox like ContactSubmissionService does (no-op when the module is absent/disabled; never throws).
         $subject = $data->get('subject');
         ContactIntakeBridge::record([
-            'name' => (string) $contact->name,
-            'email' => (string) $contact->email,
-            'phone' => $contact->mobile,
+            'name' => (string) $senderName,
+            'email' => (string) $address,
+            'phone' => $mobile,
             'subject' => is_string($subject) ? $subject : null,
             'message' => is_string($email->content) ? $email->content : '',
             'page_url' => $contact->url,

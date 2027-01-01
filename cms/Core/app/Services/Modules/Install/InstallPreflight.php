@@ -12,6 +12,7 @@ namespace Cms\Core\Services\Modules\Install;
 
 use App\Support\Modules\RuntimeModuleAutoloader;
 use App\Support\Modules\RuntimeModules;
+use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Models\ModuleInstall;
 use Cms\Core\Services\Modules\Packages\ReleaseManifest;
 use Cms\Core\Services\Platform\HubCredentials;
@@ -199,9 +200,8 @@ final class InstallPreflight
         };
 
         $this->checkSite($add, $blocking);
-        $upgrade = $this->checkNameUse($name, $version, $add, $blocking);
-
         $found = $this->catalog->find($name, $version);
+        $upgrade = $this->checkNameUse($name, $version, $found['version']['api'] ?? 1, $add, $blocking);
         $backup = null;
         if ($found === null) {
             $add($blocking, self::NOT_IN_CATALOG, "Module {$name} {$version} is not published on the platform hub.");
@@ -248,7 +248,9 @@ final class InstallPreflight
         };
 
         $this->checkSite($add, $blocking);
-        $upgrade = $this->checkNameUse($name, $version, $add, $blocking);
+        // The signed manifest does not carry the API major, so only the version is asked here; the installer asks both
+        // with the unpacked module.json, before it changes anything ({@see ModuleInstaller::assertStillFits()}).
+        $upgrade = $this->checkNameUse($name, $version, null, $add, $blocking);
         $this->checkEntry($name, $version, [
             'requires' => $manifest->requires,
             'php_min' => $manifest->phpMin,
@@ -716,10 +718,12 @@ final class InstallPreflight
     {
         $unmet = $this->unmetRequirements((array) $entry['requires']);
         if ($unmet !== []) {
-            $core = collect($unmet)->first(static fn (array $row): bool => ModuleVersionConstraint::sameModule($row['module'], 'Core') && $row['reason'] === 'version');
-            $message = $core !== null
-                ? "Core {$core['installed_version']} is too old for {$name} (needs {$core['constraint']}). Deploy or upgrade Core first."
-                : 'Required modules are missing, disabled or have the wrong version.';
+            $core = collect($unmet)->first(static fn (array $row): bool => ModuleVersionConstraint::sameModule($row['module'], 'Core'));
+            $message = match ($core['reason'] ?? null) {
+                'version' => "Core {$core['installed_version']} is too old for {$name} (needs {$core['constraint']}). Deploy or upgrade Core first.",
+                'api' => "{$name} {$version} was written for another generation of Core than the {$core['installed_version']} on this site. It needs a newer version of {$name}.",
+                default => 'Required modules are missing, disabled or have the wrong version.',
+            };
             $add($blocking, self::REQUIRES_UNMET, $message, [
                 'unmet' => $unmet,
             ]);
@@ -802,7 +806,7 @@ final class InstallPreflight
      *
      * @return string|null the installed version when the package is a valid upgrade of a runtime module, else null
      */
-    private function checkNameUse(string $name, string $version, Closure $add, array &$blocking): ?string
+    private function checkNameUse(string $name, string $version, ?int $api, Closure $add, array &$blocking): ?string
     {
         $release = $this->catalog->releaseNames();
         $runtime = $this->catalog->runtimeNames();
@@ -815,11 +819,11 @@ final class InstallPreflight
         $handover = $inRelease && $this->catalog->isHandover($name);
         $upgrade = null;
         if ($handover) {
-            $upgrade = $this->checkHandover($name, $version, $add, $blocking);
+            $upgrade = $this->checkHandover($name, $version, $api, $add, $blocking);
         } elseif ($inRelease) {
             $add($blocking, self::ALREADY_PRESENT, "Module {$name} is already installed.", ['location' => 'release']);
         } elseif ($inRuntime) {
-            $upgrade = $this->checkUpgrade($name, $version, $add, $blocking);
+            $upgrade = $this->checkUpgrade($name, $version, $api, $add, $blocking);
         }
 
         $lower = strtolower($name);
@@ -857,7 +861,7 @@ final class InstallPreflight
      *
      * @return string|null the version being replaced when $version is acceptable, else null
      */
-    private function checkHandover(string $name, string $version, Closure $add, array &$blocking): ?string
+    private function checkHandover(string $name, string $version, ?int $api, Closure $add, array &$blocking): ?string
     {
         $baseline = $this->catalog->handoverBaseline($name);
         if ($baseline === null) {
@@ -881,7 +885,7 @@ final class InstallPreflight
             return null;
         }
 
-        $pins = $this->dependentsPinning($name, $version);
+        $pins = $this->dependentsPinning($name, $version, $api);
         if ($pins !== []) {
             $add($blocking, self::DEPENDENT_PINS_VERSION, "Installed modules require another version of {$name} than {$version}.", [
                 'dependents' => $pins,
@@ -919,7 +923,7 @@ final class InstallPreflight
      *
      * @return string|null the installed version when $version is newer, else null
      */
-    private function checkUpgrade(string $name, string $version, Closure $add, array &$blocking): ?string
+    private function checkUpgrade(string $name, string $version, ?int $api, Closure $add, array &$blocking): ?string
     {
         $installed = $this->catalog->installedState($name)['installed_version'];
         if ($installed === null || preg_match('/^\d+(?:\.\d+)*$/', $installed) !== 1) {
@@ -944,7 +948,7 @@ final class InstallPreflight
             return null;
         }
 
-        $pins = $this->dependentsPinning($name, $version);
+        $pins = $this->dependentsPinning($name, $version, $api);
         if ($pins !== []) {
             $add($blocking, self::DEPENDENT_PINS_VERSION, "Installed modules require another version of {$name} than {$version}.", [
                 'dependents' => $pins,
@@ -957,11 +961,13 @@ final class InstallPreflight
     }
 
     /**
-     * Installed modules whose `requires` constraint on $name does not accept $version.
+     * Installed modules that are on and whose `requires` constraint on $name does not accept $version with API major
+     * $api (null: not known yet, only the version is compared). A module that is off runs no code, so it holds nothing back; turning it on checks its requirements again
+     * ({@see self::unmetRequirements()}).
      *
      * @return list<array{module: string, constraint: string}>
      */
-    private function dependentsPinning(string $name, string $version): array
+    public function dependentsPinning(string $name, string $version, ?int $api): array
     {
         $folders = [];
         foreach ($this->catalog->releaseNames() as $module) {
@@ -974,7 +980,7 @@ final class InstallPreflight
 
         $pins = [];
         foreach ($folders as $module => $dir) {
-            if ($module === $name) {
+            if ($module === $name || ModuleFacade::find($module)?->isEnabled() === false) {
                 continue;
             }
             $raw = @file_get_contents($dir . DIRECTORY_SEPARATOR . 'module.json');
@@ -984,7 +990,7 @@ final class InstallPreflight
             }
             // Names compared without case: `questionbank` pins the module `QuestionBank`.
             $constraint = ModuleVersionConstraint::constraintFor($decoded['requires'], $name);
-            if ($constraint !== null && !ModuleVersionConstraint::satisfies($version, $constraint)) {
+            if ($constraint !== null && !ModuleVersionConstraint::satisfies($version, $constraint, $api ?? RuntimePrecedence::acceptedApis($constraint)[0] ?? 0)) {
                 $pins[] = ['module' => $module, 'constraint' => $constraint];
             }
         }
@@ -997,9 +1003,12 @@ final class InstallPreflight
      *
      * @param array<array-key, mixed> $requires list form (any version) or object form (name => constraint)
      *
+     * `reason` is `missing`, `disabled`, `version` or `api`: with `api` the module found has another API major than the
+     * one the requirement was written for, so a newer version of the module that asks is needed, not of the one found.
+     *
      * @return list<array{module: string, constraint: string, reason: string, installed_version: ?string}>
      */
-    private function unmetRequirements(array $requires): array
+    public function unmetRequirements(array $requires): array
     {
         $unmet = [];
         foreach (ModuleVersionConstraint::parseRequires($requires) as $module => $constraint) {
@@ -1013,7 +1022,9 @@ final class InstallPreflight
                 $reason = 'missing';
             } elseif (!$state['enabled']) {
                 $reason = 'disabled';
-            } elseif ($constraint !== '*' && ($installedVersion === null || !ModuleVersionConstraint::satisfies($installedVersion, $constraint))) {
+            } elseif (!in_array($state['installed_api'], RuntimePrecedence::acceptedApis($constraint), true)) {
+                $reason = 'api';
+            } elseif ($constraint !== '*' && ($installedVersion === null || !ModuleVersionConstraint::satisfies($installedVersion, $constraint, $state['installed_api']))) {
                 $reason = 'version';
             }
 

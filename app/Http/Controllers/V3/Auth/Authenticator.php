@@ -8,8 +8,10 @@
 
 namespace App\Http\Controllers\V3\Auth;
 
+use App\Constants\UserType;
 use App\Enums\ErrorCodeEnum;
 use App\Http\Controllers\Controller;
+use App\Support\TokenGate;
 use Carbon\Carbon;
 use Cms\Core\Http\Requests\V3\Auth\RefreshRequest;
 use Cms\Core\Http\Requests\V3\Auth\SignInRequest;
@@ -117,6 +119,11 @@ class Authenticator extends Controller
 
         //  Check password
         if (!Hash::check($request->input('password'), $user->password)) {
+            return ires()->error()->message('#0002 - ' . __('mgs.auth.failed'));
+        }
+
+        //  A staff account that is locked or inactive gets the answer of a wrong password, as at the admin sign-in
+        if (in_array((int) $user->type, [UserType::WEBMASTER, UserType::ADMIN], true) && ! TokenGate::ownerIsActive($user)) {
             return ires()->error()->message('#0002 - ' . __('mgs.auth.failed'));
         }
 

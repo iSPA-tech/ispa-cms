@@ -3,6 +3,7 @@
 namespace Cms\Core\Services\CoreUpgrade;
 
 use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
+use App\Support\Modules\RuntimeModules;
 use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Events\AuditLogEvent;
 use Cms\Core\Models\BackgroundTask;
@@ -16,6 +17,7 @@ use Cms\Core\Services\Modules\Packages\PackageVerifier;
 use Cms\Core\Services\Modules\Packages\ReleaseManifest;
 use Cms\Core\Services\Modules\Packages\SafeExtractor;
 use Cms\Core\Services\Toolchain\ProcessRunner;
+use Nwidart\Modules\Facades\Module as ModuleFacade;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Throwable;
 
@@ -177,6 +179,7 @@ class CoreUpgrader
         $staging = $this->stagingPath($targetVersion);
         $backupUuid = null;
         $state = null;
+        $complete = false;
 
         try {
             $this->assertCodeDir();
@@ -293,6 +296,9 @@ class CoreUpgrader
             } elseif ($layout === null) {
                 $this->placeManifest($staging, $this->base);
             }
+            // The old folders go now, so from here on nothing can put the version before back.
+            $complete = true;
+            $this->writeState($state = ['done' => true] + $state);
             $swapper->dropAside($state['aside']);
             $this->clearState($state);
             $this->cleanStaging($staging);
@@ -301,7 +307,7 @@ class CoreUpgrader
             $this->succeed($task, ['from' => $from, 'to' => $new->version, 'backup_uuid' => $backupUuid, 'seconds' => $seconds, 'warnings' => $warnings]);
         } catch (Throwable $e) {
             $error = $e instanceof CoreUpgradeException ? $e : $this->wrap($e, $backupUuid);
-            if ($state !== null) {
+            if ($state !== null && ! $complete) {
                 try {
                     $this->revertState($state);
                 } catch (Throwable) {
@@ -317,7 +323,8 @@ class CoreUpgrader
     }
 
     /**
-     * Put the files of an interrupted or failed upgrade back and clear the state file.
+     * Put the files of an interrupted or failed upgrade back and clear the state file. An update that died in its last
+     * cleanup is not undone: its old folders are half deleted, so the cleanup is finished and nothing is put back.
      *
      * @throws CoreUpgradeException When there is nothing to restore.
      */
@@ -332,8 +339,29 @@ class CoreUpgrader
 
             throw new CoreUpgradeException('CORE_NOTHING_TO_RESTORE', 'There is no interrupted core upgrade to restore.');
         }
+        if ($this->wasComplete($state)) {
+            [, $aside] = $this->validFlatState($state);
+            (new CoreFileSwapper($this->base))->dropAside($aside);
+            $this->clearState($state);
+            $this->cleanStaging((string) ($state['staging'] ?? ''));
+
+            throw new CoreUpgradeException('CORE_NOTHING_TO_RESTORE', 'The update to '.$this->installed()->version.' was complete and only its last cleanup was missing, which is done now. The site runs that version; nothing was put back.');
+        }
         $this->revertState($state);
         $this->cleanStaging((string) ($state['staging'] ?? ''));
+    }
+
+    /**
+     * Whether the update of $state had written its new manifest, the last step before the old folders are deleted. A
+     * repair of the installed version by an updater up to 2026.12.23 cannot be told apart and counts as not complete.
+     * The release layout keeps its previous release whole, so there it can always go back.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function wasComplete(array $state): bool
+    {
+        return ($state['layout'] ?? 'flat') !== 'release' && (($state['done'] ?? false) === true
+            || (($state['from'] ?? null) !== ($state['to'] ?? null) && $this->installed()->version === ($state['to'] ?? null)));
     }
 
     /**
@@ -389,51 +417,139 @@ class CoreUpgrader
     }
 
     /**
-     * Refuse (CORE_MODULE_NEEDS_UPDATE) when a module that now runs from its own update (`runtime-modules/<Name>`,
-     * {@see RuntimePrecedence}) would lose its place after the upgrade because its `requires.core` range rejects the
-     * staged Core version: boot would then fall back to the older package copy on a database the newer copy already
-     * migrated. The same holds when the package ships a `runtime_modules.json` that no longer lists the module, except on
-     * a CI-deployed release: the update never writes the deploy's list ({@see CoreFileSwapper::DEPLOY_OWNED_FILES}), so
-     * the package's list does not apply there (2026-11-28: a deploy site was refused for a hub module the package's list
-     * did not name). A package that ships a copy at least as new as the runtime one takes over instead (an upgrade).
-     * Called after the download and before the backup tar and the state file, so nothing is changed.
+     * Refuse (CORE_MODULE_NEEDS_UPDATE) when a module of this site would not run with the staged Core
+     * ({@see self::modulesRefusing()}), or when the package ships a `runtime_modules.json` that no longer lists a module
+     * that runs from its own update: boot would then fall back to the older package copy on a database the newer copy
+     * already migrated. The list does not count on a CI-deployed release: the update never writes the deploy's list
+     * ({@see CoreFileSwapper::DEPLOY_OWNED_FILES}; 2026-11-28: a deploy site was refused for a hub module the package's
+     * list did not name). Called after the download and before the backup tar and the state file, so nothing is changed.
      *
      * @throws CoreUpgradeException
      */
     private function assertModulesKeepTheirPlace(string $staging, bool $deploy = false): void
     {
         $tree = $this->treeOf($staging);
-        $core = $this->readJson($tree.'/cms/Core/module.json')['version'] ?? null;
+        $manifest = $this->readJson($tree.'/cms/Core/module.json');
+        $core = $manifest['version'] ?? null;
+        $shipped = [];
+        foreach (glob($tree.'/cms/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            // A package copy takes over only where the upgrade writes it; Content and Widget it never writes.
+            if (! CoreFileSwapper::isProtected('cms/'.basename($dir))) {
+                $shipped[basename($dir)] = $this->readJson($dir.'/module.json')['version'] ?? null;
+            }
+        }
+        $rejected = $this->modulesRefusing(is_string($core) ? $core : null, RuntimePrecedence::apiOf($manifest), $shipped);
         // The package's own runtime_modules.json replaces the site's list: a module it no longer lists falls back too.
         // Not on a deploy release, which keeps its own list.
         $shippedList = ! $deploy && is_file($tree.'/'.RuntimePrecedence::LIST_FILE) ? RuntimePrecedence::readList($tree) : null;
-        $rejected = [];
-        foreach (RuntimePrecedence::listed($this->base) as $name) {
-            $decision = RuntimePrecedence::decide($this->base, $name);
-            if (! $decision['runtime']) {
-                continue;
-            }
-            $shipped = $this->readJson($tree.'/cms/'.$name.'/module.json')['version'] ?? null;
-            // A package copy takes over only where the upgrade writes it; Content and Widget it never writes.
-            if (is_string($shipped) && ! CoreFileSwapper::isProtected('cms/'.$name)
-                && ModuleVersionConstraint::compare($shipped, (string) $decision['runtime_version']) >= 0) {
-                continue;
-            }
-            if ($shippedList !== null && ! in_array($name, $shippedList, true)) {
-                $rejected[] = $name;
-
-                continue;
-            }
-            $range = RuntimePrecedence::runtimeCoreRange($this->base, $name);
-            if (! is_string($core) || $range === null || ! RuntimePrecedence::satisfies($core, $range)) {
+        foreach ($shippedList === null ? [] : RuntimePrecedence::listed($this->base) as $name) {
+            if (! in_array($name, $shippedList, true) && $this->keepsRuntimeCopy($name, $shipped)) {
                 $rejected[] = $name;
             }
         }
         if ($rejected !== []) {
+            $rejected = array_values(array_unique($rejected));
             sort($rejected, SORT_STRING);
 
             throw new CoreUpgradeException('CORE_MODULE_NEEDS_UPDATE', 'Update these modules first; after this upgrade they would no longer run from their own update: '.implode(', ', $rejected).'.', null, ['modules' => $rejected]);
         }
+    }
+
+    /**
+     * Modules of this site that would not work with a Core module of $core and API major $api, sorted by name:
+     *
+     * - one that runs from its own update ({@see RuntimePrecedence}) and does not accept that Core: it would lose its
+     *   place to the older release copy, on a database the newer copy already migrated;
+     * - one that exists only as an online install, while it is on: it has no copy to fall back to;
+     * - one of the release that is on, that the package does not replace, and that works with the Core of today.
+     *
+     * A package copy at least as new as the runtime one takes over (an upgrade), so such a module is not asked.
+     *
+     * @param array<string, mixed> $shipped versions of the modules the package would write; before the download, when
+     *                                      nobody knows them, {@see self::packagedModules()}
+     *
+     * @return list<string>
+     */
+    public function modulesRefusing(?string $core, int $api, array $shipped = []): array
+    {
+        $accepts = static fn (?string $range): bool => $core !== null && $range !== null && RuntimePrecedence::satisfies($core, $range, $api);
+        $rejected = [];
+        foreach (RuntimePrecedence::listed($this->base) as $name) {
+            if ($this->keepsRuntimeCopy($name, $shipped) && ! $accepts(RuntimePrecedence::runtimeCoreRange($this->base, $name))) {
+                $rejected[] = $name;
+            }
+        }
+        foreach ($this->onlineOnlyModules() as $name => $range) {
+            if (! $accepts($range)) {
+                $rejected[] = $name;
+            }
+        }
+        $installed = $this->readJson($this->base.'/cms/Core/module.json');
+        foreach ($core === null ? [] : (glob($this->base.'/cms/*/module.json') ?: []) as $file) {
+            $name = basename(dirname($file));
+            if ($name === 'Core' || array_key_exists($name, $shipped) || ModuleFacade::find($name)?->isEnabled() === false
+                || RuntimePrecedence::decide($this->base, $name)['runtime']) {
+                continue;
+            }
+            $range = ModuleVersionConstraint::constraintFor((array) ($this->readJson($file)['requires'] ?? []), 'Core') ?? '*';
+            // What does not fit the Core of today either is not made worse by the update.
+            if (! $accepts($range) && RuntimePrecedence::satisfies((string) ($installed['version'] ?? ''), $range, RuntimePrecedence::apiOf($installed))) {
+                $rejected[] = $name;
+            }
+        }
+        sort($rejected, SORT_STRING);
+
+        return $rejected;
+    }
+
+    /**
+     * Release modules that came with the installed Core package, so the next package brings its own copy of them, of a
+     * version that is not known yet (null).
+     *
+     * @return array<string, null>
+     */
+    public function packagedModules(): array
+    {
+        $names = [];
+        foreach (array_keys(CoreManifest::installed($this->base)?->checked ?? []) as $path) {
+            if (preg_match('#^cms/([^/]+)/module\.json$#', (string) $path, $m) === 1 && ! CoreFileSwapper::isProtected('cms/'.$m[1])) {
+                $names[$m[1]] = null;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Whether $name runs from its own update now and no package copy that is at least as new takes over.
+     *
+     * @param array<string, mixed> $shipped
+     */
+    private function keepsRuntimeCopy(string $name, array $shipped): bool
+    {
+        $decision = RuntimePrecedence::decide($this->base, $name);
+
+        return $decision['runtime']
+            && ! (is_string($shipped[$name] ?? null) && ModuleVersionConstraint::compare($shipped[$name], (string) $decision['runtime_version']) >= 0);
+    }
+
+    /**
+     * Modules that are on and run from the online folder without a release copy, with the Core range they declare
+     * (`*` when they declare none).
+     *
+     * @return array<string, string>
+     */
+    private function onlineOnlyModules(): array
+    {
+        $ranges = [];
+        foreach (RuntimeModules::names(RuntimeModules::location($this->base)) as $name) {
+            if (is_dir($this->base.'/cms/'.$name) || ModuleFacade::find($name)?->isEnabled() === false) {
+                continue;
+            }
+            $ranges[$name] = RuntimePrecedence::runtimeCoreRange($this->base, $name) ?? '*';
+        }
+
+        return $ranges;
     }
 
     /**

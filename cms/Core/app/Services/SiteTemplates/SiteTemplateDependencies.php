@@ -129,7 +129,7 @@ class SiteTemplateDependencies
 
             $present = $this->installedState($name);
             if ($present['installed'] !== 'none' && $present['installed_version'] !== null
-                && ModuleVersionConstraint::satisfies((string) $present['installed_version'], $constraint)) {
+                && ModuleVersionConstraint::satisfies((string) $present['installed_version'], $constraint, $present['installed_api'] ?? 1)) {
                 if (! $present['enabled']) {
                     $this->failModule($run, $name, 'disabled', "Module {$name} is on this site but turned off. Turn it on in Modules, then try again.");
                 }
@@ -264,7 +264,7 @@ class SiteTemplateDependencies
             }
             foreach ($entry['versions'] as $candidate) {
                 $number = (string) $candidate['version'];
-                if (! ($candidate['revoked'] ?? false) && ModuleVersionConstraint::satisfies($number, $constraint)
+                if (! ($candidate['revoked'] ?? false) && ModuleVersionConstraint::satisfies($number, $constraint, $candidate['api'] ?? 1)
                     && ($best === null || ModuleVersionConstraint::compare($number, $best) > 0)) {
                     $best = $number;
                 }

@@ -2,6 +2,40 @@
 
 Notable changes of each release. Versions follow the calendar: `YYYY.MM.NN` (year, month, release of that month).
 
+## 2027.01.01
+
+- **Ships Core module 2026.12.29.** Content 2026.12.27 and Widget 2026.12.10 are unchanged. The database is not changed.
+- **A security update. Please install it soon**: a staff account that was locked or made inactive could still sign in to the
+  admin and read what its role allows. It is refused now, also with a sign-in that was still open.
+- **Contact forms**: a message from a public form never writes the name and email address of its sender over the contact of
+  another person. Until now this happened when two people gave the same telephone number, or none. Contacts that were mixed
+  before stay as they are.
+- **Locked staff accounts outside the admin**: the sign-in of a site's own back end, "sign in as" and staff pages outside the
+  admin refuse an account that is locked, inactive or deleted. Workflows and agents no longer act with its rights, and it is
+  not asked for approvals.
+- **Contacts**: a public form does not undo what an employee set on a contact, and a contact that is blocked stays blocked.
+- **Mailbox and comments**: reading and answering a message of the mailbox, and opening one comment, need the permission that
+  the lists need. A role that answers messages needs the right to read the mailbox and the right to write mail.
+- **Passkey sign-in**: a crafted answer can no longer keep the site busy for seconds (security notice GHSA-g5f9-xc77-6mhq).
+- **PHP packages** with a security notice of December 2026 are updated.
+- **Workflows work with modules from the hub**: on a site that had updated Content or another module from the module list, a
+  workflow that starts when a post is saved never started, and steps that read or write such a record were refused.
+- **Every site updates to this version first**, before any later version of 2027.
+- **A new year no longer blocks an update**: modules released in 2026 keep working and keep updating in 2027.
+- **See the way before you update**: `php artisan cms:upgrade-plan` shows which updates come next, in which order, and what
+  stands in the way. It changes nothing.
+- **Clearer update card**: it names the module that holds an update of iSPA CMS back, and what to do about it.
+- **Interrupted updates**: an update that was cut off while it removed old files could not be completed with
+  `php ispa upgrade --restore`. The command now finishes it.
+- **Modules on the command line**: switching a module on checks what the module requires, as the admin does.
+- **For module authors**: use `"api"` in `module.json` when a new version breaks other modules, and do not limit a
+  requirement to a year. The module guide explains both.
+- **Known, and repaired in the next version**: an account that only writes drafts can make a new post public from the form, and
+  an approval does not hold the text that was read. On a new site with SQLite a workflow stops at its first step; use MySQL
+  or MariaDB for a site with workflows.
+- **Before you update**: update iSPA CMS before you install a module version of 2027. If the site has queue workers that run
+  all the time, restart them once after the update: `php artisan queue:restart`.
+
 ## 2026.12.23
 
 - **Ships Core module 2026.12.28, Content 2026.12.27 and Widget 2026.12.10.** Widget changes only comments in its source.

@@ -24,13 +24,14 @@ use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
 final class ModuleUpgradeOrder
 {
     /**
-     * @param array<string, array{version: string, requires: array<array-key, mixed>}> $targets           batch modules and their target version entry
-     * @param array<string, array<array-key, mixed>>                                   $installedRequires `requires` of each batch module's installed copy
-     * @param array<string, string|null>                                              $installedVersions installed version of each batch module (null: unknown)
+     * @param array<string, array{version: string, api?: int, requires: array<array-key, mixed>}> $targets           batch modules and their target version entry
+     * @param array<string, array<array-key, mixed>>                                              $installedRequires `requires` of each batch module's installed copy
+     * @param array<string, string|null>                                                          $installedVersions installed version of each batch module (null: unknown)
+     * @param array<string, int>                                                                  $installedApis     API major of each batch module's installed copy (1 when absent)
      *
      * @return array{ordered: list<string>, cyclic: list<string>}
      */
-    public function sort(array $targets, array $installedRequires, array $installedVersions = []): array
+    public function sort(array $targets, array $installedRequires, array $installedVersions = [], array $installedApis = []): array
     {
         $names = array_map('strval', array_keys($targets));
         // $after[$a][$b] = true: $a must wait for $b.
@@ -40,7 +41,7 @@ final class ModuleUpgradeOrder
                 if ($module === $other) {
                     continue;
                 }
-                if ($this->needsNewer($targets[$module]['requires'], $other, $installedVersions[$other] ?? null)) {
+                if ($this->needsNewer($targets[$module]['requires'], $other, $installedVersions[$other] ?? null, $installedApis[$other] ?? 1)) {
                     $after[$module][$other] = true;
                 }
                 if ($this->installedPinBlocks($module, $other, $targets, $installedRequires[$module] ?? [])) {
@@ -70,27 +71,28 @@ final class ModuleUpgradeOrder
      *
      * @param array<array-key, mixed> $requires
      */
-    private function needsNewer(array $requires, string $other, ?string $installed): bool
+    private function needsNewer(array $requires, string $other, ?string $installed, int $api): bool
     {
         $constraint = ModuleVersionConstraint::constraintFor($requires, $other);
 
-        return $constraint !== null && ($installed === null || ! ModuleVersionConstraint::satisfies($installed, $constraint));
+        return $constraint !== null && ($installed === null || ! ModuleVersionConstraint::satisfies($installed, $constraint, $api));
     }
 
     /**
      * Whether the installed $module rejects the target of $other while the target of $module accepts it.
      *
-     * @param array<string, array{version: string, requires: array<array-key, mixed>}> $targets
-     * @param array<array-key, mixed>                                                  $installed
+     * @param array<string, array{version: string, api?: int, requires: array<array-key, mixed>}> $targets
+     * @param array<array-key, mixed>                                                              $installed
      */
     private function installedPinBlocks(string $module, string $other, array $targets, array $installed): bool
     {
         $pin = ModuleVersionConstraint::constraintFor($installed, $other);
-        if ($pin === null || ModuleVersionConstraint::satisfies($targets[$other]['version'], $pin)) {
+        $api = $targets[$other]['api'] ?? 1;
+        if ($pin === null || ModuleVersionConstraint::satisfies($targets[$other]['version'], $pin, $api)) {
             return false;
         }
         $next = ModuleVersionConstraint::constraintFor($targets[$module]['requires'], $other);
 
-        return $next === null || ModuleVersionConstraint::satisfies($targets[$other]['version'], $next);
+        return $next === null || ModuleVersionConstraint::satisfies($targets[$other]['version'], $next, $api);
     }
 }

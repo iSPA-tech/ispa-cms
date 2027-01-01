@@ -164,3 +164,19 @@ test('set off does not run activation tasks', function (): void {
 
     expect($code)->toBe(0)->and($artisan->calls)->toBe([]);
 });
+
+test('set on refuses a module that does not work with what is installed, before its tables are touched', function (): void {
+    $module = Mockery::mock(Nwidart\Modules\Module::class);
+    $module->shouldReceive('getName')->andReturn('Zznew');
+    $module->shouldReceive('get')->with('requires', [])->andReturn(['core' => '>=2026.01.01,api:9']);
+    $modules = Mockery::mock(Nwidart\Modules\Contracts\RepositoryInterface::class);
+    $modules->shouldReceive('find')->with('Zznew')->andReturn($module);
+    $this->app->instance(Nwidart\Modules\Contracts\RepositoryInterface::class, $modules);
+    $artisan = Mockery::mock(App\Support\Modules\ArtisanSubprocess::class);
+    $artisan->shouldNotReceive('run');
+    $this->app->instance(App\Support\Modules\ArtisanSubprocess::class, $artisan);
+
+    [$code, $output] = ($this->run)(['action' => 'set', 'name' => 'Zznew', 'state' => 'on']);
+
+    expect($code)->toBe(1)->and($output)->toContain('Module Zznew stays off.')->toContain('>=2026.01.01,api:9');
+});

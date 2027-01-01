@@ -64,12 +64,20 @@ class EmailController extends AdminController
     }
 
     /**
-     * Return email counters (unread, all, sent, total contacts).
+     * Return email counters (unread, all, sent, total contacts). Every contact page asks for them, so an account that may
+     * not see the mailbox or the contacts gets 0 instead of a refusal.
      *
      * @return mixed  Email count summary
      */
     public function counter(): mixed
     {
+        if (!user()?->can('viewAny', $this->model->model())) {
+            return ires()->data([
+                'unread' => 0, 'all' => 0, 'sent' => 0,
+                'totalContact' => user()?->can('viewAny', Contact::class) ? Contact::query()->count() : 0,
+            ]);
+        }
+
         $unread = $this->model->model()->where([
             'type' => 'inbox', //EmailType::Inbox,
             'last_read' => null,
@@ -87,12 +95,13 @@ class EmailController extends AdminController
             'unread' => $unread,
             'all' => $all,
             'sent' => $sent,
-            'totalContact' => $totalContact,
+            'totalContact' => user()?->can('viewAny', Contact::class) ? $totalContact : 0,
         ]);
     }
 
     /**
-     * Reply email
+     * Reply email. It sends a new mail, so it needs the permission to write one, like store(), and the permission to read
+     * the message that it answers.
      *
      * @param  int $id
      * @param  ReplyEmailRequest $request
@@ -112,6 +121,10 @@ class EmailController extends AdminController
             return ires()->error()->message(__('mgs.model.404'));
         }
 
+        if (!user()?->can('create', $this->model->model()) || !$this->mayRead($replyToMail)) {
+            return ires()->error()->message(__('mgs.no.permission'));
+        }
+
         $newMail = $this->fill();
         $newMail->from_name = config('setting.email.MAIL_FROM_NAME');
         $newMail->from_email = config('setting.email.MAIL_FROM_ADDRESS');
@@ -126,6 +139,12 @@ class EmailController extends AdminController
         event(new SendEmail($newMail->toArray()));
 
         return ires();
+    }
+
+    /** The list already gives the whole text of every message, so who may see the list may open one. */
+    private function mayRead(mixed $mail): bool
+    {
+        return (bool) (user()?->can('view', $mail) || user()?->can('viewAny', $mail));
     }
 
     /**
@@ -295,6 +314,10 @@ class EmailController extends AdminController
 
         if (!$model) {
             return ires()->error()->message(__('mgs.model.404'));
+        }
+
+        if (!$this->mayRead($model)) {
+            return ires()->error()->message(__('mgs.no.permission'));
         }
 
         //  Update last read time

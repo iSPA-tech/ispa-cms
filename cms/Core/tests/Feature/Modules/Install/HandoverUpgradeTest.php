@@ -266,15 +266,20 @@ function hoFiles(string $name, string $version, array $requires): array
 }
 
 /**
- * Zip and signature JSON of HO_NAME at $version; $requires goes into module.json and the signed manifest.
+ * Zip and signature JSON of HO_NAME at $version; $requires goes into module.json and, unless $signed says otherwise,
+ * into the signed manifest.
  *
  * @param array<string, string>|list<string> $requires
+ * @param array<string, string>|null $signed
+ * @param array<string, mixed> $more further module.json fields
  *
  * @return array{0: string, 1: string}
  */
-function hoPackage(object $t, string $version, array $requires = HO_CORE): array
+function hoPackage(object $t, string $version, array $requires = HO_CORE, ?array $signed = null, array $more = []): array
 {
     $files = hoFiles(HO_NAME, $version, $requires);
+    $files['module.json'] = json_encode($more + json_decode($files['module.json'], true));
+    $requires = $signed ?? $requires;
     $zipPath = $t->tmp.'/build-'.bin2hex(random_bytes(4)).'.zip';
     $zip = new ZipArchive();
     $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -442,8 +447,54 @@ test('a failing migration removes the new copy, keeps the module enabled on the 
 });
 
 test('a placed copy that would not win is undone before any artisan step', function () {
-    // The release Core moves past the package range between preflight and placement.
+    // The signed facts let it in, but its own module.json refuses the Core here, so the site would never run it.
     Sanctum::actingAs(hoAdmin('ho-wm4@test.local', true));
+    [$zip, $sig] = hoPackage($this, '1.1.0', ['core' => '>=2026.11.9'], HO_CORE);
+    $this->preflight = new InstallPreflight(new ModuleCatalog(null, $this->releaseDir), '8.3.0', fn (string $e): bool => true, fn (): array => [], fn (): array => [], fn (): array => [], fn (string $k): string => '0');
+    $this->app->instance(InstallPreflight::class, $this->preflight);
+    $response = $this->post(HO_URL, [
+        'package' => UploadedFile::fake()->createWithContent('p.zip', $zip),
+        'signature' => UploadedFile::fake()->createWithContent('p.sig.json', $sig),
+    ], ['Accept' => 'application/json']);
+    $response->assertStatus(202);
+    app()->call([new InstallModuleJob((string) $response->json('data.uuid')), 'handle']);
+    $install = ModuleInstall::query()->where('uuid', $response->json('data.uuid'))->firstOrFail();
+
+    expect($install->status)->toBe(ModuleInstall::STATUS_FAILED)
+        ->and($install->error_code)->toBe(ModuleInstaller::ERROR_HANDOVER_NOT_PREFERRED)
+        ->and(@lstat($this->runtimeDir.'/'.HO_NAME))->toBeFalse()
+        ->and(is_dir($this->runtimeDir.'/.versions/'.HO_NAME.'-1.1.0'))->toBeFalse()
+        ->and($this->artisan->calls)->toBe([]);
+});
+
+test('a new API major is not placed while a module that is on does not name it, whatever the hub said', function () {
+    Sanctum::actingAs(hoAdmin('ho-wm6@test.local', true));
+    File::ensureDirectoryExists($this->releaseDir.'/Reader');
+    $reader = static fn (string $range): string => (string) json_encode(['name' => 'Reader', 'version' => '1.0.0', 'requires' => [strtolower(HO_NAME) => $range]]);
+    file_put_contents($this->releaseDir.'/Reader/module.json', $reader('>=1.0.0'));
+    $install = function (string $version): ModuleInstall {
+        [$zip, $sig] = hoPackage($this, $version, HO_CORE, null, ['api' => 2]);
+        $response = $this->post(HO_URL, [
+            'package' => UploadedFile::fake()->createWithContent('p.zip', $zip),
+            'signature' => UploadedFile::fake()->createWithContent('p.sig.json', $sig),
+        ], ['Accept' => 'application/json'])->assertStatus(202);
+        app()->call([new InstallModuleJob((string) $response->json('data.uuid')), 'handle']);
+
+        return ModuleInstall::query()->where('uuid', $response->json('data.uuid'))->firstOrFail();
+    };
+
+    $refused = $install('1.1.0');
+    expect($refused->status)->toBe(ModuleInstall::STATUS_FAILED)
+        ->and($refused->error_code)->toBe(InstallPreflight::DEPENDENT_PINS_VERSION)
+        ->and(@lstat($this->runtimeDir.'/'.HO_NAME))->toBeFalse();
+
+    file_put_contents($this->releaseDir.'/Reader/module.json', $reader('>=1.0.0,api:1|2'));
+    expect($install('1.1.0')->status)->toBe(ModuleInstall::STATUS_SUCCEEDED);
+});
+
+test('a package whose requirements stopped holding after its preflight is refused before anything is placed', function () {
+    // The release Core moves past the package range between preflight and placement.
+    Sanctum::actingAs(hoAdmin('ho-wm5@test.local', true));
     [$zip, $sig] = hoPackage($this, '1.1.0', ['core' => '>=2026.11.0,<2026.11.5']);
     $this->preflight = new InstallPreflight(new ModuleCatalog(null, $this->releaseDir), '8.3.0', fn (string $e): bool => true, fn (): array => [], fn (): array => [], fn (): array => [], fn (string $k): string => '0');
     $this->app->instance(InstallPreflight::class, $this->preflight);
@@ -457,7 +508,7 @@ test('a placed copy that would not win is undone before any artisan step', funct
     $install = ModuleInstall::query()->where('uuid', $response->json('data.uuid'))->firstOrFail();
 
     expect($install->status)->toBe(ModuleInstall::STATUS_FAILED)
-        ->and($install->error_code)->toBe(ModuleInstaller::ERROR_HANDOVER_NOT_PREFERRED)
+        ->and($install->error_code)->toBe(InstallPreflight::REQUIRES_UNMET)
         ->and(@lstat($this->runtimeDir.'/'.HO_NAME))->toBeFalse()
         ->and(is_dir($this->runtimeDir.'/.versions/'.HO_NAME.'-1.1.0'))->toBeFalse()
         ->and($this->artisan->calls)->toBe([]);

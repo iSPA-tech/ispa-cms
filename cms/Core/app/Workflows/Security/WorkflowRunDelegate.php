@@ -30,7 +30,7 @@ class WorkflowRunDelegate
         }
 
         try {
-            $user = WorkflowInstance::query()->find((int) $instanceId)?->delegatedBy;
+            $user = WorkflowInstance::query()->find((int) $instanceId)?->activeDelegate();
         } catch (\Throwable) {
             return null;
         }

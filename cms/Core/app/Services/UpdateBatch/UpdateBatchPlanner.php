@@ -106,7 +106,8 @@ final class UpdateBatchPlanner
     {
         $this->modules->forgetOlderThan(self::FRESH_SECONDS);
         $allowed = $this->policy->allowed();
-        $core = $this->modules->installedState('Core')['installed_version'];
+        $coreState = $this->modules->installedState('Core');
+        $core = $coreState['installed_version'];
 
         $targets = [];
         $rows = [];
@@ -136,7 +137,7 @@ final class UpdateBatchPlanner
             $code = match (true) {
                 ! $allowed => 'INSTALL_NOT_ALLOWED',
                 $this->preflight->isIrreversibleHere($version['irreversible'] ?? false) => 'IRREVERSIBLE',
-                $coreNeed !== null && ($core === null || ! ModuleVersionConstraint::satisfies($core, $coreNeed)) => 'NEEDS_NEWER_CORE',
+                $coreNeed !== null && ($core === null || ! ModuleVersionConstraint::satisfies($core, $coreNeed, $coreState['installed_api'] ?? 1)) => 'NEEDS_NEWER_CORE',
                 default => null,
             };
             if ($code !== null) {
@@ -145,16 +146,25 @@ final class UpdateBatchPlanner
                 continue;
             }
             $rows[$name] = $row;
-            $targets[$name] = ['version' => $to, 'requires' => (array) $version['requires'], 'installed' => $installed, 'source' => $entry['source'] ?? 'runtime'];
+            $targets[$name] = [
+                'version' => $to,
+                'api' => $version['api'] ?? 1,
+                'requires' => (array) $version['requires'],
+                'installed' => $installed,
+                'installed_api' => $entry['installed_api'] ?? 1,
+                'source' => $entry['source'] ?? 'runtime',
+            ];
         }
 
         $installedRequires = [];
         $installedVersions = [];
+        $installedApis = [];
         foreach ($targets as $name => $target) {
             $installedRequires[$name] = $this->installedRequires($name, (string) $target['source']);
             $installedVersions[$name] = $target['installed'];
+            $installedApis[$name] = $target['installed_api'];
         }
-        $order = $this->order->sort($targets, $installedRequires, $installedVersions);
+        $order = $this->order->sort($targets, $installedRequires, $installedVersions, $installedApis);
         foreach ($order['ordered'] as $name) {
             $items[] = $rows[$name] + $this->pending();
         }

@@ -73,9 +73,22 @@ final class CuFakeUpgrader extends CoreUpgrader
 
     public ?CoreUpgradeException $throw = null;
 
+    /** @var array<int, list<string>> modules that refuse a Core, by its API major */
+    public array $refusing = [];
+
     public function __construct(?CoreManifest $manifest)
     {
         $this->manifest = $manifest;
+    }
+
+    public function modulesRefusing(?string $core, int $api, array $shipped = []): array
+    {
+        return $shipped === $this->packagedModules() ? $this->refusing[$api] ?? [] : ['asked without the modules of the package'];
+    }
+
+    public function packagedModules(): array
+    {
+        return ['Yak' => null];
     }
 
     public function installed(): CoreManifest
@@ -116,6 +129,7 @@ beforeEach(function () {
     $this->app->instance(CoreUpgradePreflight::class, $this->preflight);
     $this->app->instance(CoreUpgrader::class, $this->upgrader);
     Cache::put(CoreUpdateChecker::CACHE_KEY, ['version' => '2026.12.0', 'notes_url' => 'https://example.test/notes'], 3600);
+    Cache::put(CoreUpdateChecker::CACHE_KEY.':for', CoreManifest::installedVersion(), 3600);
     $this->url = '/api/v2/admin/core-update';
     $this->requestFile = $this->base.'/'.CoreRunnerTick::REQUEST_FILE;
 });
@@ -241,6 +255,30 @@ test('GET cannot update when preflight fails, nothing newer, or an upgrade runs'
         ->assertJsonPath('data.running.uuid', $task->uuid)
         ->assertJsonPath('data.running.progress', 40)
         ->assertJsonPath('data.running.status', 'running');
+});
+
+test('GET names the modules that have to be updated first, before anything is downloaded', function () {
+    Sanctum::actingAs(cuUser('cu-web@test.local', true));
+    $this->upgrader->refusing = [2 => ['Forum', 'Zebra']];
+    $offer = static fn (array $module): bool => Cache::put(CoreUpdateChecker::CACHE_KEY, ['version' => '2026.12.0', 'notes_url' => null] + $module, 3600);
+
+    $offer(['module' => ['version' => '2028.05.01', 'api' => 2]]);
+    $this->getJson($this->url)->assertOk()
+        ->assertJsonPath('data.can_update', false)
+        ->assertJsonPath('data.preflight.ok', false)
+        ->assertJsonPath('data.preflight.issues.0.code', 'CORE_MODULE_NEEDS_UPDATE')
+        ->assertJsonPath('data.preflight.issues.0.files', ['Forum', 'Zebra']);
+
+    // Changed core files on top: overwriting them would not help the modules.
+    $this->preflight->blocking = [['code' => 'CORE_MODIFIED', 'message' => 'm', 'details' => ['files' => ['app/A.php']]]];
+    $this->getJson($this->url)->assertOk()->assertJsonPath('data.can_overwrite', false);
+    $this->preflight->blocking = [];
+
+    // Same API, or a hub that does not name the Core module: the question is asked after the download, as before.
+    foreach ([['module' => ['version' => '2028.05.01', 'api' => 1]], []] as $module) {
+        $offer($module);
+        $this->getJson($this->url)->assertOk()->assertJsonPath('data.can_update', true);
+    }
 });
 
 test('GET offers the overwrite and its command only when changed core files are the only problem', function () {

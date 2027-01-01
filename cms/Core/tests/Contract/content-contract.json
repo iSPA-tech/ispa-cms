@@ -2330,6 +2330,7 @@
             "Stringable"
         ],
         "methods": {
+            "activeDelegate": "public function activeDelegate(): ?App\\Models\\User",
             "delegatedBy": "public function delegatedBy(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
             "project": "public function project(): Illuminate\\Database\\Eloquent\\Relations\\BelongsTo",
             "steps": "public function steps(): Illuminate\\Database\\Eloquent\\Relations\\HasMany",

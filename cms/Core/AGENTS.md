@@ -52,8 +52,9 @@ of adding a new mechanism.
   and fails on a difference:
   `CONTENT_CONTRACT_WRITE=1 ./vendor/bin/pest cms/Core/tests/Feature/Modules/ContentContractTest.php`.
 - Contract file unchanged: no version bump. Entries added or changed: next CalVer in the same commit. A member
-  removed from a symbol Content still uses (or a narrower signature): only in the next year's version, together
-  with a Content release whose range accepts it.
+  removed from a symbol Content still uses (or a narrower signature): raise `api` in `cms/Core/module.json` as well,
+  after a Content release that names the new major. See "Compatibility" in
+  [modules.md](../../docs/agents/modules.md).
 - Class names built from strings (not imports) are not covered; keep model class names stable.
 
 ## Do not put here

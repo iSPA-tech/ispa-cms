@@ -296,3 +296,28 @@ test('an expired module keeps its installed state and gets no update offer; the 
     ])->and($alpha['renewal']['reason'])->toBe('expired')
         ->and(is_dir($this->runtimeDir.'/Alpha'))->toBeTrue();
 });
+
+test('the update offered is the newest the running Core can carry; when it can carry none, the newest is named', function (string $core, int $api, string $offer) {
+    mkdir($this->releaseDir . '/Core');
+    file_put_contents($this->releaseDir . '/Core/module.json', json_encode(['name' => 'Core', 'version' => $core, 'api' => $api]));
+    mkdir($this->runtimeDir . '/Alpha');
+    file_put_contents($this->runtimeDir . '/Alpha/module.json', json_encode(['name' => 'Alpha', 'version' => '2026.12.01', 'api' => 3]));
+    $version = static fn (string $number, string $need): array => ['version' => $number, 'revoked' => false, 'requires' => ['core' => $need], 'irreversible' => false, 'custom_code' => false, 'php_min' => '8.1.0'];
+    catalogFakeHub(['modules' => [['name' => 'Alpha', 'latest_version' => '2027.03.01', 'versions' => [
+        $version('2027.03.01', '>=2027.03.01,api:2'),
+        $version('2027.02.01', '>=2027.02.01,api:1|2'),
+        $version('2027.01.02', '>=2027.01.01'),
+        $version('2027.01.01', '>=2026.12.29,<2027.00.00'),
+    ]]]], $this->secret);
+
+    $row = collect((new ModuleCatalog(null, $this->releaseDir))->entries())->firstWhere('name', 'Alpha');
+
+    expect($row['upgrade_version'])->toBe($offer)->and($row['installed_api'])->toBe(3)->and($row['upgrade_available'])->toBeTrue();
+})->with([
+    'the last Core of 2026' => ['2026.12.29', 1, '2027.01.01'],
+    'the first of 2027' => ['2027.01.01', 1, '2027.01.02'],
+    'February' => ['2027.02.05', 1, '2027.02.01'],
+    'March, still API 1' => ['2027.03.05', 1, '2027.02.01'],
+    'March, API 2' => ['2027.03.05', 2, '2027.03.01'],
+    'a Core that carries none of them' => ['2026.12.05', 1, '2027.03.01'],
+]);

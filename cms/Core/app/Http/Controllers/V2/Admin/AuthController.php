@@ -15,6 +15,7 @@ use RuntimeException;
 use App\Models\User;
 use App\Constants\UserType;
 use App\Enums\UserStatusEnum;
+use App\Support\TokenGate;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
@@ -451,7 +452,7 @@ class AuthController extends Controller
      *
      * Failed sign-ins are counted per "name typed + address" ({@see AdminSignInLockout}); after the configured number
      * the sign-in for that pair pauses and the password is no longer looked at. A wrong password, an unknown account,
-     * an account that is not staff and a paused sign-in all get the same answer (same text, same status, no counter
+     * an account that is not staff, a locked or inactive account and a paused sign-in all get the same answer (same text, same status, no counter
      * headers), so the answer says nothing about whether the account exists or is paused. A right password clears the
      * counter.
      *
@@ -479,7 +480,7 @@ class AuthController extends Controller
         ]);
 
         // Webmaster and Admin, the same staff types every other admin gate accepts (ApiAdminVerifyMiddleware, passkey sign-in).
-        if (!$user || !in_array($user->type, [UserType::WEBMASTER, UserType::ADMIN], true) || !Hash::check($request->input('password'), $user->password)) {
+        if (!$user || !in_array($user->type, [UserType::WEBMASTER, UserType::ADMIN], true) || !Hash::check($request->input('password'), $user->password) || !TokenGate::ownerIsActive($user)) {
             /** Audit log sign in */
             if ($user) {
                 event(new AuditLogEvent('admin-signIn-failed', [], User::class, $user->id, 'fa fa-sign-in', 'danger'));
@@ -548,6 +549,13 @@ class AuthController extends Controller
 
         if (! in_array($user->type, [UserType::WEBMASTER, UserType::ADMIN], true)) {
             throw InvalidPasskeyException::make('Passkey này không có quyền truy cập khu vực quản trị.');
+        }
+
+        // A locked or inactive account gets the answer of a wrong password, before any second-factor code is sent.
+        if (! TokenGate::ownerIsActive($user)) {
+            event(new AuditLogEvent('admin-signIn-failed', [], User::class, $user->id, 'fa fa-sign-in', 'danger'));
+
+            return ires()->failed()->code(200)->message(__('mgs.auth.failed'));
         }
 
         $challenge = $this->adminMfaService->createChallenge(

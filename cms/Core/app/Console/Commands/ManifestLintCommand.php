@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Cms\Core\Console\Commands;
 
+use App\Support\Modules\RuntimePrecedence;
 use Cms\Core\Services\ConfigPackage\ConfigExportRegistry;
 use Cms\Core\Services\ConfigPackage\ConfigTableRegistry;
 use Cms\Core\Services\Modules\Packages\ReleaseManifest;
+use Cms\Core\Services\Modules\Install\ModuleVersionConstraint;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Nwidart\Modules\Contracts\RepositoryInterface;
@@ -30,7 +32,7 @@ class ManifestLintCommand extends Command
     private const ALLOWED_FIELDS = [
         'name', 'alias', 'description', 'keywords', 'priority', 'providers', 'aliases', 'files', 'requires',
         'authors', 'active', 'order',
-        'version', 'admin', 'migrations', 'permissions', 'scope_dimensions', 'config_export',
+        'version', 'api', 'admin', 'migrations', 'permissions', 'scope_dimensions', 'config_export',
         'frontend', 'install', 'distribution', 'distribution_reason', 'edition', 'uninstall', 'package',
     ];
 
@@ -85,6 +87,10 @@ class ManifestLintCommand extends Command
             if ($dimensionRegistry !== null) {
                 array_push($results[$module][0], ...$this->lintRuntimeDimensions($module, $dimensionRegistry));
             }
+        }
+
+        foreach ($this->circles() as $circle) {
+            $results[$this->folderOf($circle[0], $manifests)][0][] = 'modules require each other in a circle, so none of them can be installed first: '.implode(' -> ', [...$circle, $circle[0]]);
         }
 
         $errors = 0;
@@ -145,8 +151,14 @@ class ManifestLintCommand extends Command
             $errors[] = "'version' is not valid semver";
         }
 
+        if (RuntimePrecedence::apiOf($manifest) === 0) {
+            $errors[] = "'api' must be a whole number from 1 up; leave it out for 1";
+        } elseif (RuntimePrecedence::apiOf($manifest) > 1 && $module !== 'Core' && self::installsBefore($manifest['requires'] ?? null, RuntimePrecedence::API_SINCE_CORE)) {
+            $errors[] = "'api' above 1 needs a Core that reads it: require 'core' \"" . '>=' . RuntimePrecedence::API_SINCE_CORE . '" or newer, or an older site installs this version beside modules it breaks';
+        }
+
         if (array_key_exists('requires', $manifest)) {
-            $this->lintRequires($manifest['requires'], $errors);
+            $this->lintRequires($module, $manifest['requires'], $errors, $warnings);
             $this->requiresByModule[strtolower($module)] = $this->requiredNames($manifest['requires']);
         }
 
@@ -705,9 +717,13 @@ class ManifestLintCommand extends Command
     /**
      * Validate the "requires" field (object form or list form).
      *
+     * A range nothing can meet is an error. A limit that is only the turn of a year is a warning: sites ignore it, and
+     * the modules of 2026 carry it, but it tells nothing. A limit that is meant names the release it is about.
+     *
      * @param  array<int, string>  $errors
+     * @param  array<int, string>  $warnings
      */
-    private function lintRequires(mixed $requires, array &$errors): void
+    private function lintRequires(string $module, mixed $requires, array &$errors, array &$warnings): void
     {
         if (! is_array($requires)) {
             $errors[] = "'requires' must be an object or a list";
@@ -722,12 +738,102 @@ class ManifestLintCommand extends Command
                 $name = $key;
                 if (! is_string($value)) {
                     $errors[] = "requires '{$key}' constraint must be a string";
+                } elseif (($problem = self::rangeProblem($value)) !== null) {
+                    $errors[] = "requires '{$key}' \"{$value}\": {$problem}";
+                } elseif (array_filter(explode(',', $value), RuntimePrecedence::isYearLimit(...)) !== []) {
+                    $warnings[] = "requires '{$key}' \"{$value}\" is limited by the turn of a year only; leave the limit out, or name the release that breaks this module";
                 }
+            }
+            if (is_string($name) && strcasecmp($name, $module) === 0) {
+                $errors[] = 'requires itself';
             }
             if (! is_string($name) || ! in_array(strtolower($name), $this->moduleNames, true)) {
                 $errors[] = "requires unknown module '".(is_string($name) ? $name : json_encode($name))."'";
             }
         }
+    }
+
+    /**
+     * Whether a Core older than $since would accept these requirements.
+     */
+    private static function installsBefore(mixed $requires, string $since): bool
+    {
+        $core = is_array($requires) ? ModuleVersionConstraint::constraintFor($requires, 'Core') : null;
+        foreach (explode(',', $core ?? '') as $part) {
+            if (preg_match('/^(?:>=|>|=)?\s*(\d+(?:\.\d+)*)$/', trim($part), $m) === 1 && RuntimePrecedence::compareVersions($m[1], $since) >= 0) {
+                return false;
+            }
+            if (preg_match('/^api:/', trim($part)) === 1) {
+                return false; // An older Core refuses a part it does not know.
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Why no version can meet a constraint, or null when one can.
+     */
+    private static function rangeProblem(string $constraint): ?string
+    {
+        $tries = [];
+        foreach (array_map('trim', explode(',', $constraint)) as $part) {
+            if ($part === '*' || preg_match('/^api:[1-9]\d*(?:\|[1-9]\d*)*$/', $part) === 1) {
+                continue;
+            }
+            if (preg_match('/^(?:>=|<=|>|<|=)?\s*(\d+(?:\.\d+)*)$/', $part, $m) !== 1) {
+                return "'{$part}' is not a comparison with a version, `*` or `api:<number>`";
+            }
+            // Every range is met by one of its own bounds, or by something just above one.
+            array_push($tries, $m[1], $m[1].'.1');
+        }
+        $apis = RuntimePrecedence::acceptedApis($constraint);
+        foreach ($tries === [] ? ['0'] : [...$tries, '0'] as $version) {
+            if (RuntimePrecedence::satisfies($version, $constraint, $apis[0] ?? 0)) {
+                return null;
+            }
+        }
+
+        return 'no version can meet this';
+    }
+
+    /**
+     * Circles in what the scanned modules require, each once, starting with its first name.
+     *
+     * @return list<list<string>>
+     */
+    private function circles(): array
+    {
+        $found = [];
+        $walk = function (string $name, array $path) use (&$walk, &$found): void {
+            $at = array_search($name, $path, true);
+            if ($at !== false) {
+                $circle = array_slice($path, $at);
+                $first = array_search(min($circle), $circle, true);
+                $circle = [...array_slice($circle, $first), ...array_slice($circle, 0, $first)];
+                if (count($circle) > 1) {
+                    $found[implode(' ', $circle)] = $circle;
+                }
+
+                return;
+            }
+            foreach ($this->requiresByModule[$name] ?? [] as $next) {
+                $walk($next, [...$path, $name]);
+            }
+        };
+        foreach (array_keys($this->requiresByModule) as $name) {
+            $walk($name, []);
+        }
+
+        return array_values($found);
+    }
+
+    /**
+     * @param  array<string, array{dir: string, file: string}>  $manifests
+     */
+    private function folderOf(string $lower, array $manifests): string
+    {
+        return collect(array_keys($manifests))->first(static fn (string $name): bool => strtolower($name) === $lower);
     }
 
     /**

@@ -131,3 +131,20 @@ it('rejects invalid CalVer format', function () {
         ->expectsOutputToContain('Invalid CalVer format')
         ->assertExitCode(1);
 });
+
+// M10: sites of 2026 refuse a Core module numbered 2027.xx, so the Core module of the first releases of 2027 counts on
+// in December. Nothing else does.
+it('counts on in the month a module is in with --keep-month, and only for a module', function () {
+    $this->travelTo('2027-01-10');
+    File::put($this->versionFile, '2026.12.23');
+    File::put($this->coreModulePath, "{\n    \"name\": \"Core\",\n    \"version\": \"2026.12.28\"\n}\n");
+
+    $this->artisan('cms:bump', ['--module' => 'Core', '--keep-month' => true, '--dry-run' => true, '--base' => $this->tree])
+        ->expectsOutputToContain('2026.12.28 -> 2026.12.29')->assertExitCode(0);
+    $this->artisan('cms:bump', ['--module' => 'Core', '--dry-run' => true, '--base' => $this->tree])
+        ->expectsOutputToContain('2026.12.28 -> 2027.01.01')->assertExitCode(0);
+    $this->artisan('cms:bump', ['--keep-month' => true, '--base' => $this->tree])
+        ->expectsOutputToContain('--keep-month needs --module')->assertExitCode(1);
+
+    expect(trim(File::get($this->versionFile)))->toBe('2026.12.23');
+});

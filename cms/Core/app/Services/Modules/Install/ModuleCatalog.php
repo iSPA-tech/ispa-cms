@@ -113,7 +113,9 @@ final class ModuleCatalog
     }
 
     /**
-     * Newest non-revoked hub version above the installed version of a runtime module.
+     * Newest non-revoked hub version above the installed version of a runtime module, among those the running Core can
+     * carry. When it can carry none of them the newest is named all the same: the check before the install then says
+     * that the module needs a newer Core.
      *
      * @param array{name: string, versions: list<array<string, mixed>>} $entry
      * @param array{installed: string, installed_version: ?string} $state
@@ -123,16 +125,26 @@ final class ModuleCatalog
     private function upgradeOffer(array $entry, array $state): array
     {
         $best = null;
+        $newest = null;
         if (($state['installed'] === 'runtime' || ($state['handover'] ?? false) === true) && $state['installed_version'] !== null
             && ! EntitlementAttentionProvider::blocksUpdates((string) $entry['name'])) {
+            $core = $this->installedState('Core');
             foreach ($entry['versions'] as $version) {
                 $number = (string) $version['version'];
-                if (! $version['revoked'] && ModuleVersionConstraint::compare($number, $state['installed_version']) > 0
-                    && ($best === null || ModuleVersionConstraint::compare($number, $best) > 0)) {
+                if ($version['revoked'] || ModuleVersionConstraint::compare($number, $state['installed_version']) <= 0) {
+                    continue;
+                }
+                if ($newest === null || ModuleVersionConstraint::compare($number, $newest) > 0) {
+                    $newest = $number;
+                }
+                $need = ModuleVersionConstraint::constraintFor((array) ($version['requires'] ?? []), 'Core');
+                $fits = $need === null || ($core['installed_version'] !== null && ModuleVersionConstraint::satisfies($core['installed_version'], $need, $core['installed_api']));
+                if ($fits && ($best === null || ModuleVersionConstraint::compare($number, $best) > 0)) {
                     $best = $number;
                 }
             }
         }
+        $best ??= $newest;
 
         return ['upgrade_available' => $best !== null, 'upgrade_version' => $best];
     }
@@ -267,7 +279,9 @@ final class ModuleCatalog
      * RuntimePrecedence prefers the runtime copy, and then `installed_version` is the runtime version. `installed`
      * stays `release` for such a module, so it is never uninstalled online.
      *
-     * @return array{installed: string, enabled: bool, installed_version: ?string, source: string, handover: bool}
+     * `installed_api` is the API major the running copy offers ({@see RuntimePrecedence::apiOf()}).
+     *
+     * @return array{installed: string, enabled: bool, installed_version: ?string, installed_api: int, source: string, handover: bool}
      */
     public function installedState(string $name): array
     {
@@ -298,6 +312,7 @@ final class ModuleCatalog
             if ($decision['runtime']) {
                 $running = 'runtime';
                 $version = $decision['runtime_version'];
+                $dir = RuntimeModules::path() . DIRECTORY_SEPARATOR . $name;
             }
         }
 
@@ -305,6 +320,7 @@ final class ModuleCatalog
             'installed' => $source,
             'enabled' => $enabled,
             'installed_version' => $version,
+            'installed_api' => $dir === null ? 1 : RuntimePrecedence::apiOf($this->manifestIn($dir)),
             'source' => $running,
             'handover' => $handover,
         ];
@@ -436,6 +452,9 @@ final class ModuleCatalog
                     'revoked' => (bool) ($version['revoked'] ?? false),
                     'revoked_reason' => is_string($version['revoked_reason'] ?? null) ? $version['revoked_reason'] : null,
                     'requires' => is_array($version['requires'] ?? null) ? $version['requires'] : [],
+                    // API major the version offers; 1 from a hub that predates the field. The package itself is read
+                    // again before it is placed (ModuleInstaller), so a wrong answer here never installs anything.
+                    'api' => RuntimePrecedence::apiOf($version),
                     'irreversible' => $version['irreversible'] ?? false,
                     'custom_code' => (bool) ($version['custom_code'] ?? false),
                     'php_min' => is_string($version['php_min'] ?? null) ? $version['php_min'] : null,
@@ -545,6 +564,19 @@ final class ModuleCatalog
         }
 
         return $names;
+    }
+
+    /**
+     * module.json of a module folder, or null when it can not be read.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function manifestIn(string $dir): ?array
+    {
+        $raw = @file_get_contents($dir . DIRECTORY_SEPARATOR . 'module.json');
+        $decoded = $raw === false ? null : json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 
     /**

@@ -157,6 +157,13 @@ test('a generated password meets the strictest rule', function (): void {
     }
 });
 
+test('every generated password has small and capital letters and a number', function (): void {
+    $settings = app(SignInSecuritySettings::class);
+    $passwords = array_map(static fn (): string => $settings->generatePassword(), range(1, 2000));
+
+    expect(array_filter($passwords, static fn (string $p): bool => ! preg_match('/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/', $p)))->toBe([]);
+});
+
 test('changing the own password in the admin follows the saved rule', function (): void {
     Event::fake();
     sppUser('filler', UserType::WEBMASTER, 0);

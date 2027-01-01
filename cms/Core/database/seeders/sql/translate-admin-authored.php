@@ -3805,6 +3805,7 @@ return [
     $entry(null, 'mgs', 'mgs.module_activated', 'Module :module is turned on.', 'Đã bật module :module.', forWeb: true),
     $entry(null, 'mgs', 'mgs.module_deactivated', 'Module :module is turned off.', 'Đã tắt module :module.', forWeb: true),
     $entry(null, 'mgs', 'mgs.module_dependencies_missing', 'Module :module cannot be turned on yet: it needs :dependencies. Turn those on first.', 'Chưa thể bật module :module vì còn thiếu các module cần có: :dependencies. Hãy bật các module đó trước.', forWeb: true),
+    $entry(null, 'mgs', 'mgs.module_dependencies_unfit', 'Module :module cannot be turned on yet: this version does not work with :dependencies on this site. Update module :module first.', 'Chưa thể bật module :module vì phiên bản này không dùng được với :dependencies đang có trên website. Hãy cập nhật module :module trước.', forWeb: true),
     $entry(null, 'mgs', 'mgs.module_not_found', 'This module was not found.', 'Không tìm thấy module này.', forWeb: true),
     $entry(null, 'mgs', 'mgs.module_cannot_disable', 'The Core module cannot be turned off: the whole system needs it.', 'Không thể tắt module Core vì cả hệ thống cần đến nó.', forWeb: true),
     $entry(null, 'mgs', 'mgs.auth.authenticator_already_enabled', 'The authenticator app is already turned on for this account.', 'Ứng dụng xác thực đã được bật cho tài khoản này.', forWeb: true),
@@ -7509,4 +7510,8 @@ return [
     $entry(null, 'text', 'text.inventory.reorder-point.edit', 'Edit Reorder Point', 'Sửa điểm đặt hàng lại', modules: ['Inventory'], createdAt: '2026-12-27 00:00:00'),
     $entry(null, 'text', 'text.inventory.transfer.create', 'Create Transfer', 'Tạo phiếu chuyển kho', modules: ['Inventory'], createdAt: '2026-12-27 00:00:00'),
     $entry(null, 'text', 'text.e.refreshing', 'Refreshing...', 'Đang tải lại...', modules: ['Education', 'Core'], createdAt: '2026-12-27 00:00:00'),
+    // M10: a module may name the API majors it works with; the Core card says before the download which modules wait.
+    $entry(null, 'text', 'text.modules.install.constraint.api', 'API {version}', 'API {version}', createdAt: '2026-12-30 00:00:00'),
+    $entry(null, 'text', 'text.modules.install.drawer.requirement.api', '{module}: version {installed} has another API generation than this module was written for ({wanted}).', '{module}: bản {installed} đang có thuộc thế hệ API khác với thế hệ mà module này hỗ trợ ({wanted}).', createdAt: '2026-12-30 00:00:00'),
+    $entry(null, 'text', 'text.modules.core_update.issue.CORE_MODULE_NEEDS_UPDATE', 'These modules do not work with the new iSPA CMS version yet. Update them in the module list first, then come back here.', 'Các module dưới đây chưa dùng được với phiên bản iSPA CMS mới. Hãy cập nhật chúng trong danh sách module trước, rồi quay lại đây.', createdAt: '2026-12-30 00:00:00'),
 ];

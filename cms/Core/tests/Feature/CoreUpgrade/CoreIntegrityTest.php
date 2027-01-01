@@ -161,6 +161,7 @@ test('the checker returns the hub core entry and caches it', function () {
 
 test('a refresh skips the cached value, asks the hub and stores the fresh answer', function () {
     Cache::put(CoreUpdateChecker::CACHE_KEY, ['version' => '2026.11.06', 'notes_url' => null], CoreUpdateChecker::TTL_SECONDS);
+    Cache::put(CoreUpdateChecker::CACHE_KEY.':for', CoreManifest::installedVersion(), CoreUpdateChecker::TTL_SECONDS);
     ciFakeHub(['modules' => [], 'core' => ['kind' => 'core', 'name' => 'ispa-cms', 'version' => '2026.11.07', 'notes_url' => 'https://ispa.tech/notes']]);
     $checker = new CoreUpdateChecker();
 

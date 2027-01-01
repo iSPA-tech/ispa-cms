@@ -1553,10 +1553,10 @@ function cuRuntimeContentSite(string $dir, string $tree, string $range, string $
     RuntimePrecedence::forget();
     expect(RuntimePrecedence::decide($tree, 'Content')['runtime'])->toBeTrue();
 
-    return cuPackage($dir.'/package', [], [
+    return cuPackage($dir.'/package', [], $pkgExtra + [
         'cms/Core/module.json' => cuModuleJson('Core', $newCore),
         'cms/Content/module.json' => cuModuleJson('Content', $newContent, $provider),
-    ] + $pkgExtra);
+    ]);
 }
 
 test('an upgrade keeps a newer runtime Content and touches nothing under runtime-modules', function () {
@@ -1613,6 +1613,73 @@ test('CORE_MODULE_NEEDS_UPDATE when an updated module\'s core range rejects the 
     expect(fn () => cuUpgraderWithRecorder($this->tree, $pkg, $recorder)->run('2026.12.1', false, new \Cms\Core\Models\BackgroundTask()))
         ->toThrow(CoreUpgradeException::class);
     expect($recorder->fails)->toBe([['text.modules.core_update.needs_module_update', ['code' => 'CORE_MODULE_NEEDS_UPDATE', 'modules' => 'Content']]]);
+});
+
+test('a year limit of a module of 2026 does not stop a Core of a later year', function (string $core) {
+    $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,<2027.00.00', $core);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    [$up] = cuUpgrader($this->tree, $pkg);
+
+    $up->run('2026.12.1', false);
+    RuntimePrecedence::forget();
+
+    expect(json_decode(file_get_contents($this->tree.'/cms/Core/module.json'), true)['version'])->toBe($core)
+        ->and(RuntimePrecedence::decide($this->tree, 'Content'))->toMatchArray(['runtime' => true, 'runtime_version' => '2026.11.8']);
+})->with(['2027.01.01', '2028.01.01', '2029.04.02']);
+
+test('a Core of another API major waits for the modules that run here, also for one that has no copy in the release', function () {
+    $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,api:1|2', '2028.05.01', '2026.11.7', [
+        'cms/Core/module.json' => cuModuleJson('Core', '2028.05.01', ['api' => 2]),
+    ]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    cuPut($this->tree.'/runtime-modules/Zebra', 'module.json', cuModuleJson('Zebra', '2027.12.01', ['requires' => ['core' => '>=2026.11.01']]));
+    [$up, , , $gate] = cuUpgrader($this->tree, $pkg);
+
+    try {
+        $up->run('2026.12.1', false);
+        $this->fail('The upgrade should have stopped.');
+    } catch (CoreUpgradeException $e) {
+        expect($e->errorCode)->toBe('CORE_MODULE_NEEDS_UPDATE')->and($e->details)->toBe(['modules' => ['Zebra']]);
+    }
+    expect($gate->calls)->toBe(0)->and(CoreManifest::installed($this->tree)->version)->toBe('2026.12.0');
+
+    // The version of Zebra that names the new major lets it through.
+    cuPut($this->tree.'/runtime-modules/Zebra', 'module.json', cuModuleJson('Zebra', '2028.05.01', ['requires' => ['core' => '>=2026.11.01,api:1|2']]));
+    [$up] = cuUpgrader($this->tree, $pkg);
+    $up->run('2026.12.1', false);
+    expect(CoreManifest::installed($this->tree)->version)->toBe('2026.12.1');
+});
+
+test('a module that came with the deploy of the site holds back a Core of another API major, and nothing else', function () {
+    $pkg = cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0,api:1|2', '2028.05.01', '2026.11.7', [
+        'cms/Core/module.json' => cuModuleJson('Core', '2028.05.01', ['api' => 2]),
+    ]);
+    config(['core.module_packages.core_package_key_ids' => [(string) array_key_first($pkg[2])]]);
+    cuPut($this->tree.'/cms/Yak', 'module.json', cuModuleJson('Yak', '2026.12.01', ['requires' => ['core' => '*']]));
+    // It does not work with the Core of today either: the update makes nothing worse, so it does not wait for it.
+    cuPut($this->tree.'/cms/Wolf', 'module.json', cuModuleJson('Wolf', '2026.12.01', ['requires' => ['core' => '>=2030.01.01']]));
+    [$up] = cuUpgrader($this->tree, $pkg);
+
+    expect($up->modulesRefusing('2028.05.01', 1))->toBe([])
+        ->and($up->modulesRefusing('2028.05.01', 2))->toBe(['Yak'])
+        ->and($up->modulesRefusing('2028.05.01', 2, ['Yak' => '2026.12.02']))->toBe([])
+        ->and(fn () => $up->run('2026.12.1', false))->toThrow(CoreUpgradeException::class, 'Yak');
+    expect(CoreManifest::installed($this->tree)->version)->toBe('2026.12.0');
+});
+
+test('before the download, a module that the Core package brings itself is not asked; Content and one from the deploy are', function () {
+    cuRuntimeContentSite($this->dir, $this->tree, '>=2026.16.0', '2028.05.01');
+    foreach (['Yak', 'Zorilla'] as $name) {
+        cuPut($this->tree.'/cms/'.$name, 'module.json', cuModuleJson($name, '2026.12.01', ['requires' => ['core' => '*']]));
+    }
+    $manifest = json_decode(file_get_contents($this->tree.'/core-manifest.json'), true);
+    $manifest['checked'] += ['cms/Yak/module.json' => str_repeat('0', 64), 'cms/Content/module.json' => str_repeat('0', 64)];
+    file_put_contents($this->tree.'/core-manifest.json', json_encode($manifest));
+    $up = new CoreUpgrader($this->tree);
+
+    expect(array_key_exists('Yak', $up->packagedModules()))->toBeTrue()
+        ->and(array_intersect(['Content', 'Zorilla'], array_keys($up->packagedModules())))->toBe([])
+        ->and($up->modulesRefusing('2028.05.01', 2, $up->packagedModules()))->toBe(['Content', 'Zorilla']);
 });
 
 test('CORE_MODULE_NEEDS_UPDATE when the shipped runtime_modules.json no longer lists a module that runs from its own copy', function () {
@@ -1674,4 +1741,56 @@ test('a core upgrade never writes or removes Content and Widget files', function
         ->and($plan['skipped'])->toContain('cms/Content/module.json', 'cms/Widget/module.json')
         ->and(CoreFileSwapper::isProtected('cms/Content/app/X.php'))->toBeTrue()
         ->and(CoreFileSwapper::isProtected('cms/Contentful/app/X.php'))->toBeFalse();
+});
+
+test('killed in its last cleanup, with the old folders half deleted: restore ends the cleanup and puts nothing back', function (array $changes) {
+    [$up] = cuUpgrader($this->tree, $this->pkg);
+    $up->run('2026.12.1', false);
+    // As SIGKILL leaves the site between two deletions of the old vendor/.
+    cuPut($this->tree, 'vendor.old-20261118000000/pkg/left-over.php', 'the rest of it is gone');
+    cuState($this->tree, $changes + ['aside_planned' => [['path' => 'vendor', 'old' => 'vendor.old-20261118000000']]]);
+
+    expect(fn () => $up->restore())->toThrow(fn (CoreUpgradeException $e) => expect($e->errorCode)->toBe('CORE_NOTHING_TO_RESTORE')
+        ->and($e->getMessage())->toContain('2026.12.1 was complete'));
+
+    expect(file_get_contents($this->tree.'/app/X.php'))->toBe('x-v2')
+        ->and(file_get_contents($this->tree.'/vendor/pkg/a.php'))->toBe('vendor-v2')
+        ->and(file_exists($this->tree.'/vendor.old-20261118000000'))->toBeFalse()
+        ->and(CoreManifest::installed($this->tree)->version)->toBe('2026.12.1')
+        ->and($up->pendingState())->toBeNull();
+})->with([
+    'an updater up to 2026.12.23' => [[]],
+    'this updater' => [['done' => true]],
+    'this updater, repairing the installed version' => [['done' => true, 'from' => '2026.12.1']],
+]);
+
+test('a database that goes away once the update is complete does not bring the old files back under the new vendor', function () {
+    $recorder = new class extends \Cms\Core\Services\BackgroundTasks\BackgroundTaskRecorder {
+        public function __construct()
+        {
+        }
+
+        public function progress(\Cms\Core\Models\BackgroundTask $task, int $percent, ?string $message = null, array $params = []): \Cms\Core\Models\BackgroundTask
+        {
+            return $task;
+        }
+
+        public function succeed(\Cms\Core\Models\BackgroundTask $task, array $result = []): \Cms\Core\Models\BackgroundTask
+        {
+            throw new RuntimeException('server has gone away');
+        }
+
+        public function fail(\Cms\Core\Models\BackgroundTask $task, string $message, array $params = []): \Cms\Core\Models\BackgroundTask
+        {
+            return $task;
+        }
+    };
+    expect(fn () => cuUpgraderWithRecorder($this->tree, $this->pkg, $recorder)->run('2026.12.1', false, new \Cms\Core\Models\BackgroundTask()))
+        ->toThrow(CoreUpgradeException::class);
+    expect(file_get_contents($this->tree.'/app/X.php'))->toBe('x-v2')
+        ->and(file_exists($this->tree.'/app/Gone.php'))->toBeFalse()
+        ->and(file_get_contents($this->tree.'/vendor/pkg/a.php'))->toBe('vendor-v2')
+        ->and(glob($this->tree.'/vendor.old-*'))->toBe([])
+        ->and(CoreManifest::installed($this->tree)->version)->toBe('2026.12.1')
+        ->and(is_file($this->tree.'/'.CoreUpgradePreflight::PRIVATE_STATE_FILE))->toBeFalse();
 });

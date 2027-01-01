@@ -10,8 +10,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Constants\UserType;
+use App\Models\User;
 use App\Support\TokenGate;
 use Closure;
+use Cms\Core\Services\Security\TokenAudience;
 use Illuminate\Http\Request;
 
 /**
@@ -19,7 +22,8 @@ use Illuminate\Http\Request;
  * for one of the listed API families (`admin`, `account`, `client`, `service`; `session` admits a browser session), its owner
  * must be active and it must not be idle. Placed after `auth:sanctum`; it judges the identity Sanctum's guard chose. The
  * shared {@see TokenGate} decides by the site's mode: `off` lets everything through, `log` counts and lets through,
- * `enforce` answers 401 with an error code `TOKEN_<REASON>`.
+ * `enforce` answers 401 with an error code `TOKEN_<REASON>`. A staff account that is locked or inactive, and any such
+ * account on a staff screen, is refused in every mode.
  */
 class RequireTokenAudience
 {
@@ -33,6 +37,12 @@ class RequireTokenAudience
      */
     public function handle(Request $request, Closure $next, string ...$audiences): mixed
     {
+        if ($this->refusesInactive($request->user(), $audiences)) {
+            return ires()
+                ->unauthorized(__('mgs.no.permission'))
+                ->errorCode(TokenGate::errorCode(TokenGate::REASON_INACTIVE_OWNER));
+        }
+
         $gate = app(TokenGate::class);
         if ($gate->mode() === 'off') {
             return $next($request);
@@ -46,5 +56,20 @@ class RequireTokenAudience
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether the credential is refused in every token gate mode, as {@see ApiAdminVerifyMiddleware} does: the account is
+     * not active, and it is a staff account or the route is a staff screen (it takes admin tokens). A member that is not
+     * active stays with the mode of the token gate on the routes of members.
+     *
+     * @param mixed $user The user of the request.
+     * @param list<string> $audiences The audiences the route accepts.
+     */
+    private function refusesInactive(mixed $user, array $audiences): bool
+    {
+        return $user instanceof User
+            && ! TokenGate::ownerIsActive($user)
+            && (in_array(TokenAudience::ADMIN, $audiences, true) || in_array((int) $user->type, [UserType::WEBMASTER, UserType::ADMIN], true));
     }
 }

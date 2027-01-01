@@ -61,7 +61,7 @@ it('fails when requires names a missing module', function () {
 it('accepts requires in list form with lower-case names and in object form', function () {
     lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '1.0.0']);
     lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'requires' => ['core']]);
-    lintManifest($this->lintRoot, 'Beta', ['name' => 'Beta', 'version' => '1.0.0', 'requires' => ['Core' => '^1.0']]);
+    lintManifest($this->lintRoot, 'Beta', ['name' => 'Beta', 'version' => '1.0.0', 'requires' => ['Core' => '>=1.0']]);
 
     $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])
         ->expectsOutputToContain('3 modules, 0 errors, 0 warnings')
@@ -167,7 +167,7 @@ it('passes a full valid v2 manifest', function () {
     lintManifest($this->lintRoot, 'Alpha', [
         'name' => 'Alpha', 'alias' => 'alpha', 'description' => 'd', 'keywords' => [], 'priority' => 0,
         'providers' => [], 'files' => [], 'authors' => [], 'active' => 1, 'order' => 0,
-        'version' => '2.1.0', 'requires' => ['Core' => '^1.0'],
+        'version' => '2.1.0', 'requires' => ['Core' => '>=1.0'],
         'admin' => ['navigation' => [], 'custom_code' => false, 'min_shell' => '1.0.0'],
         'migrations' => ['irreversible' => ['2026_01_01_000000_x']],
         'permissions' => [['key' => 'alpha.view', 'label' => 'View', 'scopes' => ['own']]],
@@ -454,4 +454,77 @@ it('fails on a badly shaped config_export', function () {
         ->expectsOutputToContain('config_export.tables must be a list of strings')
         ->expectsOutputToContain("config_export has unknown field 'extra'")
         ->assertExitCode(1);
+});
+
+it('wants a Core that reads the API major from a module that raises it', function (?string $core, int $exit) {
+    lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '2028.01.01', 'api' => 2]);
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '2027.05.01', 'api' => 2] + ($core === null ? [] : ['requires' => ['core' => $core]]));
+    $command = $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])->assertExitCode($exit);
+    if ($exit === 1) {
+        $command->expectsOutputToContain("'api' above 1 needs a Core that reads it");
+    }
+})->with([[null, 1], ['*', 1], ['>=2026.12.01', 1], ['>=2026.12.01,<2027.03.05', 1], ['>=2026.12.29', 0], ['>=2027.02.01', 0], ['>=2026.12.01,api:2', 0]]);
+
+it('takes an API major as a whole number from 1 up only', function (mixed $api, int $exit) {
+    lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '2027.01.01']);
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'api' => $api, 'requires' => ['core' => '>=2027.01.01']]);
+
+    $command = $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot]);
+    if ($exit === 1) {
+        $command->expectsOutputToContain("'api' must be a whole number from 1 up");
+    }
+    $command->assertExitCode($exit);
+})->with([[1, 0], [2, 0], [0, 1], ['2', 1], [1.5, 1], [null, 1]]);
+
+it('refuses a range no version can meet or that the installer does not read', function (string $range, string $why) {
+    lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '2027.01.01']);
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'requires' => ['core' => $range]]);
+
+    $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])
+        ->expectsOutputToContain($why)
+        ->assertExitCode(1);
+})->with([
+    ['^1.0', 'is not a comparison with a version'],
+    ['>=2027.01.01,api:', 'is not a comparison with a version'],
+    ['>=2027.01.01,api:1,api:2', 'no version can meet this'],
+    ['>=2027.01.01,', 'is not a comparison with a version'],
+    ['>=2027.02.01,<2027.01.05', 'no version can meet this'],
+    ['>2027.01.01,<=2027.01.01', 'no version can meet this'],
+]);
+
+it('accepts ranges with an open end, one release, an exact version, a named limit and API majors', function (string $range) {
+    lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '2027.01.01']);
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'requires' => ['core' => $range]]);
+
+    $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])
+        ->expectsOutputToContain('2 modules, 0 errors, 0 warnings')
+        ->assertExitCode(0);
+})->with(['*', '>=2026.12.29', '2027.01.01', '>2027.01.01,<2027.01.03', '>=2026.12.29,<2027.03.05', '>=2027.01.01,api:1|2', '<2.0.0']);
+
+it('warns about a limit that is only the turn of a year', function () {
+    lintManifest($this->lintRoot, 'Core', ['name' => 'Core', 'version' => '2026.12.29']);
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'requires' => ['core' => '>=2026.12.10,<2027.00.00']]);
+
+    $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])
+        ->expectsOutputToContain('is limited by the turn of a year only')
+        ->expectsOutputToContain('2 modules, 0 errors, 1 warnings')
+        ->assertExitCode(0);
+});
+
+it('names modules that require themselves or each other in a circle, once', function () {
+    lintManifest($this->lintRoot, 'Alpha', ['name' => 'Alpha', 'version' => '1.0.0', 'requires' => ['Gamma' => '*']]);
+    lintManifest($this->lintRoot, 'Beta', ['name' => 'Beta', 'version' => '1.0.0', 'requires' => ['alpha' => '*']]);
+    lintManifest($this->lintRoot, 'Gamma', ['name' => 'Gamma', 'version' => '1.0.0', 'requires' => ['beta' => '*']]);
+    lintManifest($this->lintRoot, 'Solo', ['name' => 'Solo', 'version' => '1.0.0', 'requires' => ['solo' => '*']]);
+    lintManifest($this->lintRoot, 'User', ['name' => 'User', 'version' => '1.0.0', 'requires' => ['alpha' => '*']]);
+
+    $this->artisan('cms:manifest-lint', ['--path' => $this->lintRoot])
+        ->expectsOutputToContain('alpha -> gamma -> beta -> alpha')
+        ->expectsOutputToContain('requires itself')
+        ->expectsOutputToContain('5 modules, 2 errors, 0 warnings')
+        ->assertExitCode(1);
+});
+
+it('finds no error in the modules of this repository', function () {
+    $this->artisan('cms:manifest-lint')->expectsOutputToContain(' 0 errors, ')->assertExitCode(0);
 });

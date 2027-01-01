@@ -6,6 +6,7 @@ namespace Cms\Core\Http\Controllers\Workflow;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\TokenGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,12 +18,12 @@ use Illuminate\Support\Facades\Gate;
  * pick reviewers. `q` searches by name among the users holding the reviewer permission
  * (`core.workflow_nodes.human.reviewer_permission`; roles give the candidates, the Gate has the last word, like
  * HumanNotifier::recipients()), at most 20. `uuids[]` resolves saved assignees to names (existing users only) and flags
- * those without the permission with `can_review: false`. Rows carry `uuid`, `name`, `detail` and `can_review`: `detail`
+ * those without the permission, or whose account is not active, with `can_review: false`. Rows carry `uuid`, `name`, `detail` and `can_review`: `detail`
  * is the username, or the email when there is none, so two people with the same name can be told apart (owner
  * 2026-11-27; only workflow editors see it).
  *
  * `for=notice` (setup "who is told" of a notice step): the candidates are every admin account (anyone with a role, who
- * can open the admin bell) and nobody is flagged, since a notice needs no right to approve.
+ * can open the admin bell) and nobody is flagged for a missing right, since a notice needs none. Accounts that are not active are never offered.
  *
  * @package Cms\Core\Http\Controllers\Workflow
  * @since   2026-11-24
@@ -43,14 +44,14 @@ class WorkflowReviewerController extends Controller
 
         if ($uuids !== []) {
             $rows = User::query()->whereIn('uuid', array_slice($uuids, 0, self::MAX_RESULTS))->orderBy('name')->get()
-                ->map(static fn (User $user): array => self::row($user, $notice || Gate::forUser($user)->allows($permission)));
+                ->map(static fn (User $user): array => self::row($user, TokenGate::ownerIsActive($user) && ($notice || Gate::forUser($user)->allows($permission))));
 
             return ires()->data($rows->values()->all());
         }
 
         $search = trim($request->string('q')->toString());
         if ($notice) {
-            $rows = User::query()
+            $rows = TokenGate::onlyActive(User::query())
                 ->whereIn('id', DB::table('role_user')->distinct()->pluck('user_id')->all())
                 ->when($search !== '', static fn ($query) => $query->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%'))
                 ->orderBy('name')
@@ -76,7 +77,7 @@ class WorkflowReviewerController extends Controller
             ->all();
 
         $rows = [];
-        User::query()
+        TokenGate::onlyActive(User::query())
             ->whereIn('id', $candidateIds)
             ->when($search !== '', static fn ($query) => $query->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%'))
             ->orderBy('name')

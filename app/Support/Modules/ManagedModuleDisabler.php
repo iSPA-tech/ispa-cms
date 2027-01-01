@@ -52,7 +52,7 @@ final class ManagedModuleDisabler
         return collect(ModuleFacade::all())
             ->filter(fn (Module $candidate) => $candidate->isEnabled())
             ->filter(function (Module $candidate) use ($moduleName) {
-                // List form ["core"] or object form {"core": ">=2026.11.0,<2027.0.0"}; names compared without case
+                // List form ["core"] or object form {"core": ">=2026.11.0"}; names compared without case
                 // (`questionbank` requires the module `QuestionBank`,).
                 return ModuleVersionConstraint::constraintFor((array) $candidate->get('requires', []), $moduleName) !== null;
             })

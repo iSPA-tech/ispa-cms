@@ -132,6 +132,19 @@ afterEach(function (): void {
     }
 });
 
+test('tool with ability is refused for a delegator whose account is not active', function (string $status) {
+    $userId = delegationUser(['content.post.view']);
+    DB::table('users')->where('id', $userId)->update(['status' => $status]);
+
+    $result = delegationResolver()->authorize(
+        delegationState($userId),
+        new AgentToolDefinitionData(toolName: 'content.read', ability: 'content.post.view'),
+    );
+
+    expect($result->allowed)->toBeFalse()
+        ->and($result->reason)->toBe('delegating_user_missing');
+})->with(['user_banned', 'user_inactive']);
+
 test('tool with ability runs for a delegator holding the permission', function () {
     $userId = delegationUser(['content.post.view']);
 

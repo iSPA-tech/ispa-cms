@@ -129,7 +129,7 @@ class ModuleNodeRunner implements StepRunner
     {
         $instanceId = $context->getVarPath('__runtime.instance_id');
         $instance = $instanceId ? WorkflowInstance::query()->find($instanceId) : null;
-        $user = $instance?->delegatedBy;
+        $user = $instance?->activeDelegate();
 
         return $user !== null && Gate::forUser($user)->allows($permission);
     }

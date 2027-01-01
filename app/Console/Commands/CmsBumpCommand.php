@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\File;
  * version is NN + 1 when the current one is from this month, else `<this year>.<this month>.01`. The release and each
  * module count on their own; a release bump never writes module.json. The `type` argument (patch, minor, major) is
  * kept for older scripts: every type gives the next CalVer.
+ *
+ * `--keep-month` (with --module) counts on in the month the module is in, although that month is over. It exists for the
+ * Core module of the first releases of 2027: every site of 2026 refuses a Core module numbered 2027.xx, because its own
+ * Core reads `<2027.00.00` in the modules it runs, so that Core stays on the December line until those sites have moved.
  */
 class CmsBumpCommand extends Command
 {
@@ -27,6 +31,7 @@ class CmsBumpCommand extends Command
     protected $signature = 'cms:bump
         {type=patch : Kept for older scripts; patch, minor and major all give the next CalVer}
         {--module= : Bump this module (cms/<Module>/module.json) instead of the release VERSION}
+        {--keep-month : With --module: the next number of the month the module is in, not of this month}
         {--dry-run : Preview changes without writing files}
         {--base= : Root directory treated as the project base (VERSION and cms/*/module.json|composer.json)}';
 
@@ -63,6 +68,11 @@ class CmsBumpCommand extends Command
         }
 
         $module = $this->option('module');
+        if ($this->option('keep-month') && ! (is_string($module) && $module !== '')) {
+            $this->error('--keep-month needs --module: the release number always follows the calendar.');
+
+            return self::FAILURE;
+        }
 
         return is_string($module) && $module !== '' ? $this->bumpModule($module) : $this->bumpRelease();
     }
@@ -115,7 +125,7 @@ class CmsBumpCommand extends Command
 
         $text = File::get($manifest);
         $current = (string) (json_decode($text, true)['version'] ?? '');
-        $next = $current === '' ? $this->firstOfThisMonth() : $this->next($current);
+        $next = $current === '' ? $this->firstOfThisMonth() : $this->next($current, (bool) $this->option('keep-month'));
 
         if ($next === null) {
             $this->error("Invalid CalVer format: {$current}. Expected YYYY.MM.NN (e.g., 2026.11.01)");
@@ -143,13 +153,13 @@ class CmsBumpCommand extends Command
     }
 
     /** The next CalVer after $current, or null when $current is not readable. */
-    private function next(string $current): ?string
+    private function next(string $current, bool $keepMonth = false): ?string
     {
         if (preg_match(self::READABLE, $current, $m) !== 1) {
             return null;
         }
 
-        return $m[1] . '.' . $m[2] === now()->format('Y.m')
+        return $keepMonth || $m[1] . '.' . $m[2] === now()->format('Y.m')
             ? sprintf('%s.%s.%02d', $m[1], $m[2], (int) $m[3] + 1)
             : $this->firstOfThisMonth();
     }

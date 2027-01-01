@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.29 - 2027-01-01
+- A staff account that was locked or made inactive does not sign in to the admin any more, and a sign-in that was still open is refused.
+- Modules released in 2026 keep working and updating in 2027: a limit that is only the turn of a year counts for nothing, the API major of a module counts.
+- `cms:upgrade-plan` shows which updates come next and what blocks them. The update card names the module that holds an update back.
+- `php ispa upgrade --restore` finishes an update that was cut off in its last cleanup.
+- Switching a module on from the command line checks what it requires.
+- A workflow starts on and works with the records of a module that was installed or updated from the hub.
+- A locked, inactive or deleted staff account is refused outside the admin too, and workflows and agents no longer act with its rights.
+- Reading and answering a mailbox message needs the permission that the list needs.
+
 ## 2026.12.28 - 2026-12-28
 - Emergency stop: `cms:emergency-stop on` holds agents, automatic and approved changes and workflow runs. Looking, rejecting, cancelling and undoing stay open. `off` starts nothing by itself; held runs wait until they are continued or cancelled one by one, and nothing that was due during the stop is made up for. `AGENTIC_KILL_SWITCH` does the same and now holds workflows too.
 - An agent can do only what the person who started it may do, and each tool names the permission it needs. A profile, tool or rule that was switched off or blocks a tool counts everywhere, and an approved change is checked again when it is applied. When the rules or a stop request cannot be read, nothing runs.

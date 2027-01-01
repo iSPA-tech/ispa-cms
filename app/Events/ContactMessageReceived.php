@@ -49,7 +49,7 @@ final class ContactMessageReceived implements ShouldDispatchAfterCommit
     {
         return new self(
             (string) $message->uuid,
-            trim((string) $contact->name),
+            trim((string) ($message->from_name ?? $contact->name)),
             (string) ($contact->source ?: 'contact'),
             ($message->created_at ?? now())->toIso8601String(),
         );
